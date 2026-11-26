@@ -1,0 +1,364 @@
+﻿1-import {
+2-  getEligibilityPolicySnapshotForSource,
+3-  isClassAllowedByEligibilitySnapshot,
+4-  parseEligibilityPolicySnapshot,
+5-  type EligibilityPolicySnapshot,
+6-  type EligibilitySource,
+7-} from "@/lib/get-eligible-classes";
+8-import { resolveBookingPolicy } from "@/lib/booking/booking-policy";
+9-import { sumMembershipBookingUnits } from "@/lib/membership-session-units";
+10-import { assertUserCanBookClassByHealth } from "@/lib/booking/health-booking-policy";
+11-import {
+12-  cairoCalendarDateKey,
+13-  scheduleSlotInstant,
+14:  scheduleWeekday,
+15-} from "@/lib/fitzone-time";
+16-
+17-export type MembershipBookingAction = "back_to_schedule" | "back_to_plan";
+18-
+19-export class MembershipBookingPlanError extends Error {
+20-  action?: MembershipBookingAction;
+21-
+22-  constructor(message: string, action?: MembershipBookingAction) {
+23-    super(message);
+24-    this.name = "MembershipBookingPlanError";
+25-    this.action = action;
+26-  }
+27-}
+28-
+29-type BookingPlanInput = {
+30-  tx: any;
+31-  userId: string;
+32-  userMembershipId: string;
+--
+135-    candidate.source.type !== "trial"
+136-  ) {
+137-    throw new Error(
+138-      `Invalid booking source snapshot for membership ${userMembershipId}`,
+139-    );
+140-  }
+141-
+142-  if (
+143-    candidate.eligibility.mode !== "class_ids" &&
+144-    candidate.eligibility.mode !== "class_type_ids" &&
+145-    candidate.eligibility.mode !== "class_types" &&
+146-    candidate.eligibility.mode !== "mixed"
+147-  ) {
+148-    throw new Error(
+149-      `Invalid eligibility snapshot for membership ${userMembershipId}`,
+150-    );
+151-  }
+152-
+153:  const validPatterns = candidate.patterns.every(
+154-    (pattern) =>
+155-      pattern &&
+156-      typeof pattern.classId === "string" &&
+157-      pattern.classId.length > 0 &&
+158:      typeof pattern.time === "string" &&
+159:      Number.isInteger(pattern.dayOfWeek) &&
+160:      pattern.dayOfWeek >= 0 &&
+161:      pattern.dayOfWeek <= 6,
+162-  );
+163-
+164:  if (!validPatterns || candidate.patterns.length === 0) {
+165-    throw new Error(
+166-      `Invalid booking patterns for membership ${userMembershipId}`,
+167-    );
+168-  }
+169-
+170-  const policy = candidate.policy;
+171-
+172-  if (
+173-    !Number.isFinite(policy.durationDays) ||
+174-    policy.durationDays <= 0 ||
+175-    !Number.isFinite(policy.selectedSessionsPerWeek) ||
+176-    policy.selectedSessionsPerWeek <= 0 ||
+177-    !Number.isFinite(policy.selectedDaysPerWeek) ||
+178-    policy.selectedDaysPerWeek <= 0 ||
+179-    !Number.isInteger(policy.maxSessionsPerDay) ||
+180-    policy.maxSessionsPerDay <= 0 ||
+181-    policy.maxSessionsPerDay > 12
+182-  ) {
+--
+744-    }
+745-  }
+746-
+747-  /*
+748-   * RECURRING PATTERN UNIQUENESS
+749-   *
+750-   * Different Schedule rows may represent different calendar occurrences
+751-   * of the exact same recurring class slot. They must never be frozen as
+752-   * multiple weekly entitlements.
+753-   *
+754-   * The immutable contract is defined by:
+755-   *   classId + Cairo weekday + wall-clock time
+756-   */
+757-  const recurringPatternKeys = week1Schedules.map(
+758-    (schedule: any) =>
+759-      patternKey(
+760-        schedule.classId,
+761-        schedule.time,
+762:        scheduleWeekday(new Date(schedule.date)),
+763-      ),
+764-  );
+765-
+766-  if (
+767-    new Set(recurringPatternKeys).size !==
+768-    recurringPatternKeys.length
+769-  ) {
+770-    throw new MembershipBookingPlanError(
+771-      "╪ز┘à ╪د╪«╪ز┘è╪د╪▒ ┘┘╪│ ╪د┘┘à┘ê╪╣╪» ╪د┘╪ث╪│╪ذ┘ê╪╣┘è ╪ث┘â╪س╪▒ ┘à┘ ┘à╪▒╪ر. ┘è╪▒╪ش┘ë ╪د╪«╪ز┘è╪د╪▒ ┘â┘ ┘è┘ê┘à ┘ê┘à┘ê╪╣╪» ┘à╪▒╪ر ┘ê╪د╪ص╪»╪ر ┘┘é╪╖.",
+772-      "back_to_schedule",
+773-    );
+774-  }
+775-
+776-  /*
+777-   * IMMUTABLE BOOKING CONTRACT
+778-   *
+779-   * The first successful purchase freezes:
+780-   * - purchase source
+781-   * - class eligibility
+782-   * - selected weekly pattern
+783-   * - seed schedule IDs
+784-   * - duration/session policy
+785-   *
+786-   * Recovery/retry may APPLY this contract, but must never rewrite it.
+787-   */
+788-  /*
+789-   * Build the candidate contract from the customer's validated seed choices.
+790-   * This candidate is persisted only if the membership does not already have
+791-   * a contract.
+792-   */
+793-  const proposedPatterns: BookingPattern[] =
+794-    week1Schedules.map((schedule: any) => ({
+795-      classId: schedule.classId,
+796-      time: schedule.time,
+797:      dayOfWeek: scheduleWeekday(
+798-        new Date(schedule.date),
+799-      ),
+800-    }));
+801-
+802-  const proposedMinSessionsPerWeek = resolvedPolicy.minSessionsPerWeek;
+803-
+804-  const proposedSelectedDayCount = new Set(
+805-    proposedPatterns.map(
+806:      (pattern) => pattern.dayOfWeek,
+807-    ),
+808-  ).size;
+809-
+810-  const proposedContract: BookingContract = {
+811-    version: 1,
+812-    timezone: "Africa/Cairo",
+813-    source,
+814-    eligibility: frozenEligibility,
+815-    seedScheduleIds: [...selectedScheduleIds],
+816-    patterns: proposedPatterns,
+817-    policy: {
+818-      durationDays: plan.duration,
+819-      totalSessions: plan.sessionsCount,
+820-      minSessionsPerWeek:
+821-        proposedMinSessionsPerWeek,
+822-      selectedSessionsPerWeek:
+823-        proposedPatterns.length,
+824-      selectedDaysPerWeek:
+--
+937-  bookingCutoff: Date;
+938-};
+939-
+940-const MAKEUP_GRACE_DAYS = 30;
+941-
+942-async function ensureBookingPlanForOwnerTx({
+943-  tx,
+944-  userId,
+945-  owner,
+946-  startDate,
+947-  endDate,
+948-  bookingContract,
+949-  bookingCutoff,
+950-}: EnsureFromContractInput) {
+951-  const ownerFields = bookingOwnerFields(owner);
+952-  const patterns = bookingContract.patterns;
+953-
+954-  const patternSet = new Set(
+955:    patterns.map((pattern) =>
+956-      patternKey(
+957-        pattern.classId,
+958:        pattern.time,
+959:        pattern.dayOfWeek,
+960-      ),
+961-    ),
+962-  );
+963-
+964-  const patternClassIds = [
+965-    ...new Set(
+966:      patterns.map((pattern) => pattern.classId),
+967-    ),
+968-  ];
+969-
+970-  /*
+971-   * Schedule.date is a Cairo calendar-date anchor stored at UTC midnight.
+972-   * Fetch a padded range, then validate the real Cairo slot instant below.
+973-   */
+974-  const schedulePeriodStart = new Date(startDate);
+975-  schedulePeriodStart.setUTCDate(
+976-    schedulePeriodStart.getUTCDate() - 1,
+977-  );
+978-  schedulePeriodStart.setUTCHours(0, 0, 0, 0);
+979-
+980-  const schedulePeriodEnd = new Date(endDate);
+981-  schedulePeriodEnd.setUTCDate(
+982-    schedulePeriodEnd.getUTCDate() + 1,
+983-  );
+984-  schedulePeriodEnd.setUTCHours(23, 59, 59, 999);
+--
+990-   */
+991-  const membershipStartDay = cairoCalendarDateKey(startDate);
+992-  const membershipEndDay = cairoCalendarDateKey(endDate);
+993-
+994-  const makeupEndDate = new Date(endDate);
+995-  makeupEndDate.setUTCDate(
+996-    makeupEndDate.getUTCDate() + MAKEUP_GRACE_DAYS,
+997-  );
+998-  const makeupEndDay = cairoCalendarDateKey(makeupEndDate);
+999-
+1000-  const makeupSchedulePeriodEnd = new Date(makeupEndDate);
+1001-  makeupSchedulePeriodEnd.setUTCDate(
+1002-    makeupSchedulePeriodEnd.getUTCDate() + 1,
+1003-  );
+1004-  makeupSchedulePeriodEnd.setUTCHours(23, 59, 59, 999);
+1005-
+1006-  /*
+1007-   * Primary inventory:
+1008:   * exact immutable customer-selected weekly patterns.
+1009-   */
+1010-  const patternSchedules = await tx.schedule.findMany({
+1011-    where: {
+1012-      classId: {
+1013-        in: patternClassIds,
+1014-      },
+1015-      date: {
+1016-        gte: schedulePeriodStart,
+1017-        lte: schedulePeriodEnd,
+1018-      },
+1019-      isActive: true,
+1020-    },
+1021-    include: {
+1022-      class: {
+1023-        include: {
+1024-          trainer: true,
+1025-        },
+1026-      },
+--
+1036-    (schedule: any) => {
+1037-      const slotInstant = scheduleSlotInstant(
+1038-        new Date(schedule.date),
+1039-        schedule.time,
+1040-      );
+1041-
+1042-      const slotDay = cairoCalendarDateKey(slotInstant);
+1043-      if (
+1044-        slotDay < membershipStartDay ||
+1045-        slotDay > membershipEndDay
+1046-      ) {
+1047-        return false;
+1048-      }
+1049-
+1050-      return patternSet.has(
+1051-        patternKey(
+1052-          schedule.classId,
+1053-          schedule.time,
+1054:          scheduleWeekday(
+1055-            new Date(schedule.date),
+1056-          ),
+1057-        ),
+1058-      );
+1059-    },
+1060-  );
+1061-
+1062-  /*
+1063-   * Entitlement is immutable and comes only from the frozen contract.
+1064-   */
+1065-  const totalLimit =
+1066-    bookingContract.policy.totalSessions ??
+1067-    Math.round(
+1068-      bookingContract.policy.selectedSessionsPerWeek *
+1069-        (bookingContract.policy.durationDays / 7),
+1070-    );
+1071-
+1072-  const countedStatuses = [
+--
+1888-}
+1889-type EnsureMembershipBookingsInput = {
+1890-  tx: any;
+1891-  userMembershipId: string;
+1892-};
+1893-
+1894-/**
+1895- * Reconcile an existing membership exclusively from its immutable
+1896- * bookingPatternSnapshot.
+1897- *
+1898- * This function does NOT read mutable offer/membership eligibility and does
+1899- * NOT require the original selectedScheduleIds.
+1900- *
+1901- * Intended callers:
+1902- * - paid recovery
+1903- * - reconciliation cron
+1904- * - future schedule generation hooks
+1905- */
+1906:export async function ensureMembershipBookingsTx({
+1907-  tx,
+1908-  userMembershipId,
+1909-}: EnsureMembershipBookingsInput) {
+1910-  const membership = await tx.userMembership.findUnique({
+1911-    where: { id: userMembershipId },
+1912-    select: {
+1913-      id: true,
+1914-      userId: true,
+1915-      startDate: true,
+1916-      endDate: true,
+1917-      bookingPatternSnapshot: true,
+1918-    },
+1919-  });
+1920-
+1921-  if (!membership) {
+1922-    throw new Error(
+1923-      `Booking reconciliation failed: membership ${userMembershipId} not found`,
+1924-    );
+--
+1938-  return ensureBookingPlanForOwnerTx({
+1939-    tx,
+1940-    userId: membership.userId,
+1941-    owner: { kind: "membership", id: membership.id },
+1942-    startDate: membership.startDate,
+1943-    endDate: membership.endDate,
+1944-    bookingContract,
+1945-
+1946-    // Standalone ensure() is reconciliation/recovery.
+1947-    // Never recreate an already-started missing session.
+1948-    bookingCutoff: new Date(),
+1949-  });
+1950-}
+1951-
+1952-/**
+1953- * Recover bookings for an EXISTING independent Offer Box entitlement.
+1954- * The original frozen contract remains authoritative.
+1955- */
+1956:export async function ensureOfferBoxBookingsTx({
+1957-  tx,
+1958-  offerBoxEntitlementId,
+1959-}: {
+1960-  tx: any;
+1961-  offerBoxEntitlementId: string;
+1962-}) {
+1963-  const entitlement = await tx.offerBoxEntitlement.findUnique({
+1964-    where: { id: offerBoxEntitlementId },
+1965-    select: {
+1966-      id: true,
+1967-      userId: true,
+1968-      status: true,
+1969-      startDate: true,
+1970-      endDate: true,
+1971-      bookingPatternSnapshot: true,
+1972-    },
+1973-  });
+1974-

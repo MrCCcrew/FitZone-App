@@ -1,0 +1,1032 @@
+﻿=== ADMIN CLASS UPDATE / SCHEDULE GENERATION ===
+  340:     return NextResponse.json({ error: "طھط¹ط°ط± ط­ظپط¸ ط§ظ„ظƒظ„ط§ط³ ط§ظ„ط¢ظ†." }, { status: 500 });
+  341:   }
+  342: }
+  343: 
+  344: export async function PATCH(request: Request) {
+  345:   const guard = await requireAdminFeature("classes");
+  346:   if ("error" in guard) return guard.error;
+  347: 
+  348:   let ownTrainerId: string | null = null;
+  349:   if (guard.role === "trainer") {
+  350:     const profile = await db.trainer.findFirst({
+  351:       where: { userId: guard.session.user.id },
+  352:       select: { id: true, canAddClasses: true },
+  353:     });
+  354:     if (!profile?.canAddClasses) {
+  355:       return NextResponse.json({ error: "ظ„ظٹط³ ظ„ط¯ظٹظƒ طµظ„ط§ط­ظٹط© طھط¹ط¯ظٹظ„ ط§ظ„ظƒظ„ط§ط³ط§طھ." }, { status: 403 });
+  356:     }
+  357:     ownTrainerId = profile.id;
+  358:   }
+  359: 
+  360:   try {
+  361:     const body = (await request.json()) as {
+  362:       id?: string;
+  363:       active?: boolean;
+  364:       name?: string;
+  365:       nameEn?: string;
+  366:       description?: string;
+  367:       descriptionEn?: string;
+  368:       trainerId?: string;
+  369:       category?: string;
+  370:       categoryEn?: string;
+  371:       type?: string;
+  372:       typeEn?: string;
+  373:       classTypeId?: string;
+  374:       subType?: string;
+  375:       subTypeEn?: string;
+  376:       intensity?: string;
+  377:       maxSpots?: number;
+  378:       duration?: number;
+  379:       price?: number;
+  380:       day?: string;
+  381:       time?: string;
+  382:       showTrainerName?: boolean;
+  383:       trialEnabled?: boolean;
+  384:       trialPrice?: number;
+  385:     };
+  386: 
+  387:     if (!body.id) {
+  388:       return NextResponse.json({ error: "ظ…ط¹ط±ظ‘ظپ ط§ظ„ظƒظ„ط§ط³ ظ…ط·ظ„ظˆط¨." }, { status: 400 });
+  389:     }
+  390: 
+  391:     const currentClass = await db.class.findUnique({
+  392:       where: { id: body.id },
+  393:       select: {
+  394:         trainerId: true,
+  395:         classTypeId: true,
+  396:       },
+  397:     });
+  398: 
+  399:     if (!currentClass) {
+  400:       return NextResponse.json(
+  401:         { error: "ط§ظ„ظƒظ„ط§ط³ ط؛ظٹط± ظ…ظˆط¬ظˆط¯." },
+  402:         { status: 404 },
+  403:       );
+  404:     }
+  405: 
+  406:     // Trainers can only edit their own classes.
+  407:     if (
+  408:       ownTrainerId &&
+  409:       currentClass.trainerId !== ownTrainerId
+  410:     ) {
+  411:       return NextResponse.json(
+  412:         { error: "ظ„ط§ ظٹظ…ظƒظ†ظƒ طھط¹ط¯ظٹظ„ ظƒظ„ط§ط³ ظ„ط§ ظٹط®طµظƒ." },
+  413:         { status: 403 },
+  414:       );
+  415:     }
+  416: 
+  417:     if (
+  418:       body.maxSpots !== undefined &&
+  419:       (!Number.isSafeInteger(Number(body.maxSpots)) ||
+  420:         Number(body.maxSpots) < 1 ||
+  421:         Number(body.maxSpots) > 1000)
+  422:     ) {
+  423:       return NextResponse.json(
+  424:         { error: "ط³ط¹ط© ط§ظ„ظƒظ„ط§ط³ ظٹط¬ط¨ ط£ظ† طھظƒظˆظ† ط¹ط¯ط¯ظ‹ط§ طµط­ظٹط­ظ‹ط§ ظ…ظ† 1 ط¥ظ„ظ‰ 1000." },
+  425:         { status: 400 },
+  426:       );
+  427:     }
+  428: 
+  429:     const data: Record<string, unknown> = {};
+  430:     if (body.active !== undefined) data.isActive = Boolean(body.active);
+  431:     if (body.name !== undefined) data.name = body.name.trim();
+  432:     if (body.nameEn !== undefined) data.nameEn = body.nameEn.trim() || null;
+  433:     if (body.description !== undefined) data.description = body.description?.trim() || null;
+  434:     if (body.descriptionEn !== undefined) data.descriptionEn = body.descriptionEn?.trim() || null;
+  435:     if (body.trainerId !== undefined && !ownTrainerId) data.trainerId = body.trainerId;
+  436:     if (body.category !== undefined) data.category = body.category?.trim() || null;
+  437:     if (body.categoryEn !== undefined) data.categoryEn = body.categoryEn?.trim() || null;
+  438:     if (body.type !== undefined || body.classTypeId !== undefined) {
+  439:       const classTypeSelectionError =
+  440:         await validateClassTypeSelection({
+  441:           classTypeId: body.classTypeId,
+  442:           allowCreate: canManageClassTypes(guard.role),
+  443:           currentClassTypeId: currentClass.classTypeId,
+  444:         });
+  445: 
+  446:       if (classTypeSelectionError) {
+  447:         return classTypeSelectionError;
+  448:       }
+  449: 
+  450:       const resolvedClassType = await resolveOrCreateClassType({
+  451:         classTypeId: body.classTypeId,
+  452:         label: body.type?.trim() || "strength",
+  453:         labelEn: body.typeEn,
+  454:       });
+  455: 
+  456:       data.classTypeId = resolvedClassType.id;
+  457:       data.type = resolvedClassType.nameAr;
+  458:       data.typeEn = resolvedClassType.nameEn ?? (body.typeEn?.trim() || null);
+  459:     } else if (body.typeEn !== undefined) {
+  460:       data.typeEn = body.typeEn?.trim() || null;
+  461:     }
+  462:     if (body.subType !== undefined) data.subType = body.subType?.trim() || null;
+  463:     if (body.subTypeEn !== undefined) data.subTypeEn = body.subTypeEn?.trim() || null;
+  464:     if (body.intensity !== undefined) data.intensity = body.intensity;
+  465:     if (body.maxSpots !== undefined) data.maxSpots = Number(body.maxSpots);
+  466:     if (body.duration !== undefined) data.duration = Number(body.duration);
+  467:     if (body.price !== undefined) data.price = Number(body.price);
+  468:     if (body.showTrainerName !== undefined) data.showTrainerName = Boolean(body.showTrainerName);
+  469: 
+  470:     if (Object.keys(data).length > 0) {
+  471:       if (body.maxSpots !== undefined) {
+  472:         await updateClassWithCapacityAdjustment({
+  473:           classId: body.id,
+  474:           maxSpots: Number(body.maxSpots),
+  475:           data,
+  476:         });
+  477:       } else {
+  478:         await db.class.update({ where: { id: body.id }, data });
+  479:       }
+  480:     }
+  481: 
+  482:     // Persist trial settings when provided
+  483:     if (body.trialEnabled !== undefined || body.trialPrice !== undefined) {
+  484:       const existing = await db.siteContent.findUnique({ where: { section: "trial_classes_config" } });
+  485:       let cfg: Record<string, { trialEnabled: boolean; trialPrice: number }> = {};
+  486:       if (existing) { try { cfg = JSON.parse(existing.content) as typeof cfg; } catch { /* ignore */ } }
+  487:       const prev = cfg[body.id] ?? { trialEnabled: false, trialPrice: 0 };
+  488:       cfg[body.id] = {
+  489:         trialEnabled: body.trialEnabled ?? prev.trialEnabled,
+  490:         trialPrice: body.trialPrice !== undefined ? Number(body.trialPrice) : prev.trialPrice,
+  491:       };
+  492:       await db.siteContent.upsert({
+  493:         where: { section: "trial_classes_config" },
+  494:         update: { content: JSON.stringify(cfg) },
+  495:         create: { section: "trial_classes_config", content: JSON.stringify(cfg) },
+  496:       });
+  497:     }
+  498: 
+  499:     if (body.day && body.time) {
+  500:       const current = await db.class.findUnique({
+  501:         where: { id: body.id },
+  502:         select: {
+  503:           id: true,
+  504:           maxSpots: true,
+  505:         },
+  506:       });
+  507: 
+  508:       if (current) {
+  509:         /*
+  510:          * Schedule.date is a Cairo calendar-date anchor stored at UTC midnight.
+  511:          * Delete only future/current unbooked generated inventory.
+  512:          *
+  513:          * Booked rows are preserved as immutable operational history.
+  514:          */
+  515:         const cairoParts = new Intl.DateTimeFormat(
+  516:           "en-CA",
+  517:           {
+  518:             timeZone: "Africa/Cairo",
+  519:             year: "numeric",
+  520:             month: "2-digit",
+  521:             day: "2-digit",
+  522:           },
+  523:         )
+  524:           .formatToParts(new Date())
+  525:           .reduce<Record<string, string>>(
+  526:             (acc, part) => {
+  527:               if (
+  528:                 part.type === "year" ||
+  529:                 part.type === "month" ||
+  530:                 part.type === "day"
+  531:               ) {
+  532:                 acc[part.type] = part.value;
+  533:               }
+  534:               return acc;
+  535:             },
+  536:             {},
+  537:           );
+  538: 
+  539:         const cairoTodayAnchor = new Date(
+  540:           `${cairoParts.year}-${cairoParts.month}-${cairoParts.day}T00:00:00.000Z`,
+  541:         );
+  542: 
+  543:         // Snapshot only unbooked rows that are obsolete under the new
+  544:         // weekly definition. Never mark new-pattern or booked rows for deletion.
+  545:         const priorUnbooked = await db.schedule.findMany({
+  546:           where: {
+  547:             classId: body.id,
+  548:             date: { gte: cairoTodayAnchor },
+  549:             bookings: { none: {} },
+  550:           },
+  551:           select: {
+  552:             id: true,
+  553:             date: true,
+  554:             time: true,
+  555:           },
+  556:         });
+  557: 
+  558:         const obsoleteScheduleIds =
+  559:           selectObsoleteUnbookedScheduleIds(
+  560:             priorUnbooked,
+  561:             body.day,
+  562:             body.time,
+  563:           );
+  564: 
+  565:         /*
+  566:          * Idempotent recurring generation.
+  567:          *
+  568:          * The shared service:
+  569:          * - locks per class
+  570:          * - re-reads inventory under the lock
+  571:          * - never recreates an existing logical
+  572:          *   classId + date + time occurrence
+  573:          * - preserves booked historical/future rows
+  574:          */
+  575:         await ensureRecurringScheduleForClass({
+  576:           classId: body.id,
+  577:           dayName: body.day,
+  578:           time: body.time,
+  579:           maxSpots: current.maxSpots,
+  580:         });
+  581: 
+  582:         // Generation has succeeded. Remove only previously captured obsolete
+  583:         // IDs, rechecking that they remain unbooked at deletion time.
+  584:         if (obsoleteScheduleIds.length > 0) {
+  585:           await db.schedule.deleteMany({
+  586:             where: {
+  587:               id: { in: obsoleteScheduleIds },
+  588:               classId: body.id,
+  589:               bookings: { none: {} },
+  590:             },
+  591:           });
+  592:         }
+  593: 
+  594:         await db.class.update({
+  595:           where: { id: body.id },
+  596:           data: {
+  597:             weeklyDay: body.day,
+  598:             weeklyTime: body.time,
+  599:           },
+  600:         });
+  601: 
+  602:         /*
+  603:          * Reconcile even when zero schedules were created.
+  604:          * This also heals memberships left temporarily under-entitled.
+  605:          */
+  606:         const reconciliation = await reconcileFrozenMembershipsForClass(
+  607:           body.id,
+  608:         );
+  609: 
+  610:         if (reconciliation.failures > 0) {
+  611:           throw new Error(
+  612:             "CLASS_SCHEDULE_RECONCILIATION_INCOMPLETE",
+  613:           );
+  614:         }
+  615: 
+  616:         const offerBoxReconciliation =
+  617:           await reconcileFrozenOfferBoxEntitlementsForClass(body.id);
+  618: 
+  619:         if (offerBoxReconciliation.failures > 0) {
+  620:           throw new Error(
+  621:             "CLASS_SCHEDULE_OFFER_BOX_RECONCILIATION_INCOMPLETE",
+  622:           );
+  623:         }
+  624:       }
+  625:     }
+  626: 
+  627:     clearPublicApiCache();
+  628:     return NextResponse.json({ success: true });
+  629:   } catch (error) {
+  630:     // Earlier PATCH operations may already have committed independently.
+  631:     // Never leave a stale public cache after a partial failure.
+  632:     clearPublicApiCache();
+  633: 
+  634:     if (error instanceof ClassCapacityError) {
+  635:       return NextResponse.json(
+  636:         { error: error.message },
+  637:         { status: error.status },
+  638:       );
+  639:     }
+  640:     return NextResponse.json({ error: "طھط¹ط°ط± طھط­ط¯ظٹط« ط§ظ„ظƒظ„ط§ط³ ط§ظ„ط¢ظ†." }, { status: 500 });
+  641:   }
+  642: }
+  643: 
+  644: export async function DELETE(request: Request) {
+  645:   const error = await checkAdmin();
+  646:   if (error) return error;
+  647: 
+  648:   try {
+  649:     const body = (await request.json()) as { id?: string };
+  650:     if (!body.id) {
+  651:       return NextResponse.json({ error: "ظ…ط¹ط±ظ‘ظپ ط§ظ„ظƒظ„ط§ط³ ظ…ط·ظ„ظˆط¨." }, { status: 400 });
+  652:     }
+  653: 
+  654:     await db.class.delete({ where: { id: body.id } });
+  655:     clearPublicApiCache();
+  656:     return NextResponse.json({ success: true });
+  657:   } catch {
+  658:     return NextResponse.json({ error: "طھط¹ط°ط± ط­ط°ظپ ط§ظ„ظƒظ„ط§ط³ ط§ظ„ط¢ظ†." }, { status: 500 });
+  659:   }
+  660: }
+  661: 
+  662: // Bulk transfer all classes from one trainer to another
+  663: export async function PUT(request: Request) {
+  664:   const error = await checkAdmin();
+  665:   if (error) return error;
+  666: 
+  667:   try {
+  668:     const body = (await request.json()) as {
+  669:       fromTrainerId?: string;
+  670:       toTrainerId?: string;
+  671:       toTrainerIds?: string[];
+  672:       classIds?: string[];
+  673:       mode?: "all" | "selected";
+  674:     };
+  675:     const toTrainerIds = body.toTrainerIds ?? (body.toTrainerId ? [body.toTrainerId] : []);
+  676: 
+  677:     if (!body.fromTrainerId || toTrainerIds.length === 0) {
+  678:       return NextResponse.json({ error: "fromTrainerId ظˆ toTrainerIds ظ…ط·ظ„ظˆط¨ط§ظ†." }, { status: 400 });
+  679:     }
+  680:     if (toTrainerIds.includes(body.fromTrainerId)) {
+  681:       return NextResponse.json({ error: "ط§ظ„ظ…ط¯ط±ط¨ط© ط§ظ„ظ…طµط¯ط± ظˆط§ظ„ظ‡ط¯ظپ ظ†ظپط³ظ‡ط§." }, { status: 400 });
+  682:     }
+  683: 
+  684:     // Verify all trainers exist
+  685:     const allTrainerIds = [body.fromTrainerId, ...toTrainerIds];
+  686:     const trainers = await db.trainer.findMany({
+  687:       where: { id: { in: allTrainerIds } },
+  688:       select: { id: true },
+  689:     });
+  690: 
+=== export async function ensureRecurringScheduleForClass ===
+  222: export async function ensureRecurringScheduleForClass(input: {
+  223:   classId: string;
+  224:   dayName: string;
+  225:   time: string;
+  226:   maxSpots: number;
+  227:   now?: Date;
+  228: }) {
+  229:   const now = input.now ?? new Date();
+  230: 
+  231:   const occurrences = await getNextOccurrences(
+  232:     input.dayName,
+  233:     input.time,
+  234:     input.maxSpots,
+  235:     now,
+  236:   );
+  237: 
+  238:   if (occurrences.length === 0) {
+  239:     return {
+  240:       created: 0,
+  241:     };
+  242:   }
+  243: 
+  244:   const firstDate = occurrences[0].date;
+  245:   const lastDate =
+  246:     occurrences[occurrences.length - 1].date;
+  247: 
+  248:   const lockName =
+  249:     `fitzone:schedule:${input.classId}`;
+  250: 
+  251:   return db.$transaction(async (tx) => {
+  252:     const lockRows = await tx.$queryRaw<
+  253:       Array<{ acquired: number | bigint | null }>
+  254:     >`
+  255:       SELECT GET_LOCK(${lockName}, 10) AS acquired
+  256:     `;
+  257: 
+  258:     const acquired =
+  259:       Number(lockRows[0]?.acquired ?? 0);
+  260: 
+  261:     if (acquired !== 1) {
+  262:       throw new Error(
+  263:         `Could not acquire schedule maintenance lock for class ${input.classId}`,
+  264:       );
+  265:     }
+  266: 
+  267:     try {
+  268:       /*
+  269:        * Re-read inside the lock.
+  270:        * Include inactive rows as logical existing rows too:
+  271:        * an intentionally disabled occurrence must not be recreated
+  272:        * as a second active occurrence.
+  273:        */
+  274:       const existing =
+  275:         await tx.schedule.findMany({
+  276:           where: {
+  277:             classId: input.classId,
+  278:             date: {
+  279:               gte: firstDate,
+  280:               lte: lastDate,
+  281:             },
+  282:             time: input.time,
+  283:           },
+  284:           select: {
+  285:             classId: true,
+  286:             date: true,
+  287:             time: true,
+  288:           },
+  289:         });
+  290: 
+  291:       const existingKeys = new Set(
+  292:         existing.map((row) =>
+  293:           scheduleLogicalKey(
+  294:             row.classId,
+  295:             row.date,
+  296:             row.time,
+  297:           ),
+  298:         ),
+  299:       );
+  300: 
+  301:       const missing = occurrences.filter(
+  302:         (occurrence) =>
+  303:           !existingKeys.has(
+  304:             scheduleLogicalKey(
+  305:               input.classId,
+  306:               occurrence.date,
+  307:               occurrence.time,
+  308:             ),
+  309:           ),
+  310:       );
+  311: 
+  312:       if (missing.length === 0) {
+  313:         return {
+  314:           created: 0,
+  315:         };
+  316:       }
+  317: 
+  318:       const result =
+  319:         await tx.schedule.createMany({
+  320:           data: missing.map((occurrence) => ({
+  321:             classId: input.classId,
+  322:             date: occurrence.date,
+  323:             time: occurrence.time,
+  324:             availableSpots: input.maxSpots,
+  325:             isActive: true,
+  326:           })),
+  327:         });
+  328: 
+  329:       return {
+  330:         created: result.count,
+  331:       };
+  332:     } finally {
+  333:       /*
+  334:        * GET_LOCK is connection-scoped. Interactive transaction keeps
+  335:        * this work on the same DB connection until the callback ends.
+  336:        */
+  337:       await tx.$queryRaw`
+=== export async function reconcileFrozenMembershipsForClass ===
+  350: export async function reconcileFrozenMembershipsForClass(
+  351:   classId: string,
+  352:   now = new Date(),
+  353: ) {
+  354:   const memberships =
+  355:     await db.userMembership.findMany({
+  356:       where: {
+  357:         status: {
+  358:           in: ["active", "expired"],
+  359:         },
+  360:         endDate: {
+  361:           gte: makeupGraceStart(now),
+  362:         },
+  363:         bookingPatternSnapshot: {
+  364:           not: null,
+  365:           contains: classId,
+  366:         },
+  367:       },
+  368:       select: {
+  369:         id: true,
+  370:       },
+  371:     });
+  372: 
+  373:   let reconciled = 0;
+  374:   let failures = 0;
+  375: 
+  376:   for (const membership of memberships) {
+  377:     try {
+  378:       await db.$transaction(async (tx) => {
+  379:         await ensureMembershipBookingsTx({
+  380:           tx,
+  381:           userMembershipId: membership.id,
+  382:         });
+  383:       });
+  384: 
+  385:       reconciled++;
+  386:     } catch (error) {
+  387:       failures++;
+  388: 
+  389:       console.error(
+  390:         `[MEMBERSHIP_BOOKING_RECONCILIATION_FAILED] ${membership.id}`,
+  391:         error,
+  392:       );
+  393:     }
+  394:   }
+  395: 
+  396:   return {
+  397:     reconciled,
+  398:     failures,
+  399:   };
+  400: }
+  401: 
+  402: 
+  403: /**
+  404:  * Reconcile independent, already-active Offer Box rights.
+  405:  * Never activate a purchase or reconstruct a missing purchase snapshot.
+  406:  */
+  407: export async function reconcileFrozenOfferBoxEntitlementsForClass(
+  408:   classId: string,
+  409:   now = new Date(),
+  410: ) {
+  411:   const entitlements = await db.offerBoxEntitlement.findMany({
+  412:     where: {
+  413:       status: "active",
+  414:       endDate: { gte: makeupGraceStart(now) },
+  415:       bookingPatternSnapshot: {
+  416:         not: null,
+  417:         contains: classId,
+  418:       },
+  419:     },
+  420:     select: { id: true },
+  421:   });
+  422: 
+  423:   let reconciled = 0;
+  424:   let failures = 0;
+  425: 
+  426:   for (const entitlement of entitlements) {
+  427:     try {
+  428:       await db.$transaction(async (tx) => {
+  429:         await ensureOfferBoxBookingsTx({
+  430:           tx,
+  431:           offerBoxEntitlementId: entitlement.id,
+  432:         });
+  433:       });
+  434:       reconciled++;
+  435:     } catch (error) {
+  436:       failures++;
+  437:       console.error(
+  438:         `[OFFER_BOX_BOOKING_RECONCILIATION_FAILED] ${entitlement.id}`,
+  439:         error,
+  440:       );
+  441:     }
+  442:   }
+  443: 
+  444:   return { reconciled, failures };
+  445: }
+  446: 
+  447: /**
+  448:  * Reconcile every active membership that owns an immutable Contract v1.
+  449:  *
+  450:  * Running this after schedule extension is important:
+  451:  * Schedule rows are inventory; the booking engine cannot materialize
+  452:  * a member's remaining entitlement until those rows exist.
+  453:  */
+  454: export async function reconcileAllFrozenActiveMemberships(
+  455:   now = new Date(),
+  456: ) {
+  457:   const memberships =
+  458:     await db.userMembership.findMany({
+  459:       where: {
+  460:         status: {
+  461:           in: ["active", "expired"],
+  462:         },
+  463:         endDate: {
+  464:           gte: makeupGraceStart(now),
+  465:         },
+=== export async function reconcileFrozenOfferBoxEntitlementsForClass ===
+  407: export async function reconcileFrozenOfferBoxEntitlementsForClass(
+  408:   classId: string,
+  409:   now = new Date(),
+  410: ) {
+  411:   const entitlements = await db.offerBoxEntitlement.findMany({
+  412:     where: {
+  413:       status: "active",
+  414:       endDate: { gte: makeupGraceStart(now) },
+  415:       bookingPatternSnapshot: {
+  416:         not: null,
+  417:         contains: classId,
+  418:       },
+  419:     },
+  420:     select: { id: true },
+  421:   });
+  422: 
+  423:   let reconciled = 0;
+  424:   let failures = 0;
+  425: 
+  426:   for (const entitlement of entitlements) {
+  427:     try {
+  428:       await db.$transaction(async (tx) => {
+  429:         await ensureOfferBoxBookingsTx({
+  430:           tx,
+  431:           offerBoxEntitlementId: entitlement.id,
+  432:         });
+  433:       });
+  434:       reconciled++;
+  435:     } catch (error) {
+  436:       failures++;
+  437:       console.error(
+  438:         `[OFFER_BOX_BOOKING_RECONCILIATION_FAILED] ${entitlement.id}`,
+  439:         error,
+  440:       );
+  441:     }
+  442:   }
+  443: 
+  444:   return { reconciled, failures };
+  445: }
+  446: 
+  447: /**
+  448:  * Reconcile every active membership that owns an immutable Contract v1.
+  449:  *
+  450:  * Running this after schedule extension is important:
+  451:  * Schedule rows are inventory; the booking engine cannot materialize
+  452:  * a member's remaining entitlement until those rows exist.
+  453:  */
+  454: export async function reconcileAllFrozenActiveMemberships(
+  455:   now = new Date(),
+  456: ) {
+  457:   const memberships =
+  458:     await db.userMembership.findMany({
+  459:       where: {
+  460:         status: {
+  461:           in: ["active", "expired"],
+  462:         },
+  463:         endDate: {
+  464:           gte: makeupGraceStart(now),
+  465:         },
+  466:         bookingPatternSnapshot: {
+  467:           not: null,
+  468:         },
+  469:       },
+  470:       select: {
+  471:         id: true,
+  472:       },
+  473:     });
+  474: 
+  475:   let reconciled = 0;
+  476:   let failures = 0;
+  477:   let makeupCreated = 0;
+  478:   let underEntitlementMemberships = 0;
+  479:   let unresolvedEntitlement = 0;
+  480:   const unresolvedMembershipIds: string[] = [];
+  481: 
+  482:   for (const membership of memberships) {
+  483:     try {
+  484:       const result =
+  485:         await db.$transaction(async (tx) =>
+  486:           ensureMembershipBookingsTx({
+  487:             tx,
+  488:             userMembershipId:
+  489:               membership.id,
+  490:           }),
+  491:         );
+  492: 
+  493:       reconciled++;
+  494: 
+  495:       makeupCreated +=
+  496:         result.makeupCreatedCount ?? 0;
+  497: 
+  498:       if (result.underEntitlement) {
+  499:         underEntitlementMemberships++;
+  500:         unresolvedEntitlement +=
+  501:           result.remainingEntitlement ?? 0;
+  502: 
+  503:         unresolvedMembershipIds.push(
+  504:           membership.id,
+  505:         );
+  506: 
+  507:         console.warn(
+  508:           `[MEMBERSHIP_UNDER_ENTITLEMENT] ${membership.id} remaining=${result.remainingEntitlement}`,
+  509:         );
+  510:       }
+  511:     } catch (error) {
+  512:       failures++;
+  513: 
+  514:       console.error(
+  515:         `[MEMBERSHIP_BOOKING_MAINTENANCE_FAILED] ${membership.id}`,
+  516:         error,
+  517:       );
+  518:     }
+  519:   }
+  520: 
+  521:   return {
+  522:     reconciled,
+=== export async function extendRecurringSchedules ===
+  602: export async function extendRecurringSchedules(
+  603:   now = new Date(),
+  604: ): Promise<ScheduleMaintenanceResult> {
+  605:   const classes =
+  606:     await db.class.findMany({
+  607:       where: {
+  608:         isActive: true,
+  609:       },
+  610:       select: {
+  611:         id: true,
+  612:         maxSpots: true,
+  613:         weeklyDay: true,
+  614:         weeklyTime: true,
+  615:         schedules: {
+  616:           where: {
+  617:             isActive: true,
+  618:           },
+  619:           orderBy: [
+  620:             {
+  621:               date: "desc",
+  622:             },
+  623:             {
+  624:               time: "desc",
+  625:             },
+  626:           ],
+  627:           take: 1,
+  628:           select: {
+  629:             date: true,
+  630:             time: true,
+  631:           },
+  632:         },
+  633:       },
+  634:     });
+  635: 
+  636:   let classesProcessed = 0;
+  637:   let schedulesCreated = 0;
+  638: 
+  639:   for (const cls of classes) {
+  640:     const latest = cls.schedules[0];
+  641: 
+  642:     /*
+  643:      * A class with no schedule has no recurrence pattern stored
+  644:      * anywhere in the current schema, so maintenance cannot invent one.
+  645:      */
+  646:     // Canonical weekly settings always take precedence.
+  647:     // Older classes retain the historical schedule fallback.
+  648:     const dayName =
+  649:       cls.weeklyDay ??
+  650:       (latest ? DAYS_AR[scheduleWeekday(latest.date)] : null);
+  651: 
+  652:     const time =
+  653:       cls.weeklyTime ?? latest?.time;
+  654: 
+  655:     if (!dayName || !time) {
+  656:       continue;
+  657:     }
+  658: 
+  659:     const result =
+  660:       await ensureRecurringScheduleForClass({
+  661:         classId: cls.id,
+  662:         dayName,
+  663:         time,
+  664:         maxSpots: cls.maxSpots,
+  665:         now,
+  666:       });
+  667: 
+  668:     classesProcessed++;
+  669:     schedulesCreated += result.created;
+  670:   }
+  671: 
+  672:   /*
+  673:    * Reconcile even if this particular run created zero rows.
+  674:    * This makes a transient reconciliation failure self-healing on the
+  675:    * next maintenance run.
+  676:    */
+  677:   const reconciliation =
+  678:     await reconcileAllFrozenActiveMemberships(now);
+  679: 
+  680:   const offerBoxReconciliation =
+  681:     await reconcileAllFrozenActiveOfferBoxEntitlements(now);
+  682: 
+  683:   if (
+  684:     reconciliation.failures > 0 ||
+  685:     offerBoxReconciliation.failures > 0
+  686:   ) {
+  687:     console.error("[SCHEDULE_RECONCILIATION_REVIEW_REQUIRED]", {
+  688:       membershipFailures: reconciliation.failures,
+  689:       offerBoxFailures: offerBoxReconciliation.failures,
+  690:     });
+  691:   }
+  692: 
+  693:   return {
+  694:     classesProcessed,
+  695:     schedulesCreated,
+  696:     membershipsReconciled:
+  697:       reconciliation.reconciled,
+  698:     reconciliationFailures:
+  699:       reconciliation.failures +
+  700:       offerBoxReconciliation.failures +
+  701:       reconciliation.underEntitlementMemberships +
+  702:       offerBoxReconciliation.underEntitlement,
+  703:     makeupCreated:
+  704:       reconciliation.makeupCreated,
+  705:     underEntitlementMemberships:
+  706:       reconciliation.underEntitlementMemberships,
+  707:     unresolvedEntitlement:
+  708:       reconciliation.unresolvedEntitlement,
+  709:     unresolvedMembershipIds:
+  710:       reconciliation.unresolvedMembershipIds,
+  711:   };
+  712: }
+=== SCHEDULE CHANGE DECISION ===
+    1: export function shouldRegenerateClassSchedule(
+    2:   previous: { day: string; time: string } | null | undefined,
+    3:   next: { day: string; time: string },
+    4: ): boolean {
+    5:   if (!previous) return true;
+    6:   return previous.day !== next.day || previous.time !== next.time;
+    7: }
+=== OBSOLETE SCHEDULE SAFETY ===
+    1: const DAYS_AR = [
+    2:   "\u0627\u0644\u0623\u062d\u062f",
+    3:   "\u0627\u0644\u0627\u062b\u0646\u064a\u0646",
+    4:   "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621",
+    5:   "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621",
+    6:   "\u0627\u0644\u062e\u0645\u064a\u0633",
+    7:   "\u0627\u0644\u062c\u0645\u0639\u0629",
+    8:   "\u0627\u0644\u0633\u0628\u062a",
+    9: ];
+   10: 
+   11: type ExistingSlot = {
+   12:   id: string;
+   13:   date: Date;
+   14:   time: string;
+   15: };
+   16: 
+   17: export function selectObsoleteUnbookedScheduleIds(
+   18:   slots: ExistingSlot[],
+   19:   nextDay: string,
+   20:   nextTime: string,
+   21: ): string[] {
+   22:   const dayIndex = DAYS_AR.findIndex((day) => day === nextDay);
+   23:   if (dayIndex < 0) {
+   24:     throw new Error("INVALID_WEEKLY_DAY");
+   25:   }
+   26: 
+   27:   return slots
+   28:     .filter(
+   29:       (slot) =>
+   30:         slot.time !== nextTime ||
+   31:         new Date(slot.date).getUTCDay() !== dayIndex,
+   32:     )
+   33:     .map((slot) => slot.id);
+   34: }
+=== CANONICAL WEEKLY SCHEDULE ===
+    1: type WeeklyClass = {
+    2:   weeklyDay?: string | null;
+    3:   weeklyTime?: string | null;
+    4: };
+    5: 
+    6: type ScheduleOccurrence = {
+    7:   date: Date;
+    8:   time: string;
+    9: };
+   10: 
+   11: const DAYS_AR = [
+   12:   "\u0627\u0644\u0623\u062d\u062f",
+   13:   "\u0627\u0644\u0627\u062b\u0646\u064a\u0646",
+   14:   "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621",
+   15:   "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621",
+   16:   "\u0627\u0644\u062e\u0645\u064a\u0633",
+   17:   "\u0627\u0644\u062c\u0645\u0639\u0629",
+   18:   "\u0627\u0644\u0633\u0628\u062a",
+   19: ] as const;
+   20: 
+   21: export function resolveClassWeeklySchedule(
+   22:   gymClass: WeeklyClass,
+   23:   firstSchedule: ScheduleOccurrence | null | undefined,
+   24: ) {
+   25:   const fallbackDay = firstSchedule
+   26:     ? DAYS_AR[new Date(firstSchedule.date).getUTCDay()]
+   27:     : DAYS_AR[0];
+   28: 
+   29:   return {
+   30:     day: gymClass.weeklyDay || fallbackDay,
+   31:     time: gymClass.weeklyTime || firstSchedule?.time || "06:00",
+   32:   };
+   33: }
+=== OFFER BOX BOOKING RECONCILIATION ===
+    1: import {
+    2:   getEligibilityPolicySnapshotForSource,
+    3:   isClassAllowedByEligibilitySnapshot,
+    4:   parseEligibilityPolicySnapshot,
+    5:   type EligibilityPolicySnapshot,
+    6:   type EligibilitySource,
+    7: } from "@/lib/get-eligible-classes";
+    8: import { resolveBookingPolicy } from "@/lib/booking/booking-policy";
+    9: import { sumMembershipBookingUnits } from "@/lib/membership-session-units";
+   10: import { assertUserCanBookClassByHealth } from "@/lib/booking/health-booking-policy";
+   11: import {
+   12:   cairoCalendarDateKey,
+   13:   scheduleSlotInstant,
+   14:   scheduleWeekday,
+   15: } from "@/lib/fitzone-time";
+   16: 
+   17: export type MembershipBookingAction = "back_to_schedule" | "back_to_plan";
+   18: 
+   19: export class MembershipBookingPlanError extends Error {
+   20:   action?: MembershipBookingAction;
+   21: 
+   22:   constructor(message: string, action?: MembershipBookingAction) {
+   23:     super(message);
+   24:     this.name = "MembershipBookingPlanError";
+   25:     this.action = action;
+   26:   }
+   27: }
+   28: 
+   29: type BookingPlanInput = {
+   30:   tx: any;
+   31:   userId: string;
+   32:   userMembershipId: string;
+   33:   startDate: Date;
+   34:   endDate: Date;
+   35:   selectedScheduleIds: string[];
+   36:   source: EligibilitySource;
+   37:   plan: {
+   38:     kind: string;
+   39:     sessionsCount: number | null;
+   40:     duration: number;
+   41:   };
+   42: };
+   43: 
+   44: type BookingOwner =
+   45:   | { kind: "membership"; id: string }
+   46:   | { kind: "offer_box"; id: string };
+   47: 
+   48: type OfferBoxBookingPlanInput =
+   49:   Omit<BookingPlanInput, "userMembershipId"> & {
+   50:     offerBoxEntitlementId: string;
+   51:   };
+   52: 
+   53: type SharedBookingPlanInput =
+   54:   Omit<BookingPlanInput, "userMembershipId"> & {
+   55:     owner: BookingOwner;
+   56:   };
+   57: 
+   58: function bookingOwnerFields(owner: BookingOwner) {
+   59:   return owner.kind === "membership"
+   60:     ? { userMembershipId: owner.id }
+   61:     : {
+   62:         userMembershipId: null,
+   63:         offerBoxEntitlementId: owner.id,
+   64:       };
+   65: }
+   66: 
+   67: type BookingPattern = {
+   68:   classId: string;
+   69:   time: string;
+   70:   dayOfWeek: number;
+   71: };
+   72: 
+   73: type BookingPolicy = {
+   74:   durationDays: number;
+   75:   totalSessions: number | null;
+   76:   minSessionsPerWeek: number | null;
+   77:   selectedSessionsPerWeek: number;
+   78:   selectedDaysPerWeek: number;
+   79:   maxSessionsPerDay: number;
+   80:   requireDistinctClassesPerDay?: boolean;
+   81: };
+   82: 
+   83: type BookingContract = {
+   84:   version: 1;
+   85:   timezone: "Africa/Cairo";
+   86:   source: EligibilitySource;
+   87:   eligibility: EligibilityPolicySnapshot;
+   88:   seedScheduleIds: string[];
+   89:   patterns: BookingPattern[];
+   90:   policy: BookingPolicy;
+   91: };
+   92: 
+   93: const parseBookingContract = (
+   94:   value: string | null | undefined,
+   95:   userMembershipId: string,
+   96:   fallbackSeedScheduleIds: string[] = [],
+   97: ): BookingContract | null => {
+   98:   if (!value) return null;
+   99: 
+  100:   let parsed: unknown;
+  101: 
+  102:   try {
+  103:     parsed = JSON.parse(value);
+  104:   } catch {
+  105:     throw new Error(
+  106:       `Invalid bookingPatternSnapshot JSON for membership ${userMembershipId}`,
+  107:     );
+  108:   }
+  109: 
+  110:   if (!parsed || typeof parsed !== "object") {
+  111:     throw new Error(
+  112:       `Invalid bookingPatternSnapshot for membership ${userMembershipId}`,
+  113:     );
+  114:   }
+  115: 
+  116:   const candidate = parsed as Partial<BookingContract>;
+  117: 
+  118:   if (
+  119:     candidate.version !== 1 ||
+  120:     candidate.timezone !== "Africa/Cairo" ||
+=== RELATED TEST NAMES ===
+--- __tests__/unit/class-schedule-change-b128.test.ts ---
+4: describe("B128 class schedule mutation guard", () => {
+7: it("does not regenerate for unchanged day and time", () => {
+11: it("regenerates when the day changes", () => {
+20: it("regenerates when the time changes", () => {
+29: it("retains the previous behavior if the original class is unavailable", () => {
+--- __tests__/unit/class-weekly-schedule-b138.test.ts ---
+4: describe("B138 canonical weekly schedule", () => {
+10: it("uses canonical schedule instead of old booked time", () => {
+20: it("preserves legacy fallback", () => {
+30: it("handles no future schedule", () => {
+37: it("does not mutate booked history", () => {
+--- __tests__/unit/class-weekly-schedule-cleanup-b148.test.ts ---
+10: describe("B148 safe weekly schedule replacement", () => {
+11: it("preserves existing occurrences matching the new pattern", () => {
+17: it("does not delete matching rows on an unchanged schedule", () => {
+23: it("rejects unknown weekdays instead of guessing", () => {
+29: it("does not mutate the supplied inventory", () => {
