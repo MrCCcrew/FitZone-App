@@ -282,6 +282,46 @@ const css = `
     .fz-hero-stats{gap:22px;margin-top:26px;}
   }
   @media(prefers-reduced-motion:reduce){.fz-marq,.fz-spin,.fz-pulse-dot{animation:none;}}
+  .fz-featured{position:relative;overflow:hidden;border-radius:40px;background:${C.berryDeep};color:#fff;padding:40px 44px;display:flex;gap:34px;align-items:center;flex-wrap:wrap;box-shadow:0 30px 70px rgba(91,18,56,.25);}
+  .fz-featured-glow{position:absolute;width:340px;height:340px;border-radius:50%;background:${C.hot};opacity:.32;filter:blur(80px);inset-inline-end:-80px;top:-120px;pointer-events:none;}
+  .fz-featured-copy{position:relative;flex:1 1 420px;min-width:0;}
+  .fz-featured-badge{display:inline-flex;padding:7px 14px;border-radius:999px;background:${C.hot};font-size:13px;font-weight:800;}
+  .fz-featured-title{font-family:var(--fz-display);font-size:clamp(26px,3vw,38px);font-weight:900;line-height:1.35;margin:14px 0 8px;}
+  .fz-featured-sub{color:#F3D2E2;font-size:16px;line-height:1.8;margin:0 0 14px;}
+  .fz-featured-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px;}
+  .fz-featured-list li{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-size:14px;}
+  .fz-featured-list li span{color:#FF7AB6;}
+  .fz-featured-price{position:relative;flex:0 1 280px;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:24px;text-align:center;}
+  .fz-featured-old{color:#E9A9C6;text-decoration:line-through;font-size:16px;}
+  .fz-featured-now{font-family:var(--fz-display);font-size:56px;font-weight:900;line-height:1.1;}
+  .fz-featured-per{color:#F3D2E2;font-size:14px;}
+  @media(max-width:767px){.fz-featured{padding:26px 20px;border-radius:30px;}.fz-featured-price{flex-basis:100%;}}
+  .fz-quick{transition:transform .2s,box-shadow .2s,border-color .2s;}
+  .fz-quick:hover{transform:translateY(-3px);border-color:${C.red}55 !important;box-shadow:0 14px 30px rgba(122,16,72,.1);}
+  .fz-today-card{padding:10px !important;border-radius:28px !important;}
+  .fz-today-photo{position:relative;height:230px;border-radius:120px 120px 22px 22px;overflow:hidden;background:linear-gradient(160deg,#FFD1E3,#EBDDFF);display:flex;align-items:center;justify-content:center;}
+  .fz-today-photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
+  .fz-today-initial{font-family:var(--fz-display);font-size:64px;font-weight:900;color:${C.berry};opacity:.55;}
+  .fz-today-time{position:absolute;bottom:12px;inset-inline-start:12px;background:${C.berryDeep};color:#fff;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;direction:ltr;}
+  .fz-today-spots{position:absolute;bottom:12px;inset-inline-end:12px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:800;}
+  .fz-today-body{padding:14px 8px 6px;}
+  .fz-today-name{font-family:var(--fz-display);font-size:18px;font-weight:800;line-height:1.45;color:${C.white};margin-bottom:4px;}
+  .fz-today-coach{font-size:13px;color:${C.gray};margin-bottom:14px;}
+  @media(max-width:640px){.fz-today-photo{height:200px;}}
+  .fz-wallet-band{background:linear-gradient(135deg,${C.blush},${C.lilac});border-radius:44px;padding:44px !important;max-width:1264px !important;}
+  .fz-wallet-card{height:210px;border-radius:30px;background:${C.berry};color:#fff;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(-3deg);box-shadow:0 30px 60px rgba(122,16,72,.3);max-width:420px;width:100%;align-self:center;}
+  @media(max-width:767px){.fz-wallet-band{padding:26px 18px !important;border-radius:32px;margin:0 12px;}.fz-wallet-card{transform:rotate(-1.5deg);height:180px;}}
+  .fz-shop-band{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;}
+  .fz-shop-panel{position:relative;overflow:hidden;flex:1 1 340px;min-width:0;border-radius:40px;background:${C.white};color:#fff;padding:34px;display:flex;flex-direction:column;gap:14px;}
+  .fz-shop-panel-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:${C.red};opacity:.35;filter:blur(60px);inset-inline-start:-60px;bottom:-80px;pointer-events:none;}
+  .fz-shop-panel>*{position:relative;}
+  .fz-shop-panel-tag{align-self:flex-start;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:13px;font-weight:700;}
+  .fz-shop-panel-title{font-family:var(--fz-display);font-size:clamp(28px,3vw,42px);font-weight:900;line-height:1.4;margin:0;}
+  .fz-shop-panel-sub{margin:0;color:#E9CDDB;line-height:1.8;}
+  .fz-shop-panel-points{display:flex;flex-direction:column;gap:8px;font-size:14px;color:#F3D2E2;}
+  .fz-shop-panel-points span::before{content:"✦";color:#FF7AB6;margin-inline-end:8px;}
+  .fz-shop-products{flex:2 1 560px;min-width:0;}
+  @media(max-width:767px){.fz-shop-panel{padding:24px 20px;border-radius:30px;}.fz-shop-panel-points{display:none;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -3488,7 +3528,8 @@ const DEFAULT_HOME_MEMBERSHIPS: Array<{
   color: string;
   popular: boolean;
 }> = [];
-const HOME_PLAN_COLORS = [C.gray, C.red, C.gold, "#A855F7", "#3498DB"];
+// 2027: plan accents stay inside the brand family.
+const HOME_PLAN_COLORS = [C.berry, C.red, C.redText, "#7C3AED", C.berryDeep];
 const cycleLabel = (cycle?: string | null, days?: number) => {
   const lang = getUiLang();
   const labels = {
@@ -6281,7 +6322,7 @@ const HomePage = ({
                     ? Math.max(maxSubscribers - offer.currentSubscribers, 0)
                     : null;
                   const isSpecial = offer.type === "special";
-                  const accentColor = isSpecial ? C.redText : C.goldText;
+                  const accentColor = isSpecial ? C.redText : C.berry;
                   return (
                     <div
                       key={offer.id}
@@ -6296,9 +6337,11 @@ const HomePage = ({
                       {offer.image && (
                         <div
                           style={{
-                            height: 180,
+                            height: 210,
                             overflow: "hidden",
                             position: "relative",
+                            margin: "12px 12px 0",
+                            borderRadius: 22,
                           }}
                         >
                           <img
@@ -6315,7 +6358,7 @@ const HomePage = ({
                               position: "absolute",
                               inset: 0,
                               background:
-                                "linear-gradient(to top, rgba(10,5,8,.75) 0%, transparent 55%)",
+                                "linear-gradient(to top, rgba(43,15,30,.25) 0%, transparent 45%)",
                             }}
                           />
                           <span
@@ -6325,10 +6368,10 @@ const HomePage = ({
                               insetInlineStart: 12,
                               background: accentColor,
                               color: "#fff",
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 800,
-                              padding: "3px 10px",
-                              borderRadius: 20,
+                              padding: "6px 12px",
+                              borderRadius: 999,
                             }}
                           >
                             {isSpecial
@@ -6339,7 +6382,7 @@ const HomePage = ({
                           </span>
                         </div>
                       )}
-                      <div style={{ padding: "20px 22px 22px" }}>
+                      <div style={{ padding: "18px 22px 22px" }}>
                         {!offer.image && (
                           <span
                             style={{
@@ -6348,10 +6391,10 @@ const HomePage = ({
                                 ? C.redText
                                 : `${accentColor}22`,
                               color: isSpecial ? "#fff" : accentColor,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 800,
-                              padding: "3px 10px",
-                              borderRadius: 20,
+                              padding: "6px 12px",
+                              borderRadius: 999,
                               marginBottom: 10,
                             }}
                           >
@@ -6379,7 +6422,8 @@ const HomePage = ({
                           )}
                         <div
                           style={{
-                            fontSize: 32,
+                            fontSize: 34,
+                            fontFamily: "var(--fz-display)",
                             fontWeight: 900,
                             color: accentColor,
                             lineHeight: 1,
@@ -6406,7 +6450,8 @@ const HomePage = ({
                         <h3
                           style={{
                             fontWeight: 800,
-                            fontSize: 15,
+                            fontSize: 18,
+                            lineHeight: 1.45,
                             color: C.white,
                             marginBottom: 6,
                           }}
@@ -6514,19 +6559,20 @@ const HomePage = ({
                             <div
                               key={item.label}
                               style={{
-                                minWidth: 48,
-                                borderRadius: 10,
-                                background: "rgba(255,255,255,.06)",
-                                border: `1px solid rgba(255,255,255,.1)`,
+                                minWidth: 52,
+                                borderRadius: 14,
+                                background: C.bgCard2,
+                                border: `1px solid ${C.border}`,
                                 padding: "8px 6px",
                                 textAlign: "center",
                               }}
                             >
                               <div
                                 style={{
-                                  fontSize: 16,
+                                  fontSize: 18,
+                                  fontFamily: "var(--fz-display)",
                                   fontWeight: 900,
-                                  color: cd.expired ? C.gray : accentColor,
+                                  color: cd.expired ? C.gray : C.white,
                                 }}
                               >
                                 {String(item.value).padStart(2, "0")}
@@ -6616,7 +6662,7 @@ const HomePage = ({
               style={{
                 marginTop: 8,
                 padding: "8px 10px",
-                borderRadius: 8,
+                borderRadius: 14,
                 background: "#FEF2F2",
                 color: "#991B1B",
                 fontSize: 12,
@@ -6659,10 +6705,12 @@ const HomePage = ({
                     >
                       <div
                         style={{
-                          height: 180,
+                          height: 210,
                           overflow: "hidden",
                           position: "relative",
                           flexShrink: 0,
+                          margin: "12px 12px 0",
+                          borderRadius: 22,
                         }}
                       >
                         {plan.image ? (
@@ -6707,7 +6755,7 @@ const HomePage = ({
                             position: "absolute",
                             inset: 0,
                             background:
-                              "linear-gradient(to top, rgba(10,5,8,.80) 0%, transparent 55%)",
+                              "linear-gradient(to top, rgba(43,15,30,.25) 0%, transparent 45%)",
                           }}
                         />
                         {pct > 0 && (
@@ -6718,10 +6766,10 @@ const HomePage = ({
                               insetInlineStart: 12,
                               background: C.gold,
                               color: "#000",
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 800,
-                              padding: "3px 10px",
-                              borderRadius: 20,
+                              padding: "6px 12px",
+                              borderRadius: 999,
                             }}
                           >
                             {t(`خصم ${pct}%`, `${pct}% off`)}
@@ -6753,7 +6801,8 @@ const HomePage = ({
                         )}
                         <div
                           style={{
-                            fontSize: 32,
+                            fontSize: 34,
+                            fontFamily: "var(--fz-display)",
                             fontWeight: 900,
                             color: C.redText,
                             lineHeight: 1,
@@ -6850,205 +6899,64 @@ const HomePage = ({
           </section>
         )}
 
-      {/* ─ FEATURED PLAN (Open Time) on Home ─ */}
+      {/* ─ FEATURED PLAN on Home (admin: Subscriptions → plan → Featured) ─ */}
       {homeDataReady &&
         homeSectionTopology.current.featured &&
         homeFeaturedPlan && (
-          <section
-            className="section"
-            style={{ paddingTop: 40, paddingBottom: 40 }}
-          >
+          <section className="section" style={{ paddingTop: 30, paddingBottom: 30 }}>
             <div className="container">
-              <div
-                style={{
-                  borderRadius: 20,
-                  border: "2px solid rgba(199,0,114,0.45)",
-                  background:
-                    "linear-gradient(135deg, rgba(28,0,22,0.97) 0%, rgba(48,0,32,0.97) 60%, rgba(33,0,25,0.97) 100%)",
-                  boxShadow:
-                    "0 20px 60px rgba(199,0,114,0.15), 0 4px 20px rgba(0,0,0,0.4)",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: viewportWidth() < 768 ? "column" : "row",
-                  alignItems: "center",
-                  gap: 0,
-                }}
-              >
-                {/* Left: accent strip */}
-                <div
-                  style={{
-                    width: viewportWidth() < 768 ? "100%" : 6,
-                    height: viewportWidth() < 768 ? 6 : "auto",
-                    background: "linear-gradient(135deg, #c70072, #8c004f)",
-                    flexShrink: 0,
-                    alignSelf: "stretch",
-                  }}
-                />
-                <div
-                  style={{
-                    padding: viewportWidth() < 768 ? "28px 20px" : "32px 40px",
-                    flex: 1,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      gap: 20,
+              <div className="fz-featured">
+                <div className="fz-featured-glow" aria-hidden="true" />
+                <div className="fz-featured-copy">
+                  <span className="fz-featured-badge">{t("اشتراك مميز", "Featured plan")}</span>
+                  <h3 className="fz-featured-title">{homeFeaturedPlan.name}</h3>
+                  <p className="fz-featured-sub">
+                    {homeFeaturedPlan.subtitle ??
+                      t(
+                        `احضري كلاسات بلا حدود خلال ${homeFeaturedPlan.durationDays} يومًا كاملة`,
+                        `Unlimited classes for ${homeFeaturedPlan.durationDays} full days`,
+                      )}
+                  </p>
+                  {homeFeaturedPlan.features.length > 0 && (
+                    <ul className="fz-featured-list">
+                      {homeFeaturedPlan.features.map((feat, i) => (
+                        <li key={i}>
+                          <span aria-hidden="true">✦</span>
+                          {feat}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="fz-featured-price">
+                  {homeFeaturedPlan.priceBefore != null &&
+                    homeFeaturedPlan.priceBefore > homeFeaturedPlan.price && (
+                      <div className="fz-featured-old">
+                        {homeFeaturedPlan.priceBefore.toLocaleString("ar-EG")} {t("ج.م", "EGP")}
+                      </div>
+                    )}
+                  <div className="fz-featured-now">
+                    {homeFeaturedPlan.price.toLocaleString("ar-EG")}
+                  </div>
+                  <div className="fz-featured-per">
+                    {t("جنيه", "EGP")} / {homeFeaturedPlan.durationDays} {t("يوم", "days")}
+                  </div>
+                  <button
+                    className="btn-primary"
+                    style={{ background: C.hot, width: "100%", marginTop: 14 }}
+                    onClick={() => {
+                      navigate("memberships");
+                      setTimeout(
+                        () =>
+                          window.dispatchEvent(
+                            new CustomEvent("fitzone:goto-featured"),
+                          ),
+                        120,
+                      );
                     }}
                   >
-                    <div>
-                      <div
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          background: "rgba(199,0,114,0.15)",
-                          border: "1px solid rgba(199,0,114,0.35)",
-                          borderRadius: 8,
-                          padding: "4px 12px",
-                          marginBottom: 12,
-                        }}
-                      >
-                        <span style={{ fontSize: 14 }}>⭐</span>
-                        <span
-                          style={{
-                            color: "#c70072",
-                            fontSize: 12,
-                            fontWeight: 800,
-                          }}
-                        >
-                          اشتراك مميز
-                        </span>
-                      </div>
-                      <h3
-                        style={{
-                          fontSize: 28,
-                          fontWeight: 900,
-                          color: "#c70072",
-                          marginBottom: 6,
-                        }}
-                      >
-                        {homeFeaturedPlan.name}
-                      </h3>
-                      <p
-                        style={{
-                          color: "#f0c0d8",
-                          fontSize: 14,
-                          marginBottom: 14,
-                          lineHeight: 1.7,
-                        }}
-                      >
-                        {homeFeaturedPlan.subtitle ??
-                          t(
-                            `احضري كلاسات بلا حدود خلال ${homeFeaturedPlan.durationDays} يومًا كاملة`,
-                            `Unlimited classes for ${homeFeaturedPlan.durationDays} full days`,
-                          )}
-                      </p>
-                      <ul
-                        style={{
-                          listStyle: "none",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 6,
-                        }}
-                      >
-                        {homeFeaturedPlan.features.map((feat, i) => (
-                          <li
-                            key={i}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 8,
-                              color: "#f0c0d8",
-                              fontSize: 13,
-                            }}
-                          >
-                            <span style={{ color: "#c70072", fontSize: 14 }}>
-                              ✦
-                            </span>
-                            {feat}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div style={{ textAlign: "center", flexShrink: 0 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          gap: 2,
-                          marginBottom: 4,
-                        }}
-                      >
-                        {homeFeaturedPlan.priceBefore != null &&
-                          homeFeaturedPlan.priceBefore >
-                            homeFeaturedPlan.price && (
-                            <div
-                              style={{
-                                fontSize: 16,
-                                color: "#b06080",
-                                textDecoration: "line-through",
-                              }}
-                            >
-                              {homeFeaturedPlan.priceBefore.toLocaleString(
-                                "ar-EG",
-                              )}{" "}
-                              {t("ج.م", "EGP")}
-                            </div>
-                          )}
-                        <div
-                          style={{
-                            fontSize: 38,
-                            fontWeight: 900,
-                            color: "#c70072",
-                          }}
-                        >
-                          {homeFeaturedPlan.price.toLocaleString("ar-EG")}
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          color: "#f0c0d8",
-                          fontSize: 13,
-                          marginBottom: 16,
-                        }}
-                      >
-                        {t("جنيه", "EGP")} / {homeFeaturedPlan.durationDays}{" "}
-                        {t("يوم", "days")}
-                      </div>
-                      <button
-                        onClick={() => {
-                          navigate("memberships");
-                          setTimeout(
-                            () =>
-                              window.dispatchEvent(
-                                new CustomEvent("fitzone:goto-featured"),
-                              ),
-                            120,
-                          );
-                        }}
-                        style={{
-                          background:
-                            "linear-gradient(135deg, #c70072, #8c004f)",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: 12,
-                          padding: "14px 28px",
-                          fontWeight: 900,
-                          fontSize: 15,
-                          cursor: "pointer",
-                          fontFamily: "var(--fz-font)",
-                          boxShadow: "0 6px 20px rgba(199,0,114,0.4)",
-                        }}
-                      >
-                        {t("اشتركي الآن ⭐", "Subscribe Now ⭐")}
-                      </button>
-                    </div>
-                  </div>
+                    {t("اشتركي الآن", "Subscribe now")}
+                  </button>
                 </div>
               </div>
             </div>
@@ -7056,13 +6964,7 @@ const HomePage = ({
         )}
 
       {/* ─ QUICK ACTIONS ─ */}
-      <section
-        style={{
-          background: C.bgCard,
-          borderBottom: `1px solid ${C.border}`,
-          padding: "0",
-        }}
-      >
+      <section style={{ padding: "10px 0 20px" }}>
         <div className="container">
           <div
             style={{
@@ -7072,6 +6974,7 @@ const HomePage = ({
                 "repeat(3, 1fr)",
                 "repeat(6, 1fr)",
               ),
+              gap: 12,
             }}
           >
             {[
@@ -7115,15 +7018,16 @@ const HomePage = ({
                 page: "wallet",
                 sub: t("بونص حتى 15%", "Bonus up to 15%"),
               },
-            ].map(({ icon, label, page, sub }) => (
+            ].map(({ icon, label, page, sub }, tileIndex) => (
               <button
                 key={icon}
                 onClick={() => navigate(page)}
+                className="fz-quick"
                 style={{
-                  background: "none",
-                  border: "none",
-                  borderLeft: `1px solid ${C.border}`,
-                  padding: "20px 16px",
+                  background: "#fff",
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 22,
+                  padding: "16px 14px",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -7134,19 +7038,19 @@ const HomePage = ({
               >
                 <div
                   style={{
-                    width: 44,
-                    height: 44,
-                    background: "rgba(233,30,99,.12)",
-                    borderRadius: 8,
+                    width: 46,
+                    height: 46,
+                    background: [C.blush, C.lilac, "#FFD1E3", C.berry, C.blush, C.lilac][tileIndex % 6],
+                    borderRadius: 16,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
                   }}
                 >
-                  <I n={icon} s={20} c={C.red} />
+                  <I n={icon} s={20} c={tileIndex % 6 === 3 ? "#fff" : tileIndex % 2 ? C.berry : C.red} />
                 </div>
-                <div style={{ textAlign: "right" }}>
+                <div style={{ textAlign: "start" }}>
                   <div
                     style={{ fontWeight: 700, fontSize: 14, color: C.white }}
                   >
@@ -7225,7 +7129,7 @@ const HomePage = ({
 
       {/* ─ MEMBERSHIPS / PACKAGES ─ */}
       {hydrationDisable !== "memberships" && (
-        <section className="section" style={{ background: C.bgCard }}>
+        <section className="section" style={{ background: "#fff", borderRadius: 48, margin: "0 12px" }}>
           <div className="container">
             <div
               style={{
@@ -7315,7 +7219,7 @@ const HomePage = ({
                         padding: 0,
                         overflow: "hidden",
                         border: `1px solid ${accentColor}33`,
-                        boxShadow: m.popular ? `0 0 0 2px ${C.red}` : "none",
+                        boxShadow: m.popular ? `0 0 0 2px ${C.red}, 0 24px 50px rgba(224,21,111,.16)` : "none",
                         display: "flex",
                         flexDirection: "column",
                         height: "100%",
@@ -7324,10 +7228,12 @@ const HomePage = ({
                       {/* Full-bleed image */}
                       <div
                         style={{
-                          height: 180,
+                          height: 210,
                           overflow: "hidden",
                           position: "relative",
                           flexShrink: 0,
+                          margin: "12px 12px 0",
+                          borderRadius: 22,
                         }}
                       >
                         {m.image ? (
@@ -7372,7 +7278,7 @@ const HomePage = ({
                             position: "absolute",
                             inset: 0,
                             background:
-                              "linear-gradient(to top, rgba(10,5,8,.80) 0%, transparent 55%)",
+                              "linear-gradient(to top, rgba(43,15,30,.25) 0%, transparent 45%)",
                           }}
                         />
                         {m.popular && (
@@ -7383,13 +7289,13 @@ const HomePage = ({
                               insetInlineEnd: 12,
                               background: C.redDark,
                               color: "#fff",
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: 800,
-                              padding: "3px 10px",
-                              borderRadius: 20,
+                              padding: "6px 12px",
+                              borderRadius: 999,
                             }}
                           >
-                            ⭐ {t("الأكثر شعبية", "Most popular")}
+                            {t("الأكثر طلبًا", "Most popular")}
                           </span>
                         )}
                         {hasDis && discount != null && (
@@ -7400,10 +7306,10 @@ const HomePage = ({
                               insetInlineStart: 12,
                               background: C.gold,
                               color: "#000",
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 800,
-                              padding: "3px 10px",
-                              borderRadius: 20,
+                              padding: "6px 12px",
+                              borderRadius: 999,
                             }}
                           >
                             {t(`خصم ${discount}%`, `${discount}% off`)}
@@ -7421,7 +7327,8 @@ const HomePage = ({
                       >
                         <div
                           style={{
-                            fontSize: 30,
+                            fontSize: 34,
+                            fontFamily: "var(--fz-display)",
                             fontWeight: 900,
                             color: textColor,
                             lineHeight: 1,
@@ -7454,7 +7361,8 @@ const HomePage = ({
                         <h3
                           style={{
                             fontWeight: 800,
-                            fontSize: 15,
+                            fontSize: 18,
+                            lineHeight: 1.45,
                             color: C.white,
                             marginBottom: 12,
                           }}
@@ -7557,7 +7465,8 @@ const HomePage = ({
                 style={{
                   position: "absolute",
                   left: -12,
-                  top: "50%",
+                  top: "40%",
+                  background: "#fff",
                   transform: "translateY(-50%)",
                   padding: "10px 12px",
                   borderRadius: 999,
@@ -7573,7 +7482,8 @@ const HomePage = ({
                 style={{
                   position: "absolute",
                   right: -12,
-                  top: "50%",
+                  top: "40%",
+                  background: "#fff",
                   transform: "translateY(-50%)",
                   padding: "10px 12px",
                   borderRadius: 999,
@@ -7602,49 +7512,38 @@ const HomePage = ({
                       <div
                         key={`${s.id}-${copyIndex}-${index}`}
                         dir={lang === "ar" ? "rtl" : "ltr"}
-                        className="card today-class-card"
-                        style={{
-                          padding: 20,
-                          borderRight: `3px solid ${s.color}`,
-                        }}
+                        className="card today-class-card fz-today-card"
                       >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            marginBottom: 12,
-                          }}
-                        >
-                          <span
-                            style={{
-                              background: `${s.color}22`,
-                              color: s.color,
-                              padding: "4px 12px",
-                              borderRadius: 4,
-                              fontSize: 13,
-                              fontWeight: 700,
-                            }}
-                          >
+                        <div className="fz-today-photo">
+                          {s.trainerImage ? (
+                            <img
+                              src={s.trainerImage}
+                              alt={s.trainer || t("المدربة", "Trainer")}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="fz-today-initial" aria-hidden="true">
+                              {(s.trainer || s.name || "F").trim().charAt(0)}
+                            </span>
+                          )}
+                          <span className="fz-today-time">
                             {formatTime12Hour(s.time, { meridiem: "en" })}
                           </span>
                           <span
+                            className="fz-today-spots"
                             style={{
-                              fontSize: 11,
-                              padding: "3px 10px",
-                              borderRadius: 4,
                               background:
                                 s.spots === 0
-                                  ? "rgba(239,68,68,.15)"
+                                  ? "#FEE2E2"
                                   : s.spots < 4
-                                    ? "rgba(234,179,8,.12)"
-                                    : "rgba(34,197,94,.12)",
+                                    ? "#FEF3C7"
+                                    : "#DCFCE7",
                               color:
                                 s.spots === 0
-                                  ? "#EF4444"
+                                  ? "#B91C1C"
                                   : s.spots < 4
-                                    ? "#EAB308"
-                                    : C.success,
-                              fontWeight: 600,
+                                    ? "#92400E"
+                                    : C.successText,
                             }}
                           >
                             {s.spots === 0
@@ -7654,84 +7553,35 @@ const HomePage = ({
                                 : t("متاح الآن", "Available")}
                           </span>
                         </div>
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            fontSize: 16,
-                            color: C.white,
-                            marginBottom: 4,
-                          }}
-                        >
-                          {s.name}
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 8,
-                            marginBottom: 16,
-                          }}
-                        >
-                          {s.trainerImage ? (
-                            <img
-                              src={s.trainerImage}
-                              alt={s.trainer || t("المدربة", "Trainer")}
-                              loading="lazy"
-                              style={{
-                                width: 40,
-                                height: 40,
-                                borderRadius: "50%",
-                                objectFit: "cover",
-                                objectPosition: "top",
-                                flexShrink: 0,
-                                border: `2px solid ${s.color}88`,
-                              }}
-                            />
-                          ) : (
-                            <div
-                              style={{
-                                width: 40,
-                                height: 40,
-                                borderRadius: "50%",
-                                background: `${s.color}22`,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontSize: 18,
-                                flexShrink: 0,
-                              }}
-                            >
-                              👩
-                            </div>
-                          )}
-                          <span style={{ color: C.gray, fontSize: 13 }}>
+                        <div className="fz-today-body">
+                          <div className="fz-today-name">{s.name}</div>
+                          <div className="fz-today-coach">
                             {t("مع المدربة", "With trainer")}:{" "}
                             {s.trainer ||
                               t("لم يتم تحديد المدربة", "Not assigned")}
-                          </span>
+                          </div>
+                          <button
+                            className="btn-primary"
+                            style={{
+                              width: "100%",
+                              padding: "11px",
+                              fontSize: 14,
+                              opacity: s.spots === 0 ? 0.5 : 1,
+                            }}
+                            disabled={s.spots === 0}
+                            onClick={() => {
+                              window.dispatchEvent(
+                                new CustomEvent("fitzone:trial-booking", {
+                                  detail: { scheduleId: s.id },
+                                }),
+                              );
+                            }}
+                          >
+                            {s.spots === 0
+                              ? t("ممتلئ", "Full")
+                              : t("احجزي الآن", "Book now")}
+                          </button>
                         </div>
-                        <button
-                          className="btn-primary"
-                          style={{
-                            width: "100%",
-                            justifyContent: "center",
-                            padding: "8px",
-                            fontSize: 13,
-                            opacity: s.spots === 0 ? 0.5 : 1,
-                          }}
-                          disabled={s.spots === 0}
-                          onClick={() => {
-                            window.dispatchEvent(
-                              new CustomEvent("fitzone:trial-booking", {
-                                detail: { scheduleId: s.id },
-                              }),
-                            );
-                          }}
-                        >
-                          {s.spots === 0
-                            ? t("ممتلئ", "Full")
-                            : t("احجزي الآن", "Book now")}
-                        </button>
                       </div>
                     )),
                   )}
@@ -7743,16 +7593,9 @@ const HomePage = ({
       </section>
 
       {/* ─ WALLET + REWARDS BANNER ─ */}
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE8F0 0%, ${C.bgCard} 100%)`,
-          borderTop: `1px solid ${C.border}`,
-          borderBottom: `1px solid ${C.border}`,
-          padding: "64px 0",
-        }}
-      >
+      <section style={{ padding: "40px 0" }}>
         <div
-          className="container"
+          className="container fz-wallet-band"
           style={{
             display: "grid",
             gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 1fr"),
@@ -7763,17 +7606,18 @@ const HomePage = ({
           <div>
             <span
               className="tag"
-              style={{ marginBottom: 16, display: "inline-flex" }}
+              style={{ marginBottom: 16, display: "inline-flex", background: "#fff" }}
             >
-              💳 {t("نظام المحفظة والمكافآت", "Wallet & rewards system")}
+              {t("نظام المحفظة والمكافآت", "Wallet & rewards system")}
             </span>
             <h2
               style={{
-                fontSize: 36,
+                fontSize: "clamp(30px,3.6vw,46px)",
+                fontFamily: "var(--fz-display)",
                 fontWeight: 900,
                 color: C.white,
                 marginBottom: 16,
-                lineHeight: 1.2,
+                lineHeight: 1.35,
               }}
             >
               {t("اشحني محفظتك", "Top up your wallet")}
@@ -7795,7 +7639,7 @@ const HomePage = ({
                 "Extra bonus with every top-up! Add 200 EGP and get +20 EGP. Earn points with every purchase and redeem exclusive discounts.",
               )}
             </p>
-            <div style={{ display: "flex", gap: 12 }}>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <button
                 className="btn-primary"
                 onClick={() => navigate("wallet")}
@@ -7806,33 +7650,53 @@ const HomePage = ({
               <button
                 className="btn-ghost"
                 onClick={() => navigate("rewards")}
-                style={{ fontSize: 14 }}
+                style={{ fontSize: 14, background: "#fff" }}
               >
                 {t("فيتزوناتي", "My FitZonas")}
               </button>
             </div>
           </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div className="fz-wallet-card" aria-hidden="true">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontFamily: "var(--fz-display)", fontWeight: 900, fontSize: 18 }}>FITZONE WALLET</span>
+              {summary?.authenticated && summary.rewardTier && (
+                <span style={{ fontWeight: 700, fontSize: 13 }}>{summary.rewardTier}</span>
+              )}
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: "#FFC6DE" }}>{t("رصيد المحفظة", "Wallet balance")}</div>
+              <div style={{ fontFamily: "var(--fz-display)", fontSize: 38, fontWeight: 900 }}>
+                {formatCurrency(summary?.authenticated ? summary.walletBalance ?? 0 : 0)} {t("ج.م", "EGP")}
+              </div>
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 13 }}>
+              {summary?.authenticated
+                ? `${(summary.rewardPoints ?? 0).toLocaleString(lang === "en" ? "en-US" : "ar-EG")} ${t("فيتزونة", "FitZonas")}`
+                : t("سجّلي دخولك وشوفي رصيدك", "Log in to see your balance")}
+            </div>
+          </div>
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 1fr"),
-              gap: 16,
+              gridTemplateColumns: responsiveColumns("1fr 1fr", "1fr 1fr", "1fr 1fr"),
+              gap: 12,
             }}
           >
             {walletHighlights.map(([icon, val, lbl]) => (
               <div
                 key={lbl}
                 style={{
-                  background: C.bgCard2,
+                  background: "#fff",
                   border: `1px solid ${C.border}`,
-                  borderRadius: 12,
-                  padding: "20px 16px",
+                  borderRadius: 22,
+                  padding: "16px 14px",
                   textAlign: "center",
                 }}
               >
-                <div style={{ fontSize: 26, marginBottom: 8 }}>{icon}</div>
+                <div style={{ fontSize: 22, marginBottom: 6 }}>{icon}</div>
                 <div
-                  style={{ color: C.goldDark, fontWeight: 900, fontSize: 20 }}
+                  style={{ color: C.berry, fontWeight: 900, fontSize: 20, fontFamily: "var(--fz-display)" }}
                 >
                   {val}
                 </div>
@@ -7842,6 +7706,7 @@ const HomePage = ({
               </div>
             ))}
           </div>
+          </div>
         </div>
       </section>
 
@@ -7849,37 +7714,35 @@ const HomePage = ({
       {storeEnabled && (
         <section className="section">
           <div className="container">
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 32,
-              }}
-            >
-              <div>
-                <h2 className="section-title">
-                  {t("المتجر", "Shop")} <span>{t("الرياضي", "gear")}</span>
-                </h2>
-                <p className="section-sub">
-                  {t(
-                    "متجر رياضي يضم منتجات مختارة لدعم التمرين، التغذية، وأدوات اللياقة المناسبة لاحتياجك اليومي.",
-                    "A sports shop with selected products to support training, nutrition, and everyday fitness needs.",
-                  )}
-                </p>
+            <div className="fz-shop-band">
+            <div className="fz-shop-panel">
+              <div className="fz-shop-panel-glow" aria-hidden="true" />
+              <span className="fz-shop-panel-tag">{t("متجر FIT ZONE", "FIT ZONE shop")}</span>
+              <h2 className="fz-shop-panel-title">
+                {t("كل اللي تحتاجيه", "Everything you need")}
+                <br />
+                <span style={{ color: "#FF7AB6" }}>{t("للتمرين", "to train")}</span>{" "}
+                {t("في مكان واحد", "in one place")}
+              </h2>
+              <p className="fz-shop-panel-sub">
+                {t(
+                  "متجر رياضي يضم منتجات مختارة لدعم التمرين، التغذية، وأدوات اللياقة اليومية.",
+                  "A sports shop with selected products to support training, nutrition, and everyday fitness needs.",
+                )}
+              </p>
+              <div className="fz-shop-panel-points">
+                <span>{t("ادفعي من المحفظة واكسبي فيتزونات", "Pay from your wallet and earn FitZonas")}</span>
+                <span>{t("استلام من النادي أو توصيل", "Pick up at the club or delivery")}</span>
               </div>
               <button
                 className="btn-primary"
                 onClick={() => navigate("shop", "shop-products")}
-                style={{
-                  boxShadow: "0 12px 30px rgba(233,30,99,0.3)",
-                  borderColor: "transparent",
-                  padding: "12px 26px",
-                }}
+                style={{ background: "#fff", color: C.white, marginTop: "auto", alignSelf: "flex-start" }}
               >
-                {t("تسوقي الآن", "Shop now")}
+                {t("ادخلي المتجر", "Visit the shop")} {lang === "ar" ? "←" : "→"}
               </button>
             </div>
+            <div className="fz-shop-products">
             {(() => {
               // Mobile: 4 initially (2×2), Desktop: 6 initially (2×3)
               const isMobile = _w < 768;
@@ -7898,7 +7761,7 @@ const HomePage = ({
                         "repeat(3, 1fr)",
                         "repeat(3, 1fr)",
                       ),
-                      gap: isMobile ? 12 : 20,
+                      gap: isMobile ? 10 : 14,
                     }}
                   >
                     {shown.map((p) => {
@@ -7918,11 +7781,12 @@ const HomePage = ({
                           }}
                           style={{
                             background: "#fff",
-                            borderRadius: isMobile ? 12 : 16,
+                            borderRadius: isMobile ? 20 : 26,
                             overflow: "hidden",
                             cursor: "pointer",
-                            boxShadow: "0 2px 12px rgba(0,0,0,.07)",
-                            border: "1px solid #f0e6ea",
+                            boxShadow: "none",
+                            border: `1px solid ${C.border}`,
+                            padding: isMobile ? 6 : 8,
                             display: "flex",
                             flexDirection: "column",
                             transition: "box-shadow .2s, transform .2s",
@@ -7939,7 +7803,7 @@ const HomePage = ({
                           onMouseLeave={(e) => {
                             (
                               e.currentTarget as HTMLDivElement
-                            ).style.boxShadow = "0 2px 12px rgba(0,0,0,.07)";
+                            ).style.boxShadow = "none";
                             (
                               e.currentTarget as HTMLDivElement
                             ).style.transform = "translateY(0)";
@@ -7950,7 +7814,8 @@ const HomePage = ({
                               position: "relative",
                               aspectRatio: "1/1",
                               overflow: "hidden",
-                              background: "#f8f3f5",
+                              background: C.blush,
+                              borderRadius: isMobile ? 15 : 20,
                             }}
                           >
                             <ProductVisual
@@ -7964,9 +7829,9 @@ const HomePage = ({
                                   top: 8,
                                   right: 8,
                                   zIndex: 2,
-                                  background: C.redDark,
+                                  background: C.red,
                                   color: "#fff",
-                                  fontSize: isMobile ? 9 : 11,
+                                  fontSize: isMobile ? 10 : 11,
                                   fontWeight: 800,
                                   padding: isMobile ? "2px 7px" : "3px 10px",
                                   borderRadius: 99,
@@ -8013,7 +7878,7 @@ const HomePage = ({
                               style={{
                                 fontWeight: 700,
                                 fontSize: isMobile ? 12 : 14,
-                                color: "#1a0c14",
+                                color: C.white,
                                 marginBottom: isMobile ? 6 : 8,
                                 lineHeight: 1.4,
                                 display: "-webkit-box",
@@ -8044,8 +7909,9 @@ const HomePage = ({
                                 <span
                                   style={{
                                     fontWeight: 900,
-                                    color: C.redDark,
-                                    fontSize: isMobile ? 15 : 20,
+                                    fontFamily: "var(--fz-display)",
+                                    color: C.white,
+                                    fontSize: isMobile ? 16 : 20,
                                   }}
                                 >
                                   {p.vatEnabled ? applyVat(p.price) : p.price}{" "}
@@ -8088,12 +7954,10 @@ const HomePage = ({
                               style={{
                                 width: "100%",
                                 padding: isMobile ? "8px 6px" : "10px",
-                                borderRadius: 10,
+                                borderRadius: 999,
                                 border: "none",
-                                background: outOfStock
-                                  ? "#e5e7eb"
-                                  : `linear-gradient(135deg,${C.red},#c2185b)`,
-                                color: outOfStock ? C.grayLight : "#fff",
+                                background: outOfStock ? "#F3E8EE" : C.blush,
+                                color: outOfStock ? C.gray : C.redText,
                                 fontWeight: 800,
                                 fontSize: isMobile ? 11 : 13,
                                 cursor: outOfStock ? "default" : "pointer",
@@ -8102,9 +7966,7 @@ const HomePage = ({
                                 justifyContent: "center",
                                 gap: 5,
                                 fontFamily: "inherit",
-                                boxShadow: outOfStock
-                                  ? "none"
-                                  : "0 4px 14px rgba(233,30,99,.3)",
+                                boxShadow: "none",
                               }}
                               disabled={outOfStock}
                               onClick={(e) => {
@@ -8145,7 +8007,7 @@ const HomePage = ({
                               <I
                                 n="cart"
                                 s={isMobile ? 12 : 14}
-                                c={outOfStock ? C.grayLight : "#fff"}
+                                c={outOfStock ? C.gray : C.redText}
                               />{" "}
                               {outOfStock
                                 ? t("نفذت الكمية", "Out of stock")
@@ -8162,7 +8024,7 @@ const HomePage = ({
                         onClick={() => setShowAllHomeProducts(true)}
                         style={{
                           padding: "12px 36px",
-                          borderRadius: 12,
+                          borderRadius: 999,
                           border: `2px solid ${C.redText}`,
                           background: "transparent",
                           color: C.redText,
@@ -8193,6 +8055,8 @@ const HomePage = ({
                 </>
               );
             })()}
+            </div>
+            </div>
           </div>
         </section>
       )}
@@ -10731,12 +10595,13 @@ function mapMembershipToPlanItem(
 
 const DEFAULT_PLANS: PlanItem[] = [];
 const PLAN_COLORS = [
-  C.gray,
+  // 2027: plan accents stay inside the brand family.
+  C.berry,
+  C.red,
   C.redText,
-  C.goldText,
-  "#A855F7",
-  "#3498DB",
-  "#27AE60",
+  "#7C3AED",
+  C.berryDeep,
+  "#C2185B",
 ];
 const GLOBAL_SUBSCRIBE_EVENT = "fitzone:open-subscribe";
 
