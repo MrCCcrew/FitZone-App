@@ -21094,29 +21094,54 @@ const ShopPage = ({
             .fz-shop-search { flex:1 1 280px; min-width:0; position:relative; }
             .fz-shop-search input { width:100%; min-height:52px; border-radius:18px; padding-inline-start:48px; box-sizing:border-box; }
             .fz-shop-search-icon { position:absolute; inset-inline-start:16px; top:50%; transform:translateY(-50%); pointer-events:none; }
-            .fz-shop-control { display:flex; gap:9px; align-items:center; min-height:48px; border:1px solid rgba(233,30,99,.28); border-radius:16px; background:rgba(233,30,99,.10); color:inherit; padding:9px 16px; font-weight:800; font-family:inherit; cursor:pointer; }
-            .fz-shop-filters { border:1px solid rgba(233,30,99,.23); border-radius:24px; padding:22px; background:linear-gradient(135deg,rgba(233,30,99,.09),rgba(255,255,255,.025) 55%,rgba(0,0,0,.05)); box-shadow:0 16px 48px rgba(0,0,0,.08); margin:0 0 22px; }
-            .fz-shop-filter-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:18px 0; }
+            .fz-shop-control { display:flex; gap:9px; align-items:center; justify-content:center; min-height:48px; border:1.5px solid #F5D0DC; border-radius:16px; background:#FFFFFF; color:#1A0812; padding:9px 18px; font-weight:800; font-family:inherit; cursor:pointer; transition:border-color .2s, background .2s; }
+            .fz-shop-control:hover { border-color:#E91E63; }
+            .fz-shop-filters { border:1px solid #F5D0DC; border-radius:24px; background:#FFFFFF; box-shadow:0 14px 40px rgba(194,24,91,.08); margin:0 0 22px; color:#1A0812; }
+            .fz-shop-filters-head { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:20px 22px 14px; border-bottom:1px solid #FBE3EB; }
+            .fz-shop-filters-title { font-size:19px; font-weight:900; }
+            .fz-shop-filters-count { font-size:12px; color:#7A5B68; margin-top:3px; }
+            .fz-shop-filters-body { padding:16px 22px 6px; display:grid; gap:18px; }
+            .fz-shop-sec-title { font-size:13px; font-weight:800; color:#7A5B68; margin:0 0 10px; letter-spacing:.2px; }
+            .fz-shop-filter-grid { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:18px; align-items:start; }
             .fz-shop-price { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-            .fz-shop-field { display:grid; gap:7px; font-size:13px; font-weight:700; }
-            .fz-shop-field input,.fz-shop-field select { width:100%; box-sizing:border-box; border-radius:13px; min-height:44px; }
-            .fz-shop-chips { display:flex; overflow-x:auto; flex-wrap:wrap; gap:9px; padding:3px 0 9px; scrollbar-width:thin; }
-            .fz-shop-chip { white-space:nowrap; display:flex; align-items:center; gap:7px; border-radius:999px; min-height:42px; padding:8px 16px; border:1px solid rgba(233,30,99,.25); background:rgba(255,255,255,.045); color:inherit; cursor:pointer; font-family:inherit; font-weight:700; }
-            .fz-shop-chip[aria-pressed="true"] { background:rgba(233,30,99,.19); border-color:#e91e63; box-shadow:0 4px 18px rgba(233,30,99,.13); }
-            .fz-shop-pill { border:1px solid rgba(233,30,99,.3); border-radius:999px; padding:4px 9px; font-size:12px; }
-            .fz-shop-range { accent-color:#e91e63; width:100%; cursor:pointer; }
+            .fz-shop-field { display:grid; gap:6px; font-size:12px; font-weight:700; color:#7A5B68; }
+            .fz-shop-field input,.fz-shop-field select { width:100%; box-sizing:border-box; border-radius:14px; min-height:46px; background:#FFF5F8; color:#1A0812; border:1.5px solid #F5D0DC; font-weight:700; }
+            .fz-shop-field input:focus,.fz-shop-field select:focus { outline:none; border-color:#E91E63; background:#FFFFFF; }
+            .fz-shop-chips { display:flex; flex-wrap:wrap; gap:8px; }
+            .fz-shop-chip { white-space:nowrap; display:flex; align-items:center; gap:7px; border-radius:999px; min-height:40px; padding:7px 15px; border:1.5px solid #F5D0DC; background:#FFFFFF; color:#1A0812; cursor:pointer; font-family:inherit; font-weight:700; font-size:14px; transition:all .2s; }
+            .fz-shop-chip[aria-pressed="true"] { background:#E91E63; border-color:#E91E63; color:#FFFFFF; box-shadow:0 6px 16px rgba(233,30,99,.25); }
+            .fz-shop-chip[aria-pressed="true"] img { filter:brightness(0) invert(1); }
+            .fz-shop-seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; background:#FFF5F8; border:1.5px solid #F5D0DC; border-radius:16px; padding:4px; }
+            .fz-shop-seg button { min-height:40px; border:0; border-radius:12px; background:transparent; color:#7A5B68; font-family:inherit; font-weight:800; font-size:13px; cursor:pointer; padding:4px 6px; }
+            .fz-shop-seg button[aria-pressed="true"] { background:#FFFFFF; color:#C2185B; box-shadow:0 2px 8px rgba(194,24,91,.15); }
+            .fz-shop-switch { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 14px; border:1.5px solid #F5D0DC; border-radius:16px; background:#FFF5F8; font-weight:800; cursor:pointer; }
+            .fz-shop-switch input { appearance:none; -webkit-appearance:none; width:46px; height:26px; border-radius:999px; background:#E8D0D8; position:relative; cursor:pointer; flex:0 0 46px; margin:0; transition:background .2s; }
+            .fz-shop-switch input::after { content:""; position:absolute; top:3px; inset-inline-start:3px; width:20px; height:20px; border-radius:50%; background:#FFFFFF; box-shadow:0 1px 4px rgba(0,0,0,.2); transition:inset-inline-start .2s; }
+            .fz-shop-switch input:checked { background:#E91E63; }
+            .fz-shop-switch input:checked::after { inset-inline-start:23px; }
+            .fz-shop-range { accent-color:#E91E63; width:100%; cursor:pointer; margin:12px 0 2px; }
+            .fz-shop-range-note { display:flex; justify-content:space-between; font-size:12px; color:#7A5B68; }
+            .fz-shop-pill { min-width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:#E91E63; color:#FFFFFF; font-size:12px; padding:0 6px; }
+            .fz-shop-filters-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 22px 20px; }
+            .fz-shop-reset { border:0; background:transparent; color:#C2185B; font-family:inherit; font-weight:800; cursor:pointer; padding:10px 4px; text-decoration:underline; text-underline-offset:4px; }
+            .fz-shop-apply { min-height:50px; border:0; border-radius:16px; background:#E91E63; color:#FFFFFF; font-family:inherit; font-weight:900; font-size:15px; padding:0 26px; cursor:pointer; box-shadow:0 10px 24px rgba(233,30,99,.28); }
             .fz-shop-overlay { display:none; }
             .fz-shop-close { display:none; }
+            .fz-shop-handle { display:none; }
+            @media(min-width:768px) { .fz-shop-apply { display:none; } }
             @media(max-width:767px) {
-              .fz-shop-filters { display:none; position:fixed; z-index:1001; inset:0 0 0 auto; width:min(92vw,420px); height:100dvh; overflow-y:auto; border-radius:24px 0 0 24px; box-sizing:border-box; background:#FFFFFF; color:#1A0812; border:0; border-inline-end:1px solid #F5D0DC; box-shadow:-16px 0 48px rgba(122,16,72,.18); }
-              .fz-shop-filters .fz-shop-chip { background:#FFF5F8; }
-              .fz-shop-filters .fz-shop-field input,.fz-shop-filters .fz-shop-field select { background:#FFFFFF; color:#1A0812; border:1.5px solid #EBC3D5; }
-              .fz-shop-filters[data-open="true"] { display:block; }
-              .fz-shop-overlay[data-open="true"] { display:block; position:fixed; z-index:1000; inset:0; background:rgba(43,15,30,.45); border:0; width:100%; cursor:pointer; }
-              .fz-shop-close { display:inline-flex; }
+              .fz-shop-filters { display:none; position:fixed; z-index:1001; inset:auto 0 0 0; width:100%; max-height:88dvh; margin:0; border:0; border-radius:28px 28px 0 0; box-sizing:border-box; flex-direction:column; box-shadow:0 -18px 50px rgba(122,16,72,.22); animation:fzSheetUp .28s ease-out; }
+              .fz-shop-filters[data-open="true"] { display:flex; }
+              .fz-shop-handle { display:block; width:44px; height:5px; border-radius:9px; background:#F5C6DA; margin:10px auto 0; flex:0 0 auto; }
+              .fz-shop-filters-head { padding:12px 18px 12px; flex:0 0 auto; }
+              .fz-shop-filters-body { padding:16px 18px; overflow-y:auto; flex:1 1 auto; overscroll-behavior:contain; }
               .fz-shop-filter-grid { grid-template-columns:1fr; }
-              .fz-shop-chips { flex-wrap:nowrap; }
+              .fz-shop-filters-foot { flex:0 0 auto; border-top:1px solid #FBE3EB; padding:12px 18px calc(14px + env(safe-area-inset-bottom)); background:#FFFFFF; }
+              .fz-shop-apply { flex:1; }
+              .fz-shop-overlay[data-open="true"] { display:block; position:fixed; z-index:1000; inset:0; background:rgba(43,15,30,.45); border:0; width:100%; cursor:pointer; }
+              .fz-shop-close { display:inline-flex; width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; background:#FFF5F8; }
             }
+            @keyframes fzSheetUp { from { transform:translateY(40px); opacity:.4; } to { transform:none; opacity:1; } }
             @media(min-width:768px) { .fz-shop-filters { display:block; } }
           `}</style>
           <div className="fz-shop-toolbar">
@@ -21138,10 +21163,11 @@ const ShopPage = ({
           </div>
           <button className="fz-shop-overlay" type="button" data-open={filtersOpen} onClick={() => setFiltersOpen(false)} aria-label={t("إغلاق الفلاتر", "Close filters")} />
           <div id="fz-shop-filters" className="fz-shop-filters" data-open={filtersOpen} role="region" aria-label={t("فلترة منتجات المتجر", "Store product filters")}>
-            <div style={{ display:"flex", justifyContent:"space-between", gap:10, alignItems:"center", marginBottom:14 }}>
+            <span className="fz-shop-handle" aria-hidden="true" />
+            <div className="fz-shop-filters-head">
               <div>
-                <div style={{ fontSize:19, fontWeight:900, color:C.white }}>{t("اختاري اللي يناسبك", "Find your fit")}</div>
-                <div style={{fontSize:12,color:C.gray, marginTop:4}} aria-live="polite">
+                <div className="fz-shop-filters-title">{t("اختاري اللي يناسبك", "Find your fit")}</div>
+                <div className="fz-shop-filters-count" aria-live="polite">
                   {catalogStatus === "loading" ? t("جاري تحميل المنتجات...", "Loading products...") :
                     catalogStatus === "error" ? t("تعذر تحميل المتجر", "Store unavailable") :
                     t(`${coachSorted.length} منتج مطابق`, `${coachSorted.length} matching products`)}
@@ -21149,60 +21175,68 @@ const ShopPage = ({
               </div>
               <button className="fz-shop-control fz-shop-close" type="button" onClick={() => setFiltersOpen(false)} aria-label={t("إغلاق", "Close")}><I n="x" s={18} c={C.gray} /></button>
             </div>
-            <div style={{ fontSize:13, fontWeight:800, marginBottom:8 }}>{t("التصنيفات", "Categories")}</div>
-            <div className="fz-shop-chips" role="group" aria-label={t("تصنيفات المنتجات", "Product categories")}>
-              {categoryButtons.map(({ key, label, icon }) => (
-                <button key={key} className="fz-shop-chip" type="button" aria-pressed={cat===key}
-                  onClick={() => { setCat(key); setCoachProductIdsEnabled(false); }}>
-                  {icon && (
-  <img
-    src={icon}
-    alt=""
-    width={19}
-    height={19}
-    style={{ width: 19, height: 19, objectFit: "contain" }}
-    onError={(event) => {
-      // Do not render a broken-image symbol for missing category assets.
-      event.currentTarget.style.display = "none";
-    }}
-  />
-)}
-                  {key === "__all__" ? allLabel : localizeStoreCategory(label,key,lang)}
-                </button>
-              ))}
-            </div>
-            <div className="fz-shop-filter-grid">
+            <div className="fz-shop-filters-body">
               <div>
-                <div style={{fontWeight:800,fontSize:13,marginBottom:8}}>{t("نطاق السعر", "Price range")}</div>
-                <div className="fz-shop-price">
-                  <label className="fz-shop-field"><span>{t("من", "From")}</span>
-                    <input className="input" type="number" min="0" step="0.01" value={minPrice} onChange={(event)=>{setMinPrice(event.target.value);setCoachProductIdsEnabled(false);}} />
-                  </label>
-                  <label className="fz-shop-field"><span>{t("إلى", "To")}</span>
-                    <input className="input" type="number" min="0" step="0.01" value={maxPrice} onChange={(event)=>{setMaxPrice(event.target.value);setCoachProductIdsEnabled(false);}} />
+                <div className="fz-shop-sec-title">{t("التصنيفات", "Categories")}</div>
+                <div className="fz-shop-chips" role="group" aria-label={t("تصنيفات المنتجات", "Product categories")}>
+                  {categoryButtons.map(({ key, label, icon }) => (
+                    <button key={key} className="fz-shop-chip" type="button" aria-pressed={cat===key}
+                      onClick={() => { setCat(key); setCoachProductIdsEnabled(false); }}>
+                      {icon && (
+      <img
+        src={icon}
+        alt=""
+        width={19}
+        height={19}
+        style={{ width: 19, height: 19, objectFit: "contain" }}
+        onError={(event) => {
+          // Do not render a broken-image symbol for missing category assets.
+          event.currentTarget.style.display = "none";
+        }}
+      />
+    )}
+                      {key === "__all__" ? allLabel : localizeStoreCategory(label,key,lang)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="fz-shop-filter-grid">
+                <div>
+                  <div className="fz-shop-sec-title">{t("نطاق السعر", "Price range")}</div>
+                  <div className="fz-shop-price">
+                    <label className="fz-shop-field"><span>{t("من (ج.م)", "From (EGP)")}</span>
+                      <input className="input" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" value={minPrice} onChange={(event)=>{setMinPrice(event.target.value);setCoachProductIdsEnabled(false);}} />
+                    </label>
+                    <label className="fz-shop-field"><span>{t("إلى (ج.م)", "To (EGP)")}</span>
+                      <input className="input" type="number" inputMode="decimal" min="0" step="0.01" placeholder={String(sliderMaximum)} value={maxPrice} onChange={(event)=>{setMaxPrice(event.target.value);setCoachProductIdsEnabled(false);}} />
+                    </label>
+                  </div>
+                  <input className="fz-shop-range" type="range" min="0" max={sliderMaximum} step="10" value={sliderValue}
+                    aria-label={t("أقصى سعر", "Maximum price")}
+                    onChange={(event)=>{setMaxPrice(event.target.value === String(sliderMaximum) ? "" : event.target.value);setCoachProductIdsEnabled(false);}} />
+                  <div className="fz-shop-range-note"><span>0</span><span>{t(`حتى ${sliderValue.toLocaleString("ar-EG")} ج.م`, `Up to EGP ${sliderValue.toLocaleString("en-US")}`)}</span></div>
+                </div>
+                <div>
+                  <div className="fz-shop-sec-title" id="fz-shop-sort-label">{t("ترتيب النتائج", "Sort results")}</div>
+                  <div className="fz-shop-seg" role="group" aria-labelledby="fz-shop-sort-label">
+                    {([["", t("المميز", "Featured")], ["price_asc", t("الأقل سعرًا", "Lowest")], ["price_desc", t("الأعلى سعرًا", "Highest")]] as Array<[""|"price_asc"|"price_desc", string]>).map(([value, label]) => (
+                      <button key={value || "default"} type="button" aria-pressed={priceSort === value} onClick={()=>{setPriceSort(value);setCoachProductIdsEnabled(false);}}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="fz-shop-sec-title">{t("التوفر", "Availability")}</div>
+                  <label className="fz-shop-switch">
+                    <span>{t("المتوفر فقط", "In stock only")}</span>
+                    <input type="checkbox" role="switch" checked={availableOnly} onChange={(event)=>{setAvailableOnly(event.target.checked);setCoachProductIdsEnabled(false);}} />
                   </label>
                 </div>
-                <input className="fz-shop-range" type="range" min="0" max={sliderMaximum} step="10" value={sliderValue}
-                  aria-label={t("أقصى سعر", "Maximum price")}
-                  onChange={(event)=>{setMaxPrice(event.target.value === String(sliderMaximum) ? "" : event.target.value);setCoachProductIdsEnabled(false);}} />
-                <div style={{fontSize:11,color:C.gray}}>{t(`حتى ${sliderValue.toLocaleString("ar-EG")} ج.م`, `Up to EGP ${sliderValue.toLocaleString("en-US")}`)}</div>
               </div>
-              <label className="fz-shop-field"><span>{t("ترتيب النتائج", "Sort results")}</span>
-                <select className="input" value={priceSort} onChange={(event)=>{setPriceSort(event.target.value as ""|"price_asc"|"price_desc");setCoachProductIdsEnabled(false);}}>
-                  <option value="">{t("الترتيب الافتراضي", "Featured order")}</option>
-                  <option value="price_asc">{t("الأقل سعرًا", "Price: low to high")}</option>
-                  <option value="price_desc">{t("الأعلى سعرًا", "Price: high to low")}</option>
-                </select>
-              </label>
-              <label style={{display:"flex",gap:10,alignItems:"center",alignSelf:"center",minHeight:44,fontWeight:700}}>
-                <input type="checkbox" checked={availableOnly} onChange={(event)=>{setAvailableOnly(event.target.checked);setCoachProductIdsEnabled(false);}} />
-                {t("المتوفر فقط", "In stock only")}
-              </label>
             </div>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-              <button className="fz-shop-control" type="button" onClick={resetShopFilters}>{t("مسح كل الفلاتر", "Clear all filters")}</button>
-              <button className="fz-shop-control" style={{background:"rgba(233,30,99,.23)",borderColor:C.red}} type="button" onClick={()=>setFiltersOpen(false)}>
-                {t(`عرض النتائج (${coachSorted.length})`, `Show results (${coachSorted.length})`)}
+            <div className="fz-shop-filters-foot">
+              <button className="fz-shop-reset" type="button" onClick={resetShopFilters}>{t("مسح كل الفلاتر", "Clear all filters")}</button>
+              <button className="fz-shop-apply" type="button" onClick={()=>setFiltersOpen(false)}>
+                {t(`عرض ${coachSorted.length} منتج`, `Show ${coachSorted.length} products`)}
               </button>
             </div>
           </div>
