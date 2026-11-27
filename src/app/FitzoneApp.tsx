@@ -244,9 +244,9 @@ const css = `
   .fz-ghost-o{width:.78em;height:.78em;margin:0 .03em;flex:0 0 auto;filter:drop-shadow(0 10px 24px rgba(224,21,111,.18));}
   .fz-ghost-mob{display:none;}
   /* Desktop: the wordmark is its own band above the hero, so its O never sits behind the headline. */
-  .fz-ghost-desk{position:relative;top:auto;left:auto;right:auto;font-size:clamp(90px,11.5vw,190px);margin:0 0 -0.34em;z-index:0;}
+  .fz-ghost-desk{position:relative;top:auto;left:auto;right:auto;font-size:clamp(90px,11.5vw,190px);margin:0 0 -0.04em;z-index:0;}
   .fz-hero-grid{z-index:1;}
-  @media(min-width:1024px){html[lang="en"] .fz-hero-media{order:-1;}html[lang="en"] .fz-ghost-desk{margin-bottom:-0.04em;}}
+  @media(min-width:1024px){html[lang="en"] .fz-hero-media{order:-1;}}
   .fz-hero-grid{position:relative;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;}
   .fz-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid #F5B8D2;background:#fff;color:${C.redText};font-size:14px;font-weight:600;}
   .fz-pulse-dot{width:8px;height:8px;border-radius:50%;background:${C.hot};animation:fzGlow 2.4s ease-in-out infinite;}
