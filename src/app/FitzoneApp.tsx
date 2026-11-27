@@ -239,11 +239,14 @@ const css = `
   .fz-wa-kicker{font-size:11px;font-weight:700;color:#9FF0C1;}
   .fz-wa-title{font-size:13px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .fz-wa-cta{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#fff;color:#0d6b60;font-size:12px;font-weight:800;}
-  .fz-hero{position:relative;overflow:hidden;padding:40px 0 70px;}
+  .fz-hero{position:relative;overflow:hidden;padding:18px 0 70px;}
   .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;display:flex;align-items:center;justify-content:center;direction:ltr;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.22);pointer-events:none;user-select:none;}
   .fz-ghost-o{width:.78em;height:.78em;margin:0 .03em;flex:0 0 auto;filter:drop-shadow(0 10px 24px rgba(224,21,111,.18));}
   .fz-ghost-mob{display:none;}
-  @media(min-width:1024px){html[lang="en"] .fz-hero-media{order:-1;}}
+  /* Desktop: the wordmark is its own band above the hero, so its O never sits behind the headline. */
+  .fz-ghost-desk{position:relative;top:auto;left:auto;right:auto;font-size:clamp(90px,11.5vw,190px);margin:0 0 -0.34em;z-index:0;}
+  .fz-hero-grid{z-index:1;}
+  @media(min-width:1024px){html[lang="en"] .fz-hero-media{order:-1;}html[lang="en"] .fz-ghost-desk{margin-bottom:-0.04em;}}
   .fz-hero-grid{position:relative;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;}
   .fz-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid #F5B8D2;background:#fff;color:${C.redText};font-size:14px;font-weight:600;}
   .fz-pulse-dot{width:8px;height:8px;border-radius:50%;background:${C.hot};animation:fzGlow 2.4s ease-in-out infinite;}
