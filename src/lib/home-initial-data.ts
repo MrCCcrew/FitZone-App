@@ -45,6 +45,7 @@ export type InitialHomeData = {
   }>;
   hero: Record<string, unknown> | null;
   announcements: string[];
+  storeEnabled?: boolean;
 };
 
 const parseArray = (value: string | null) => {
@@ -67,7 +68,7 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       where: { isActive: true },
       orderBy: { expiresAt: "asc" },
     }),
-    db.siteContent.findMany({ where: { section: { in: ["hero", "announcements"] } }, select: { section: true, content: true } }),
+    db.siteContent.findMany({ where: { section: { in: ["hero", "announcements", "store_settings"] } }, select: { section: true, content: true } }),
   ]);
 
   const heroRecord = siteContent.find((record) => record.section === "hero");
@@ -85,9 +86,18 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       .map((item) => item.text as string) : [];
   } catch { /* neutral client placeholder */ }
 
+  // Same rule as /api/public: the store is on unless the admin turned it off.
+  const storeRecord = siteContent.find((record) => record.section === "store_settings");
+  let storeEnabled = true;
+  try {
+    const parsed = storeRecord ? JSON.parse(storeRecord.content) : null;
+    if (parsed && typeof parsed === "object" && (parsed as { enabled?: unknown }).enabled === false) storeEnabled = false;
+  } catch { /* keep default */ }
+
   return {
     hero,
     announcements,
+    storeEnabled,
     memberships: memberships.filter((membership) => membership.kind !== "trial").map((membership) => ({
       id: membership.id,
       name: membership.name,

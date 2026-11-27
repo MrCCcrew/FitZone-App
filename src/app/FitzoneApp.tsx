@@ -3130,6 +3130,7 @@ export type InitialHomeData = {
   offers: PublicOffer[];
   hero: Partial<HomeHeroContent> | null;
   announcements: string[];
+  storeEnabled?: boolean;
 };
 
 type PublicHealthQuestion = {
@@ -21107,9 +21108,11 @@ const ShopPage = ({
             .fz-shop-overlay { display:none; }
             .fz-shop-close { display:none; }
             @media(max-width:767px) {
-              .fz-shop-filters { display:none; position:fixed; z-index:1001; inset:0 0 0 auto; width:min(92vw,420px); height:100dvh; overflow-y:auto; border-radius:24px 0 0 24px; box-sizing:border-box; background:#16131b; box-shadow:-16px 0 48px rgba(0,0,0,.36); }
+              .fz-shop-filters { display:none; position:fixed; z-index:1001; inset:0 0 0 auto; width:min(92vw,420px); height:100dvh; overflow-y:auto; border-radius:24px 0 0 24px; box-sizing:border-box; background:#FFFFFF; color:#1A0812; border:0; border-inline-end:1px solid #F5D0DC; box-shadow:-16px 0 48px rgba(122,16,72,.18); }
+              .fz-shop-filters .fz-shop-chip { background:#FFF5F8; }
+              .fz-shop-filters .fz-shop-field input,.fz-shop-filters .fz-shop-field select { background:#FFFFFF; color:#1A0812; border:1.5px solid #EBC3D5; }
               .fz-shop-filters[data-open="true"] { display:block; }
-              .fz-shop-overlay[data-open="true"] { display:block; position:fixed; z-index:1000; inset:0; background:rgba(0,0,0,.65); border:0; width:100%; cursor:pointer; }
+              .fz-shop-overlay[data-open="true"] { display:block; position:fixed; z-index:1000; inset:0; background:rgba(43,15,30,.45); border:0; width:100%; cursor:pointer; }
               .fz-shop-close { display:inline-flex; }
               .fz-shop-filter-grid { grid-template-columns:1fr; }
               .fz-shop-chips { flex-wrap:nowrap; }
@@ -28770,7 +28773,14 @@ export default function App({
     });
   }, [authDiagnosticMounted, summary]);
   const [cartCount, setCartCount] = useState(0);
-  const [storeEnabled, setStoreEnabled] = useState(false);
+  // The server sends the store setting with the first render, so the shop
+  // link shows immediately instead of waiting for the full /api/public payload.
+  const [storeEnabled, setStoreEnabled] = useState(
+    initialHomeData?.storeEnabled ?? false,
+  );
+  const [storeStatusKnown, setStoreStatusKnown] = useState(
+    typeof initialHomeData?.storeEnabled === "boolean",
+  );
   const [tourOpen, setTourOpen] = useState(false);
   const [tourPromptOpen, setTourPromptOpen] = useState(false);
   useEffect(() => {
@@ -28860,18 +28870,20 @@ export default function App({
       .then((d) => {
         if (typeof d.storeEnabled === "boolean")
           setStoreEnabled(d.storeEnabled);
+        setStoreStatusKnown(true);
       })
-      .catch(() => {});
+      .catch(() => setStoreStatusKnown(true));
   }, [lang]);
 
   useEffect(() => {
     if (
+      storeStatusKnown &&
       !storeEnabled &&
       ["shop", "cart", "checkout", "productDetail"].includes(page)
     ) {
       setPage("home");
     }
-  }, [storeEnabled, page]);
+  }, [storeEnabled, storeStatusKnown, page]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
