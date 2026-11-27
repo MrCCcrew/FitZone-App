@@ -239,6 +239,49 @@ const css = `
   .fz-wa-kicker{font-size:11px;font-weight:700;color:#9FF0C1;}
   .fz-wa-title{font-size:13px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .fz-wa-cta{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#fff;color:#0d6b60;font-size:12px;font-weight:800;}
+  .fz-hero{position:relative;overflow:hidden;padding:40px 0 70px;}
+  .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;text-align:center;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.2);pointer-events:none;user-select:none;}
+  .fz-hero-grid{position:relative;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;}
+  .fz-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid #F5B8D2;background:#fff;color:${C.redText};font-size:14px;font-weight:600;}
+  .fz-pulse-dot{width:8px;height:8px;border-radius:50%;background:${C.hot};animation:fzGlow 2.4s ease-in-out infinite;}
+  .fz-hero-title{font-family:var(--fz-display);font-size:clamp(40px,5.6vw,76px);line-height:1.4;font-weight:900;color:${C.white};margin:22px 0 18px;}
+  .fz-hero-sub{font-size:19px;line-height:1.8;color:${C.gray};margin:0 0 32px;max-width:520px;}
+  .fz-hero-ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+  .fz-hero-stats{display:flex;gap:34px;flex-wrap:wrap;margin-top:38px;}
+  .fz-hero-stat-n{font-family:var(--fz-display);font-size:32px;font-weight:900;color:${C.white};}
+  .fz-hero-stat-l{font-size:13px;color:${C.gray};margin-top:2px;}
+  .fz-hero-media{position:relative;padding:26px 0 40px;}
+  .fz-hero-frame{position:relative;border-radius:36px;overflow:hidden;background:#FFD1E3;box-shadow:0 30px 80px rgba(122,16,72,.18);}
+  .fz-hero-spin{position:absolute;top:-6px;inset-inline-end:-14px;width:128px;height:128px;border:0;padding:0;background:none;cursor:pointer;z-index:3;}
+  .fz-hero-spin-arrow{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--fz-display);font-size:30px;font-weight:900;}
+  .fz-spin{animation:fzSpin 14s linear infinite;}
+  .fz-hero-next{position:absolute;bottom:4px;inset-inline-start:-10px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;background:${C.berry};color:#fff;border:0;border-radius:20px;padding:13px 18px;cursor:pointer;box-shadow:0 18px 40px rgba(91,18,56,.28);font-family:var(--fz-font);max-width:260px;}
+  .fz-hero-next-k{font-size:12px;color:#FFC6DE;}
+  .fz-hero-next-n{font-family:var(--fz-display);font-size:18px;font-weight:800;line-height:1.4;}
+  .fz-hero-member{position:absolute;bottom:-8px;inset-inline-end:16px;z-index:3;background:#fff;border-radius:22px;padding:14px 20px;box-shadow:0 20px 50px rgba(122,16,72,.15);}
+  .fz-hero-member-n{font-family:var(--fz-display);font-size:22px;font-weight:900;color:${C.white};}
+  .fz-ribbon{background:${C.hot};color:#fff;padding:16px 0;transform:rotate(-1.2deg);margin:0 -20px 30px;overflow:hidden;direction:ltr;}
+  .fz-marq{display:flex;width:max-content;animation:fzMarq 34s linear infinite;font-family:var(--fz-display);font-size:clamp(20px,2.4vw,30px);font-weight:900;}
+  .fz-marq span{padding:0 26px;white-space:nowrap;}
+  @keyframes fzMarq{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+  @keyframes fzSpin{to{transform:rotate(360deg);}}
+  @keyframes fzGlow{0%,100%{opacity:.5;}50%{opacity:1;}}
+  @media(max-width:1023px){
+    .fz-hero{padding:18px 0 40px;}
+    .fz-hero-grid{grid-template-columns:1fr;gap:20px;}
+    .fz-hero-media{order:-1;padding:14px 0 30px;}
+    .fz-hero-spin{width:92px;height:92px;top:-10px;inset-inline-end:-6px;}
+    .fz-hero-spin svg{width:92px;height:92px;}
+    .fz-hero-spin-arrow{font-size:22px;}
+    .fz-hero-member{display:none;}
+    .fz-hero-next{inset-inline-start:8px;bottom:0;padding:10px 14px;}
+    .fz-hero-next-n{font-size:15px;}
+    .fz-hero-title{margin:14px 0 12px;}
+    .fz-hero-sub{font-size:16px;margin-bottom:22px;}
+    .fz-hero-ctas .btn-primary,.fz-hero-ctas .btn-outline{flex:1 1 100%;}
+    .fz-hero-stats{gap:22px;margin-top:26px;}
+  }
+  @media(prefers-reduced-motion:reduce){.fz-marq,.fz-spin,.fz-pulse-dot{animation:none;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -5418,6 +5461,8 @@ const HomePage = ({
     }>
   >([]);
   const [todayIndex, setTodayIndex] = useState(0);
+  // Class names for the hero marquee (from the admin's classes, not a fixed list).
+  const [heroClassNames, setHeroClassNames] = useState<string[]>([]);
   const todayCarouselRef = useRef<HTMLDivElement | null>(null);
   const todayTrackRef = useRef<HTMLDivElement | null>(null);
   const todayOffsetRef = useRef(0);
@@ -5596,6 +5641,11 @@ const HomePage = ({
             .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
           setTodayClasses(todayEntries);
           setTodayIndex(0);
+          setHeroClassNames(
+            Array.from(
+              new Set((d.classes as PublicClass[]).map((cls) => cls.name).filter(Boolean)),
+            ).slice(0, 12),
+          );
         }
         if (d.trialMembership && typeof d.trialMembership === "object") {
           setTrialMembership(
@@ -5885,148 +5935,60 @@ const HomePage = ({
 
   return (
     <div>
-      {/* ─ HERO ─ */}
+      {/* ─ HERO (2027) ─ texts, buttons, stats and slides all come from admin: Pages content → Hero */}
       {hydrationDisable !== "hero" && (
-        <section
-          style={{
-            position: "relative",
-            minHeight: 520,
-            display: "flex",
-            alignItems: "center",
-            overflow: "hidden",
-          }}
-        >
-          <div style={{ position: "absolute", inset: 0 }}>
-            <GymImg type="gymReal" w="100%" h={600} />
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  "linear-gradient(90deg, rgba(252,228,236,.85) 30%, rgba(255,240,245,.4) 100%)",
-              }}
-            />
-          </div>
-          <div
-            className="container"
-            style={{ position: "relative", zIndex: 1 }}
-          >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: responsiveColumns(
-                  "1fr",
-                  "1fr",
-                  "0.95fr 1.05fr",
-                ),
-                gap: 32,
-                alignItems: "center",
-              }}
-            >
-              <div
-                style={{
-                  maxWidth: 580,
-                  order: viewportWidth() < 1024 ? 2 : 1,
-                  position: "relative",
-                  paddingRight: 0,
-                }}
-              >
-                <div
-                  className="tag"
-                  style={{ marginBottom: 20, display: "inline-flex" }}
-                >
-                  💪 {heroBadge}
+        <section className="fz-hero">
+          <div className="fz-hero-ghost" aria-hidden="true">FIT ZONE</div>
+          <div className="container fz-hero-grid">
+            <div className="fz-hero-copy">
+              {heroBadge && (
+                <div className="fz-hero-badge">
+                  <span className="fz-pulse-dot" aria-hidden="true" />
+                  {heroBadge}
                 </div>
-                <h1
-                  style={{
-                    fontSize: viewportWidth() < 768 ? 34 : 56,
-                    fontWeight: 900,
-                    lineHeight: 1.3,
-                    color: C.white,
-                    marginBottom: 20,
-                  }}
+              )}
+              <h1 className="fz-hero-title">
+                {heroHeadline1}
+                <br />
+                {heroHeadline3}{" "}
+                <span style={{ color: C.red }}>{heroHeadline2}</span>
+              </h1>
+              <p className="fz-hero-sub">{heroSubtext}</p>
+              <div className="fz-hero-ctas">
+                <button
+                  className="btn-primary"
+                  onClick={() => navigate("memberships")}
+                  style={{ fontSize: 17, padding: "17px 30px" }}
                 >
-                  {heroHeadline1}
-                  <br />
-                  {heroHeadline3}{" "}
-                  <span
-                    style={{ color: C.red, textShadow: `0 0 30px ${C.red}66` }}
-                  >
-                    {heroHeadline2}
-                  </span>
-                </h1>
-                <p
-                  style={{
-                    fontSize: viewportWidth() < 768 ? 15 : 17,
-                    color: C.gray,
-                    lineHeight: 1.8,
-                    marginBottom: 36,
-                    maxWidth: 460,
-                  }}
+                  {heroCtaPrimary}
+                </button>
+                <button
+                  className="btn-outline"
+                  onClick={handleTrialBooking}
+                  style={{ fontSize: 17, padding: "16px 28px", borderColor: C.white, color: C.white }}
                 >
-                  {heroSubtext}
-                </p>
-                <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                  <button
-                    className="btn-primary"
-                    onClick={() => navigate("memberships")}
-                    style={{ fontSize: 16, padding: "14px 36px" }}
-                  >
-                    <I n="star" s={16} c="#fff" /> {heroCtaPrimary}
-                  </button>
-                  <button
-                    className="btn-outline"
-                    onClick={handleTrialBooking}
-                    style={{ fontSize: 16, padding: "14px 36px" }}
-                  >
-                    {heroCtaSecondary}
-                  </button>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: viewportWidth() < 768 ? 20 : 40,
-                    marginTop: 48,
-                    minHeight: 48,
-                    flexWrap: "wrap",
-                  }}
-                >
+                  {heroCtaSecondary}
+                </button>
+              </div>
+              {heroStats.length > 0 && (
+                <div className="fz-hero-stats">
                   {heroStats.map(([n, l]) => (
-                    <div key={l} style={{ minWidth: 72 }}>
-                      <div
-                        style={{ fontSize: 30, fontWeight: 900, color: C.red }}
-                      >
-                        {n}
-                      </div>
-                      <div
-                        style={{ fontSize: 12, color: C.gray, marginTop: 2 }}
-                      >
-                        {l}
-                      </div>
+                    <div key={l}>
+                      <div className="fz-hero-stat-n">{n}</div>
+                      <div className="fz-hero-stat-l">{l}</div>
                     </div>
                   ))}
                 </div>
-              </div>
-              <div style={{ order: viewportWidth() < 1024 ? 1 : 2 }}>
-                <div style={{ position: "relative" }}>
-                  <div
-                    className="card glow-red"
-                    style={{
-                      position: "relative",
-                      overflow: "hidden",
-                      borderRadius: 18,
-                      background: "rgba(255,255,255,.55)",
-                      backdropFilter: "blur(12px)",
-                      border: `1px solid ${C.border}`,
-                      boxShadow: "0 24px 80px rgba(233,30,99,.2)",
-                    }}
-                  >
+              )}
+            </div>
+            <div className="fz-hero-media">
+              <div className="fz-hero-frame">
                     {/* Slide stack — landscape shape, image fills fully with no empty borders */}
                     <div
                       style={{
                         position: "relative",
                         width: "100%",
-                        padding: 10,
+                        padding: 0,
                       }}
                     >
                       {/* Spacer: 16:9 landscape ratio — same shape as original */}
@@ -6043,8 +6005,8 @@ const HomePage = ({
                         <div
                           style={{
                             position: "absolute",
-                            inset: 10,
-                            borderRadius: 14,
+                            inset: 0,
+                            borderRadius: 30,
                             background:
                               "linear-gradient(135deg, rgba(30,5,20,.9), rgba(10,2,8,.95))",
                           }}
@@ -6057,7 +6019,7 @@ const HomePage = ({
                               key={`${slide}-${index}`}
                               style={{
                                 position: "absolute",
-                                inset: 10,
+                                inset: 0,
                                 opacity: isCurrent ? 1 : 0,
                                 transform: isCurrent
                                   ? "scale(1)"
@@ -6065,7 +6027,7 @@ const HomePage = ({
                                 transition:
                                   "opacity 700ms ease, transform 700ms ease",
                                 pointerEvents: isCurrent ? "auto" : "none",
-                                borderRadius: 14,
+                                borderRadius: 30,
                                 overflow: "hidden",
                               }}
                             >
@@ -6116,8 +6078,8 @@ const HomePage = ({
                     <div
                       style={{
                         position: "absolute",
-                        right: 18,
-                        bottom: 18,
+                        right: 20,
+                        bottom: 20,
                         display: heroSlides.length > 0 ? "flex" : "none",
                         gap: 8,
                       }}
@@ -6150,69 +6112,86 @@ const HomePage = ({
                         />
                       ))}
                     </div>
-                  </div>
-                </div>
               </div>
+              <button
+                type="button"
+                className="fz-hero-spin"
+                onClick={() => navigate("memberships")}
+                aria-label={heroCtaPrimary || t("اشتركي الآن", "Subscribe now")}
+              >
+                <svg className="fz-spin" viewBox="0 0 150 150" width="128" height="128" aria-hidden="true">
+                  <defs>
+                    <path id="fzHeroCircle" d="M75,75 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0" />
+                  </defs>
+                  <circle cx="75" cy="75" r="74" fill={C.berry} />
+                  <text fontSize="15" fontWeight="800" fill="#fff" letterSpacing="3" fontFamily="inherit">
+                    <textPath href="#fzHeroCircle">
+                      {t("اشتركي الآن • FIT ZONE • اشتركي الآن • FIT ZONE •", "JOIN NOW • FIT ZONE • JOIN NOW • FIT ZONE •")}
+                    </textPath>
+                  </text>
+                </svg>
+                <span className="fz-hero-spin-arrow" aria-hidden="true">{lang === "ar" ? "↙" : "↘"}</span>
+              </button>
+              {(() => {
+                const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+                const next = todayClasses.find((c) => {
+                  const [h, m] = c.time.split(":").map(Number);
+                  return (h || 0) * 60 + (m || 0) >= nowMinutes;
+                });
+                if (!next) return null;
+                return (
+                  <button type="button" className="fz-hero-next" onClick={() => navigate("schedule")}>
+                    <span className="fz-hero-next-k">
+                      {t("الكلاس الجاي", "Next class")} · {next.time}
+                    </span>
+                    <span className="fz-hero-next-n">
+                      {next.name}
+                      {next.trainer ? ` ${t("مع", "with")} ${next.trainer}` : ""}
+                    </span>
+                  </button>
+                );
+              })()}
+              {hydrationDisable !== "home-widgets" && (
+                <div
+                  {...authDebugAttributes(
+                    "account-summary",
+                    summary,
+                    diagnosticMounted,
+                    ["account-summary"],
+                  )}
+                  className="fz-hero-member"
+                >
+                  <div style={{ fontSize: 13, color: C.gray }}>
+                    {summary?.authenticated
+                      ? t("أهلًا", "Welcome")
+                      : t("مشتركات اليوم", "Today's members")}
+                  </div>
+                  <div className="fz-hero-member-n">
+                    {summary?.authenticated
+                      ? summary.user?.name || t("عضوة جديدة", "New member")
+                      : "+12 عضوة جديدة"}
+                  </div>
+                  {summary?.authenticated && (
+                    <div style={{ fontSize: 12, color: C.redText, fontWeight: 700 }}>
+                      {`${t("الباقة:", "Plan:")} ${summary.membership?.name ?? t("بدون اشتراك", "No membership")}`}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
-          {/* Floating card */}
-          {hydrationDisable !== "home-widgets" && (
-            <div
-              {...authDebugAttributes(
-                "account-summary",
-                summary,
-                diagnosticMounted,
-                ["account-summary"],
-              )}
-              style={{
-                position: "absolute",
-                left:
-                  viewportWidth() < 768
-                    ? "auto"
-                    : lang === "ar"
-                      ? "5%"
-                      : "auto",
-                right:
-                  viewportWidth() < 768 ? 16 : lang === "ar" ? "auto" : "5%",
-                bottom: viewportWidth() < 768 ? 16 : 40,
-                background: C.bgCard,
-                border: `1px solid ${C.border}`,
-                borderRadius: 12,
-                padding: "14px 20px",
-                display: viewportWidth() < 768 ? "none" : "flex",
-                alignItems: "center",
-                gap: 12,
-                zIndex: 2,
-              }}
-            >
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  background: "rgba(233,30,99,.15)",
-                  borderRadius: 8,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                🏆
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 13, color: C.white }}>
-                  {summary?.authenticated
-                    ? summary.user?.name || t("عضوة جديدة", "New member")
-                    : t("مشتركات اليوم", "Today's members")}
-                </div>
-                <div style={{ fontSize: 11, color: C.redDark }}>
-                  {summary?.authenticated
-                    ? `${t("الباقة:", "Plan:")} ${summary.membership?.name ?? t("بدون اشتراك", "No membership")}`
-                    : "+12 عضوة جديدة"}
-                </div>
-              </div>
-            </div>
-          )}
         </section>
+      )}
+      {hydrationDisable !== "hero" && heroClassNames.length > 0 && (
+        <div className="fz-ribbon" aria-label={t("الكلاسات", "Classes")}>
+          <div className="fz-marq">
+            {[...heroClassNames, ...heroClassNames].map((name, i) => (
+              <span key={`${name}-${i}`} aria-hidden={i >= heroClassNames.length}>
+                {name} ✦
+              </span>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* ─ HOME OFFERS GRID ─ */}
