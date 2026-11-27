@@ -230,7 +230,8 @@ const css = `
   .glow-gold{box-shadow:0 0 30px rgba(200,162,0,.2);}
 
   @keyframes spin{to{transform:rotate(360deg);}}
-  .fz-footer-wordmark{font-family:var(--fz-display);font-weight:900;font-size:clamp(72px,15vw,210px);line-height:.85;text-align:center;color:transparent;-webkit-text-stroke:1.5px rgba(255,140,192,.42);letter-spacing:2px;white-space:nowrap;margin:8px 0 34px;user-select:none;pointer-events:none;}
+  .fz-footer-wordmark{grid-column:1/-1;font-family:var(--fz-display);font-weight:900;font-size:clamp(56px,16vw,96px);line-height:.9;text-align:center;color:transparent;-webkit-text-stroke:1.5px rgba(255,140,192,.42);letter-spacing:1px;white-space:nowrap;user-select:none;pointer-events:none;align-self:center;}
+  @media(min-width:1100px){.fz-footer-grid{grid-template-columns:1.35fr repeat(4,minmax(0,1fr))!important;}.fz-footer-grid>:first-child{grid-row:span 2;}.fz-footer-wordmark{grid-column:3/-1;font-size:clamp(64px,5.8vw,110px);text-align:center;}}
   .fz-wa-channel{display:flex;align-items:center;gap:12px;margin-top:20px;max-width:330px;padding:10px 10px 10px 12px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;transition:background .2s,border-color .2s,transform .2s;}
   .fz-wa-channel:hover{background:rgba(255,255,255,.13);border-color:rgba(37,211,102,.55);transform:translateY(-2px);}
   .fz-wa-icon{width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(37,211,102,.35);}
@@ -2179,11 +2180,12 @@ const Footer = ({
     >
       <div className="container">
         <div
+          className="fz-footer-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
             gap: 40,
-            marginBottom: 48,
+            marginBottom: 40,
           }}
         >
           <div>
@@ -2419,10 +2421,10 @@ const Footer = ({
                 </div>
               ))}
           </div>
-        </div>
-        {/* Brand wordmark: fills the space between the link columns and the payment row */}
-        <div aria-hidden="true" className="fz-footer-wordmark">
-          FIT ZONE
+          {/* Brand wordmark in the free space beside the channel card */}
+          <div aria-hidden="true" className="fz-footer-wordmark">
+            FIT ZONE
+          </div>
         </div>
         {/* Payment methods */}
         <div
