@@ -243,6 +243,7 @@ const css = `
   .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;display:flex;align-items:center;justify-content:center;direction:ltr;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.22);pointer-events:none;user-select:none;}
   .fz-ghost-o{width:.78em;height:.78em;margin:0 .03em;flex:0 0 auto;filter:drop-shadow(0 10px 24px rgba(224,21,111,.18));}
   .fz-ghost-mob{display:none;}
+  @media(min-width:1024px){html[lang="en"] .fz-hero-media{order:-1;}}
   .fz-hero-grid{position:relative;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;}
   .fz-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid #F5B8D2;background:#fff;color:${C.redText};font-size:14px;font-weight:600;}
   .fz-pulse-dot{width:8px;height:8px;border-radius:50%;background:${C.hot};animation:fzGlow 2.4s ease-in-out infinite;}
@@ -5937,32 +5938,32 @@ const HomePage = ({
     );
   const heroBadge =
     lang === "en"
-      ? (heroContent.badgeEn ?? heroContent.badge)
+      ? heroContent.badgeEn?.trim() || heroContent.badge
       : heroContent.badge;
   const heroHeadline1 =
     lang === "en"
-      ? (heroContent.headline1En ?? heroContent.headline1)
+      ? heroContent.headline1En?.trim() || heroContent.headline1
       : heroContent.headline1;
   const heroHeadline2 =
     lang === "en"
-      ? (heroContent.headline2En ?? heroContent.headline2)
+      ? heroContent.headline2En?.trim() || heroContent.headline2
       : heroContent.headline2;
   const heroHeadline3 =
     lang === "en"
-      ? (heroContent.headline3En ?? heroContent.headline3)
+      ? heroContent.headline3En?.trim() || heroContent.headline3
       : heroContent.headline3;
   const heroSubtext =
     lang === "en"
-      ? (heroContent.subtextEn ?? heroContent.subtext)
+      ? heroContent.subtextEn?.trim() || heroContent.subtext
       : heroContent.subtext;
   const heroCtaPrimary =
     lang === "en"
-      ? (heroContent.ctaPrimaryEn ?? heroContent.ctaPrimary)
-      : heroContent.ctaPrimary;
+      ? heroContent.ctaPrimaryEn?.trim() || heroContent.ctaPrimary || "Subscribe now"
+      : heroContent.ctaPrimary || "اشتركي الآن";
   const heroCtaSecondary =
     lang === "en"
-      ? (heroContent.ctaSecondaryEn ?? heroContent.ctaSecondary)
-      : heroContent.ctaSecondary;
+      ? heroContent.ctaSecondaryEn?.trim() || heroContent.ctaSecondary || "Book a trial class"
+      : heroContent.ctaSecondary || "احجزي كلاس تجريبي";
   const handleTrialBooking = () => {
     window.dispatchEvent(
       new CustomEvent("fitzone:trial-booking", {
@@ -6249,7 +6250,7 @@ const HomePage = ({
                   <div className="fz-hero-member-n">
                     {summary?.authenticated
                       ? summary.user?.name || t("عضوة جديدة", "New member")
-                      : "+12 عضوة جديدة"}
+                      : t("+12 عضوة جديدة", "+12 new members")}
                   </div>
                   {summary?.authenticated && (
                     <div style={{ fontSize: 12, color: C.redText, fontWeight: 700 }}>
@@ -6953,11 +6954,11 @@ const HomePage = ({
                   {homeFeaturedPlan.priceBefore != null &&
                     homeFeaturedPlan.priceBefore > homeFeaturedPlan.price && (
                       <div className="fz-featured-old">
-                        {homeFeaturedPlan.priceBefore.toLocaleString("ar-EG")} {t("ج.م", "EGP")}
+                        {homeFeaturedPlan.priceBefore.toLocaleString(lang === "en" ? "en-US" : "ar-EG")} {t("ج.م", "EGP")}
                       </div>
                     )}
                   <div className="fz-featured-now">
-                    {homeFeaturedPlan.price.toLocaleString("ar-EG")}
+                    {homeFeaturedPlan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
                   </div>
                   <div className="fz-featured-per">
                     {t("جنيه", "EGP")} / {homeFeaturedPlan.durationDays} {t("يوم", "days")}
