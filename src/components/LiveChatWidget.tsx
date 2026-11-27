@@ -1197,7 +1197,7 @@ export default function LiveChatWidget() {
         }}
         style={{
           position: "fixed",
-          bottom: isMobile ? "calc(76px + env(safe-area-inset-bottom, 0px))" : 20,
+          bottom: isMobile ? "calc(92px + env(safe-area-inset-bottom, 0px))" : 20,
           right: 20,
           zIndex: 80,
           width: 68,

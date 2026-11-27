@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono, Cairo, Tajawal } from "next/font/google";
+import { Geist, Geist_Mono, Cairo, Tajawal, Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
 import Providers from "./Providers";
 import ProfilePhoneCompletion from "@/components/profile/ProfilePhoneCompletion";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
@@ -21,6 +21,23 @@ const cairo = Cairo({
   variable: "--font-cairo",
   subsets: ["arabic", "latin"],
   weight: ["300", "400", "600", "700", "900"],
+  display: "swap",
+  preload: false,
+});
+
+// 2027 design: Alexandria for headings, IBM Plex Sans Arabic for body text.
+const fzDisplay = Alexandria({
+  variable: "--font-fz-display",
+  subsets: ["arabic", "latin"],
+  weight: ["500", "700", "800", "900"],
+  display: "swap",
+  preload: true,
+});
+
+const fzBody = IBM_Plex_Sans_Arabic({
+  variable: "--font-fz-body",
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
   preload: true,
 });
@@ -213,7 +230,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${cairo.variable} ${tajawal.variable} antialiased`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${cairo.variable} ${tajawal.variable} ${fzDisplay.variable} ${fzBody.variable} antialiased`}>
         <Providers><Suspense fallback={null}><AnalyticsTracker /></Suspense>{children}<ProfilePhoneCompletion /></Providers>
       </body>
     </html>

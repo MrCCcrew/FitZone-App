@@ -106,25 +106,45 @@ function CoachAccessibilityAnnouncer({
 
 // ─── FIT ZONE BRAND COLORS ─────────────────────────────────────────────────
 const C = {
-  bg: "#FFF5F8",
+  // 2027 palette (pink-derived, light). Keys kept so every component follows.
+  bg: "#FFF6FA",
   bgCard: "#FFFFFF",
-  bgCard2: "#FFF0F5",
-  border: "#F5D0DC",
-  red: "#E91E63",
-  redText: "#BE123C",
-  redDark: "#C2185B",
-  redLight: "#F06292",
+  bgCard2: "#FFF0F6",
+  border: "#F5D0E0",
+  red: "#E0156F",
+  redText: "#B0105A",
+  redDark: "#C0105E",
+  redLight: "#FF7AB6",
   gold: "#C8A200",
   goldText: "#92400E",
   goldLight: "#F0C420",
   goldDark: "#8A6E00",
-  white: "#1A0812",
-  gray: "#7A5B68",
-  grayLight: "#4B5563",
+  white: "#2B0F1E",
+  gray: "#6E4A5C",
+  grayLight: "#4B3341",
   successText: "#15803D",
-  grayDark: "#E8D0D8",
+  grayDark: "#EBC3D5",
   success: "#16A34A",
   successDark: "#166534",
+  berry: "#7A1048",
+  berryDeep: "#5B1238",
+  blush: "#FFE1EE",
+  lilac: "#EBDDFF",
+  hot: "#FF2D87",
+};
+
+// Footer sits on deep berry in the 2027 design: the same keys, light-on-dark values.
+const FOOTER_C = {
+  ...C,
+  white: "#FFFFFF",
+  gray: "#F3D2E2",
+  grayLight: "#FFE1EE",
+  redDark: "#FF7AB6",
+  redText: "#FF7AB6",
+  red: "#FF7AB6",
+  bgCard: "rgba(255,255,255,.08)",
+  bgCard2: "rgba(255,255,255,.1)",
+  border: "rgba(255,255,255,.16)",
 };
 
 const getAccessibleTextColor = (color: string) => {
@@ -137,51 +157,53 @@ const getAccessibleTextColor = (color: string) => {
 const css = `
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{font-family:'Cairo','Tajawal',sans-serif;direction:inherit;background:${C.bg};color:${C.white};overflow-x:hidden;}
+  body{font-family:var(--fz-font);direction:inherit;background:${C.bg};color:${C.white};overflow-x:hidden;}
   .app{min-height:100vh;}
 
-  .btn-primary{background:${C.redDark};color:#fff;border:none;padding:12px 28px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px;letter-spacing:.3px;}
-  .btn-primary:hover{background:${C.redText};transform:translateY(-1px);box-shadow:0 6px 20px rgba(233,30,99,.35);}
-  .btn-gold{background:linear-gradient(135deg,${C.gold},${C.goldLight});color:#000;border:none;padding:12px 28px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
-  .btn-gold:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(200,162,0,.35);}
-  .btn-outline{background:transparent;color:${C.redDark};border:2px solid ${C.redDark};padding:10px 26px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;}
-  .btn-outline:hover{background:${C.redDark};color:#fff;}
-  .btn-outline-gold{background:transparent;color:${C.goldDark};border:1.5px solid ${C.gold};padding:8px 20px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;}
-  .btn-outline-gold:hover{background:${C.gold};color:#000;}
-  .btn-ghost{background:rgba(233,30,99,.06);color:${C.white};border:1px solid ${C.border};padding:10px 22px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;}
-  .btn-ghost:hover{background:rgba(233,30,99,.12);}
+  h1,h2,h3,.fz-display{font-family:var(--fz-display);}
+  .btn-primary{background:${C.red};color:#fff;border:none;padding:13px 28px;border-radius:999px;font-family:var(--fz-font);font-size:15px;font-weight:800;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-primary:hover{background:${C.redText};transform:translateY(-1px);box-shadow:0 10px 24px rgba(224,21,111,.3);}
+  .btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none;}
+  .btn-gold{background:linear-gradient(135deg,${C.gold},${C.goldLight});color:#2B0F1E;border:none;padding:13px 28px;border-radius:999px;font-family:var(--fz-font);font-size:15px;font-weight:800;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-gold:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(200,162,0,.3);}
+  .btn-outline{background:#fff;color:${C.berry};border:1.5px solid ${C.berry};padding:11px 26px;border-radius:999px;font-family:var(--fz-font);font-size:15px;font-weight:800;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-outline:hover{background:${C.berry};color:#fff;}
+  .btn-outline-gold{background:transparent;color:${C.goldDark};border:1.5px solid ${C.gold};padding:9px 20px;border-radius:999px;font-family:var(--fz-font);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;}
+  .btn-outline-gold:hover{background:${C.gold};color:#2B0F1E;}
+  .btn-ghost{background:${C.blush};color:${C.berry};border:1px solid transparent;padding:11px 22px;border-radius:999px;font-family:var(--fz-font);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;}
+  .btn-ghost:hover{background:#FFD1E3;}
 
-  .card{background:${C.bgCard};border-radius:12px;border:1px solid ${C.border};overflow:hidden;}
-  .card-hover{transition:transform .2s,border-color .2s,box-shadow .2s;}
-  .card-hover:hover{transform:translateY(-3px);border-color:${C.red}55;box-shadow:0 8px 32px rgba(233,30,99,.12);}
+  .card{background:${C.bgCard};border-radius:28px;border:1px solid ${C.border};overflow:hidden;}
+  .card-hover{transition:transform .25s,border-color .25s,box-shadow .25s;}
+  .card-hover:hover{transform:translateY(-4px);border-color:${C.red}55;box-shadow:0 18px 40px rgba(122,16,72,.12);}
 
-  .section{padding:72px 0;}
-  .container{max-width:1280px;margin:0 auto;padding:0 24px;}
+  .section{padding:80px 0;}
+  .container{max-width:1320px;margin:0 auto;padding:0 28px;}
 
-  .tag{display:inline-flex;align-items:center;background:rgba(194,24,91,.12);color:${C.redDark};padding:4px 14px;border-radius:4px;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
-  .tag-gold{background:rgba(200,162,0,.15);color:${C.goldDark};padding:4px 14px;border-radius:4px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;}
-  .badge{display:inline-flex;align-items:center;background:${C.redDark};color:#fff;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:700;}
-  .badge-gold{background:${C.gold};color:#000;}
-  .badge-green{background:rgba(34,197,94,.15);color:${C.success};border:1px solid rgba(34,197,94,.3);}
+  .tag{display:inline-flex;align-items:center;background:${C.blush};color:${C.redText};padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;}
+  .tag-gold{background:rgba(200,162,0,.15);color:${C.goldDark};padding:6px 14px;border-radius:999px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;}
+  .badge{display:inline-flex;align-items:center;background:${C.red};color:#fff;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;}
+  .badge-gold{background:${C.gold};color:#2B0F1E;}
+  .badge-green{background:rgba(34,197,94,.12);color:${C.successText};border:1px solid rgba(34,197,94,.3);}
 
-  .section-title{font-size:34px;font-weight:900;color:${C.white};margin-bottom:8px;line-height:1.2;}
+  .section-title{font-family:var(--fz-display);font-size:44px;font-weight:900;color:${C.white};margin-bottom:10px;line-height:1.35;}
   .section-title span{color:${C.red};}
-  .section-sub{font-size:15px;color:${C.gray};margin-bottom:40px;line-height:1.8;}
+  .section-sub{font-size:16px;color:${C.gray};margin-bottom:40px;line-height:1.8;}
 
   .divider{height:1px;background:${C.border};margin:24px 0;}
 
-  .input{width:100%;padding:12px 16px;border:1.5px solid ${C.border};border-radius:8px;font-family:'Cairo',sans-serif;font-size:14px;color:${C.white};background:${C.bgCard2};outline:none;transition:border .2s;}
-  .input:focus{border-color:${C.red};}
-  .input::placeholder{color:${C.gray};}
-  .select{width:100%;padding:12px 16px;border:1.5px solid ${C.border};border-radius:8px;font-family:'Cairo',sans-serif;font-size:14px;color:${C.white};background:${C.bgCard2};outline:none;cursor:pointer;}
+  .input{width:100%;padding:13px 16px;border:1.5px solid ${C.border};border-radius:14px;font-family:var(--fz-font);font-size:15px;color:${C.white};background:#fff;outline:none;transition:border-color .2s,box-shadow .2s;}
+  .input:focus{border-color:${C.red};box-shadow:0 0 0 4px rgba(224,21,111,.1);}
+  .input::placeholder{color:#A27A8E;}
+  .select{width:100%;padding:13px 16px;border:1.5px solid ${C.border};border-radius:14px;font-family:var(--fz-font);font-size:15px;color:${C.white};background:#fff;outline:none;cursor:pointer;}
   .select option{background:${C.bgCard};}
 
-  .tab{padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:all .2s;color:${C.gray};background:transparent;font-family:'Cairo',sans-serif;}
-  .tab.active{background:${C.red};color:#fff;border-color:${C.red};}
-  .tab:not(.active):hover{border-color:${C.border};color:${C.white};}
+  .tab{padding:10px 20px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid ${C.border};transition:all .2s;color:${C.white};background:#fff;font-family:var(--fz-font);}
+  .tab.active{background:${C.white};color:#fff;border-color:${C.white};}
+  .tab:not(.active):hover{border-color:${C.red};}
 
-  .price-big{font-size:44px;font-weight:900;color:${C.redDark};}
-  .price-currency{font-size:18px;font-weight:700;}
+  .price-big{font-family:var(--fz-display);font-size:48px;font-weight:900;color:${C.white};}
+  .price-currency{font-size:16px;font-weight:700;color:${C.gray};}
 
   ::-webkit-scrollbar{width:6px;}
   ::-webkit-scrollbar-track{background:${C.bg};}
@@ -189,12 +211,13 @@ const css = `
   ::-webkit-scrollbar-thumb:hover{background:${C.red};}
 
   @media(max-width:768px){
-    .section-title{font-size:24px;}
+    .section-title{font-size:30px;}
+    .section{padding:56px 0;}
     .hide-mobile{display:none!important;}
     .hide-desktop{display:inline-flex!important;}
     .grid-mobile-1{grid-template-columns:1fr!important;}
     .grid-mobile-2{grid-template-columns:1fr 1fr!important;}
-    .container{padding:0 16px;}
+    .container{padding:0 18px;}
   }
   @media(min-width:769px){
     .hide-desktop{display:none!important;}
@@ -204,10 +227,11 @@ const css = `
   .glow-gold{box-shadow:0 0 30px rgba(200,162,0,.2);}
 
   @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
 
-  .schedule-shell{background:linear-gradient(160deg,#1a1015 0%,#0d0a0c 100%);border-radius:24px;padding:32px 28px;border:1px solid rgba(255,255,255,.1);position:relative;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:'Cairo','Tajawal',sans-serif;}
+  .schedule-shell{background:linear-gradient(160deg,#1a1015 0%,#0d0a0c 100%);border-radius:24px;padding:32px 28px;border:1px solid rgba(255,255,255,.1);position:relative;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:var(--fz-font);}
   .schedule-shell::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 55% 40% at 0% 0%,rgba(245,197,66,.1),transparent),radial-gradient(ellipse 45% 35% at 100% 100%,rgba(245,197,66,.07),transparent);pointer-events:none;z-index:0;}
   .schedule-shell > *{position:relative;z-index:1;}
   .schedule-title{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:28px;text-align:center;}
@@ -274,7 +298,7 @@ const css = `
   .mobile-bottom-nav{display:none;}
   @media(max-width:768px){
     .mobile-bottom-nav{display:flex;}
-    main{padding-bottom:calc(60px + env(safe-area-inset-bottom, 0px));}
+    main{padding-bottom:calc(86px + env(safe-area-inset-bottom, 0px));}
   }
 `;
 
@@ -503,7 +527,7 @@ const PaymobIframeModal = ({
               color: "#fff",
               fontWeight: 700,
               fontSize: isMobile ? 13 : 15,
-              fontFamily: "'Cairo', sans-serif",
+              fontFamily: "var(--fz-font)",
             }}
           >
             🔒 {t("الدفع الآمن والمشفر", "Secure & Encrypted Payment")}
@@ -615,7 +639,7 @@ const PaymobIframeModal = ({
             fontWeight: 800,
             fontSize: isMobile ? 13 : 15,
             cursor: "pointer",
-            fontFamily: "'Cairo', sans-serif",
+            fontFamily: "var(--fz-font)",
             display: "flex",
             alignItems: "center",
             gap: 8,
@@ -634,7 +658,7 @@ const PaymobIframeModal = ({
             borderRadius: 12,
             cursor: "pointer",
             fontSize: isMobile ? 13 : 14,
-            fontFamily: "'Cairo', sans-serif",
+            fontFamily: "var(--fz-font)",
             touchAction: "manipulation",
           }}
         >
@@ -705,15 +729,16 @@ const SmartImage = ({
 );
 
 // ─── FIT ZONE LOGO ─────────────────────────────────────────────────────────
-const FZLogo = ({ size = 40 }) => (
+const FZLogo = ({ size = 40, variant = "color" }: { size?: number; variant?: "color" | "white" }) => (
+  // 2027 logo (same identity, cleaner artwork). `size` is the height.
   <img
-    src="/fitzone-logo-200.jpeg"
-    alt="Fit Zone Logo"
-    width={size}
+    src={variant === "white" ? "/brand/logo-white.png" : "/brand/logo.png"}
+    alt="FIT ZONE Fitness Club"
+    width={Math.round(size * 1.353)}
     height={size}
     style={{
-      width: size,
       height: size,
+      width: "auto",
       objectFit: "contain",
       display: "block",
       flexShrink: 0,
@@ -819,7 +844,7 @@ const GymImg = ({
             fontSize="18"
             fontWeight="900"
             fill="#E91E63"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
             letterSpacing="3"
             opacity=".8"
           >
@@ -857,7 +882,7 @@ const GymImg = ({
             fontSize="14"
             fontWeight="700"
             fill="#9B59B6"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             يوجا
           </text>
@@ -867,7 +892,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="9"
             fill="#666"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             FIT ZONE
           </text>
@@ -897,7 +922,7 @@ const GymImg = ({
             fontSize="14"
             fontWeight="700"
             fill={C.red}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             زومبا
           </text>
@@ -907,7 +932,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="9"
             fill="#555"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             FIT ZONE
           </text>
@@ -950,7 +975,7 @@ const GymImg = ({
             fontSize="14"
             fontWeight="700"
             fill={C.gold}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             قوة
           </text>
@@ -960,7 +985,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="9"
             fill="#555"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             FIT ZONE
           </text>
@@ -990,7 +1015,7 @@ const GymImg = ({
             fontSize="13"
             fontWeight="700"
             fill="#0EA5E9"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             بيلاتس
           </text>
@@ -1000,7 +1025,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="9"
             fill="#555"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             FIT ZONE
           </text>
@@ -1034,7 +1059,7 @@ const GymImg = ({
             fontSize="13"
             fontWeight="700"
             fill="#F97316"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             كارديو
           </text>
@@ -1044,7 +1069,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="9"
             fill="#555"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             FIT ZONE
           </text>
@@ -1076,7 +1101,7 @@ const GymImg = ({
             fontSize="11"
             fontWeight="700"
             fill={C.white}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             هبة زارع
           </text>
@@ -1086,7 +1111,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="8"
             fill="#eaa2be"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             مدربة رئيسية
           </text>
@@ -1118,7 +1143,7 @@ const GymImg = ({
             fontSize="11"
             fontWeight="700"
             fill={C.white}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             منال علي
           </text>
@@ -1128,7 +1153,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="8"
             fill="#c6adff"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             مدربة يوجا
           </text>
@@ -1160,7 +1185,7 @@ const GymImg = ({
             fontSize="11"
             fontWeight="700"
             fill={C.white}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             سحر كمال
           </text>
@@ -1170,7 +1195,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="8"
             fill="#93ccc7"
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             مدربة قوة
           </text>
@@ -1203,7 +1228,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="11"
             fill={C.gray}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             حذاء رياضي
           </text>
@@ -1236,7 +1261,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="11"
             fill={C.gray}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             مكملات غذائية
           </text>
@@ -1269,7 +1294,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="11"
             fill={C.gray}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             معدات رياضية
           </text>
@@ -1302,7 +1327,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="10"
             fill={C.gray}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             FIT ZONE BLOG
           </text>
@@ -1335,7 +1360,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="10"
             fill={C.gold}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
           >
             عرض خاص
           </text>
@@ -1481,7 +1506,7 @@ const GymImg = ({
             fontSize="16"
             fontWeight="900"
             fill={C.red}
-            fontFamily="'Cairo',sans-serif"
+            fontFamily="inherit"
             letterSpacing="4"
           >
             FITZONE
@@ -1694,6 +1719,60 @@ const Header = ({
     { id: "partners", label: t("الشركاء", "Partners") },
     { id: "blog", label: t("المدونة", "Blog") },
   ];
+  const menuHints: Record<string, [string, string]> = {
+    about: ["احنا مين", "Who we are"],
+    memberships: ["الأهداف والباقات", "Goals and plans"],
+    classes: ["كل الكلاسات", "All classes"],
+    schedule: ["مواعيد الكلاسات", "Class times"],
+    shop: ["ملابس ومكملات وأدوات", "Gear and supplements"],
+    offers: ["أحدث العروض", "Latest offers"],
+    trainers: ["فريق FIT ZONE", "Our coaches"],
+    partners: ["شركاء النادي", "Club partners"],
+    blog: ["نصايح صحية", "Health tips"],
+  };
+  // Lock page scroll while the full-screen mobile menu is open.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileOpen]);
+  const newBadge = (
+    <span
+      style={{
+        display: "inline-block",
+        marginInlineStart: 6,
+        padding: "2px 7px",
+        borderRadius: 999,
+        background: C.blush,
+        color: C.red,
+        fontSize: 10,
+        fontWeight: 800,
+        verticalAlign: 2,
+      }}
+    >
+      {t("جديد", "New")}
+    </span>
+  );
+  const iconButton: React.CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    height: 42,
+    minWidth: 42,
+    padding: "0 12px",
+    borderRadius: 999,
+    border: `1px solid ${C.border}`,
+    background: "#fff",
+    cursor: "pointer",
+    color: C.white,
+    fontSize: 13,
+    fontWeight: 700,
+    fontFamily: "var(--fz-font)",
+  };
   return (
     <header
       {...authDebugAttributes(
@@ -1703,20 +1782,21 @@ const Header = ({
         headerConditionals,
       )}
       style={{
-        background: "rgba(255,245,248,.97)",
-        backdropFilter: "blur(12px)",
+        background: "rgba(255,246,250,.92)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
         borderBottom: `1px solid ${C.border}`,
         position: "sticky",
         top: 0,
         zIndex: 100,
       }}
     >
-      {/* Top bar */}
+      {/* Announcements bar (admin: Pages content → announcements) */}
       {announcementRendered && (
         <div
           style={{
-            background: C.redDark,
-            height: 30,
+            background: C.berryDeep,
+            height: 32,
             boxSizing: "border-box",
             padding: "6px 0",
             textAlign: "center",
@@ -1730,7 +1810,7 @@ const Header = ({
             style={{
               fontSize: 12,
               fontWeight: 600,
-              color: "#fff",
+              color: "#FFE1EE",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -1748,7 +1828,8 @@ const Header = ({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          height: 78,
+          gap: 16,
+          height: 76,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -1773,41 +1854,14 @@ const Header = ({
               />
             </button>
           )}
-          <div
+          <button
+            type="button"
             onClick={() => navigate("home")}
-            style={{
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-            }}
+            aria-label={t("الرئيسية", "Home")}
+            style={{ cursor: "pointer", display: "flex", alignItems: "center", background: "none", border: "none", padding: 0 }}
           >
-            <FZLogo size={56} />
-            <div>
-              <div
-                style={{
-                  fontSize: 19,
-                  fontWeight: 900,
-                  color: C.white,
-                  letterSpacing: 1,
-                  lineHeight: 1,
-                }}
-              >
-                FIT ZONE
-              </div>
-              <div
-                style={{
-                  fontSize: 10,
-                  color: C.redDark,
-                  letterSpacing: 2,
-                  lineHeight: 1.1,
-                  marginTop: 3,
-                }}
-              >
-                FITNESS CLUB
-              </div>
-            </div>
-          </div>
+            <FZLogo size={50} />
+          </button>
         </div>
         <nav
           {...authDebugAttributes(
@@ -1817,41 +1871,34 @@ const Header = ({
             headerConditionals,
           )}
           className="hide-mobile"
-          style={{ display: "flex", gap: 2 }}
+          style={{ display: "flex", gap: 2, flex: 1, justifyContent: "center", flexWrap: "wrap" }}
         >
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => navigate(item.id)}
-              style={{
-                background:
-                  item.id === "shop" ? "rgba(236,72,153,0.12)" : "none",
-                border:
-                  item.id === "shop"
-                    ? "1px solid rgba(236,72,153,0.4)"
-                    : "none",
-                padding: "8px 12px",
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: item.id === "shop" ? 800 : 600,
-                cursor: "pointer",
-                color:
-                  item.id === "shop"
-                    ? "#e91e63"
-                    : currentPage === item.id
-                      ? C.red
-                      : C.gray,
-                fontFamily: "'Cairo', sans-serif",
-                transition: "color .2s, background .2s, border .2s",
-                borderBottom:
-                  currentPage === item.id
-                    ? `2px solid ${C.red}`
-                    : "2px solid transparent",
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
+          {navItems.map((item) => {
+            const active = currentPage === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => navigate(item.id)}
+                aria-current={active ? "page" : undefined}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: "10px 11px",
+                  fontSize: 14,
+                  fontWeight: active ? 800 : 600,
+                  cursor: "pointer",
+                  color: active ? C.white : C.gray,
+                  fontFamily: "var(--fz-font)",
+                  transition: "color .2s, border-color .2s",
+                  borderBottom: `2px solid ${active ? C.red : "transparent"}`,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {item.label}
+                {item.id === "shop" && newBadge}
+              </button>
+            );
+          })}
         </nav>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button
@@ -1860,79 +1907,48 @@ const Header = ({
             aria-label={
               lang === "ar" ? "Switch to English" : "التبديل إلى العربية"
             }
-            style={{
-              background: "rgba(194,24,91,.1)",
-              border: `1px solid ${C.redDark}44`,
-              borderRadius: 6,
-              padding: "6px 10px",
-              cursor: "pointer",
-              color: C.redDark,
-              fontSize: 12,
-              fontWeight: 700,
-              fontFamily: "'Cairo', sans-serif",
-              minWidth: 40,
-              textAlign: "center",
-            }}
+            className="hide-mobile"
+            style={{ ...iconButton, padding: 0, width: 42 }}
           >
             {lang === "ar" ? "EN" : "ع"}
           </button>
           <button
             onClick={() => navigate("wallet")}
             aria-label={t("المحفظة", "Wallet")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: "rgba(194,24,91,.1)",
-              border: `1px solid ${C.redDark}44`,
-              borderRadius: 6,
-              padding: "6px 12px",
-              cursor: "pointer",
-              color: C.redDark,
-              fontSize: 12,
-              fontWeight: 700,
-              fontFamily: "'Cairo', sans-serif",
-            }}
+            style={iconButton}
           >
-            <I n="wallet" s={14} c={C.red} />
+            <I n="wallet" s={16} c={C.red} />
             <span className="hide-mobile">
               {(summary?.walletBalance ?? 0) > 0
                 ? t(
-                    `رصيد المحفظة ${walletBalance} ج.م`,
-                    `Wallet ${walletBalance} EGP`,
+                    `${walletBalance} ج.م`,
+                    `${walletBalance} EGP`,
                   )
-                : t("شحن المحفظة", "Top up wallet")}
+                : t("شحن المحفظة", "Top up")}
             </span>
           </button>
           {storeEnabled && (
             <button
               onClick={() => navigate("cart")}
               aria-label={t("عربة التسوق", "Shopping cart")}
-              style={{
-                position: "relative",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 8,
-              }}
+              style={{ ...iconButton, background: C.berry, borderColor: C.berry, color: "#fff", position: "relative" }}
             >
-              <I n="cart" s={20} c={C.gray} />
+              <I n="cart" s={17} c="#fff" />
+              <span className="hide-mobile">{t("السلة", "Cart")}</span>
               {cartCount > 0 && (
                 <span
                   style={{
-                    position: "absolute",
-                    top: 2,
-                    left: 2,
-                    width: 16,
-                    height: 16,
-                    background: C.red,
-                    borderRadius: "50%",
+                    minWidth: 20,
+                    height: 20,
+                    padding: "0 5px",
+                    background: C.hot,
+                    borderRadius: 999,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: 10,
+                    fontSize: 11,
                     color: "#fff",
-                    fontWeight: 700,
+                    fontWeight: 800,
                   }}
                 >
                   {cartCount}
@@ -1953,34 +1969,23 @@ const Header = ({
                 : t("تسجيل الدخول", "Login")
             }
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              background: summary?.authenticated
-                ? "rgba(233,30,99,.12)"
-                : "none",
-              border: summary?.authenticated ? `1px solid ${C.red}33` : "none",
-              borderRadius: 8,
-              cursor: "pointer",
-              padding: "8px 10px",
-              color: summary?.authenticated ? C.red : C.gray,
-              fontFamily: "'Cairo', sans-serif",
+              ...iconButton,
+              background: summary?.authenticated ? C.blush : "#fff",
+              borderColor: summary?.authenticated ? "transparent" : C.border,
+              color: summary?.authenticated ? C.berry : C.white,
             }}
           >
-            <I n="user" s={20} c={summary?.authenticated ? C.red : C.gray} />
-            <span
-              className="hide-mobile"
-              style={{ fontSize: 12, fontWeight: 700 }}
-            >
+            <I n="user" s={18} c={summary?.authenticated ? C.red : C.gray} />
+            <span className="hide-mobile" style={{ maxWidth: 120, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {summary?.authenticated
                 ? summary.user?.name || t("حسابي", "My account")
-                : t("تسجيل الدخول", "Login")}
+                : t("دخول", "Login")}
             </span>
           </button>
           <button
             className="btn-primary hide-mobile"
             onClick={() => navigate("memberships")}
-            style={{ padding: "8px 18px", fontSize: 13 }}
+            style={{ padding: "11px 20px", fontSize: 14 }}
           >
             {t("اشتركي الآن", "Subscribe now")}
           </button>
@@ -1991,58 +1996,113 @@ const Header = ({
                 ? t("إغلاق القائمة", "Close menu")
                 : t("فتح القائمة", "Open menu")
             }
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: 8,
-            }}
+            aria-expanded={mobileOpen}
+            style={{ ...iconButton, padding: 0, width: 42 }}
             className="hide-desktop"
           >
-            <I n={mobileOpen ? "x" : "menu"} s={22} c={C.white} />
+            <I n="menu" s={20} c={C.white} />
           </button>
         </div>
       </div>
       {mobileOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("القائمة", "Menu")}
           style={{
-            background: C.bgCard,
-            borderTop: `1px solid ${C.border}`,
-            padding: "16px 24px",
+            position: "fixed",
+            inset: 0,
+            zIndex: 300,
+            background: C.berryDeep,
+            color: "#fff",
+            display: "flex",
+            flexDirection: "column",
+            padding: "18px 20px calc(20px + env(safe-area-inset-bottom, 0px))",
+            overflowY: "auto",
+            animation: "fzMenuIn .22s ease-out",
           }}
         >
-          {navItems.map((item) => (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <img src="/brand/logo-white.png" alt="FIT ZONE Fitness Club" width={66} height={49} style={{ width: 66, height: "auto", display: "block" }} />
             <button
-              key={item.id}
-              onClick={() => {
-                navigate(item.id);
-                setMobileOpen(false);
-              }}
-              style={{
-                display: "block",
-                width: "100%",
-                background: "none",
-                border: "none",
-                padding: "12px 0",
-                fontSize: 15,
-                fontWeight: 600,
-                cursor: "pointer",
-                color: currentPage === item.id ? C.red : C.white,
-                textAlign: "right",
-                fontFamily: "'Cairo', sans-serif",
-                borderBottom: `1px solid ${C.border}`,
-              }}
+              onClick={() => setMobileOpen(false)}
+              aria-label={t("إغلاق القائمة", "Close menu")}
+              style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: "rgba(255,255,255,.12)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
             >
-              {item.label}
+              <I n="x" s={20} c="#fff" />
             </button>
-          ))}
-          <button
-            className="btn-primary"
-            style={{ marginTop: 16, width: "100%", justifyContent: "center" }}
-            onClick={() => navigate("memberships")}
-          >
-            {t("اشتركي الآن", "Subscribe now")}
-          </button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "22px 0 10px" }}>
+            <button
+              className="btn-primary"
+              style={{ background: C.hot, width: "100%" }}
+              onClick={() => { navigate("memberships"); setMobileOpen(false); }}
+            >
+              {t("اشتركي الآن", "Subscribe now")}
+            </button>
+            <button
+              className="btn-primary"
+              style={{ background: "#fff", color: C.berry, width: "100%" }}
+              onClick={() => { navigate("account"); setMobileOpen(false); }}
+            >
+              {summary?.authenticated ? t("حسابي", "My account") : t("تسجيل الدخول", "Login")}
+            </button>
+          </div>
+          <nav aria-label={t("أقسام الموقع", "Site sections")}>
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  navigate(item.id);
+                  setMobileOpen(false);
+                }}
+                aria-current={currentPage === item.id ? "page" : undefined}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  width: "100%",
+                  background: "none",
+                  border: "none",
+                  borderBottom: "1px solid rgba(255,255,255,.1)",
+                  padding: "14px 4px",
+                  cursor: "pointer",
+                  color: currentPage === item.id ? "#FF7AB6" : "#fff",
+                  fontFamily: "var(--fz-font)",
+                  textAlign: "start",
+                }}
+              >
+                <span style={{ fontFamily: "var(--fz-display)", fontSize: 19, fontWeight: 800 }}>
+                  {item.label}
+                  {item.id === "shop" && (
+                    <span style={{ display: "inline-block", marginInlineStart: 8, padding: "2px 8px", borderRadius: 999, background: C.hot, color: "#fff", fontSize: 10, fontWeight: 800, verticalAlign: 3 }}>
+                      {t("جديد", "New")}
+                    </span>
+                  )}
+                </span>
+                {menuHints[item.id] && (
+                  <span style={{ fontSize: 12, color: "#FFC6DE", whiteSpace: "nowrap" }}>
+                    {lang === "ar" ? menuHints[item.id][0] : menuHints[item.id][1]} {lang === "ar" ? "←" : "→"}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div style={{ marginTop: "auto", paddingTop: 22, display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              onClick={toggleLang}
+              style={{ height: 40, padding: "0 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "transparent", color: "#fff", fontFamily: "var(--fz-font)", fontWeight: 700, cursor: "pointer" }}
+            >
+              {lang === "ar" ? "EN" : "ع"}
+            </button>
+            <button
+              onClick={() => { navigate("wallet"); setMobileOpen(false); }}
+              style={{ height: 40, padding: "0 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "transparent", color: "#fff", fontFamily: "var(--fz-font)", fontWeight: 700, cursor: "pointer" }}
+            >
+              {t("شحن المحفظة", "Top up wallet")}
+            </button>
+          </div>
         </div>
       )}
     </header>
@@ -2059,6 +2119,7 @@ const Footer = ({
   storeEnabled: boolean;
   onRestartTour: () => void;
 }) => {
+  const C = FOOTER_C;
   const [contact, setContact] = useState<PublicContact>(DEFAULT_CONTACT);
   const t = useT();
 
@@ -2096,9 +2157,11 @@ const Footer = ({
   return (
     <footer
       style={{
-        background: "#F8ECF0",
-        borderTop: `1px solid ${C.border}`,
-        padding: "64px 0 32px",
+        background: C.berryDeep,
+        color: C.white,
+        borderRadius: "40px 40px 0 0",
+        marginTop: 40,
+        padding: "64px 0 calc(32px + env(safe-area-inset-bottom, 0px))",
       }}
     >
       <div className="container">
@@ -2119,24 +2182,7 @@ const Footer = ({
                 marginBottom: 16,
               }}
             >
-              <FZLogo size={44} />
-              <div>
-                <div
-                  style={{
-                    fontSize: 18,
-                    fontWeight: 900,
-                    color: C.white,
-                    letterSpacing: 1,
-                  }}
-                >
-                  FIT ZONE
-                </div>
-                <div
-                  style={{ fontSize: 10, color: C.redDark, letterSpacing: 2 }}
-                >
-                  FITNESS CLUB
-                </div>
-              </div>
+              <FZLogo size={64} variant="white" />
             </div>
             <p
               style={{
@@ -2231,7 +2277,7 @@ const Footer = ({
                   color: "#fff",
                   borderRadius: 16,
                   padding: "12px 20px",
-                  fontFamily: "'Cairo','Tajawal',sans-serif",
+                  fontFamily: "var(--fz-font)",
                   textDecoration: "none",
                   boxShadow:
                     "0 6px 22px rgba(37,211,102,.38), 0 2px 8px rgba(0,0,0,.18)",
@@ -2375,7 +2421,7 @@ const Footer = ({
                     fontSize: 13,
                     padding: "5px 0",
                     cursor: "pointer",
-                    fontFamily: "'Cairo', sans-serif",
+                    fontFamily: "var(--fz-font)",
                     textAlign: "right",
                     transition: "color .2s",
                   }}
@@ -2763,7 +2809,7 @@ const AboutPage = () => {
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <FZLogo size={56} />
+                  <FZLogo size={56} variant="white" />
                   <div>
                     <div
                       style={{ fontSize: 22, fontWeight: 900, color: "#fff" }}
@@ -4741,7 +4787,7 @@ function OfferBoxStudentAgeDialog({
           borderRadius: 18,
           background: "#fff",
           color: "#111827",
-          fontFamily: "'Cairo', sans-serif",
+          fontFamily: "var(--fz-font)",
           boxShadow: "0 18px 60px rgba(0,0,0,.35)",
         }}
       >
@@ -7039,7 +7085,7 @@ const HomePage = ({
                           fontWeight: 900,
                           fontSize: 15,
                           cursor: "pointer",
-                          fontFamily: "'Cairo', sans-serif",
+                          fontFamily: "var(--fz-font)",
                           boxShadow: "0 6px 20px rgba(199,0,114,0.4)",
                         }}
                       >
@@ -7126,7 +7172,7 @@ const HomePage = ({
                   display: "flex",
                   alignItems: "center",
                   gap: 14,
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   transition: "background .2s",
                 }}
               >
@@ -7204,7 +7250,7 @@ const HomePage = ({
                     gap: 10,
                     minWidth: viewportWidth() < 768 ? 96 : 110,
                     transition: "transform .2s, box-shadow .2s",
-                    fontFamily: "'Cairo', sans-serif",
+                    fontFamily: "var(--fz-font)",
                   }}
                 >
                   <span style={{ fontSize: 36 }}>{c.icon}</span>
@@ -15432,7 +15478,7 @@ const MembershipsPage = ({
                 opacity: verifyLoading || verifyCode.length < 4 ? 0.6 : 1,
                 marginBottom: 12,
                 transition: "opacity .2s",
-                fontFamily: "'Cairo', sans-serif",
+                fontFamily: "var(--fz-font)",
               }}
             >
               {verifyLoading ? "جارٍ التفعيل..." : "تفعيل وإتمام الاشتراك"}
@@ -15454,7 +15500,7 @@ const MembershipsPage = ({
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: resendCooldown > 0 ? "default" : "pointer",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                 }}
               >
                 {resendCooldown > 0
@@ -15469,7 +15515,7 @@ const MembershipsPage = ({
                   color: C.gray,
                   fontSize: 13,
                   cursor: "pointer",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                 }}
               >
                 إلغاء
@@ -16169,7 +16215,7 @@ const MembershipsPage = ({
                               padding: "6px 0px",
                               color: "#fff0f8",
                               fontSize: 14,
-                              fontFamily: "'Cairo', sans-serif",
+                              fontFamily: "var(--fz-font)",
                               outline: "none",
                               colorScheme: "dark",
                               textAlign: "center",
@@ -16238,7 +16284,7 @@ const MembershipsPage = ({
                             cursor: featuredStartDate
                               ? "pointer"
                               : "not-allowed",
-                            fontFamily: "'Cairo', sans-serif",
+                            fontFamily: "var(--fz-font)",
                             boxShadow: featuredStartDate
                               ? "0 8px 24px rgba(199,0,114,0.35)"
                               : "none",
@@ -16563,7 +16609,7 @@ const MembershipsPage = ({
                             boxShadow: p.popular
                               ? `0 6px 18px ${p.color}44`
                               : "none",
-                            fontFamily: "'Cairo','Tajawal',sans-serif",
+                            fontFamily: "var(--fz-font)",
                           }}
                         >
                           {p.id !== null && subscribing === p.id
@@ -16606,7 +16652,7 @@ const MembershipsPage = ({
                   justifyContent: "space-between",
                   alignItems: "center",
                   cursor: "pointer",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   fontWeight: 600,
                   fontSize: 14,
                   color: C.white,
@@ -17654,7 +17700,7 @@ const OffersPage = ({
                       border: `1px solid ${C.red}`,
                       background: "rgba(233,30,99,.10)",
                       color: C.white,
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 800,
                       cursor: friendBusy ? "wait" : "pointer",
                     }}
@@ -17688,7 +17734,7 @@ const OffersPage = ({
                       border: `1px solid ${C.gold}`,
                       background: "rgba(255,193,7,.08)",
                       color: C.white,
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 800,
                       cursor: friendBusy ? "wait" : "pointer",
                     }}
@@ -17874,7 +17920,7 @@ const OffersPage = ({
                           border: `1px solid ${C.border}`,
                           background: "transparent",
                           color: C.white,
-                          fontFamily: "'Cairo', sans-serif",
+                          fontFamily: "var(--fz-font)",
                           cursor: "pointer",
                         }}
                       >
@@ -17910,7 +17956,7 @@ ${friendInviteUrl(link.token)}`,
                           border: "1px solid #25D366",
                           background: "rgba(37,211,102,.08)",
                           color: C.white,
-                          fontFamily: "'Cairo', sans-serif",
+                          fontFamily: "var(--fz-font)",
                           cursor: "pointer",
                         }}
                       >
@@ -18062,7 +18108,7 @@ ${friendInviteUrl(link.token)}`,
                       border: 0,
                       background: C.red,
                       color: C.white,
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 800,
                       cursor: "pointer",
                     }}
@@ -18130,7 +18176,7 @@ ${friendInviteUrl(link.token)}`,
                       border: 0,
                       background: C.red,
                       color: C.white,
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 900,
                       cursor: friendBusy ? "wait" : "pointer",
                     }}
@@ -18588,7 +18634,7 @@ ${friendInviteUrl(link.token)}`,
                         border: `2px solid ${offerTextColor}`,
                         background: "transparent",
                         color: offerTextColor,
-                        fontFamily: "'Cairo', sans-serif",
+                        fontFamily: "var(--fz-font)",
                         fontSize: 14,
                         fontWeight: 700,
                         cursor: offerUnavailable ? "not-allowed" : "pointer",
@@ -18618,7 +18664,7 @@ ${friendInviteUrl(link.token)}`,
               border: `1px dashed ${offerTextColor}`,
               background: "transparent",
               color: offerTextColor,
-              fontFamily: "'Cairo', sans-serif",
+              fontFamily: "var(--fz-font)",
               fontSize: 13,
               fontWeight: 700,
               opacity: offerUnavailable ? 0.6 : 1,
@@ -21277,7 +21323,7 @@ const ShopPage = ({
                         fontSize: 13,
                         fontWeight: 900,
                         color: C.red,
-                        fontFamily: "'Cairo','Tajawal',sans-serif",
+                        fontFamily: "var(--fz-font)",
                       }}
                     >
                       {giftCampaign.titleAr ||
@@ -21288,7 +21334,7 @@ const ShopPage = ({
                         margin: "2px 0 0",
                         fontSize: 12,
                         color: C.gray,
-                        fontFamily: "'Cairo','Tajawal',sans-serif",
+                        fontFamily: "var(--fz-font)",
                       }}
                     >
                       {t(
@@ -21323,7 +21369,7 @@ const ShopPage = ({
                         fontSize: 13,
                         fontWeight: 900,
                         color: C.red,
-                        fontFamily: "'Cairo','Tajawal',sans-serif",
+                        fontFamily: "var(--fz-font)",
                       }}
                     >
                       {t(
@@ -21336,7 +21382,7 @@ const ShopPage = ({
                         margin: "2px 0 0",
                         fontSize: 12,
                         color: C.gray,
-                        fontFamily: "'Cairo','Tajawal',sans-serif",
+                        fontFamily: "var(--fz-font)",
                       }}
                     >
                       {t(
@@ -22084,7 +22130,7 @@ const ProductDetailPage = ({
                         background: selectedSize === size ? C.red : C.bgCard,
                         color: selectedSize === size ? "#fff" : C.white,
                         cursor: "pointer",
-                        fontFamily: "'Cairo', sans-serif",
+                        fontFamily: "var(--fz-font)",
                         fontWeight: 700,
                       }}
                     >
@@ -23875,7 +23921,7 @@ const CartPage = ({
                           fontWeight: 900,
                           padding: "2px 8px",
                           borderRadius: 20,
-                          fontFamily: "'Cairo','Tajawal',sans-serif",
+                          fontFamily: "var(--fz-font)",
                           display: "flex",
                           alignItems: "center",
                           gap: 4,
@@ -24039,7 +24085,7 @@ const CartPage = ({
                           fontSize: 14,
                           fontWeight: 900,
                           color: "#C2185B",
-                          fontFamily: "Cairo,Tajawal,sans-serif",
+                          fontFamily: "var(--fz-font)",
                         }}
                       >
                         {t(
@@ -24052,7 +24098,7 @@ const CartPage = ({
                           margin: "2px 0 0",
                           fontSize: 12,
                           color: "#7A5B68",
-                          fontFamily: "Cairo,Tajawal,sans-serif",
+                          fontFamily: "var(--fz-font)",
                         }}
                       >
                         {t(
@@ -25103,7 +25149,7 @@ const WalletPage = () => {
                     color: amount === opt ? C.red : C.gray,
                     fontWeight: 700,
                     cursor: "pointer",
-                    fontFamily: "'Cairo', sans-serif",
+                    fontFamily: "var(--fz-font)",
                   }}
                 >
                   {formatCurrency(opt)}
@@ -25687,7 +25733,7 @@ const ReferralPage = () => {
                   borderRadius: 6,
                   padding: "7px 14px",
                   color: "#fff",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -25722,7 +25768,7 @@ const ReferralPage = () => {
                   borderRadius: 6,
                   padding: "10px 18px",
                   color: "#fff",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -25740,7 +25786,7 @@ const ReferralPage = () => {
                   borderRadius: 6,
                   padding: "10px 18px",
                   color: C.white,
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -26044,7 +26090,7 @@ const AccountPage = ({ navigate }: { navigate: (p: string) => void }) => {
                   background:
                     activeTab === t.id ? "rgba(233,30,99,.12)" : "none",
                   color: activeTab === t.id ? C.red : C.gray,
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -26073,7 +26119,7 @@ const AccountPage = ({ navigate }: { navigate: (p: string) => void }) => {
                   border: "none",
                   background: "none",
                   color: "#EF4444",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -27495,7 +27541,7 @@ const PartnersPage = ({
                               padding: "10px 12px",
                               cursor: "pointer",
                               width: "100%",
-                              fontFamily: "'Cairo',sans-serif",
+                              fontFamily: "var(--fz-font)",
                             }}
                           >
                             <span style={{ fontSize: 14 }}>🔒</span>
@@ -27733,7 +27779,7 @@ const BlogPage = () => {
                   padding: "5px 14px",
                   color: "#fff",
                   cursor: "pointer",
-                  fontFamily: "'Cairo', sans-serif",
+                  fontFamily: "var(--fz-font)",
                   marginBottom: 10,
                   fontSize: 13,
                   textShadow: "0 1px 4px rgba(0,0,0,.8)",
@@ -27880,7 +27926,7 @@ const BlogPage = () => {
                     color: "#fff",
                     fontWeight: 900,
                     fontSize: 15,
-                    fontFamily: "'Cairo','Tajawal',sans-serif",
+                    fontFamily: "var(--fz-font)",
                     lineHeight: 1.3,
                   }}
                 >
@@ -27893,7 +27939,7 @@ const BlogPage = () => {
                   style={{
                     color: "rgba(255,255,255,.8)",
                     fontSize: 12,
-                    fontFamily: "'Cairo','Tajawal',sans-serif",
+                    fontFamily: "var(--fz-font)",
                     marginTop: 2,
                   }}
                 >
@@ -28436,7 +28482,7 @@ const ContactPage = () => {
                       borderRadius: 6,
                       textAlign: "center",
                       textDecoration: "none",
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 700,
                       fontSize: 13,
                     }}
@@ -28455,7 +28501,7 @@ const ContactPage = () => {
                       borderRadius: 6,
                       textAlign: "center",
                       textDecoration: "none",
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 700,
                       fontSize: 13,
                       pointerEvents: whatsappLink ? "auto" : "none",
@@ -28599,7 +28645,7 @@ const ContactPage = () => {
                     textDecoration: "none",
                     whiteSpace: "nowrap",
                     boxShadow: "0 4px 16px rgba(233,30,99,.35)",
-                    fontFamily: "'Cairo','Tajawal',sans-serif",
+                    fontFamily: "var(--fz-font)",
                   }}
                 >
                   📍 {t("افتحي في خرائط Google", "Open in Google Maps")}
@@ -28634,7 +28680,7 @@ const ContactPage = () => {
                       justifyContent: "space-between",
                       alignItems: "center",
                       cursor: "pointer",
-                      fontFamily: "'Cairo', sans-serif",
+                      fontFamily: "var(--fz-font)",
                       fontWeight: 600,
                       fontSize: 14,
                       color: C.white,
@@ -28696,14 +28742,17 @@ const BottomNav = ({
       className="mobile-bottom-nav"
       style={{
         position: "fixed",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        background: "rgba(255,245,248,.97)",
-        backdropFilter: "blur(12px)",
-        borderTop: `1px solid ${C.border}`,
+        left: 10,
+        right: 10,
+        bottom: "calc(10px + env(safe-area-inset-bottom, 0px))",
+        background: "rgba(255,255,255,.96)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        border: `1px solid ${C.border}`,
+        borderRadius: 24,
+        boxShadow: "0 12px 32px rgba(122,16,72,.16)",
         zIndex: 100,
-        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        padding: "0 4px",
       }}
     >
       {items.map((item) => {
@@ -28722,19 +28771,34 @@ const BottomNav = ({
               alignItems: "center",
               justifyContent: "center",
               padding: "8px 0",
-              minHeight: 56,
+              minHeight: 62,
               background: "none",
               border: "none",
               cursor: "pointer",
               color: active ? C.red : C.gray,
-              fontFamily: "'Cairo', sans-serif",
+              fontFamily: "var(--fz-font)",
               fontSize: 10,
-              fontWeight: 700,
+              fontWeight: active ? 800 : 600,
               gap: 3,
               position: "relative",
               transition: "color .2s",
             }}
           >
+            {item.id === "shop" && cartCount === 0 && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  top: 9,
+                  [lang === "ar" ? "left" : "right"]: "calc(50% - 15px)",
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: C.hot,
+                  border: "2px solid #fff",
+                }}
+              />
+            )}
             {item.id === "shop" && cartCount > 0 && (
               <span
                 style={{
