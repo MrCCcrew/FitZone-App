@@ -321,6 +321,15 @@ const css = `
   .fz-shop-panel-points span::before{content:"✦";color:#FF7AB6;margin-inline-end:8px;}
   .fz-shop-products{flex:2 1 560px;min-width:0;}
   @media(max-width:767px){.fz-shop-panel{padding:24px 20px;border-radius:30px;}.fz-shop-panel-points{display:none;}}
+  .fz-to-top{position:fixed;left:20px;bottom:24px;z-index:99;width:48px;height:48px;border-radius:16px;border:1px solid ${C.border};background:#fff;color:${C.red};display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 28px rgba(122,16,72,.16);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s;}
+  .fz-to-top.is-on{opacity:1;transform:none;pointer-events:auto;}
+  .fz-to-top:hover{background:${C.red};color:#fff;}
+  @media(max-width:768px){
+    .fz-to-top{left:14px;bottom:calc(92px + env(safe-area-inset-bottom, 0px));width:44px;height:44px;border-radius:14px;}
+    .fz-footer-grid{grid-template-columns:1fr 1fr !important;gap:26px 16px !important;}
+    .fz-footer-grid>:first-child,.fz-footer-grid>:nth-child(6),.fz-footer-wordmark{grid-column:1/-1;}
+    .fz-footer-grid>:nth-child(n+2):nth-child(-n+5) button{padding:4px 0 !important;}
+  }
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -2215,6 +2224,13 @@ const Footer = ({
   onRestartTour: () => void;
 }) => {
   const C = FOOTER_C;
+  const [showToTop, setShowToTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowToTop(window.scrollY > 700);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const [contact, setContact] = useState<PublicContact>(DEFAULT_CONTACT);
   const t = useT();
 
@@ -2691,6 +2707,17 @@ const Footer = ({
           </div>
         </div>
       </div>
+      <button
+        type="button"
+        className={`fz-to-top${showToTop ? " is-on" : ""}`}
+        aria-label={t("الرجوع لأعلى الصفحة", "Back to top")}
+        tabIndex={showToTop ? 0 : -1}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      </button>
     </footer>
   );
 };
