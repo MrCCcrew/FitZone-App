@@ -240,7 +240,9 @@ const css = `
   .fz-wa-title{font-size:13px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .fz-wa-cta{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#fff;color:#0d6b60;font-size:12px;font-weight:800;}
   .fz-hero{position:relative;overflow:hidden;padding:40px 0 70px;}
-  .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;text-align:center;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.2);pointer-events:none;user-select:none;}
+  .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;display:flex;align-items:center;justify-content:center;direction:ltr;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.22);pointer-events:none;user-select:none;}
+  .fz-ghost-o{width:.78em;height:.78em;margin:0 .03em;flex:0 0 auto;filter:drop-shadow(0 10px 24px rgba(224,21,111,.18));}
+  .fz-ghost-mob{display:none;}
   .fz-hero-grid{position:relative;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;}
   .fz-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid #F5B8D2;background:#fff;color:${C.redText};font-size:14px;font-weight:600;}
   .fz-pulse-dot{width:8px;height:8px;border-radius:50%;background:${C.hot};animation:fzGlow 2.4s ease-in-out infinite;}
@@ -252,8 +254,6 @@ const css = `
   .fz-hero-stat-l{font-size:13px;color:${C.gray};margin-top:2px;}
   .fz-hero-media{position:relative;padding:26px 0 40px;}
   .fz-hero-frame{position:relative;border-radius:36px;overflow:hidden;background:#FFD1E3;box-shadow:0 30px 80px rgba(122,16,72,.18);}
-  .fz-hero-spin{position:absolute;top:-6px;inset-inline-end:-14px;width:128px;height:128px;border:0;padding:0;background:none;cursor:pointer;z-index:3;}
-  .fz-hero-spin-arrow{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--fz-display);font-size:30px;font-weight:900;}
   .fz-spin{animation:fzSpin 14s linear infinite;}
   .fz-hero-next{position:absolute;bottom:4px;inset-inline-start:-10px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;background:${C.berry};color:#fff;border:0;border-radius:20px;padding:13px 18px;cursor:pointer;box-shadow:0 18px 40px rgba(91,18,56,.28);font-family:var(--fz-font);max-width:260px;}
   .fz-hero-next-k{font-size:12px;color:#FFC6DE;}
@@ -270,9 +270,8 @@ const css = `
     .fz-hero{padding:18px 0 40px;}
     .fz-hero-grid{grid-template-columns:1fr;gap:20px;}
     .fz-hero-media{order:-1;padding:14px 0 30px;}
-    .fz-hero-spin{width:92px;height:92px;top:-10px;inset-inline-end:-6px;}
-    .fz-hero-spin .fz-spin{width:92px;height:92px;}
-    .fz-hero-spin-arrow{font-size:22px;}
+    .fz-ghost-desk{display:none;}
+    .fz-ghost-mob{display:flex;position:relative;top:auto;left:auto;right:auto;font-size:21vw;margin:0 0 6px;-webkit-text-stroke:1.2px rgba(224,21,111,.3);}
     .fz-hero-member{display:none;}
     .fz-hero-next{inset-inline-start:8px;bottom:0;padding:10px 14px;}
     .fz-hero-next-n{font-size:15px;}
@@ -5974,14 +5973,46 @@ const HomePage = ({
     navigate("memberships");
   };
 
+  const heroGhost = (extraClass: string) => (
+    <div className={`fz-hero-ghost ${extraClass}`} aria-hidden="true">
+      <span>FIT Z</span>
+      <svg className="fz-ghost-o fz-spin" viewBox="0 0 150 150">
+        <defs>
+          <path id={`fzO-${extraClass}`} d="M75,75 m-56,0 a56,56 0 1,1 112,0 a56,56 0 1,1 -112,0" />
+        </defs>
+        <circle cx="75" cy="75" r="73" fill={C.blush} stroke={C.red} strokeWidth="2" />
+        <circle cx="75" cy="75" r="40" fill="none" stroke={C.red} strokeOpacity=".35" strokeWidth="1.5" />
+        <g fontSize="14" fontWeight="800" fill={C.red} fontFamily="inherit">
+          {[
+            ["1%", t("اشتركي الآن", "JOIN NOW")],
+            ["22%", "✦"],
+            ["27%", "FIT ZONE"],
+            ["47%", "✦"],
+            ["51%", t("اشتركي الآن", "JOIN NOW")],
+            ["72%", "✦"],
+            ["77%", "FIT ZONE"],
+            ["97%", "✦"],
+          ].map(([offset, label]) => (
+            <text key={offset}>
+              <textPath href={`#fzO-${extraClass}`} startOffset={offset}>
+                {label}
+              </textPath>
+            </text>
+          ))}
+        </g>
+      </svg>
+      <span>NE</span>
+    </div>
+  );
   return (
     <div>
       {/* ─ HERO (2027) ─ texts, buttons, stats and slides all come from admin: Pages content → Hero */}
       {hydrationDisable !== "hero" && (
         <section className="fz-hero">
-          <div className="fz-hero-ghost" aria-hidden="true">FIT ZONE</div>
+          {heroGhost("fz-ghost-desk")}
           <div className="container fz-hero-grid">
             <div className="fz-hero-copy">
+              {heroGhost("fz-ghost-mob")}
               {heroBadge && (
                 <div className="fz-hero-badge">
                   <span className="fz-pulse-dot" aria-hidden="true" />
@@ -6154,43 +6185,6 @@ const HomePage = ({
                       ))}
                     </div>
               </div>
-              <button
-                type="button"
-                className="fz-hero-spin"
-                onClick={() => navigate("memberships")}
-                aria-label={heroCtaPrimary || t("اشتركي الآن", "Subscribe now")}
-              >
-                <svg className="fz-spin" viewBox="0 0 150 150" width="128" height="128" aria-hidden="true" style={{ direction: "ltr" }}>
-                  <defs>
-                    <path id="fzHeroCircle" d="M75,75 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0" />
-                  </defs>
-                  <circle cx="75" cy="75" r="74" fill={C.berry} />
-                  {/* Each run is its own path text: mixing Arabic and Latin in one run breaks the order on a circle. */}
-                  <g fontSize="14" fontWeight="800" fill="#fff" fontFamily="inherit">
-                    {[
-                      ["1%", t("اشتركي الآن", "JOIN NOW")],
-                      ["22%", "✦"],
-                      ["27%", "FIT ZONE"],
-                      ["47%", "✦"],
-                      ["51%", t("اشتركي الآن", "JOIN NOW")],
-                      ["72%", "✦"],
-                      ["77%", "FIT ZONE"],
-                      ["97%", "✦"],
-                    ].map(([offset, label]) => (
-                      <text key={offset}>
-                        <textPath href="#fzHeroCircle" startOffset={offset}>
-                          {label}
-                        </textPath>
-                      </text>
-                    ))}
-                  </g>
-                </svg>
-                <span className="fz-hero-spin-arrow" aria-hidden="true">
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ transform: lang === "ar" ? "none" : "scaleX(-1)" }}>
-                    <path d="M17 7 7 17M7 9v8h8" />
-                  </svg>
-                </span>
-              </button>
               {(() => {
                 const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
                 const next = todayClasses.find((c) => {
