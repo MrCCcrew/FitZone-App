@@ -134,6 +134,9 @@ const C = {
 };
 
 // Footer sits on deep berry in the 2027 design: the same keys, light-on-dark values.
+const FOOTER_WA_GLYPH =
+  "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z";
+
 const FOOTER_C = {
   ...C,
   white: "#FFFFFF",
@@ -227,13 +230,13 @@ const css = `
   .glow-gold{box-shadow:0 0 30px rgba(200,162,0,.2);}
 
   @keyframes spin{to{transform:rotate(360deg);}}
-  .fz-footer-wordmark{font-family:var(--fz-display);font-weight:900;font-size:clamp(72px,15vw,210px);line-height:.85;text-align:center;color:transparent;-webkit-text-stroke:1.5px rgba(255,140,192,.42);letter-spacing:2px;white-space:nowrap;margin-top:28px;padding-bottom:6px;user-select:none;pointer-events:none;}
+  .fz-footer-wordmark{font-family:var(--fz-display);font-weight:900;font-size:clamp(72px,15vw,210px);line-height:.85;text-align:center;color:transparent;-webkit-text-stroke:1.5px rgba(255,140,192,.42);letter-spacing:2px;white-space:nowrap;margin:8px 0 34px;user-select:none;pointer-events:none;}
   .fz-wa-channel{display:flex;align-items:center;gap:12px;margin-top:20px;max-width:330px;padding:10px 10px 10px 12px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;transition:background .2s,border-color .2s,transform .2s;}
   .fz-wa-channel:hover{background:rgba(255,255,255,.13);border-color:rgba(37,211,102,.55);transform:translateY(-2px);}
   .fz-wa-icon{width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(37,211,102,.35);}
   .fz-wa-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
   .fz-wa-kicker{font-size:11px;font-weight:700;color:#9FF0C1;}
-  .fz-wa-title{font-size:13px;font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fz-wa-title{font-size:13px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .fz-wa-cta{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#fff;color:#0d6b60;font-size:12px;font-weight:800;}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
@@ -2234,11 +2237,11 @@ const Footer = ({
                     rel="noreferrer"
                     aria-label={key}
                     style={{
-                      width: 34,
-                      height: 34,
+                      width: 42,
+                      height: 42,
                       background: C.bgCard2,
                       border: `1px solid ${C.border}`,
-                      borderRadius: 6,
+                      borderRadius: 14,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -2246,7 +2249,11 @@ const Footer = ({
                       textDecoration: "none",
                     }}
                   >
-                    <I n={key} s={16} c={color} />
+                    {key === "whatsapp" ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill={color} aria-hidden="true"><path d={FOOTER_WA_GLYPH} /></svg>
+                    ) : (
+                      <I n={key} s={18} c={color} />
+                    )}
                   </a>
                 ) : (
                   <button
@@ -2254,11 +2261,11 @@ const Footer = ({
                     type="button"
                     aria-label={key}
                     style={{
-                      width: 34,
-                      height: 34,
+                      width: 42,
+                      height: 42,
                       background: C.bgCard2,
                       border: `1px solid ${C.border}`,
-                      borderRadius: 6,
+                      borderRadius: 14,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -2266,7 +2273,11 @@ const Footer = ({
                       opacity: 0.65,
                     }}
                   >
-                    <I n={key} s={16} c={color} />
+                    {key === "whatsapp" ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill={color} aria-hidden="true"><path d={FOOTER_WA_GLYPH} /></svg>
+                    ) : (
+                      <I n={key} s={18} c={color} />
+                    )}
                   </button>
                 ),
               )}
@@ -2408,6 +2419,10 @@ const Footer = ({
                 </div>
               ))}
           </div>
+        </div>
+        {/* Brand wordmark: fills the space between the link columns and the payment row */}
+        <div aria-hidden="true" className="fz-footer-wordmark">
+          FIT ZONE
         </div>
         {/* Payment methods */}
         <div
@@ -2591,12 +2606,6 @@ const Footer = ({
             </span>
           </div>
         </div>
-      </div>
-      <div
-        aria-hidden="true"
-        className="fz-footer-wordmark"
-      >
-        FIT ZONE
       </div>
     </footer>
   );
