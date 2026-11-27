@@ -271,7 +271,7 @@ const css = `
     .fz-hero-grid{grid-template-columns:1fr;gap:20px;}
     .fz-hero-media{order:-1;padding:14px 0 30px;}
     .fz-hero-spin{width:92px;height:92px;top:-10px;inset-inline-end:-6px;}
-    .fz-hero-spin svg{width:92px;height:92px;}
+    .fz-hero-spin .fz-spin{width:92px;height:92px;}
     .fz-hero-spin-arrow{font-size:22px;}
     .fz-hero-member{display:none;}
     .fz-hero-next{inset-inline-start:8px;bottom:0;padding:10px 14px;}
@@ -6119,18 +6119,36 @@ const HomePage = ({
                 onClick={() => navigate("memberships")}
                 aria-label={heroCtaPrimary || t("اشتركي الآن", "Subscribe now")}
               >
-                <svg className="fz-spin" viewBox="0 0 150 150" width="128" height="128" aria-hidden="true">
+                <svg className="fz-spin" viewBox="0 0 150 150" width="128" height="128" aria-hidden="true" style={{ direction: "ltr" }}>
                   <defs>
                     <path id="fzHeroCircle" d="M75,75 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0" />
                   </defs>
                   <circle cx="75" cy="75" r="74" fill={C.berry} />
-                  <text fontSize="15" fontWeight="800" fill="#fff" letterSpacing="3" fontFamily="inherit">
-                    <textPath href="#fzHeroCircle">
-                      {t("اشتركي الآن • FIT ZONE • اشتركي الآن • FIT ZONE •", "JOIN NOW • FIT ZONE • JOIN NOW • FIT ZONE •")}
-                    </textPath>
-                  </text>
+                  {/* Each run is its own path text: mixing Arabic and Latin in one run breaks the order on a circle. */}
+                  <g fontSize="14" fontWeight="800" fill="#fff" fontFamily="inherit">
+                    {[
+                      ["1%", t("اشتركي الآن", "JOIN NOW")],
+                      ["22%", "✦"],
+                      ["27%", "FIT ZONE"],
+                      ["47%", "✦"],
+                      ["51%", t("اشتركي الآن", "JOIN NOW")],
+                      ["72%", "✦"],
+                      ["77%", "FIT ZONE"],
+                      ["97%", "✦"],
+                    ].map(([offset, label]) => (
+                      <text key={offset}>
+                        <textPath href="#fzHeroCircle" startOffset={offset}>
+                          {label}
+                        </textPath>
+                      </text>
+                    ))}
+                  </g>
                 </svg>
-                <span className="fz-hero-spin-arrow" aria-hidden="true">{lang === "ar" ? "↙" : "↘"}</span>
+                <span className="fz-hero-spin-arrow" aria-hidden="true">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ transform: lang === "ar" ? "none" : "scaleX(-1)" }}>
+                    <path d="M17 7 7 17M7 9v8h8" />
+                  </svg>
+                </span>
               </button>
               {(() => {
                 const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
