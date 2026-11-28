@@ -341,6 +341,40 @@ const css = `
   @keyframes fzFloat{0%,100%{translate:0 0;}50%{translate:0 -8px;}}
   @media(max-width:767px){.fz-shop-collage{height:230px;}}
   @media(prefers-reduced-motion:reduce){.fz-shop-collage-item{animation:none;}}
+  .fz-referral{display:flex;align-items:center;gap:26px;flex-wrap:wrap;border-radius:40px;padding:30px 36px;background:linear-gradient(120deg,${C.red},${C.hot});color:#fff;box-shadow:0 24px 50px rgba(224,21,111,.25);}
+  .fz-referral-gift{width:84px;height:84px;border-radius:28px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;transform:rotate(-6deg);}
+  .fz-referral-copy{flex:1 1 320px;min-width:0;}
+  .fz-referral-title{font-family:var(--fz-display);font-size:clamp(24px,2.6vw,34px);font-weight:900;line-height:1.4;margin:0 0 6px;}
+  .fz-referral-title span{color:#FFE1EE;}
+  .fz-referral-sub{margin:0;color:#FFE1EE;font-size:15px;line-height:1.8;}
+  @media(max-width:767px){.fz-referral{padding:24px 20px;border-radius:30px;text-align:center;justify-content:center;}.fz-referral .btn-primary{width:100%;}}
+  .fz-nutri{display:flex;gap:34px;align-items:center;flex-wrap:wrap;border-radius:44px;background:${C.lilac};padding:30px;}
+  .fz-nutri-photo{flex:0 1 330px;min-width:0;aspect-ratio:4/5;border-radius:170px 170px 30px 30px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-size:72px;}
+  .fz-nutri-photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
+  .fz-nutri-body{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px;}
+  .fz-nutri-title{font-family:var(--fz-display);font-size:clamp(28px,3.2vw,44px);font-weight:900;line-height:1.35;margin:0;color:${C.white};}
+  .fz-nutri-bio{margin:0;color:#4A3A5C;line-height:1.9;font-size:16px;}
+  .fz-nutri-prices{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:460px;}
+  .fz-nutri-price{background:#fff;border-radius:22px;padding:16px;}
+  .fz-nutri-price-l{font-size:13px;color:${C.gray};}
+  .fz-nutri-price-n{font-family:var(--fz-display);font-size:26px;font-weight:900;color:${C.white};margin-top:2px;}
+  .fz-nutri-price-n span{font-size:13px;color:${C.gray};font-weight:600;}
+  .fz-nutri-price-m{font-size:12px;color:${C.redText};font-weight:700;margin-top:4px;}
+  .fz-nutri-slots{display:flex;flex-wrap:wrap;gap:8px;}
+  .fz-nutri-slots span{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.7);font-size:13px;font-weight:600;color:#4A3A5C;}
+  @media(max-width:767px){.fz-nutri{padding:16px;border-radius:32px;gap:18px;}.fz-nutri-photo{flex-basis:100%;aspect-ratio:1/1;border-radius:24px;}.fz-nutri-body .btn-primary{align-self:stretch !important;}}
+  .fz-reviews{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);}
+  .fz-reviews-track{display:flex;gap:18px;width:max-content;animation:fzMarq 40s linear infinite;padding:6px 0 12px;}
+  .fz-reviews:hover .fz-reviews-track{animation-play-state:paused;}
+  .fz-review{width:340px;flex:0 0 340px;box-sizing:border-box;background:#fff;border:1px solid ${C.border};border-radius:30px;padding:24px;display:flex;flex-direction:column;gap:10px;}
+  .fz-review-quote{font-family:Georgia,serif;font-size:64px;line-height:.6;color:${C.red};height:28px;}
+  .fz-review-stars{color:#F5B301;letter-spacing:2px;font-size:16px;}
+  .fz-review-text{margin:0;color:#4B3341;line-height:1.85;font-size:15px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;flex:1;}
+  .fz-review-who{display:flex;align-items:center;gap:10px;margin-top:4px;}
+  .fz-review-avatar{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:var(--fz-display);font-weight:900;color:${C.berry};}
+  .fz-review-who b{font-size:14px;color:${C.white};}
+  @media(max-width:640px){.fz-review{width:280px;flex-basis:280px;}}
+  @media(prefers-reduced-motion:reduce){.fz-reviews-track{animation:none;}.fz-reviews{overflow-x:auto;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -8165,280 +8199,107 @@ const HomePage = ({
       )}
 
       {/* ─ REFERRAL ─ */}
-      <section
-        style={{
-          background: C.bgCard,
-          borderTop: `1px solid ${C.border}`,
-          padding: "56px 0",
-        }}
-      >
-        <div
-          className="container"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
-          }}
-        >
-          <div style={{ fontSize: 52, marginBottom: 16 }}>🎁</div>
-          <h2
-            style={{
-              fontSize: 32,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 12,
-            }}
-          >
-            {t("ادعي صحبتك", "Invite a friend")}{" "}
-            <span style={{ color: C.red }}>
-              {t("واكسبي مكافأة مالية!", "and earn a cash reward!")}
-            </span>
-          </h2>
-          <p
-            style={{
-              color: C.gray,
-              fontSize: 16,
-              marginBottom: 28,
-              maxWidth: 480,
-            }}
-          >
-            {t(
-              "مكافأة تتضاف على محفظتك بمجرد اشتراك صديقتك بدعوتك.",
-              "A reward is added to your wallet as soon as your friend subscribes through your invite.",
-            )}
-          </p>
-          <button
-            className="btn-primary"
-            onClick={() => navigate("referral")}
-            style={{ fontSize: 15, padding: "14px 40px" }}
-          >
-            <I n="share" s={16} c="#fff" />{" "}
-            {t("اشتركي في برنامج الإحالة", "Join referral program")}
-          </button>
-        </div>
-      </section>
-
-      {/* ─ NUTRITION DOCTOR ─ */}
-      {nutritionist && (
-        <section
-          id="nutrition"
-          className="section"
-          style={{ background: C.bgCard2, scrollMarginTop: 120 }}
-        >
-          <div className="container">
-            {/* Section header */}
-            <div style={{ textAlign: "center", marginBottom: 40 }}>
-              <h2 className="section-title">
-                {t("دكتورة", "Our")} <span>{t("التغذية", "Nutritionist")}</span>
+      <section style={{ padding: "30px 0" }}>
+        <div className="container">
+          <div className="fz-referral">
+            <div className="fz-referral-gift" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="8" width="18" height="13" rx="2" />
+                <path d="M12 8v13M3 12h18M12 8c-2-3-6-3-6 0h6Zm0 0c2-3 6-3 6 0h-6Z" />
+              </svg>
+            </div>
+            <div className="fz-referral-copy">
+              <h2 className="fz-referral-title">
+                {t("ادعي صحبتك", "Invite a friend")}{" "}
+                <span>{t("واكسبي مكافأة مالية!", "and earn a cash reward!")}</span>
               </h2>
-              <p className="section-sub" style={{ marginTop: 6 }}>
+              <p className="fz-referral-sub">
                 {t(
-                  "استشارة تغذوية متخصصة مع خبيرة معتمدة لمساعدتك على الوصول لهدفك الصحي.",
-                  "Personalized nutrition consultation with a certified expert to help you reach your health goal.",
+                  "مكافأة تتضاف على محفظتك بمجرد اشتراك صديقتك بدعوتك.",
+                  "A reward is added to your wallet as soon as your friend subscribes through your invite.",
                 )}
               </p>
             </div>
+            <button
+              className="btn-primary"
+              onClick={() => navigate("referral")}
+              style={{ background: "#fff", color: C.berry, flexShrink: 0 }}
+            >
+              <I n="share" s={16} c={C.berry} />{" "}
+              {t("اشتركي في برنامج الإحالة", "Join referral program")}
+            </button>
+          </div>
+        </div>
+      </section>
 
-            {/* Doctor card — centered */}
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <div
-                className="card card-hover"
-                style={{
-                  maxWidth: 420,
-                  width: "100%",
-                  padding: 0,
-                  overflow: "hidden",
-                  textAlign: "center",
-                }}
-              >
-                {/* Photo */}
+      {/* ─ NUTRITION DOCTOR (admin: Nutrition → profile, prices, slots) ─ */}
+      {nutritionist && (
+        <section id="nutrition" className="section" style={{ scrollMarginTop: 120, paddingTop: 30 }}>
+          <div className="container">
+            <div className="fz-nutri">
+              <div className="fz-nutri-photo">
                 {nutritionist.image ? (
-                  <div
-                    style={{
-                      height: 280,
-                      position: "relative",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <img
-                      src={nutritionist.image}
-                      alt={nutritionist.name}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        objectPosition: "top",
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background:
-                          "linear-gradient(to top, rgba(26,8,18,.72) 0%, transparent 55%)",
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: "absolute",
-                        bottom: 16,
-                        insetInlineStart: 0,
-                        insetInlineEnd: 0,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 900,
-                          fontSize: 20,
-                          color: "#fff",
-                          textShadow: "0 2px 8px rgba(0,0,0,.5)",
-                        }}
-                      >
-                        {nutritionist.name}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          color: C.redLight,
-                          fontWeight: 700,
-                          marginTop: 3,
-                        }}
-                      >
-                        {t("دكتورة تغذية", "Nutrition Doctor")}
-                      </div>
-                    </div>
-                  </div>
+                  <img src={nutritionist.image} alt={nutritionist.name} />
                 ) : (
-                  <div
-                    style={{
-                      padding: "28px 0 20px",
-                      borderBottom: `1px solid ${C.border}`,
-                      background: C.bgCard,
-                    }}
-                  >
-                    <div style={{ fontSize: 48, marginBottom: 10 }}>🥗</div>
-                    <div
-                      style={{ fontWeight: 900, fontSize: 18, color: C.white }}
-                    >
-                      {nutritionist.name}
+                  <span aria-hidden="true">🥗</span>
+                )}
+              </div>
+              <div className="fz-nutri-body">
+                <span className="tag" style={{ background: "#fff", alignSelf: "flex-start" }}>
+                  {t("دكتورة التغذية", "Our nutritionist")}
+                </span>
+                <h2 className="fz-nutri-title">{nutritionist.name}</h2>
+                <p className="fz-nutri-bio">
+                  {nutritionist.bio ||
+                    t(
+                      "استشارة تغذوية متخصصة مع خبيرة معتمدة لمساعدتك على الوصول لهدفك الصحي.",
+                      "Personalized nutrition consultation with a certified expert to help you reach your health goal.",
+                    )}
+                </p>
+                <div className="fz-nutri-prices">
+                  {[
+                    [t("حجز كشف", "Consultation"), nutritionist.consultationFee, nutritionist.consultationFeeMember],
+                    [t("إعادة كشف", "Follow-up"), nutritionist.followupFee, nutritionist.followupFeeMember],
+                  ].map(([label, fee, memberFee]) => (
+                    <div key={String(label)} className="fz-nutri-price">
+                      <div className="fz-nutri-price-l">{label}</div>
+                      <div className="fz-nutri-price-n">
+                        {fee} <span>{t("ج.م", "EGP")}</span>
+                      </div>
+                      {Number(memberFee) > 0 && Number(memberFee) !== Number(fee) && (
+                        <div className="fz-nutri-price-m">
+                          {t("للمشتركات:", "Members:")} {memberFee} {t("ج.م", "EGP")}
+                        </div>
+                      )}
                     </div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        color: C.red,
-                        fontWeight: 700,
-                        marginTop: 4,
-                      }}
-                    >
-                      {t("دكتورة تغذية", "Nutrition Doctor")}
-                    </div>
+                  ))}
+                </div>
+                {nutritionist.slots.length > 0 && (
+                  <div className="fz-nutri-slots">
+                    {nutritionist.slots.slice(0, 4).map((slot, i) => (
+                      <span key={`${slot.day}-${slot.time}-${i}`}>{slot.label || `${slot.day} ${slot.time}`}</span>
+                    ))}
                   </div>
                 )}
-
-                {/* Body */}
-                <div
-                  style={{ padding: "18px 22px 22px", background: C.bgCard }}
-                >
-                  {nutritionist.bio && (
-                    <p
-                      style={{
-                        color: C.gray,
-                        fontSize: 14,
-                        lineHeight: 1.8,
-                        marginBottom: 18,
-                      }}
-                    >
-                      {nutritionist.bio}
-                    </p>
-                  )}
-
-                  {/* Prices */}
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 0,
-                      marginBottom: 18,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 10,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <div
-                      style={{
-                        flex: 1,
-                        padding: "11px 8px",
-                        borderInlineEnd: `1px solid ${C.border}`,
-                        background: C.bgCard2,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 900,
-                          fontSize: 17,
-                          color: C.redDark,
-                        }}
-                      >
-                        {nutritionist.consultationFee} {t("ج.م", "EGP")}
-                      </div>
-                      <div
-                        style={{ fontSize: 11, color: C.gray, marginTop: 3 }}
-                      >
-                        {t("حجز كشف", "Consultation")}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        flex: 1,
-                        padding: "11px 8px",
-                        background: C.bgCard2,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 900,
-                          fontSize: 17,
-                          color: C.redDark,
-                        }}
-                      >
-                        {nutritionist.followupFee} {t("ج.م", "EGP")}
-                      </div>
-                      <div
-                        style={{ fontSize: 11, color: C.gray, marginTop: 3 }}
-                      >
-                        {t("إعادة كشف", "Follow-up")}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* CTA */}
-                  <button
-                    className="btn-primary"
-                    style={{
-                      width: "100%",
-                      justifyContent: "center",
-                      fontSize: 15,
-                      padding: "13px",
-                      borderRadius: 8,
-                      touchAction: "manipulation",
-                    }}
+                <button
+                  className="btn-primary"
+                  style={{ alignSelf: "flex-start", touchAction: "manipulation" }}
                     onClick={() => {
-                      if (!summary?.authenticated) {
-                        navigate("login");
-                        return;
-                      }
-                      setNutritionStep(0);
-                      setNutritionType("consultation");
-                      setNutritionForm({});
-                      setNutritionSlot(null);
-                      setNutritionMsg(null);
-                      setNutritionDone(null);
-                      setNutritionModal(true);
-                    }}
-                  >
-                    🥗 {t("احجزي موعدك الآن", "Book your appointment")}
-                  </button>
-                </div>
+                    if (!summary?.authenticated) {
+                      navigate("login");
+                      return;
+                    }
+                    setNutritionStep(0);
+                    setNutritionType("consultation");
+                    setNutritionForm({});
+                    setNutritionSlot(null);
+                    setNutritionMsg(null);
+                    setNutritionDone(null);
+                    setNutritionModal(true);
+                  }}
+                >
+                  {t("احجزي موعدك الآن", "Book your appointment")}
+                </button>
               </div>
             </div>
           </div>
@@ -8492,15 +8353,17 @@ const HomePage = ({
               <div
                 key={trainer.id}
                 className="card card-hover"
-                style={{ padding: 0, overflow: "hidden", textAlign: "center" }}
+                style={{ padding: 10, overflow: "hidden", textAlign: "center", borderRadius: 32 }}
               >
                 {/* Photo */}
                 <div
                   style={{
-                    height: 230,
+                    height: 300,
                     cursor: "pointer",
                     position: "relative",
                     overflow: "hidden",
+                    borderRadius: "150px 150px 24px 24px",
+                    background: [C.blush, C.lilac, "#FFD1E3"][index % 3],
                   }}
                   onClick={() => setTrainerDetailModal(trainer)}
                 >
@@ -8520,7 +8383,7 @@ const HomePage = ({
                     <GymImg
                       type={`trainer${(index % 3) + 1}`}
                       w="100%"
-                      h={230}
+                      h={300}
                     />
                   )}
                   <div
@@ -8528,7 +8391,7 @@ const HomePage = ({
                       position: "absolute",
                       inset: 0,
                       background:
-                        "linear-gradient(to top, rgba(10,5,8,.6) 0%, transparent 55%)",
+                        "linear-gradient(to top, rgba(43,15,30,.18) 0%, transparent 40%)",
                     }}
                   />
                 </div>
@@ -8536,8 +8399,9 @@ const HomePage = ({
                 <div style={{ padding: "16px 18px 20px" }}>
                   <h3
                     style={{
-                      fontWeight: 900,
-                      fontSize: 17,
+                      fontFamily: "var(--fz-display)",
+                      fontWeight: 800,
+                      fontSize: 22,
                       color: C.white,
                       marginBottom: 3,
                     }}
@@ -8549,7 +8413,7 @@ const HomePage = ({
                   <p
                     style={{
                       color: C.redText,
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: 700,
                       marginBottom: 14,
                       letterSpacing: ".3px",
@@ -8566,8 +8430,9 @@ const HomePage = ({
                       justifyContent: "center",
                       gap: 0,
                       marginBottom: 16,
-                      border: "1px solid rgba(255,255,255,.08)",
-                      borderRadius: 10,
+                      border: "none",
+                      background: C.bgCard2,
+                      borderRadius: 18,
                       overflow: "hidden",
                     }}
                   >
@@ -8576,14 +8441,14 @@ const HomePage = ({
                         flex: 1,
                         textAlign: "center",
                         padding: "10px 6px",
-                        borderInlineEnd: "1px solid rgba(255,255,255,.08)",
+                        borderInlineEnd: `1px solid ${C.border}`,
                       }}
                     >
                       <div
                         style={{
                           fontWeight: 800,
                           fontSize: 16,
-                          color: C.goldText,
+                          color: C.goldDark,
                         }}
                       >
                         ⭐ {trainer.rating}
@@ -8645,7 +8510,7 @@ const HomePage = ({
                         }
                         style={{
                           padding: "11px 6px",
-                          borderRadius: 10,
+                          borderRadius: 999,
                           border: "none",
                           background: C.red,
                           color: "#fff",
@@ -8666,10 +8531,10 @@ const HomePage = ({
                         }
                         style={{
                           padding: "11px 6px",
-                          borderRadius: 10,
-                          border: `1.5px solid ${C.red}`,
-                          background: "rgba(233,30,99,.12)",
-                          color: "#ff7aa8",
+                          borderRadius: 999,
+                          border: "none",
+                          background: C.blush,
+                          color: C.redText,
                           fontSize: 13,
                           fontWeight: 700,
                           cursor: "pointer",
@@ -8700,80 +8565,55 @@ const HomePage = ({
         </div>
       </section>
 
-      {/* ─ TESTIMONIALS ─ */}
-      <section className="section" style={{ background: C.bgCard }}>
-        <div className="container">
-          <div style={{ textAlign: "center", marginBottom: 40 }}>
-            <h2 className="section-title">
-              {t("تجارب", "Member")} <span>{t("العضوات", "reviews")}</span>
-            </h2>
+      {/* ─ TESTIMONIALS (admin: approved testimonials) — moving strip, like today's classes ─ */}
+      {testimonials.length > 0 && (
+        <section className="section" style={{ overflow: "hidden" }}>
+          <div className="container">
+            <div style={{ textAlign: "center", marginBottom: 34 }}>
+              <span className="tag" style={{ marginBottom: 10, display: "inline-flex" }}>
+                {t("آراء حقيقية", "Real reviews")}
+              </span>
+              <h2 className="section-title">
+                {t("تجارب", "Member")} <span>{t("العضوات", "reviews")}</span>
+              </h2>
+            </div>
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: responsiveColumns(
-                "1fr",
-                "1fr 1fr",
-                "repeat(3, 1fr)",
-              ),
-              gap: 24,
-            }}
-          >
-            {testimonials.map((t, index) => {
-              const name = t.displayName || t.user?.name || "عميلة";
-              return (
-                <div
-                  key={t.id ?? `${name}-${index}`}
-                  className="card"
-                  style={{ padding: 28, borderRight: `3px solid ${C.red}` }}
-                >
-                  <div style={{ display: "flex", marginBottom: 12 }}>
-                    {[...Array(t.rating)].map((_, i) => (
-                      <span key={i} style={{ color: C.goldText, fontSize: 16 }}>
-                        ⭐
-                      </span>
-                    ))}
-                  </div>
-                  <p
-                    style={{
-                      color: C.gray,
-                      lineHeight: 1.8,
-                      fontSize: 14,
-                      marginBottom: 20,
-                    }}
-                  >
-                    "{t.content}"
-                  </p>
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
-                  >
-                    <div
-                      style={{
-                        width: 38,
-                        height: 38,
-                        background: "rgba(233,30,99,.2)",
-                        borderRadius: "50%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: C.red,
-                        fontWeight: 700,
-                      }}
+          <div className="fz-reviews" dir="ltr">
+            <div className="fz-reviews-track" style={{ animationDuration: `${Math.max(24, testimonials.length * 9)}s` }}>
+              {[0, 1].flatMap((copy) =>
+                testimonials.map((review, index) => {
+                  const name =
+                    (lang === "en" && review.displayNameEn) ||
+                    review.displayName ||
+                    review.user?.name ||
+                    t("عميلة", "Member");
+                  const tones = [C.blush, C.lilac, "#FFD1E3"];
+                  return (
+                    <article
+                      key={`${review.id ?? name}-${copy}-${index}`}
+                      className="fz-review"
+                      dir={lang === "ar" ? "rtl" : "ltr"}
+                      aria-hidden={copy === 1}
                     >
-                      {name[0]}
-                    </div>
-                    <span
-                      style={{ fontWeight: 700, fontSize: 13, color: C.white }}
-                    >
-                      {name}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+                      <div className="fz-review-quote" aria-hidden="true">“</div>
+                      <div className="fz-review-stars" aria-label={t(`${review.rating} من 5`, `${review.rating} of 5`)}>
+                        {"★★★★★".slice(0, Math.max(0, Math.min(5, review.rating)))}
+                      </div>
+                      <p className="fz-review-text">{review.content}</p>
+                      <div className="fz-review-who">
+                        <span className="fz-review-avatar" style={{ background: tones[index % 3] }}>
+                          {name.trim().charAt(0)}
+                        </span>
+                        <b>{name}</b>
+                      </div>
+                    </article>
+                  );
+                }),
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ─ TRAINER DETAIL MODAL ─ */}
       {trainerDetailModal && (
@@ -8786,19 +8626,19 @@ const HomePage = ({
             alignItems: "flex-start",
             justifyContent: "center",
             padding: _w < 640 ? "0" : "20px 12px",
-            background: "rgba(0,0,0,.82)",
+            background: "rgba(43,15,30,.55)",
             backdropFilter: "blur(10px)",
             overflowY: "auto",
           }}
         >
           <div
             style={{
-              background: "#111",
-              borderRadius: _w < 640 ? "0 0 24px 24px" : 20,
+              background: "#fff",
+              borderRadius: _w < 640 ? "0 0 28px 28px" : 30,
               maxWidth: 580,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(0,0,0,.7)",
-              border: "1px solid rgba(255,255,255,.12)",
+              boxShadow: "0 30px 80px rgba(43,15,30,.35)",
+              border: `1px solid ${C.border}`,
               marginBottom: _w < 640 ? 24 : 0,
             }}
           >
@@ -8806,7 +8646,7 @@ const HomePage = ({
             <div
               style={{
                 height: _w < 640 ? 220 : 260,
-                borderRadius: _w < 640 ? 0 : "20px 20px 0 0",
+                borderRadius: _w < 640 ? 0 : "30px 30px 0 0",
                 overflow: "hidden",
                 position: "relative",
               }}
@@ -8901,38 +8741,38 @@ const HomePage = ({
                   justifyContent: "space-around",
                   gap: 8,
                   marginBottom: 22,
-                  background: "rgba(255,255,255,.04)",
+                  background: C.bgCard2,
                   borderRadius: 12,
                   padding: "14px 8px",
                 }}
               >
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18, color: C.gold }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: C.goldDark }}>
                     ⭐ {trainerDetailModal.rating}
                   </div>
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                     {t("التقييم", "Rating")}
                   </div>
                 </div>
                 <div
-                  style={{ width: 1, background: "rgba(255,255,255,.08)" }}
+                  style={{ width: 1, background: C.border }}
                 />
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18, color: "#fff" }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: C.white }}>
                     {trainerDetailModal.sessionsCount}
                   </div>
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                     {t("جلسة", "Sessions")}
                   </div>
                 </div>
                 <div
-                  style={{ width: 1, background: "rgba(255,255,255,.08)" }}
+                  style={{ width: 1, background: C.border }}
                 />
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18, color: "#fff" }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: C.white }}>
                     {trainerDetailModal.classesCount}
                   </div>
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                     {t("كلاس", "Classes")}
                   </div>
                 </div>
@@ -8945,7 +8785,7 @@ const HomePage = ({
                   <div
                     style={{
                       fontWeight: 800,
-                      color: "#fff",
+                      color: C.white,
                       marginBottom: 8,
                       fontSize: 14,
                     }}
@@ -8953,7 +8793,7 @@ const HomePage = ({
                     {t("نبذة", "About")}
                   </div>
                   <p
-                    style={{ color: "#e8d8e0", fontSize: 14, lineHeight: 1.85 }}
+                    style={{ color: "#4B3341", fontSize: 14, lineHeight: 1.85 }}
                   >
                     {lang === "en"
                       ? trainerDetailModal.bioEn || trainerDetailModal.bio
@@ -8971,7 +8811,7 @@ const HomePage = ({
                   <div
                     style={{
                       fontWeight: 800,
-                      color: "#f9a8d4",
+                      color: C.redText,
                       marginBottom: 10,
                       fontSize: 14,
                     }}
@@ -8992,7 +8832,7 @@ const HomePage = ({
                           borderRadius: 20,
                           padding: "5px 14px",
                           fontSize: 12,
-                          color: "#ffb7d0",
+                          color: C.redText,
                         }}
                       >
                         🎓 {cert}
@@ -9051,7 +8891,7 @@ const HomePage = ({
                           <div
                             style={{
                               fontSize: 10,
-                              color: "#888",
+                              color: C.gray,
                               padding: "4px 6px",
                               textAlign: "center",
                             }}
@@ -9104,7 +8944,7 @@ const HomePage = ({
                       borderRadius: 12,
                       border: `1.5px solid #c060e0`,
                       background: "rgba(160,60,200,0.45)",
-                      color: "#fff",
+                      color: C.white,
                       cursor: "pointer",
                       fontWeight: 700,
                       fontSize: 14,
@@ -9343,14 +9183,14 @@ const HomePage = ({
           ];
           if (hasSlots) stepTitles.push("اختاري الموعد");
 
-          const mdBorder = "rgba(255,255,255,.1)";
+          const mdBorder = C.border;
           const mdInputSt: React.CSSProperties = {
             width: "100%",
-            background: "rgba(255,255,255,.06)",
-            border: `1px solid ${mdBorder}`,
-            borderRadius: 10,
+            background: "#fff",
+            border: `1.5px solid ${mdBorder}`,
+            borderRadius: 14,
             padding: "10px 13px",
-            color: "#fff",
+            color: C.white,
             fontSize: 14,
             outline: "none",
             boxSizing: "border-box",
@@ -9362,7 +9202,7 @@ const HomePage = ({
                 position: "fixed",
                 inset: 0,
                 zIndex: 500,
-                background: "rgba(0,0,0,.82)",
+                background: "rgba(43,15,30,.55)",
                 backdropFilter: "blur(10px)",
                 display: "flex",
                 alignItems: "flex-start",
@@ -9373,12 +9213,12 @@ const HomePage = ({
             >
               <div
                 style={{
-                  background: "#111",
+                  background: "#fff",
                   border: `1px solid ${mdBorder}`,
-                  borderRadius: _w < 640 ? "0 0 24px 24px" : 20,
+                  borderRadius: _w < 640 ? "0 0 28px 28px" : 30,
                   maxWidth: 560,
                   width: "100%",
-                  boxShadow: "0 24px 60px rgba(0,0,0,.7)",
+                  boxShadow: "0 30px 80px rgba(43,15,30,.35)",
                   marginBottom: _w < 640 ? 24 : 0,
                 }}
               >
@@ -9394,12 +9234,12 @@ const HomePage = ({
                 >
                   <div>
                     <div
-                      style={{ fontWeight: 900, fontSize: 16, color: "#fff" }}
+                      style={{ fontWeight: 900, fontSize: 16, color: C.white }}
                     >
                       🥗 {t("حجز موعد", "Book Appointment")}
                     </div>
                     <div
-                      style={{ fontSize: 12, color: "#ffb7d0", marginTop: 3 }}
+                      style={{ fontSize: 12, color: C.gray, marginTop: 3 }}
                     >
                       {nutritionist.name}
                     </div>
@@ -9412,7 +9252,7 @@ const HomePage = ({
                       borderRadius: "50%",
                       border: "none",
                       background: "rgba(0,0,0,.55)",
-                      color: "#fff",
+                      color: C.white,
                       fontSize: 22,
                       cursor: "pointer",
                       display: "flex",
@@ -9446,7 +9286,7 @@ const HomePage = ({
                       ))}
                     </div>
                     <div
-                      style={{ fontSize: 11, color: "#ffb7d0", marginTop: 6 }}
+                      style={{ fontSize: 11, color: C.gray, marginTop: 6 }}
                     >
                       {t("خطوة", "Step")} {nutritionStep + 1} {t("من", "of")}{" "}
                       {totalSteps + 1}: {stepTitles[nutritionStep]}
@@ -9467,7 +9307,7 @@ const HomePage = ({
                             style={{
                               fontWeight: 900,
                               fontSize: 18,
-                              color: "#fff",
+                              color: C.white,
                               marginBottom: 8,
                             }}
                           >
@@ -9475,7 +9315,7 @@ const HomePage = ({
                           </div>
                           <div
                             style={{
-                              color: "#ffb7d0",
+                              color: C.gray,
                               fontSize: 14,
                               marginBottom: 24,
                               lineHeight: 1.7,
@@ -9507,7 +9347,7 @@ const HomePage = ({
                             <div
                               style={{
                                 fontSize: 12,
-                                color: "#ffb7d0",
+                                color: C.gray,
                                 marginTop: 3,
                               }}
                             >
@@ -9524,7 +9364,7 @@ const HomePage = ({
                                 borderRadius: 10,
                                 padding: "10px 14px",
                                 fontSize: 13,
-                                color: "#ffb7d0",
+                                color: C.gray,
                                 marginBottom: 14,
                               }}
                             >
@@ -9556,7 +9396,7 @@ const HomePage = ({
                               width: "100%",
                               background: "none",
                               border: "none",
-                              color: "#ffb7d0",
+                              color: C.gray,
                               fontSize: 13,
                               cursor: "pointer",
                               padding: "8px",
@@ -9574,7 +9414,7 @@ const HomePage = ({
                             style={{
                               fontWeight: 900,
                               fontSize: 18,
-                              color: "#fff",
+                              color: C.white,
                               marginBottom: 8,
                             }}
                           >
@@ -9582,7 +9422,7 @@ const HomePage = ({
                           </div>
                           <div
                             style={{
-                              color: "#ffb7d0",
+                              color: C.gray,
                               fontSize: 14,
                               marginBottom: 20,
                               lineHeight: 1.7,
@@ -9618,7 +9458,7 @@ const HomePage = ({
                             style={{
                               marginBottom: 16,
                               fontSize: 14,
-                              color: "#ffb7d0",
+                              color: C.gray,
                             }}
                           >
                             {t("اختاري نوع الجلسة:", "Choose session type:")}
@@ -9683,7 +9523,7 @@ const HomePage = ({
                                       style={{
                                         fontWeight: 700,
                                         fontSize: 15,
-                                        color: "#fff",
+                                        color: C.white,
                                       }}
                                     >
                                       {label}
@@ -9691,7 +9531,7 @@ const HomePage = ({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: "#ffb7d0",
+                                        color: C.gray,
                                         marginTop: 2,
                                       }}
                                     >
@@ -9712,7 +9552,7 @@ const HomePage = ({
                                     {p}
                                   </div>
                                   <div
-                                    style={{ fontSize: 11, color: "#ffb7d0" }}
+                                    style={{ fontSize: 11, color: C.gray }}
                                   >
                                     {t("ج.م", "EGP")}
                                   </div>
@@ -9724,7 +9564,7 @@ const HomePage = ({
                             <div
                               style={{
                                 fontSize: 12,
-                                color: "#ffb7d0",
+                                color: C.gray,
                                 background: "rgba(233,30,99,.1)",
                                 border: `1px solid rgba(233,30,99,.3)`,
                                 borderRadius: 8,
@@ -9794,7 +9634,7 @@ const HomePage = ({
                                 style={{
                                   fontSize: 12,
                                   fontWeight: 700,
-                                  color: "#ffb7d0",
+                                  color: C.gray,
                                   display: "block",
                                   marginBottom: 5,
                                 }}
@@ -9818,7 +9658,7 @@ const HomePage = ({
                                   style={{
                                     fontSize: 12,
                                     fontWeight: 700,
-                                    color: "#ffb7d0",
+                                    color: C.gray,
                                     display: "block",
                                     marginBottom: 5,
                                   }}
@@ -9887,7 +9727,7 @@ const HomePage = ({
                                             alignItems: "center",
                                             gap: 8,
                                             fontSize: 13,
-                                            color: "#fff",
+                                            color: C.white,
                                           }}
                                         >
                                           <input
@@ -9931,7 +9771,7 @@ const HomePage = ({
                                               alignItems: "center",
                                               gap: 8,
                                               fontSize: 13,
-                                              color: "#fff",
+                                              color: C.white,
                                             }}
                                           >
                                             <input
@@ -9979,7 +9819,7 @@ const HomePage = ({
                           <div
                             style={{
                               fontSize: 14,
-                              color: "#ffb7d0",
+                              color: C.gray,
                               marginBottom: 14,
                             }}
                           >
@@ -10024,7 +9864,7 @@ const HomePage = ({
                                     }
                                     style={{ accentColor: C.red }}
                                   />
-                                  <span style={{ fontSize: 14, color: "#fff" }}>
+                                  <span style={{ fontSize: 14, color: C.white }}>
                                     {goal}
                                   </span>
                                 </label>
@@ -10036,7 +9876,7 @@ const HomePage = ({
                               style={{
                                 fontSize: 12,
                                 fontWeight: 700,
-                                color: "#ffb7d0",
+                                color: C.gray,
                                 display: "block",
                                 marginBottom: 5,
                               }}
@@ -10063,7 +9903,7 @@ const HomePage = ({
                           <div
                             style={{
                               fontSize: 14,
-                              color: "#ffb7d0",
+                              color: C.gray,
                               marginBottom: 14,
                             }}
                           >
@@ -10111,7 +9951,7 @@ const HomePage = ({
                                     }
                                     style={{ accentColor: C.red }}
                                   />
-                                  <span style={{ fontSize: 14, color: "#fff" }}>
+                                  <span style={{ fontSize: 14, color: C.white }}>
                                     {condition}
                                   </span>
                                 </label>
@@ -10126,7 +9966,7 @@ const HomePage = ({
                                 style={{
                                   fontSize: 12,
                                   fontWeight: 700,
-                                  color: "#ffb7d0",
+                                  color: C.gray,
                                   display: "block",
                                   marginBottom: 5,
                                 }}
@@ -10154,7 +9994,7 @@ const HomePage = ({
                               style={{
                                 fontSize: 12,
                                 fontWeight: 700,
-                                color: "#ffb7d0",
+                                color: C.gray,
                                 display: "block",
                                 marginBottom: 5,
                               }}
@@ -10188,7 +10028,7 @@ const HomePage = ({
                           <div
                             style={{
                               fontSize: 14,
-                              color: "#ffb7d0",
+                              color: C.gray,
                               marginBottom: 14,
                             }}
                           >
@@ -10232,7 +10072,7 @@ const HomePage = ({
                                   style={{
                                     fontSize: 12,
                                     fontWeight: 700,
-                                    color: "#ffb7d0",
+                                    color: C.gray,
                                     display: "block",
                                     marginBottom: 5,
                                   }}
@@ -10253,7 +10093,7 @@ const HomePage = ({
                                 style={{
                                   fontSize: 12,
                                   fontWeight: 700,
-                                  color: "#ffb7d0",
+                                  color: C.gray,
                                   display: "block",
                                   marginBottom: 5,
                                 }}
@@ -10284,7 +10124,7 @@ const HomePage = ({
                           <div
                             style={{
                               fontSize: 14,
-                              color: "#ffb7d0",
+                              color: C.gray,
                               marginBottom: 14,
                             }}
                           >
@@ -10336,7 +10176,7 @@ const HomePage = ({
                                         style={{
                                           fontWeight: 700,
                                           fontSize: 14,
-                                          color: "#fff",
+                                          color: C.white,
                                         }}
                                       >
                                         {slot.label}
@@ -10344,7 +10184,7 @@ const HomePage = ({
                                       <div
                                         style={{
                                           fontSize: 12,
-                                          color: "#ffb7d0",
+                                          color: C.gray,
                                           marginTop: 2,
                                         }}
                                       >
@@ -10417,7 +10257,7 @@ const HomePage = ({
                                       style={{
                                         fontWeight: 800,
                                         fontSize: 14,
-                                        color: "#4ade80",
+                                        color: C.successText,
                                       }}
                                     >
                                       {t(
@@ -10434,7 +10274,7 @@ const HomePage = ({
                                     }}
                                   >
                                     <div
-                                      style={{ fontSize: 12, color: "#d7aabd" }}
+                                      style={{ fontSize: 12, color: C.gray }}
                                     >
                                       📅 {selectedSlot?.label ?? nutritionSlot}
                                     </div>
@@ -10442,7 +10282,7 @@ const HomePage = ({
                                       style={{
                                         fontWeight: 900,
                                         fontSize: 18,
-                                        color: "#4ade80",
+                                        color: C.successText,
                                       }}
                                     >
                                       {price} {t("ج.م", "EGP")}
@@ -10463,7 +10303,7 @@ const HomePage = ({
                             borderRadius: 10,
                             padding: "10px 14px",
                             fontSize: 13,
-                            color: "#ffb7d0",
+                            color: C.gray,
                             marginTop: 14,
                           }}
                         >
@@ -10481,8 +10321,8 @@ const HomePage = ({
                               padding: "12px",
                               borderRadius: 8,
                               border: `1px solid ${mdBorder}`,
-                              background: "rgba(255,255,255,.05)",
-                              color: "#fff",
+                              background: C.bgCard2,
+                              color: C.white,
                               fontSize: 14,
                               cursor: "pointer",
                               fontWeight: 600,
@@ -20251,6 +20091,7 @@ type StoreCategory = {
 type PublicTestimonial = {
   id?: string;
   displayName?: string | null;
+  displayNameEn?: string | null;
   content: string;
   rating: number;
   user?: { name?: string | null } | null;
