@@ -14,6 +14,15 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 const STORAGE_KEY = "fitzone_lang";
 
+// Pages read document.documentElement.lang when they fetch content. Child effects
+// run before this provider's effects, so the attribute must change *before* the
+// state update; otherwise a page refetches in the old language after a toggle.
+function applyDocumentLang(next: Lang) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = next;
+  document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("ar");
 
@@ -21,6 +30,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return;
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === "ar" || saved === "en") {
+      applyDocumentLang(saved);
       setLangState(saved);
       return;
     }
@@ -32,13 +42,20 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    applyDocumentLang(lang);
     window.localStorage.setItem(STORAGE_KEY, lang);
   }, [lang]);
 
-  const setLang = useCallback((next: Lang) => setLangState(next), []);
-  const toggleLang = useCallback(() => setLangState((prev) => (prev === "ar" ? "en" : "ar")), []);
+  const setLang = useCallback((next: Lang) => {
+    applyDocumentLang(next);
+    setLangState(next);
+  }, []);
+  const toggleLang = useCallback(() => {
+    const current = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "ar";
+    const next: Lang = current === "ar" ? "en" : "ar";
+    applyDocumentLang(next);
+    setLangState(next);
+  }, []);
 
   const value = useMemo(() => ({ lang, setLang, toggleLang }), [lang, setLang, toggleLang]);
 
