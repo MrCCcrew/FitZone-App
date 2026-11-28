@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/language";
+import AuthArt from "@/components/auth/AuthArt";
 
 export default function ForgotPasswordPage() {
   const { lang } = useLang();
@@ -45,11 +46,10 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="fitzone-login-shell flex min-h-screen items-center justify-center p-4">
-      <div className="fitzone-login-orb fitzone-login-orb-1" />
-      <div className="fitzone-login-orb fitzone-login-orb-2" />
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="fz-auth">
+      <AuthArt lang={lang} />
 
-      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+      <div className="fz-auth-main fz-auth-card">
         <h1 className="mb-2 text-2xl font-black text-white">{t("استعادة كلمة المرور", "Forgot password")}</h1>
         <p className="mb-6 text-sm text-gray-400">
           {t("أدخلي بريدك الإلكتروني وسنرسل لك رابطًا لإعادة ضبط كلمة المرور.", "Enter your email and we will send you a password reset link.")}

@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import AuthArt from "@/components/auth/AuthArt";
 
 function EyeIcon({ open }: { open: boolean }) {
   return open ? (
@@ -55,11 +56,10 @@ function AdminLoginForm() {
   };
 
   return (
-    <div dir="rtl" className="fitzone-login-shell flex min-h-screen items-center justify-center p-4">
-      <div className="fitzone-login-orb fitzone-login-orb-1" />
-      <div className="fitzone-login-orb fitzone-login-orb-2" />
+    <div dir="rtl" className="fz-auth">
+      <AuthArt variant="admin" lang="ar" />
 
-      <div className="relative z-10 w-full max-w-md">
+      <div className="fz-auth-main">
         <div className="mb-8 text-center">
           <div className="mb-2 inline-flex items-center gap-1" dir="ltr">
             <span className="text-4xl font-black text-red-600">FIT</span>
@@ -72,7 +72,7 @@ function AdminLoginForm() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+        <div className="fz-auth-card">
           <div className="mb-6 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-pink-700 text-white shadow-[0_12px_30px_rgba(190,24,93,0.35)]">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5">

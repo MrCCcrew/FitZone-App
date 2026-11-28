@@ -480,6 +480,98 @@ const css = `
   @media(max-width:767px){.fz-pagehead{padding:34px 0 30px;}.fz-pagehead-sub{font-size:15px;}.fz-pagehead::after{font-size:22vw;bottom:-0.18em;}}
   .fz-blog-hero .fz-offers-hero-media>*{width:100%;height:100% !important;border-radius:0 !important;}
   .fz-blog-hero .fz-offers-hero-media img,.fz-blog-hero .fz-offers-hero-media video{height:100% !important;}
+  .fz-sch-hero{position:relative;overflow:hidden;border-radius:40px;background:linear-gradient(135deg,${C.berryDeep} 0%,#3A0B24 60%,#2B0F1E 100%);color:#fff;padding:40px 40px 30px;box-shadow:0 30px 70px rgba(91,18,56,.28);}
+  .fz-sch-hero-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:${C.hot};opacity:.32;filter:blur(100px);inset-inline-end:-120px;top:-180px;pointer-events:none;animation:fzSchGlow 9s ease-in-out infinite alternate;}
+  .fz-sch-hero-glow.is-2{background:#9B4DFF;opacity:.22;inset-inline-end:auto;inset-inline-start:-140px;top:auto;bottom:-220px;animation-delay:-4s;}
+  @keyframes fzSchGlow{from{transform:translate(0,0) scale(1);}to{transform:translate(40px,30px) scale(1.15);}}
+  .fz-sch-hero>*{position:relative;}
+  .fz-sch-hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:28px;}
+  .fz-sch-hero-copy{flex:1 1 420px;min-width:0;}
+  .fz-sch-eyebrow{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-size:13px;font-weight:700;margin-bottom:14px;}
+  .fz-sch-title{font-family:var(--fz-display);font-size:clamp(34px,4.6vw,60px);font-weight:900;line-height:1.3;margin:0 0 10px;color:#fff;}
+  .fz-sch-title span{color:#FF7AB6;}
+  .fz-sch-sub{margin:0;color:#F3D2E2;font-size:16px;line-height:1.85;max-width:560px;}
+  .fz-sch-stats{display:flex;gap:10px;flex-wrap:wrap;}
+  .fz-sch-stats>div{min-width:104px;padding:14px 16px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);}
+  .fz-sch-stats b{display:block;font-family:var(--fz-display);font-size:30px;font-weight:900;line-height:1.1;}
+  .fz-sch-stats span{font-size:12px;color:#FFC6DE;}
+  .fz-sch-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;}
+  .fz-sch-day{position:relative;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;border-radius:22px;padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:var(--fz-font);transition:transform .25s,background .25s,box-shadow .25s;}
+  .fz-sch-day:hover{transform:translateY(-3px);background:rgba(255,255,255,.12);}
+  .fz-sch-day strong{font-family:var(--fz-display);font-size:16px;font-weight:800;}
+  .fz-sch-day small{font-size:12px;color:#FFC6DE;}
+  .fz-sch-day.is-empty{opacity:.55;}
+  .fz-sch-day.is-active{background:#fff;color:${C.berryDeep};border-color:#fff;box-shadow:0 14px 30px rgba(0,0,0,.25);transform:translateY(-3px);}
+  .fz-sch-day.is-active small{color:${C.redText};}
+  .fz-sch-today{position:absolute;top:-9px;left:0;right:0;margin:0 auto;width:max-content;font-style:normal;background:${C.hot};color:#fff;font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  .fz-sch-tools{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:26px 0 10px;}
+  .fz-sch-seg{display:inline-flex;padding:5px;border-radius:999px;background:#fff;border:1px solid ${C.border};box-shadow:0 8px 22px rgba(122,16,72,.06);}
+  .fz-sch-seg button{border:0;background:transparent;padding:10px 18px;border-radius:999px;font-family:var(--fz-font);font-weight:700;font-size:14px;color:${C.gray};cursor:pointer;transition:background .2s,color .2s;}
+  .fz-sch-seg button.is-on{background:${C.berryDeep};color:#fff;}
+  .fz-sch-chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .fz-sch-chips button{display:inline-flex;align-items:center;gap:7px;border:1px solid ${C.border};background:#fff;color:${C.grayLight};padding:9px 14px;border-radius:999px;font-family:var(--fz-font);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+  .fz-sch-chips button.is-on{background:${C.red};border-color:${C.red};color:#fff;}
+  .fz-sch-dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .fz-sch-dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:22px 0 14px;}
+  .fz-sch-dayhead h2{font-family:var(--fz-display);font-size:28px;font-weight:900;color:${C.white};margin:0;display:flex;align-items:center;gap:10px;}
+  .fz-sch-dayhead h2 span{font-family:var(--fz-font);font-size:12px;background:${C.hot};color:#fff;padding:4px 12px;border-radius:999px;}
+  .fz-sch-dayhead p{margin:0;color:${C.gray};font-weight:700;}
+  .fz-sch-timeline{display:flex;flex-direction:column;gap:14px;}
+  .fz-sch-row{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:start;animation:fzSchIn .45s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes fzSchIn{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+  .fz-sch-time{position:sticky;top:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:16px 8px;border-radius:24px;background:#fff;border:1px solid ${C.border};min-height:96px;}
+  .fz-sch-time b{font-family:var(--fz-display);font-size:24px;font-weight:900;color:${C.white};direction:ltr;}
+  .fz-sch-time span{font-size:12px;color:${C.gray};font-weight:700;}
+  .fz-sch-time em{font-style:normal;margin-top:4px;font-size:11px;font-weight:800;color:#fff;background:${C.hot};padding:3px 10px;border-radius:999px;}
+  .fz-sch-row.is-next .fz-sch-time{border:2px solid ${C.hot};box-shadow:0 0 0 6px rgba(255,45,135,.12);}
+  .fz-sch-row.is-past{opacity:.5;}
+  .fz-sch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
+  .fz-sch-card{position:relative;overflow:hidden;text-align:start;border:0;border-radius:26px;padding:18px 18px 16px;min-height:150px;display:flex;flex-direction:column;gap:10px;cursor:pointer;font-family:var(--fz-font);box-shadow:0 16px 34px rgba(43,15,30,.18);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;}
+  .fz-sch-card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 24px 44px rgba(43,15,30,.26);}
+  .fz-sch-card-shine{position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 65%);inset-inline-end:-60px;top:-70px;pointer-events:none;transition:transform .5s;}
+  .fz-sch-card:hover .fz-sch-card-shine{transform:scale(1.3);}
+  .fz-sch-card>*{position:relative;}
+  .fz-sch-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .fz-sch-card-tag{font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fz-sch-card-dur{font-size:12px;opacity:.85;white-space:nowrap;}
+  .fz-sch-card-title{font-family:var(--fz-display);font-size:20px;font-weight:800;line-height:1.4;margin:0;color:inherit;}
+  .fz-sch-card-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;}
+  .fz-sch-coach{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-width:0;}
+  .fz-sch-coach img,.fz-sch-coach i{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(255,255,255,.5);}
+  .fz-sch-coach i{display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;}
+  .fz-sch-card-go{font-weight:800;opacity:.9;white-space:nowrap;}
+  .fz-sch-empty{text-align:center;padding:50px 20px;border-radius:32px;background:#fff;border:1px dashed ${C.border};}
+  .fz-sch-empty div{font-size:46px;}
+  .fz-sch-empty h3{font-family:var(--fz-display);color:${C.white};margin:8px 0 4px;}
+  .fz-sch-empty p{color:${C.gray};margin:0;}
+  .fz-sch-skel{height:120px;border-radius:26px;background:linear-gradient(90deg,${C.bgCard2},#fff,${C.bgCard2});background-size:200% 100%;animation:fzSkel 1.2s linear infinite;}
+  @keyframes fzSkel{to{background-position:-200% 0;}}
+  .fz-sch-note{margin-top:22px;display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:#fff;border:1px solid ${C.border};color:${C.grayLight};font-size:14px;font-weight:600;}
+  .fz-sch-note span{width:22px;height:22px;border-radius:50%;background:${C.success};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;}
+  @media(max-width:767px){
+    .fz-sch-hero{padding:24px 16px 18px;border-radius:30px;}
+    .fz-sch-hero-top{margin-bottom:20px;}
+    .fz-sch-sub{font-size:14px;}
+    .fz-sch-stats{width:100%;}
+    .fz-sch-stats>div{flex:1;min-width:0;padding:10px 12px;border-radius:18px;}
+    .fz-sch-stats b{font-size:22px;}
+    .fz-sch-days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 2px 4px;margin:0 -2px;scrollbar-width:none;}
+    .fz-sch-days::-webkit-scrollbar{display:none;}
+    .fz-sch-day{flex:0 0 84px;scroll-snap-align:start;padding:14px 6px 10px;border-radius:18px;}
+    .fz-sch-tools{flex-direction:column;align-items:stretch;}
+    .fz-sch-seg{display:flex;}
+    .fz-sch-seg button{flex:1;padding:10px 6px;font-size:13px;}
+    .fz-sch-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+    .fz-sch-chips button{flex-shrink:0;}
+    .fz-sch-row{grid-template-columns:1fr;gap:8px;}
+    .fz-sch-time{position:static;flex-direction:row;justify-content:flex-start;min-height:0;padding:8px 14px;border-radius:999px;align-self:flex-start;gap:6px;}
+    .fz-sch-time b{font-size:18px;}
+    .fz-sch-time em{margin:0;}
+    .fz-sch-cards{grid-template-columns:1fr;}
+    .fz-sch-card{min-height:0;border-radius:22px;}
+    .fz-sch-card-title{font-size:18px;}
+  }
+  @media(prefers-reduced-motion:reduce){.fz-sch-row,.fz-sch-hero-glow,.fz-sch-skel{animation:none;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -18519,30 +18611,48 @@ const ClassDetailPage = ({ navigate }: { navigate: (p: string) => void }) => {
 };
 
 // ─── SCHEDULE PAGE ────────────────────────────────────────────────────────────
-const SchedulePage = () => {
+const SCHEDULE_TONES = [
+  { bg: "#FF2D87", fg: "#fff", soft: "rgba(255,255,255,.2)" },
+  { bg: "#7A1048", fg: "#fff", soft: "rgba(255,255,255,.16)" },
+  { bg: "#4A1D6B", fg: "#fff", soft: "rgba(255,255,255,.16)" },
+  { bg: "#C2185B", fg: "#fff", soft: "rgba(255,255,255,.18)" },
+  { bg: "#2B0F1E", fg: "#fff", soft: "rgba(255,255,255,.14)" },
+];
+
+type ScheduleEntry = {
+  key: string;
+  dayIndex: number;
+  time: string;
+  title: string;
+  trainer: string;
+  trainerImage: string | null;
+  tag: string;
+  type: string;
+  duration: string;
+  intensity: string;
+  cls: PublicClass;
+};
+
+const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
   const { lang } = useLang();
   const t = useT();
-  const [entries, setEntries] = useState<
-    {
-      dayIndex: number;
-      time: string;
-      title: string;
-      sub: string;
-      tag: string;
-    }[]
-  >([]);
+  const [entries, setEntries] = useState<ScheduleEntry[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [period, setPeriod] = useState<"all" | "am" | "pm">("all");
+  const [typeFilter, setTypeFilter] = useState<string>("");
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     loadPublicApi()
       .then((data) => {
         if (!Array.isArray(data.classes)) return;
-        const rows: {
-          dayIndex: number;
-          time: string;
-          title: string;
-          sub: string;
-          tag: string;
-        }[] = [];
+        const rows: ScheduleEntry[] = [];
         const seen = new Set<string>();
         (data.classes as PublicClass[]).forEach((c) => {
           (c.schedules || []).forEach((s) => {
@@ -18555,299 +18665,287 @@ const SchedulePage = () => {
             if (seen.has(key)) return;
             seen.add(key);
             rows.push({
+              key,
               dayIndex,
               time: s.time,
               title: c.name,
-              sub: c.trainer ? c.trainer : "",
+              trainer: c.showTrainerName === false ? "" : c.trainer || "",
+              trainerImage: c.showTrainerName === false ? null : c.trainerImage ?? null,
               tag,
+              type: typeLabel,
+              duration: c.duration || "",
+              intensity: c.intensity || "",
+              cls: c,
             });
           });
         });
         setEntries(rows);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, [lang]);
 
-  const DAY_NAMES_AR = [
-    "الأحد",
-    "الاثنين",
-    "الثلاثاء",
-    "الأربعاء",
-    "الخميس",
-    "الجمعة",
-    "السبت",
-  ];
-  const DAY_NAMES_EN = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ];
-  const dayName = (index: number) =>
-    (lang === "en" ? DAY_NAMES_EN : DAY_NAMES_AR)[index] ?? "";
-
-  // Saturday-first order (indices: 6,0,1,2,3,4,5)
+  const DAY_NAMES_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const DAY_NAMES_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const DAY_SHORT_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dayName = (index: number) => (lang === "en" ? DAY_NAMES_EN : DAY_NAMES_AR)[index] ?? "";
   const DAY_ORDER_IDX = [6, 0, 1, 2, 3, 4, 5];
+  const todayIdx = new Date(nowTick).getDay();
+  const nowMinutes = new Date(nowTick).getHours() * 60 + new Date(nowTick).getMinutes();
 
   const parseTime = (value: string) => {
     const [h, m] = value.split(":").map((n) => Number(n));
     return (h || 0) * 60 + (m || 0);
   };
-
-  const formatTimeLabel = (value: string) => {
-    return formatTime12Hour(value, {
-      locale: lang === "en" ? "en-US" : "ar-EG",
-    });
+  const timeParts = (value: string) => {
+    const mins = parseTime(value);
+    const h24 = Math.floor(mins / 60);
+    const m = mins % 60;
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    const am = h24 < 12;
+    return {
+      clock: `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+      suffix: lang === "en" ? (am ? "AM" : "PM") : am ? "ص" : "م",
+    };
   };
 
-  const MORNING_FALLBACK = ["09:00", "10:00", "11:00", "12:00", "13:00"];
-  const EVENING_FALLBACK = [
-    "16:00",
-    "17:00",
-    "18:00",
-    "19:00",
-    "20:00",
-    "21:00",
-  ];
-
-  const splitEntries = useMemo(() => {
-    const morning: typeof entries = [];
-    const evening: typeof entries = [];
-    entries.forEach((entry) => {
-      if (parseTime(entry.time) < 15 * 60) morning.push(entry);
-      else evening.push(entry);
-    });
-    return { morning, evening };
+  const countByDay = useMemo(() => {
+    const map = new Map<number, number>();
+    entries.forEach((e) => map.set(e.dayIndex, (map.get(e.dayIndex) ?? 0) + 1));
+    return map;
   }, [entries]);
 
-  const buildSlots = (list: typeof entries, fallback: string[]) => {
-    const times = Array.from(new Set(list.map((item) => item.time)));
-    return Array.from(new Set([...times, ...fallback])).sort(
-      (a, b) => parseTime(a) - parseTime(b),
-    );
+  const days = DAY_ORDER_IDX.filter((idx) => idx !== 5 || (countByDay.get(5) ?? 0) > 0);
+  const activeDay =
+    selectedDay ??
+    ((countByDay.get(todayIdx) ?? 0) > 0
+      ? todayIdx
+      : days.find((d) => (countByDay.get(d) ?? 0) > 0) ?? todayIdx);
+
+  const typeList = useMemo(
+    () => Array.from(new Set(entries.map((e) => e.type).filter(Boolean))),
+    [entries],
+  );
+  const toneFor = (type: string) => {
+    const i = Math.max(0, typeList.indexOf(type));
+    return SCHEDULE_TONES[i % SCHEDULE_TONES.length];
   };
 
-  const morningSlots = useMemo(
-    () => buildSlots(splitEntries.morning, MORNING_FALLBACK),
-    [splitEntries.morning],
-  );
-  const eveningSlots = useMemo(
-    () => buildSlots(splitEntries.evening, EVENING_FALLBACK),
-    [splitEntries.evening],
-  );
+  const dayEntries = entries
+    .filter((e) => e.dayIndex === activeDay)
+    .filter((e) => (period === "am" ? parseTime(e.time) < 15 * 60 : period === "pm" ? parseTime(e.time) >= 15 * 60 : true))
+    .filter((e) => (typeFilter ? e.type === typeFilter : true))
+    .sort((x, y) => parseTime(x.time) - parseTime(y.time));
+  const groups: { time: string; items: ScheduleEntry[] }[] = [];
+  dayEntries.forEach((e) => {
+    const last = groups[groups.length - 1];
+    if (last && last.time === e.time) last.items.push(e);
+    else groups.push({ time: e.time, items: [e] });
+  });
+  const isToday = activeDay === todayIdx;
+  const nextTime = isToday ? groups.find((g) => parseTime(g.time) >= nowMinutes)?.time : undefined;
 
-  const activeDayIndices = useMemo(() => {
-    const used = new Set(entries.map((e) => e.dayIndex));
-    return DAY_ORDER_IDX.filter((idx) => used.has(idx) || idx !== 5);
-  }, [entries]);
+  const trainersCount = new Set(entries.map((e) => e.trainer).filter(Boolean)).size;
+  const todayCount = countByDay.get(todayIdx) ?? 0;
 
-  const renderBoard = (
-    title: string,
-    subtitle: string,
-    list: typeof entries,
-    slots: string[],
-  ) => {
-    if (list.length === 0 && slots === eveningSlots) return null;
-    const isAr = lang === "ar";
-    const dayHeadSt: React.CSSProperties = isAr
-      ? {
-          position: "sticky",
-          right: 0,
-          zIndex: 5,
-          background: C.blush,
-          color: C.redText,
-          fontWeight: 800,
-          fontSize: 11,
-          boxShadow: `-1px 0 0 ${C.border}`,
-          textAlign: "center",
-          padding: "10px 4px",
-          width: 88,
-          minWidth: 88,
-        }
-      : {
-          position: "sticky",
-          left: 0,
-          zIndex: 5,
-          background: C.blush,
-          color: C.redText,
-          fontWeight: 800,
-          fontSize: 11,
-          boxShadow: `1px 0 0 ${C.border}`,
-          textAlign: "center",
-          padding: "10px 4px",
-          width: 88,
-          minWidth: 88,
-        };
-    const daySt: React.CSSProperties = isAr
-      ? {
-          position: "sticky",
-          right: 0,
-          zIndex: 3,
-          background: "#FFF7FA",
-          color: C.berryDeep,
-          fontWeight: 900,
-          fontSize: 12,
-          boxShadow: `-1px 0 0 ${C.border}`,
-          padding: "10px 4px",
-          textAlign: "center",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 88,
-          minWidth: 88,
-        }
-      : {
-          position: "sticky",
-          left: 0,
-          zIndex: 3,
-          background: "#FFF7FA",
-          color: C.berryDeep,
-          fontWeight: 900,
-          fontSize: 12,
-          boxShadow: `1px 0 0 ${C.border}`,
-          padding: "10px 4px",
-          textAlign: "center",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 88,
-          minWidth: 88,
-        };
-    return (
-      <div className="schedule-shell" style={{ marginBottom: 36 }}>
-        <div className="schedule-title">
-          <h2>{t("جدول", "Schedule")}</h2>
-          <span>{title}</span>
-          <div style={{ color: "#f1f1f1", fontSize: 14 }}>{subtitle}</div>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: 8,
-            background: "rgba(74,222,128,.07)",
-            border: "1px solid rgba(74,222,128,.3)",
-            borderRadius: 10,
-            padding: "10px 14px",
-            marginBottom: 16,
-            fontSize: 13,
-            color: "#4ade80",
-            fontWeight: 700,
-            lineHeight: 1.6,
-          }}
-        >
-          <span style={{ fontSize: 16, flexShrink: 0 }}>✅</span>
-          <span>
-            {t(
-              "يمكنكِ حجز أكثر من كلاس في نفس اليوم.",
-              "You can book more than one class on the same day.",
-            )}
-          </span>
-        </div>
-        <div
-          className="schedule-scroll"
-          style={{ direction: isAr ? "rtl" : "ltr", overflowX: "auto" }}
-        >
-          <table className="schedule-table">
-            <thead>
-              <tr>
-                <th className="schedule-cell" style={dayHeadSt}>
-                  {t("اليوم", "Day")}
-                </th>
-                {slots.map((slot) => (
-                  <th key={`head-${slot}`} className="schedule-cell time">
-                    {formatTimeLabel(slot)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {activeDayIndices.map((dayIdx) => (
-                <tr key={`row-${dayIdx}`}>
-                  <td className="schedule-cell" style={daySt}>
-                    {dayName(dayIdx)}
-                  </td>
-                  {slots.map((slot) => {
-                    const cellEntries = list.filter(
-                      (e) => e.dayIndex === dayIdx && e.time === slot,
-                    );
-                    return (
-                      <td key={`${dayIdx}-${slot}`} className="schedule-cell">
-                        {cellEntries.length === 0 ? (
-                          <div className="schedule-empty">—</div>
-                        ) : (
-                          cellEntries.map((entry, idx) => (
-                            <div
-                              key={`${dayIdx}-${slot}-${idx}`}
-                              style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "center",
-                                gap: 2,
-                              }}
-                            >
-                              <div className="schedule-item-title">
-                                {entry.title}
-                              </div>
-                              {entry.sub ? (
-                                <div className="schedule-item-sub">
-                                  {entry.sub}
-                                </div>
-                              ) : null}
-                              {entry.tag ? (
-                                <div className="schedule-item-tag">
-                                  {entry.tag}
-                                </div>
-                              ) : null}
-                            </div>
-                          ))
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    );
+  const openClass = (entry: ScheduleEntry) => {
+    try {
+      window.sessionStorage.setItem(CLASS_STORAGE_KEY, JSON.stringify(entry.cls));
+    } catch {
+      /* storage unavailable */
+    }
+    navigate("classDetail");
   };
 
   return (
-    <div>
-      <section
-        id="classes" className="fz-pagehead" data-ghost="FIT ZONE" style={{ scrollMarginTop: 120 }}>
+    <div className="fz-sch">
+      <section className="section" id="classes" style={{ paddingTop: 28, scrollMarginTop: 120 }}>
         <div className="container">
-          <h1 className="fz-pagehead-title">
-            {t("الجدول الأسبوعي", "Weekly Schedule")}
-          </h1>
-          <p className="fz-pagehead-sub">
-            {t(
-              "كل المواعيد تُسجَّل من لوحة الإدارة ويمكن تعديلها في أي وقت.",
-              "All times are managed from the admin panel and can be updated anytime.",
+          <div className="fz-sch-hero">
+            <div className="fz-sch-hero-glow" aria-hidden="true" />
+            <div className="fz-sch-hero-glow is-2" aria-hidden="true" />
+            <div className="fz-sch-hero-top">
+              <div className="fz-sch-hero-copy">
+                <span className="fz-sch-eyebrow">{t("جدول FIT ZONE", "FIT ZONE timetable")}</span>
+                <h1 className="fz-sch-title">
+                  {t("الجدول", "Weekly")} <span>{t("الأسبوعي", "schedule")}</span>
+                </h1>
+                <p className="fz-sch-sub">
+                  {t(
+                    "اختاري اليوم وشوفي كل الكلاسات بمواعيدها ومدرباتها، واضغطي على أي كلاس للتفاصيل والحجز.",
+                    "Pick a day to see every class with its time and coach. Tap any class for details and booking.",
+                  )}
+                </p>
+              </div>
+              <div className="fz-sch-stats">
+                <div>
+                  <b>{entries.length.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b>
+                  <span>{t("كلاس في الأسبوع", "classes / week")}</span>
+                </div>
+                <div>
+                  <b>{todayCount.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b>
+                  <span>{t("كلاس النهارده", "classes today")}</span>
+                </div>
+                <div>
+                  <b>{trainersCount.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b>
+                  <span>{t("مدربة", "coaches")}</span>
+                </div>
+              </div>
+            </div>
+            <div className="fz-sch-days" role="tablist" aria-label={t("أيام الأسبوع", "Days of the week")}>
+              {days.map((d) => {
+                const count = countByDay.get(d) ?? 0;
+                const active = d === activeDay;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`fz-sch-day${active ? " is-active" : ""}${count === 0 ? " is-empty" : ""}`}
+                    onClick={() => setSelectedDay(d)}
+                  >
+                    {d === todayIdx && <i className="fz-sch-today">{t("النهارده", "Today")}</i>}
+                    <strong>{lang === "en" ? DAY_SHORT_EN[d] : dayName(d)}</strong>
+                    <small>
+                      {count > 0
+                        ? t(`${count.toLocaleString("ar-EG")} كلاس`, `${count} classes`)
+                        : t("راحة", "Rest")}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="fz-sch-tools">
+            <div className="fz-sch-seg" role="group" aria-label={t("الفترة", "Time of day")}>
+              {([
+                ["all", t("اليوم كله", "All day")],
+                ["am", t("☀️ الصبح", "☀️ Morning")],
+                ["pm", t("🌙 بالليل", "🌙 Evening")],
+              ] as const).map(([k, label]) => (
+                <button key={k} type="button" className={period === k ? "is-on" : ""} onClick={() => setPeriod(k)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {typeList.length > 1 && (
+              <div className="fz-sch-chips">
+                <button type="button" className={typeFilter === "" ? "is-on" : ""} onClick={() => setTypeFilter("")}>
+                  {t("كل الأنواع", "All types")}
+                </button>
+                {typeList.map((ty) => (
+                  <button
+                    key={ty}
+                    type="button"
+                    className={typeFilter === ty ? "is-on" : ""}
+                    onClick={() => setTypeFilter(typeFilter === ty ? "" : ty)}
+                  >
+                    <span className="fz-sch-dot" style={{ background: toneFor(ty).bg }} />
+                    {ty}
+                  </button>
+                ))}
+              </div>
             )}
-          </p>
-        </div>
-      </section>
-      <section className="section">
-        <div className="container" style={{ overflowX: "hidden" }}>
-          {renderBoard(
-            t("مواعيد الكلاسات الصباحية", "Morning Classes"),
-            t("ابدئي يومك بنشاط وحماس", "Start your day with energy"),
-            splitEntries.morning,
-            morningSlots,
+          </div>
+
+          <div className="fz-sch-dayhead">
+            <h2>
+              {dayName(activeDay)}
+              {isToday && <span>{t("النهارده", "Today")}</span>}
+            </h2>
+            <p>
+              {dayEntries.length > 0
+                ? t(`${dayEntries.length.toLocaleString("ar-EG")} كلاس`, `${dayEntries.length} classes`)
+                : ""}
+            </p>
+          </div>
+
+          {!loaded ? (
+            <div className="fz-sch-timeline">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="fz-sch-skel" />
+              ))}
+            </div>
+          ) : groups.length === 0 ? (
+            <div className="fz-sch-empty">
+              <div aria-hidden="true">🧘‍♀️</div>
+              <h3>{t("مفيش كلاسات في الوقت ده", "No classes in this slot")}</h3>
+              <p>{t("جرّبي يوم تاني أو فترة تانية.", "Try another day or time of day.")}</p>
+            </div>
+          ) : (
+            <div className="fz-sch-timeline" key={`${activeDay}-${period}-${typeFilter}`}>
+              {groups.map((g, gi) => {
+                const tp = timeParts(g.time);
+                const past = isToday && parseTime(g.time) + 60 < nowMinutes;
+                const isNext = g.time === nextTime;
+                return (
+                  <div
+                    key={g.time}
+                    className={`fz-sch-row${past ? " is-past" : ""}${isNext ? " is-next" : ""}`}
+                    style={{ animationDelay: `${gi * 60}ms` }}
+                  >
+                    <div className="fz-sch-time">
+                      <b>{tp.clock}</b>
+                      <span>{tp.suffix}</span>
+                      {isNext && <em>{t("الجاي", "Up next")}</em>}
+                    </div>
+                    <div className="fz-sch-cards">
+                      {g.items.map((e) => {
+                        const tone = toneFor(e.type);
+                        return (
+                          <button
+                            key={e.key}
+                            type="button"
+                            className="fz-sch-card"
+                            style={{ background: tone.bg, color: tone.fg }}
+                            onClick={() => openClass(e)}
+                          >
+                            <span className="fz-sch-card-shine" aria-hidden="true" />
+                            <div className="fz-sch-card-top">
+                              {e.tag ? (
+                                <span className="fz-sch-card-tag" style={{ background: tone.soft }}>
+                                  {e.tag}
+                                </span>
+                              ) : <span />}
+                              {e.duration ? (
+                                <span className="fz-sch-card-dur">⏱ {e.duration}</span>
+                              ) : null}
+                            </div>
+                            <h3 className="fz-sch-card-title">{e.title}</h3>
+                            <div className="fz-sch-card-foot">
+                              {e.trainer ? (
+                                <span className="fz-sch-coach">
+                                  {e.trainerImage ? (
+                                    <img src={e.trainerImage} alt="" loading="lazy" />
+                                  ) : (
+                                    <i style={{ background: tone.soft }}>{e.trainer.trim().charAt(0)}</i>
+                                  )}
+                                  {e.trainer}
+                                </span>
+                              ) : <span />}
+                              <span className="fz-sch-card-go">
+                                {t("التفاصيل", "Details")} {lang === "ar" ? "←" : "→"}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
-          {renderBoard(
-            t("مواعيد الكلاسات المسائية", "Evening Classes"),
-            t(
-              "اختاري أفضل توقيت بعد اليوم الطويل",
-              "Pick the best time after a long day",
-            ),
-            splitEntries.evening,
-            eveningSlots,
-          )}
+
+          <div className="fz-sch-note">
+            <span aria-hidden="true">✓</span>
+            {t(
+              "تقدري تحجزي أكتر من كلاس في نفس اليوم.",
+              "You can book more than one class on the same day.",
+            )}
+          </div>
         </div>
       </section>
     </div>
@@ -27943,7 +28041,7 @@ export default function App({
     about: <AboutPage />,
     classes: <ClassesPage navigate={navigate} />,
     classDetail: <ClassDetailPage navigate={navigate} />,
-    schedule: <SchedulePage />,
+    schedule: <SchedulePage navigate={navigate} />,
     offers: (
       <OffersPage
         navigate={navigate}

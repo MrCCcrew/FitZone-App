@@ -6,6 +6,7 @@ import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLang } from "@/lib/language";
 import { normalizeFriendOfferReturn, withFriendOfferReturn } from "@/lib/friend-offer-auth-return";
+import AuthArt from "@/components/auth/AuthArt";
 
 const REFERRAL_DEVICE_ID_KEY = "fitzone:referral-device-id:v1";
 
@@ -322,9 +323,8 @@ function RegisterForm() {
       setForm((current) => ({ ...current, [key]: e.target.value }));
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="fitzone-login-shell flex min-h-screen items-center justify-center p-4">
-      <div className="fitzone-login-orb fitzone-login-orb-1" />
-      <div className="fitzone-login-orb fitzone-login-orb-2" />
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="fz-auth">
+      <AuthArt lang={lang} />
 
       {/* Fixed back button */}
       <a
@@ -341,7 +341,7 @@ function RegisterForm() {
         </span>
       </a>
 
-      <div className="relative z-10 w-full max-w-md">
+      <div className="fz-auth-main">
         <div className="mb-8 text-center">
           <div className="mb-2 inline-flex items-center gap-1" dir="ltr">
             <span className="text-4xl font-black text-red-600">FIT</span>
@@ -350,7 +350,7 @@ function RegisterForm() {
           <p className="text-sm text-gray-400">{t("بني سويف - مصر", "Beni Suef - Egypt")}</p>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+        <div className="fz-auth-card">
           <h1 className="mb-2 text-2xl font-black text-white">{t("إنشاء حساب جديد", "Create a new account")}</h1>
           <p className="mb-6 text-sm text-gray-400">{t("انضمي لعائلة فيت زون اليوم", "Join the Fit Zone family today")}</p>
 

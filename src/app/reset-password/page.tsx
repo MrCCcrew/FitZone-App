@@ -4,6 +4,7 @@ import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLang } from "@/lib/language";
+import AuthArt from "@/components/auth/AuthArt";
 
 function ResetPasswordForm() {
   const { lang } = useLang();
@@ -63,11 +64,10 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="fitzone-login-shell flex min-h-screen items-center justify-center p-4">
-      <div className="fitzone-login-orb fitzone-login-orb-1" />
-      <div className="fitzone-login-orb fitzone-login-orb-2" />
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="fz-auth">
+      <AuthArt lang={lang} />
 
-      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+      <div className="fz-auth-main fz-auth-card">
         <h1 className="mb-2 text-2xl font-black text-white">{t("إعادة ضبط كلمة المرور", "Reset password")}</h1>
         <p className="mb-6 text-sm text-gray-400">
           {t("اختاري كلمة مرور جديدة لحسابك.", "Choose a new password for your account.")}
