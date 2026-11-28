@@ -207,6 +207,10 @@ type PublicPayload = {
     rating: number;
     reviewCount: number;
     stock: number;
+    createdAt?: string;
+    isNew?: boolean;
+    isBestSeller?: boolean;
+    isFeatured?: boolean;
   }>;
   testimonials: Array<{
     id: string;
@@ -1096,6 +1100,11 @@ export async function GET(request: Request) {
                 unitLabel: product.unitLabel ?? null,
                 rating,
                 reviewCount,
+                // Admin product flags and age, for "new / best seller" badges and "latest" lists.
+                createdAt: product.createdAt.toISOString(),
+                isNew: product.isNew,
+                isBestSeller: product.isBestSeller,
+                isFeatured: product.isFeatured,
                 stock:
                   catalogStock.get(product.id)?.trackInventory === false
                     ? 1

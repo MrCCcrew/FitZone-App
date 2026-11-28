@@ -302,7 +302,7 @@ const css = `
   .fz-quick{transition:transform .2s,box-shadow .2s,border-color .2s;}
   .fz-quick:hover{transform:translateY(-3px);border-color:${C.red}55 !important;box-shadow:0 14px 30px rgba(122,16,72,.1);}
   .fz-today-card{padding:10px !important;border-radius:28px !important;}
-  .fz-today-photo{position:relative;height:230px;border-radius:120px 120px 22px 22px;overflow:hidden;background:linear-gradient(160deg,#FFD1E3,#EBDDFF);display:flex;align-items:center;justify-content:center;}
+  .fz-today-photo{position:relative;aspect-ratio:1/1;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#FFD1E3,#EBDDFF);display:flex;align-items:center;justify-content:center;}
   .fz-today-photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
   .fz-today-initial{font-family:var(--fz-display);font-size:64px;font-weight:900;color:${C.berry};opacity:.55;}
   .fz-today-time{position:absolute;bottom:12px;inset-inline-start:12px;background:${C.berryDeep};color:#fff;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;direction:ltr;}
@@ -310,7 +310,6 @@ const css = `
   .fz-today-body{padding:14px 8px 6px;}
   .fz-today-name{font-family:var(--fz-display);font-size:18px;font-weight:800;line-height:1.45;color:${C.white};margin-bottom:4px;}
   .fz-today-coach{font-size:13px;color:${C.gray};margin-bottom:14px;}
-  @media(max-width:640px){.fz-today-photo{height:200px;}}
   .fz-wallet-band{background:linear-gradient(135deg,${C.blush},${C.lilac});border-radius:44px;padding:44px !important;max-width:1264px !important;}
   .fz-wallet-card{height:210px;border-radius:30px;background:${C.berry};color:#fff;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(-3deg);box-shadow:0 30px 60px rgba(122,16,72,.3);max-width:420px;width:100%;align-self:center;}
   @media(max-width:767px){.fz-wallet-band{padding:26px 18px !important;border-radius:32px;margin:0 12px;}.fz-wallet-card{transform:rotate(-1.5deg);height:180px;}}
@@ -334,6 +333,14 @@ const css = `
     .fz-footer-grid>:first-child,.fz-footer-grid>:nth-child(6),.fz-footer-wordmark{grid-column:1/-1;}
     .fz-footer-grid>:nth-child(n+2):nth-child(-n+5) button{padding:4px 0 !important;}
   }
+  .fz-shop-collage{position:relative;height:300px;margin:-4px -6px 8px;}
+  .fz-shop-collage-item{position:absolute;aspect-ratio:1/1;padding:6px;border:0;border-radius:22px;background:#fff;box-shadow:0 18px 40px rgba(0,0,0,.35);cursor:pointer;animation:fzFloat 6s ease-in-out infinite;transition:transform .3s;}
+  .fz-shop-collage-item:hover{z-index:9 !important;}
+  .fz-shop-collage-item img{width:100%;height:100%;object-fit:cover;border-radius:17px;display:block;background:${C.blush};}
+  .fz-shop-collage-new{position:absolute;top:-8px;inset-inline-end:-8px;padding:5px 11px;border-radius:999px;background:${C.hot};color:#fff;font-size:12px;font-weight:800;}
+  @keyframes fzFloat{0%,100%{translate:0 0;}50%{translate:0 -8px;}}
+  @media(max-width:767px){.fz-shop-collage{height:230px;}}
+  @media(prefers-reduced-motion:reduce){.fz-shop-collage-item{animation:none;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -5650,6 +5657,10 @@ const HomePage = ({
                   images?: string[];
                   sizes?: string[];
                   colors?: string[];
+                  createdAt?: string;
+                  isNew?: boolean;
+                  isBestSeller?: boolean;
+                  isFeatured?: boolean;
                 },
                 i: number,
               ) => ({
@@ -5664,11 +5675,23 @@ const HomePage = ({
                 sizeType: p.sizeType ?? "none",
                 sizes: Array.isArray(p.sizes) ? p.sizes.filter(Boolean) : [],
                 colors: Array.isArray(p.colors) ? p.colors.filter(Boolean) : [],
-                badge: p.oldPrice
-                  ? `خصم ${Math.round((1 - p.price / p.oldPrice) * 100)}%`
-                  : null,
+                // Admin flags win; otherwise show the discount.
+                badge: p.isNew
+                  ? t("جديد", "New")
+                  : p.isBestSeller
+                    ? t("الأكثر مبيعًا", "Best seller")
+                    : p.oldPrice
+                      ? t(
+                          `خصم ${Math.round((1 - p.price / p.oldPrice) * 100)}%`,
+                          `${Math.round((1 - p.price / p.oldPrice) * 100)}% off`,
+                        )
+                      : null,
                 rating: 4.7,
                 images: Array.isArray(p.images) ? p.images.filter(Boolean) : [],
+                createdAt: p.createdAt,
+                isNew: p.isNew,
+                isBestSeller: p.isBestSeller,
+                isFeatured: p.isFeatured,
               }),
             ),
           );
@@ -7747,6 +7770,56 @@ const HomePage = ({
             <div className="fz-shop-band">
             <div className="fz-shop-panel">
               <div className="fz-shop-panel-glow" aria-hidden="true" />
+              {(() => {
+                // Latest products with a photo, scattered like a mood board. The layout is
+                // derived from each product id, so it is stable (no hydration mismatch).
+                const latest = products
+                  .filter((p) => (p.images?.length ?? 0) > 0)
+                  .slice()
+                  .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
+                  .slice(0, 5);
+                if (latest.length === 0) return null;
+                const slots = [
+                  { top: "6%", left: "8%", w: 44 },
+                  { top: "2%", left: "52%", w: 38 },
+                  { top: "40%", left: "30%", w: 40 },
+                  { top: "34%", left: "68%", w: 30 },
+                  { top: "46%", left: "-2%", w: 30 },
+                ];
+                const seed = (id: string) =>
+                  Array.from(id).reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+                return (
+                  <div className="fz-shop-collage" aria-label={t("أحدث المنتجات", "Latest products")}>
+                    {latest.map((p, i) => {
+                      const slot = slots[i];
+                      const r = ((seed(p.id ?? p.name) % 17) - 8) * 1.1;
+                      return (
+                        <button
+                          key={p.id ?? p.name}
+                          type="button"
+                          className="fz-shop-collage-item"
+                          style={{
+                            top: slot.top,
+                            left: slot.left,
+                            width: `${slot.w}%`,
+                            transform: `rotate(${r}deg)`,
+                            zIndex: 5 - i,
+                            animationDelay: `${i * 0.7}s`,
+                          }}
+                          onClick={() => {
+                            window.sessionStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(p));
+                            navigate("productDetail");
+                          }}
+                          aria-label={p.name}
+                        >
+                          <img src={p.images![0]} alt={p.name} loading="lazy" />
+                          {i === 0 && <span className="fz-shop-collage-new">{t("جديد", "New")}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
               <span className="fz-shop-panel-tag">{t("متجر FIT ZONE", "FIT ZONE shop")}</span>
               <h2 className="fz-shop-panel-title">
                 {t("كل اللي تحتاجيه", "Everything you need")}
@@ -20162,6 +20235,10 @@ type StoreProduct = {
   disclaimer?: string | null;
   editorialReview?: string | null;
   unitLabel?: string | null;
+  createdAt?: string;
+  isNew?: boolean;
+  isBestSeller?: boolean;
+  isFeatured?: boolean;
 };
 
 type StoreCategory = {
