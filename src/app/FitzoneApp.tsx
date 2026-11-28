@@ -484,7 +484,7 @@ const css = `
   .fz-sch-hero-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:${C.hot};opacity:.32;filter:blur(100px);inset-inline-end:-120px;top:-180px;pointer-events:none;animation:fzSchGlow 9s ease-in-out infinite alternate;}
   .fz-sch-hero-glow.is-2{background:#9B4DFF;opacity:.22;inset-inline-end:auto;inset-inline-start:-140px;top:auto;bottom:-220px;animation-delay:-4s;}
   @keyframes fzSchGlow{from{transform:translate(0,0) scale(1);}to{transform:translate(40px,30px) scale(1.15);}}
-  .fz-sch-hero>*{position:relative;}
+  .fz-sch-hero>*:not(.fz-sch-hero-glow){position:relative;}
   .fz-sch-hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:28px;}
   .fz-sch-hero-copy{flex:1 1 420px;min-width:0;}
   .fz-sch-eyebrow{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-size:13px;font-weight:700;margin-bottom:14px;}
@@ -530,7 +530,7 @@ const css = `
   .fz-sch-card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 24px 44px rgba(43,15,30,.26);}
   .fz-sch-card-shine{position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 65%);inset-inline-end:-60px;top:-70px;pointer-events:none;transition:transform .5s;}
   .fz-sch-card:hover .fz-sch-card-shine{transform:scale(1.3);}
-  .fz-sch-card>*{position:relative;}
+  .fz-sch-card>*:not(.fz-sch-card-shine){position:relative;}
   .fz-sch-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
   .fz-sch-card-tag{font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .fz-sch-card-dur{font-size:12px;opacity:.85;white-space:nowrap;}
@@ -572,6 +572,32 @@ const css = `
     .fz-sch-card-title{font-size:18px;}
   }
   @media(prefers-reduced-motion:reduce){.fz-sch-row,.fz-sch-hero-glow,.fz-sch-skel{animation:none;}}
+  .fz-wk{display:none;margin-top:6px;background:#fff;border:1px solid ${C.border};border-radius:34px;padding:14px;box-shadow:0 24px 60px rgba(122,16,72,.08);}
+  .fz-wk-grid{display:grid;gap:6px;}
+  .fz-wk-corner{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:${C.gray};}
+  .fz-wk-day{position:sticky;top:96px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:20px;background:${C.berryDeep};color:#fff;}
+  .fz-wk-day strong{font-family:var(--fz-display);font-size:16px;font-weight:800;}
+  .fz-wk-day span{font-size:11px;font-weight:800;background:${C.hot};padding:2px 10px;border-radius:999px;}
+  .fz-wk-day.is-today{background:linear-gradient(135deg,${C.hot},${C.red});box-shadow:0 12px 26px rgba(224,21,111,.3);}
+  .fz-wk-day.is-today span{background:#fff;color:${C.redText};}
+  .fz-wk-time{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:${C.bgCard2};padding:10px 4px;}
+  .fz-wk-time b{font-family:var(--fz-display);font-size:19px;font-weight:900;color:${C.white};direction:ltr;}
+  .fz-wk-time span{font-size:11px;font-weight:700;color:${C.gray};}
+  .fz-wk-cell{min-height:74px;border-radius:18px;background:#FFFBFD;border:1px solid #F8E3EC;padding:6px;display:flex;flex-direction:column;gap:5px;justify-content:center;}
+  .fz-wk-cell.is-alt{background:#FFF6FA;}
+  .fz-wk-cell.is-today{border-color:rgba(224,21,111,.35);background:#FFF0F6;}
+  .fz-wk-empty{width:6px;height:6px;border-radius:50%;background:${C.border};margin:auto;}
+  .fz-wk-pill{border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;box-shadow:0 8px 18px rgba(43,15,30,.14);transition:transform .2s,opacity .2s,filter .2s;animation:fzSchIn .4s cubic-bezier(.2,.8,.2,1) both;}
+  .fz-wk-pill:hover{transform:translateY(-2px) scale(1.02);}
+  .fz-wk-pill strong{font-size:13px;font-weight:800;line-height:1.35;}
+  .fz-wk-pill small{font-size:11px;opacity:.85;}
+  .fz-wk-pill.is-dim{opacity:.18;filter:grayscale(1);box-shadow:none;}
+  @media(min-width:1024px){
+    .fz-wk{display:block;}
+    .fz-sch-mobile{display:none;}
+    .fz-sch-days{display:none;}
+    .fz-sch-hero-top{margin-bottom:0;}
+  }
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -18630,10 +18656,9 @@ type ScheduleEntry = {
   type: string;
   duration: string;
   intensity: string;
-  cls: PublicClass;
 };
 
-const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
+const SchedulePage = () => {
   const { lang } = useLang();
   const t = useT();
   const [entries, setEntries] = useState<ScheduleEntry[]>([]);
@@ -18675,7 +18700,6 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
               type: typeLabel,
               duration: c.duration || "",
               intensity: c.intensity || "",
-              cls: c,
             });
           });
         });
@@ -18748,14 +18772,7 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
   const trainersCount = new Set(entries.map((e) => e.trainer).filter(Boolean)).size;
   const todayCount = countByDay.get(todayIdx) ?? 0;
 
-  const openClass = (entry: ScheduleEntry) => {
-    try {
-      window.sessionStorage.setItem(CLASS_STORAGE_KEY, JSON.stringify(entry.cls));
-    } catch {
-      /* storage unavailable */
-    }
-    navigate("classDetail");
-  };
+
 
   return (
     <div className="fz-sch">
@@ -18772,8 +18789,8 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
                 </h1>
                 <p className="fz-sch-sub">
                   {t(
-                    "اختاري اليوم وشوفي كل الكلاسات بمواعيدها ومدرباتها، واضغطي على أي كلاس للتفاصيل والحجز.",
-                    "Pick a day to see every class with its time and coach. Tap any class for details and booking.",
+                    "كل كلاسات الأسبوع بمواعيدها ومدرباتها في مكان واحد، عشان تنظمي يومك وتعرفي كل كلاس إمتى.",
+                    "Every class of the week with its time and coach in one place, so you can plan your days.",
                   )}
                 </p>
               </div>
@@ -18850,6 +18867,71 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
             )}
           </div>
 
+          {/* Desktop: the whole week as a timetable (days × times). Mobile keeps the day agenda below. */}
+          {loaded && entries.length > 0 && (() => {
+            const inPeriod = (time: string) =>
+              period === "am" ? parseTime(time) < 15 * 60 : period === "pm" ? parseTime(time) >= 15 * 60 : true;
+            const boardDays = days.filter((d) => (countByDay.get(d) ?? 0) > 0);
+            const times = Array.from(new Set(entries.map((e) => e.time).filter(inPeriod))).sort(
+              (x, y) => parseTime(x) - parseTime(y),
+            );
+            return (
+              <div className="fz-wk">
+                <div
+                  className="fz-wk-grid"
+                  style={{ gridTemplateColumns: `96px repeat(${boardDays.length}, minmax(0, 1fr))` }}
+                >
+                  <div className="fz-wk-corner">{t("الوقت", "Time")}</div>
+                  {boardDays.map((d) => (
+                    <div key={`h-${d}`} className={`fz-wk-day${d === todayIdx ? " is-today" : ""}`}>
+                      <strong>{dayName(d)}</strong>
+                      {d === todayIdx ? <span>{t("النهارده", "Today")}</span> : null}
+                    </div>
+                  ))}
+                  {times.map((time, ri) => {
+                    const tp = timeParts(time);
+                    return [
+                      <div key={`t-${time}`} className={`fz-wk-time${ri % 2 ? " is-alt" : ""}`}>
+                        <b>{tp.clock}</b>
+                        <span>{tp.suffix}</span>
+                      </div>,
+                      ...boardDays.map((d) => {
+                        const cell = entries.filter((e) => e.dayIndex === d && e.time === time);
+                        return (
+                          <div
+                            key={`c-${d}-${time}`}
+                            className={`fz-wk-cell${ri % 2 ? " is-alt" : ""}${d === todayIdx ? " is-today" : ""}`}
+                          >
+                            {cell.length === 0 ? (
+                              <i className="fz-wk-empty" aria-hidden="true" />
+                            ) : (
+                              cell.map((e) => {
+                                const tone = toneFor(e.type);
+                                const dim = typeFilter !== "" && e.type !== typeFilter;
+                                return (
+                                  <div
+                                    key={e.key}
+                                    className={`fz-wk-pill${dim ? " is-dim" : ""}`}
+                                    style={{ background: tone.bg, color: tone.fg }}
+                                    title={[e.title, e.trainer, e.tag].filter(Boolean).join(" · ")}
+                                  >
+                                    <strong>{e.title}</strong>
+                                    {e.trainer ? <small>{e.trainer}</small> : null}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        );
+                      }),
+                    ];
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="fz-sch-mobile">
           <div className="fz-sch-dayhead">
             <h2>
               {dayName(activeDay)}
@@ -18895,12 +18977,10 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
                       {g.items.map((e) => {
                         const tone = toneFor(e.type);
                         return (
-                          <button
+                          <article
                             key={e.key}
-                            type="button"
                             className="fz-sch-card"
                             style={{ background: tone.bg, color: tone.fg }}
-                            onClick={() => openClass(e)}
                           >
                             <span className="fz-sch-card-shine" aria-hidden="true" />
                             <div className="fz-sch-card-top">
@@ -18925,11 +19005,11 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
                                   {e.trainer}
                                 </span>
                               ) : <span />}
-                              <span className="fz-sch-card-go">
-                                {t("التفاصيل", "Details")} {lang === "ar" ? "←" : "→"}
-                              </span>
+                              {e.intensity ? (
+                                <span className="fz-sch-card-go">⚡ {(lang === "en" ? intMapEn : intMap)[e.intensity] ?? e.intensity}</span>
+                              ) : null}
                             </div>
-                          </button>
+                          </article>
                         );
                       })}
                     </div>
@@ -18938,6 +19018,8 @@ const SchedulePage = ({ navigate }: { navigate: (p: string) => void }) => {
               })}
             </div>
           )}
+
+          </div>
 
           <div className="fz-sch-note">
             <span aria-hidden="true">✓</span>
@@ -28041,7 +28123,7 @@ export default function App({
     about: <AboutPage />,
     classes: <ClassesPage navigate={navigate} />,
     classDetail: <ClassDetailPage navigate={navigate} />,
-    schedule: <SchedulePage navigate={navigate} />,
+    schedule: <SchedulePage />,
     offers: (
       <OffersPage
         navigate={navigate}
