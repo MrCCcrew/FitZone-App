@@ -5893,10 +5893,15 @@ const HomePage = ({
           t("الباقة النشطة", "Active plan"),
         ],
       ]
-    : (lang === "en"
-        ? (heroContent.statsEn ?? heroContent.stats)
+    : (lang === "en" && heroContent.statsEn?.length
+        ? heroContent.statsEn
         : heroContent.stats
-      ).map((s) => [s.value, s.label]);
+      ).map((s) => [
+        s.value,
+        lang === "en"
+          ? (s as { labelEn?: string }).labelEn?.trim() || s.label
+          : s.label,
+      ]);
   const walletHighlights = [
     [
       "💳",

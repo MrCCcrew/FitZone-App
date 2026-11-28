@@ -19,15 +19,22 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "store", label: "إعدادات المتجر", icon: "🛍️" },
 ];
 
-type HeroStat = { value: string; label: string };
+type HeroStat = { value: string; label: string; labelEn?: string };
 type HeroData = {
   badge: string;
+  badgeEn?: string;
   headline1: string;
+  headline1En?: string;
   headline2: string;
+  headline2En?: string;
   headline3: string;
+  headline3En?: string;
   subtext: string;
+  subtextEn?: string;
   ctaPrimary: string;
+  ctaPrimaryEn?: string;
   ctaSecondary: string;
+  ctaSecondaryEn?: string;
   slides: string[];
   stats: HeroStat[];
 };
@@ -329,6 +336,59 @@ function HeroTab({ data, onChange }: { data: HeroData; onChange: (d: HeroData) =
       </Field>
 
       <div className="rounded-2xl border border-gray-800 bg-black/20 p-4">
+        <div className="mb-1 font-bold text-white">النسخة الإنجليزية</div>
+        <div className="mb-3 text-xs leading-6 text-gray-400">
+          تظهر لما الزائرة تختار English. لو خانة فاضية، بيظهر النص العربي مكانها.
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Badge (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.badgeEn ?? ""} onChange={(v) => update("badgeEn", v)} />
+              <TranslateButton from={data.badge} onTranslated={(v) => update("badgeEn", v)} />
+            </div>
+          </Field>
+          <Field label="Headline line 1 (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.headline1En ?? ""} onChange={(v) => update("headline1En", v)} />
+              <TranslateButton from={data.headline1} onTranslated={(v) => update("headline1En", v)} />
+            </div>
+          </Field>
+          <Field label="Last word (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.headline3En ?? ""} onChange={(v) => update("headline3En", v)} />
+              <TranslateButton from={data.headline3} onTranslated={(v) => update("headline3En", v)} />
+            </div>
+          </Field>
+          <Field label="Highlighted word (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.headline2En ?? ""} onChange={(v) => update("headline2En", v)} />
+              <TranslateButton from={data.headline2} onTranslated={(v) => update("headline2En", v)} />
+            </div>
+          </Field>
+          <Field label="Primary button (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.ctaPrimaryEn ?? ""} onChange={(v) => update("ctaPrimaryEn", v)} />
+              <TranslateButton from={data.ctaPrimary} onTranslated={(v) => update("ctaPrimaryEn", v)} />
+            </div>
+          </Field>
+          <Field label="Secondary button (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.ctaSecondaryEn ?? ""} onChange={(v) => update("ctaSecondaryEn", v)} />
+              <TranslateButton from={data.ctaSecondary} onTranslated={(v) => update("ctaSecondaryEn", v)} />
+            </div>
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Field label="Description (EN)">
+            <div className="flex gap-2">
+              <TTextarea value={data.subtextEn ?? ""} onChange={(v) => update("subtextEn", v)} rows={3} />
+              <TranslateButton from={data.subtext} onTranslated={(v) => update("subtextEn", v)} />
+            </div>
+          </Field>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-gray-800 bg-black/20 p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <div className="font-bold text-white">سلايدر الصور الرئيسي</div>
@@ -410,6 +470,10 @@ function HeroTab({ data, onChange }: { data: HeroData; onChange: (d: HeroData) =
               <div className="grid gap-3">
                 <TInput value={item.value} onChange={(v) => updateStat(index, "value", v)} placeholder="500+" />
                 <TInput value={item.label} onChange={(v) => updateStat(index, "label", v)} placeholder="عضوة نشطة" />
+                <div className="flex gap-2">
+                  <TInput className="flex-1" value={item.labelEn ?? ""} onChange={(v) => updateStat(index, "labelEn", v)} placeholder="Active members" />
+                  <TranslateButton from={item.label} onTranslated={(v) => updateStat(index, "labelEn", v)} />
+                </div>
                 <button type="button" onClick={() => removeStat(index)} className="text-xs text-red-400">
                   حذف الإحصائية
                 </button>
