@@ -56,7 +56,7 @@ export function StoreBonusChest({ labelAr, labelEn, onDone }: Props) {
     <>
       <style>{CSS}</style>
       <div style={{ textAlign: "center", padding: "32px 0" }}>
-        <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", marginBottom: 24, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+        <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", marginBottom: 24, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
           {t("📦 عندك صندوق مكافآت إضافي!", "📦 You have a bonus rewards chest!")}
         </p>
 
@@ -107,7 +107,7 @@ export function StoreBonusChest({ labelAr, labelEn, onDone }: Props) {
               fontSize: 17,
               fontWeight: 900,
               color: "#fde68a",
-              fontFamily: "Cairo,Tajawal,sans-serif",
+              fontFamily: "var(--fz-font, Cairo, sans-serif)",
               marginBottom: 20,
             }}>
               {label}
@@ -124,7 +124,7 @@ export function StoreBonusChest({ labelAr, labelEn, onDone }: Props) {
                 fontSize: 15,
                 fontWeight: 900,
                 cursor: "pointer",
-                fontFamily: "Cairo,Tajawal,sans-serif",
+                fontFamily: "var(--fz-font, Cairo, sans-serif)",
                 boxShadow: "0 4px 16px rgba(249,115,22,.4)",
               }}
             >

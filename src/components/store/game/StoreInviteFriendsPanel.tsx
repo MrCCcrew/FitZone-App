@@ -56,10 +56,10 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
           <span style={{ fontSize: 24 }}>👯‍♀️</span>
           <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: "#c4b5fd", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: "#c4b5fd", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
               {t("ادعي صديقاتك واحصلي على هدايا أكثر", "Invite friends and earn more gifts")}
             </h3>
-            <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,.5)", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+            <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,.5)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
               {progressText}
             </p>
           </div>
@@ -110,7 +110,7 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
               fontSize: 14,
               fontWeight: 800,
               cursor: "pointer",
-              fontFamily: "Cairo,Tajawal,sans-serif",
+              fontFamily: "var(--fz-font, Cairo, sans-serif)",
               animation: copied ? "sifp-copy-flash .4s ease" : "none",
               transition: "color .2s",
             }}
@@ -120,7 +120,7 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
         )}
 
         {pct >= 1 && (
-          <p style={{ textAlign: "center", fontSize: 12, color: "#6ee7b7", marginTop: 10, fontWeight: 700, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <p style={{ textAlign: "center", fontSize: 12, color: "#6ee7b7", marginTop: 10, fontWeight: 700, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {t("🎉 أكملت هدف الدعوة — مكافأتك جاهزة!", "🎉 Invite goal complete — your reward is ready!")}
           </p>
         )}

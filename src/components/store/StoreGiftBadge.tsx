@@ -2,8 +2,8 @@
 
 const CSS = `
 @keyframes sgb-badge-pulse {
-  0%,100%{box-shadow:0 0 0 0 rgba(233,30,99,.45)}
-  60%{box-shadow:0 0 0 5px rgba(233,30,99,0)}
+  0%,100%{box-shadow:0 0 0 0 rgba(224,21,111,.45)}
+  60%{box-shadow:0 0 0 5px rgba(224,21,111,0)}
 }
 @media (prefers-reduced-motion:reduce){
   .sgb-badge{animation:none!important}
@@ -27,13 +27,13 @@ export function StoreGiftBadge({ active }: Props) {
           display: "inline-flex",
           alignItems: "center",
           gap: 3,
-          background: "linear-gradient(135deg,#be123c,#e91e63)",
+          background: "linear-gradient(135deg,#be123c,#E0156F)",
           color: "#fff",
           fontSize: 10,
           fontWeight: 800,
           padding: "3px 8px",
           borderRadius: 99,
-          boxShadow: "0 2px 8px rgba(233,30,99,.35)",
+          boxShadow: "0 2px 8px rgba(224,21,111,.35)",
           animation: "sgb-badge-pulse 2s ease-out infinite",
           letterSpacing: ".2px",
           whiteSpace: "nowrap",

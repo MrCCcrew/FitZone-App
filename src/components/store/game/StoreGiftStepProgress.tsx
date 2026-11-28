@@ -15,8 +15,8 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
     <>
       <style>{`
         @keyframes sgsp-glow {
-          0%,100% { box-shadow: 0 0 12px rgba(233,30,99,0.5), 0 0 0 0 rgba(233,30,99,0); }
-          50%     { box-shadow: 0 0 24px rgba(233,30,99,0.9), 0 0 0 6px rgba(233,30,99,0.12); }
+          0%,100% { box-shadow: 0 0 12px rgba(224,21,111,0.5), 0 0 0 0 rgba(224,21,111,0); }
+          50%     { box-shadow: 0 0 24px rgba(224,21,111,0.9), 0 0 0 6px rgba(224,21,111,0.12); }
         }
         @media (prefers-reduced-motion: reduce) {
           .sgsp-active { animation: none !important; }
@@ -51,7 +51,7 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
                     background: done
                       ? "linear-gradient(135deg,#10b981,#059669)"
                       : active
-                      ? "linear-gradient(135deg,#e91e63,#c2185b)"
+                      ? "linear-gradient(135deg,#E0156F,#c2185b)"
                       : "rgba(255,255,255,0.07)",
                     border: active
                       ? "2px solid rgba(255,255,255,0.35)"
@@ -80,7 +80,7 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
                 <span style={{
                   fontSize: 11,
                   fontWeight: 800,
-                  fontFamily: "Cairo,Tajawal,sans-serif",
+                  fontFamily: "var(--fz-font, Cairo, sans-serif)",
                   color: active ? "#f472b6"
                        : done   ? "#10b981"
                        : "rgba(255,255,255,0.35)",

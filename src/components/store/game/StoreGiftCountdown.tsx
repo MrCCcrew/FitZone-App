@@ -45,7 +45,7 @@ export function StoreGiftCountdown({ expiresAt }: { expiresAt: string | null }) 
       fontSize: 13,
       fontWeight: 800,
       color: urgent ? "#fca5a5" : "rgba(255,255,255,.6)",
-      fontFamily: "Cairo,Tajawal,sans-serif",
+      fontFamily: "var(--fz-font, Cairo, sans-serif)",
       transition: "all .3s",
     }}>
       <span style={{ fontSize: 14 }}>⏱</span>

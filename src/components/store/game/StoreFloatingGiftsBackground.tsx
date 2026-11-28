@@ -61,7 +61,7 @@ export function StoreFloatingGiftsBackground() {
           width: "70%",
           paddingTop: "70%",
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(233,30,99,0.12) 0%, rgba(139,92,246,0.07) 50%, transparent 75%)",
+          background: "radial-gradient(circle, rgba(224,21,111,0.12) 0%, rgba(139,92,246,0.07) 50%, transparent 75%)",
           animation: "sfg-spotlight 4s ease-in-out infinite",
         }} />
 
@@ -75,7 +75,7 @@ export function StoreFloatingGiftsBackground() {
               left: p.left,
               top: p.top,
               fontSize: 12 + (i % 3) * 4,
-              color: i % 2 === 0 ? "rgba(251,191,36,0.45)" : "rgba(233,30,99,0.3)",
+              color: i % 2 === 0 ? "rgba(251,191,36,0.45)" : "rgba(224,21,111,0.3)",
               animation: `sfg-particle ${p.dur}s ease-in-out ${p.delay}s infinite`,
               userSelect: "none",
               fontWeight: 900,

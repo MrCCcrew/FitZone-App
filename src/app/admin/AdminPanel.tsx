@@ -321,6 +321,11 @@ export default function AdminPanel() {
   const [masterPassword, setMasterPassword] = useState("");
   const [masterError, setMasterError] = useState<string | null>(null);
   const [unlockingSection, setUnlockingSection] = useState<string | null>(null);
+  // 2027 shell: collapsible icon rail and a Ctrl+K quick search across every section the role can open.
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteIndex, setPaletteIndex] = useState(0);
 
   const role = session?.user?.role;
   const permissions = session?.user?.permissions;
@@ -532,6 +537,41 @@ export default function AdminPanel() {
     if (gymActive) setGymOpen(true);
   }, [gymActive]);
 
+  useEffect(() => {
+    try {
+      setRailCollapsed(window.localStorage.getItem("fz-admin-rail") === "1");
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteQuery("");
+        setPaletteIndex(0);
+        setPaletteOpen((open) => !open);
+      } else if (event.key === "Escape") {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const toggleRail = () => {
+    setRailCollapsed((value) => {
+      const next = !value;
+      try {
+        window.localStorage.setItem("fz-admin-rail", next ? "1" : "0");
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  };
+
   const unlockProtectedSection = async () => {
     if (!isProtectedSection(safeActive)) return;
     if (!masterPassword.trim()) {
@@ -613,6 +653,20 @@ export default function AdminPanel() {
     );
   }
 
+  const paletteNeedle = paletteQuery.trim().toLowerCase();
+  const paletteResults = allowedNav
+    .filter((item) =>
+      paletteNeedle === ""
+        ? true
+        : `${item.label} ${item.id} ${TITLES[item.id] ?? ""}`.toLowerCase().includes(paletteNeedle),
+    )
+    .slice(0, 12);
+  const openFromPalette = (section: Section) => {
+    setPaletteOpen(false);
+    setPaletteQuery("");
+    navigate(section);
+  };
+
   const adminName = session.user.name ?? "مدير النظام";
   const adminEmail = session.user.email ?? "admin@fitzoneland.com";
   const adminInitial = adminName.charAt(0);
@@ -620,7 +674,7 @@ export default function AdminPanel() {
   return (
     <div
       dir="rtl"
-      className="admin-theme flex min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,rgba(255,140,190,0.22),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,186,216,0.16),transparent_30%),linear-gradient(180deg,#2a0f1b_0%,#391320_48%,#4a1b2d_100%)] text-[#fff4f8] lg:h-screen"
+      className={`admin-theme fz-admin${railCollapsed ? " is-rail" : ""} flex min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,rgba(255,140,190,0.22),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,186,216,0.16),transparent_30%),linear-gradient(180deg,#2a0f1b_0%,#391320_48%,#4a1b2d_100%)] text-[#fff4f8] lg:h-screen`}
     >
       {sidebarOpen && (
         <div
@@ -630,18 +684,24 @@ export default function AdminPanel() {
       )}
 
       <aside
-        className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col border-l border-[rgba(255,188,219,0.16)] bg-[rgba(41,13,25,0.82)] backdrop-blur-xl transition-transform duration-300 ease-in-out lg:static ${
+        className={`fz-admin-side fixed inset-y-0 right-0 z-40 flex w-72 flex-col border-l border-[rgba(255,188,219,0.16)] bg-[rgba(41,13,25,0.82)] backdrop-blur-xl transition-transform duration-300 ease-in-out lg:static ${
           sidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
         }`}
       >
         <div className="flex items-center justify-between border-b border-[rgba(255,188,219,0.16)] px-5 py-5">
-          <div className="flex items-center gap-1.5" dir="ltr">
-            <span className="text-xl font-black text-red-500">FIT</span>
-            <span className="text-xl font-black text-pink-300">ZONE</span>
-            <span className="rounded-full bg-pink-500/12 px-1.5 py-0.5 text-[10px] font-bold text-pink-200">
-              ADMIN
-            </span>
+          <div className="fz-admin-brand flex items-center gap-2" dir="ltr">
+            <img src="/brand/logo-white.png" alt="FIT ZONE" className="fz-admin-logo" />
+            <span className="fz-admin-badge rounded-full px-2 py-0.5 text-[10px] font-bold">ADMIN</span>
           </div>
+          <button
+            type="button"
+            onClick={toggleRail}
+            className="fz-admin-railbtn hidden lg:inline-flex"
+            title={railCollapsed ? "توسيع القائمة" : "تصغير القائمة"}
+            aria-label={railCollapsed ? "توسيع القائمة" : "تصغير القائمة"}
+          >
+            {railCollapsed ? "«" : "»"}
+          </button>
           <button
             onClick={() => setSidebarOpen(false)}
             className="text-gray-500 transition-colors hover:text-white lg:hidden"
@@ -666,10 +726,27 @@ export default function AdminPanel() {
           </div>
         </div>
 
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            className="fz-admin-search"
+            onClick={() => {
+              setPaletteQuery("");
+              setPaletteIndex(0);
+              setPaletteOpen(true);
+            }}
+          >
+            <span aria-hidden="true">⌕</span>
+            <span className="fz-nav-label flex-1 text-right">ابحث عن قسم…</span>
+            <kbd className="fz-nav-label" dir="ltr">Ctrl K</kbd>
+          </button>
+        </div>
+
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {mainNav.map((item) => (
             <button
               key={item.id}
+              title={item.label}
               onClick={() => navigate(item.id)}
               className={`w-full rounded-xl px-4 py-2.5 text-right text-sm font-medium transition-all ${
                 safeActive === item.id
@@ -679,7 +756,7 @@ export default function AdminPanel() {
             >
               <span className="flex items-center gap-3">
                 <span className="text-base">{item.icon}</span>
-                <span className="flex-1">{item.label}</span>
+                <span className="fz-nav-label flex-1">{item.label}</span>
                 {item.id === "approvals" && approvalPendingCount > 0 ? (
                   <span className="min-w-6 rounded-full bg-rose-500 px-2 py-0.5 text-center text-[10px] font-black text-white shadow-lg">
                     {approvalPendingCount > 99 ? "99+" : approvalPendingCount}
@@ -702,9 +779,9 @@ export default function AdminPanel() {
               >
                 <span className="flex items-center gap-3">
                   <span className="text-base">🏋️</span>
-                  <span className="flex-1">إدارة الجيم</span>
+                  <span className="fz-nav-label flex-1">إدارة الجيم</span>
                   <span
-                    className={`text-xs transition-transform ${gymOpen ? "rotate-180" : ""}`}
+                    className={`fz-nav-label text-xs transition-transform ${gymOpen ? "rotate-180" : ""}`}
                   >
                     ⌄
                   </span>
@@ -715,6 +792,7 @@ export default function AdminPanel() {
                   {gymNav.map((item) => (
                     <button
                       key={item.id}
+                      title={item.label}
                       onClick={() => navigate(item.id)}
                       className={`w-full rounded-xl px-4 py-2 text-right text-sm font-medium transition-all ${
                         safeActive === item.id
@@ -724,7 +802,7 @@ export default function AdminPanel() {
                     >
                       <span className="flex items-center gap-3">
                         <span className="text-base">{item.icon}</span>
-                        <span className="flex-1">{item.label}</span>
+                        <span className="fz-nav-label flex-1">{item.label}</span>
                       </span>
                     </button>
                   ))}
@@ -746,9 +824,9 @@ export default function AdminPanel() {
               >
                 <span className="flex items-center gap-3">
                   <span className="text-base">🛒</span>
-                  <span className="flex-1">المتجر</span>
+                  <span className="fz-nav-label flex-1">المتجر</span>
                   <span
-                    className={`text-xs transition-transform ${storeOpen ? "rotate-180" : ""}`}
+                    className={`fz-nav-label text-xs transition-transform ${storeOpen ? "rotate-180" : ""}`}
                   >
                     ⌄
                   </span>
@@ -759,6 +837,7 @@ export default function AdminPanel() {
                   {storeNav.map((item) => (
                     <button
                       key={item.id}
+                      title={item.label}
                       onClick={() => navigate(item.id)}
                       className={`w-full rounded-xl px-4 py-2 text-right text-sm font-medium transition-all ${
                         safeActive === item.id
@@ -768,7 +847,7 @@ export default function AdminPanel() {
                     >
                       <span className="flex items-center gap-3">
                         <span className="text-base">{item.icon}</span>
-                        <span className="flex-1">{item.label}</span>
+                        <span className="fz-nav-label flex-1">{item.label}</span>
                       </span>
                     </button>
                   ))}
@@ -790,9 +869,9 @@ export default function AdminPanel() {
               >
                 <span className="flex items-center gap-3">
                   <span className="text-base">📣</span>
-                  <span className="flex-1">التسويق بالعمولة</span>
+                  <span className="fz-nav-label flex-1">التسويق بالعمولة</span>
                   <span
-                    className={`text-xs transition-transform ${affiliateOpen ? "rotate-180" : ""}`}
+                    className={`fz-nav-label text-xs transition-transform ${affiliateOpen ? "rotate-180" : ""}`}
                   >
                     ⌄
                   </span>
@@ -803,6 +882,7 @@ export default function AdminPanel() {
                   {affiliateNav.map((item) => (
                     <button
                       key={item.id}
+                      title={item.label}
                       onClick={() => navigate(item.id)}
                       className={`w-full rounded-xl px-4 py-2 text-right text-sm font-medium transition-all ${
                         safeActive === item.id
@@ -812,7 +892,7 @@ export default function AdminPanel() {
                     >
                       <span className="flex items-center gap-3">
                         <span className="text-base">{item.icon}</span>
-                        <span className="flex-1">{item.label}</span>
+                        <span className="fz-nav-label flex-1">{item.label}</span>
                       </span>
                     </button>
                   ))}
@@ -842,7 +922,7 @@ export default function AdminPanel() {
       </aside>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center justify-between border-b border-[#ffbcdb]/20 bg-[#14060d]/92 px-6 py-4 backdrop-blur-xl">
+        <header className="fz-admin-top flex items-center justify-between gap-3 border-b border-[#ffbcdb]/20 bg-[#14060d]/92 px-6 py-4 backdrop-blur-xl">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -857,7 +937,20 @@ export default function AdminPanel() {
               <div className="text-xs text-[#d7aabd]">فيت زون - بني سويف</div>
             </div>
           </div>
-          <div className="text-xs text-[#d7aabd]">
+          <button
+            type="button"
+            className="fz-admin-search fz-admin-search--top hidden md:flex"
+            onClick={() => {
+              setPaletteQuery("");
+              setPaletteIndex(0);
+              setPaletteOpen(true);
+            }}
+          >
+            <span aria-hidden="true">⌕</span>
+            <span className="flex-1 text-right">ابحث في الأقسام…</span>
+            <kbd dir="ltr">Ctrl K</kbd>
+          </button>
+          <div className="fz-admin-date text-xs text-[#d7aabd]">
             {new Intl.DateTimeFormat("ar-EG", {
               weekday: "long",
               day: "numeric",
@@ -900,6 +993,63 @@ export default function AdminPanel() {
           )}
         </main>
       </div>
+
+      {paletteOpen && (
+        <div className="fz-admin-palette-backdrop" onClick={() => setPaletteOpen(false)}>
+          <div
+            className="fz-admin-palette"
+            role="dialog"
+            aria-modal="true"
+            aria-label="البحث في الأقسام"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="fz-admin-palette-input">
+              <span aria-hidden="true">⌕</span>
+              <input
+                autoFocus
+                value={paletteQuery}
+                placeholder="اكتب اسم القسم… (الاشتراكات، الحجوزات، المتجر…)"
+                onChange={(event) => {
+                  setPaletteQuery(event.target.value);
+                  setPaletteIndex(0);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    setPaletteIndex((i) => Math.min(i + 1, Math.max(0, paletteResults.length - 1)));
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    setPaletteIndex((i) => Math.max(0, i - 1));
+                  } else if (event.key === "Enter") {
+                    const hit = paletteResults[paletteIndex];
+                    if (hit) openFromPalette(hit.id);
+                  }
+                }}
+              />
+              <kbd dir="ltr">Esc</kbd>
+            </div>
+            <div className="fz-admin-palette-list">
+              {paletteResults.length === 0 ? (
+                <div className="fz-admin-palette-empty">مفيش قسم بالاسم ده</div>
+              ) : (
+                paletteResults.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`fz-admin-palette-item${index === paletteIndex ? " is-on" : ""}${item.id === safeActive ? " is-current" : ""}`}
+                    onMouseEnter={() => setPaletteIndex(index)}
+                    onClick={() => openFromPalette(item.id)}
+                  >
+                    <span className="fz-admin-palette-icon">{item.icon}</span>
+                    <span className="flex-1 text-right">{item.label}</span>
+                    {item.id === safeActive ? <small>مفتوح دلوقتي</small> : <small>↵</small>}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

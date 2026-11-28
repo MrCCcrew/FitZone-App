@@ -118,3 +118,4 @@
 .fz-acct nav [class*="bg-[rgba(255,255,255,0.04)]"] { background: #fff !important; border: 1px solid var(--ac-border); }
 .fz-acct nav button { border-radius: 16px !important; }
 .fz-acct nav button.bg-gradient-to-r { background: linear-gradient(120deg, #e0156f, #ff2d87) !important; }
+.fz-acct .bg-\[\#2a0f1b\]\/80 { background: #fff !important; }

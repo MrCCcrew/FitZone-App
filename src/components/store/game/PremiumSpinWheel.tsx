@@ -72,7 +72,7 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
 
     // ① Outer radial glow (world space)
     const glow = ctx.createRadialGradient(cx, cy, innerR * 0.1, cx, cy, R * 1.55);
-    glow.addColorStop(0,   "rgba(233,30,99,0.28)");
+    glow.addColorStop(0,   "rgba(224,21,111,0.28)");
     glow.addColorStop(0.45,"rgba(139,92,246,0.14)");
     glow.addColorStop(1,   "rgba(0,0,0,0)");
     ctx.fillStyle = glow;
@@ -344,8 +344,8 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
           50%     { opacity: 1;    transform: scale(1.06); }
         }
         @keyframes psw-btn-idle {
-          0%,100% { box-shadow: 0 8px 32px rgba(233,30,99,0.5), inset 0 1px 0 rgba(255,255,255,0.22); }
-          50%     { box-shadow: 0 12px 44px rgba(233,30,99,0.75), inset 0 1px 0 rgba(255,255,255,0.22); }
+          0%,100% { box-shadow: 0 8px 32px rgba(224,21,111,0.5), inset 0 1px 0 rgba(255,255,255,0.22); }
+          50%     { box-shadow: 0 12px 44px rgba(224,21,111,0.75), inset 0 1px 0 rgba(255,255,255,0.22); }
         }
         @media (prefers-reduced-motion: reduce) {
           .psw-wrap  { animation: none !important; }
@@ -373,7 +373,7 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
               position: "absolute",
               inset: "-22%",
               borderRadius: "50%",
-              background: "radial-gradient(circle, rgba(233,30,99,0.2) 0%, rgba(139,92,246,0.1) 40%, transparent 72%)",
+              background: "radial-gradient(circle, rgba(224,21,111,0.2) 0%, rgba(139,92,246,0.1) 40%, transparent 72%)",
               pointerEvents: "none",
               animation: "psw-spotlight 3.2s ease-in-out infinite",
             }}
@@ -420,12 +420,12 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
             border: "1.5px solid rgba(255,255,255,0.2)",
             background: spinning || disabled
               ? "rgba(255,255,255,0.07)"
-              : "linear-gradient(135deg, #f97316 0%, #e91e63 60%, #c2185b 100%)",
+              : "linear-gradient(135deg, #f97316 0%, #E0156F 60%, #c2185b 100%)",
             color: spinning || disabled ? "rgba(255,255,255,0.3)" : "#fff",
             fontSize: 19,
             fontWeight: 900,
             cursor: spinning || disabled ? "not-allowed" : "pointer",
-            fontFamily: "Cairo,Tajawal,sans-serif",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
             transition: "transform 0.2s, background 0.25s",
             animation: !spinning && !disabled ? "psw-btn-idle 2.4s ease-in-out infinite" : "none",
             letterSpacing: "0.3px",

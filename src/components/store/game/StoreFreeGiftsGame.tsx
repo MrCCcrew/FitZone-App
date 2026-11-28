@@ -195,7 +195,7 @@ export function StoreFreeGiftsGame() {
   // ── Loading / Error ──
   if (loading) return (
     <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ textAlign: "center", color: "rgba(255,255,255,.5)", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+      <div style={{ textAlign: "center", color: "rgba(255,255,255,.5)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
         <div style={{ fontSize: 36, marginBottom: 12 }}>⏳</div>
         <p>{t("جارٍ تحميل الهدايا...", "Loading gifts...")}</p>
       </div>
@@ -204,7 +204,7 @@ export function StoreFreeGiftsGame() {
 
   if (error === "__login__") return (
     <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 16px" }}>
-      <div style={{ textAlign: "center", fontFamily: "Cairo,Tajawal,sans-serif", maxWidth: 360 }}>
+      <div style={{ textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)", maxWidth: 360 }}>
         <div style={{ fontSize: 64, marginBottom: 16 }}>🎁</div>
         <h2 style={{ color: "#fff", fontWeight: 900, fontSize: 22, marginBottom: 8 }}>
           {t("مرحباً بك في لعبة الهدايا!", "Welcome to the Gift Game!")}
@@ -226,10 +226,10 @@ export function StoreFreeGiftsGame() {
 
   if (error) return (
     <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ textAlign: "center", color: "#fca5a5", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+      <div style={{ textAlign: "center", color: "#fca5a5", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
         <div style={{ fontSize: 36, marginBottom: 12 }}>⚠️</div>
         <p>{error}</p>
-        <button onClick={() => { setError(null); setLoading(true); void loadGame(); }} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+        <button onClick={() => { setError(null); setLoading(true); void loadGame(); }} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
           {t("أعيدي المحاولة", "Try again")}
         </button>
       </div>
@@ -246,7 +246,7 @@ export function StoreFreeGiftsGame() {
       : null;
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(160deg,#1a0010 0%,#2d0520 40%,#1a000c 100%)" }}>
-        <div style={{ textAlign: "center", fontFamily: "Cairo,Tajawal,sans-serif", maxWidth: 360 }}>
+        <div style={{ textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)", maxWidth: 360 }}>
           <div style={{ fontSize: 72, marginBottom: 16 }}>⏳</div>
           <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 12 }}>
             {t("لقد استخدمتِ اللعبة مسبقاً", "You've already played the game")}
@@ -258,11 +258,11 @@ export function StoreFreeGiftsGame() {
             )}
           </p>
           {untilStr && (
-            <p style={{ color: "#e91e63", fontWeight: 700, fontSize: 13, marginBottom: 24 }}>
+            <p style={{ color: "#E0156F", fontWeight: 700, fontSize: 13, marginBottom: 24 }}>
               {t(`يمكنك اللعب مجدداً في: ${untilStr}`, `You can play again on: ${untilStr}`)}
             </p>
           )}
-          <a href="/?page=shop" style={{ display: "inline-block", padding: "12px 32px", borderRadius: 12, background: "linear-gradient(135deg,#e91e63,#c2185b)", color: "#fff", fontSize: 14, fontWeight: 900, textDecoration: "none" }}>
+          <a href="/?page=shop" style={{ display: "inline-block", padding: "12px 32px", borderRadius: 12, background: "linear-gradient(135deg,#E0156F,#c2185b)", color: "#fff", fontSize: 14, fontWeight: 900, textDecoration: "none" }}>
             {t("تصفحي المتجر 🛍️", "Browse the Store 🛍️")}
           </a>
         </div>
@@ -274,13 +274,13 @@ export function StoreFreeGiftsGame() {
   if (confirmed) return (
     <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <StoreConfettiLayer active={showConfetti} />
-      <div style={{ textAlign: "center", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+      <div style={{ textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
         <div style={{ fontSize: 72, marginBottom: 16 }}>🎉</div>
         <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", marginBottom: 8 }}>{t("تم تأكيد هداياك!", "Your gifts are confirmed!")}</h2>
         <p style={{ color: "rgba(255,255,255,.6)", fontSize: 14, maxWidth: 300, margin: "0 auto 24px" }}>
           {t("تمت إضافة هداياك لسلة التسوق — اضغطي لاستكمال طلبك", "Your gifts have been added to your cart — tap to complete your order")}
         </p>
-        <a href="/?page=cart" style={{ display: "inline-block", padding: "13px 36px", borderRadius: 12, background: "linear-gradient(135deg,#e91e63,#c2185b)", color: "#fff", fontSize: 15, fontWeight: 900, textDecoration: "none", marginBottom: 12 }}>
+        <a href="/?page=cart" style={{ display: "inline-block", padding: "13px 36px", borderRadius: 12, background: "linear-gradient(135deg,#E0156F,#c2185b)", color: "#fff", fontSize: 15, fontWeight: 900, textDecoration: "none", marginBottom: 12 }}>
           {t("عرض السلة 🛒", "View Cart 🛒")}
         </a>
         <br />
@@ -375,7 +375,7 @@ export function StoreFreeGiftsGame() {
                   borderRadius: 12, padding: "10px 14px", marginBottom: 16,
                 }}>
                   <span style={{ fontSize: 20 }}>🏆</span>
-                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#fde68a", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#fde68a", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
                     {t("مكافأتك:", "Your reward:")} {lang === "en" && game.spinResult.labelEn ? game.spinResult.labelEn : game.spinResult.labelAr}
                   </p>
                 </div>

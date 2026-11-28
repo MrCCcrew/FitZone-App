@@ -24,10 +24,10 @@ export function StoreGiftGameHeader({ expiresAt, onRulesClick }: Props) {
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 22 }}>🎰</span>
         <div>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 900, color: "#fbbf24", lineHeight: 1.2, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 900, color: "#fbbf24", lineHeight: 1.2, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             FitZone Store
           </p>
-          <p style={{ margin: 0, fontSize: 11, color: "rgba(255,255,255,.4)", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <p style={{ margin: 0, fontSize: 11, color: "rgba(255,255,255,.4)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {t("هدايا مجانية", "Free Gifts")}
           </p>
         </div>
@@ -47,7 +47,7 @@ export function StoreGiftGameHeader({ expiresAt, onRulesClick }: Props) {
             fontSize: 12,
             fontWeight: 700,
             cursor: "pointer",
-            fontFamily: "Cairo,Tajawal,sans-serif",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
           }}
         >
           📋 {t("القواعد", "Rules")}
@@ -63,7 +63,7 @@ export function StoreGiftGameHeader({ expiresAt, onRulesClick }: Props) {
             fontSize: 12,
             fontWeight: 700,
             textDecoration: "none",
-            fontFamily: "Cairo,Tajawal,sans-serif",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
             display: "inline-flex",
             alignItems: "center",
             gap: 4,

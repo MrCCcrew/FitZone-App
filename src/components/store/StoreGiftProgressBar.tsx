@@ -7,8 +7,8 @@ const CSS = `
   100%{background-position:200% center}
 }
 @keyframes sgb-progress-glow {
-  0%,100%{box-shadow:0 0 0 rgba(233,30,99,0)}
-  50%{box-shadow:0 0 14px rgba(233,30,99,.6),0 0 28px rgba(233,30,99,.25)}
+  0%,100%{box-shadow:0 0 0 rgba(224,21,111,0)}
+  50%{box-shadow:0 0 14px rgba(224,21,111,.6),0 0 28px rgba(224,21,111,.25)}
 }
 @keyframes sgb-check-draw {
   from{stroke-dashoffset:28}
@@ -70,7 +70,7 @@ export function StoreGiftProgressBar({ current, target, rewardLabel, height = 10
       <div>
         {/* Labels */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: unlocked ? "#22c55e" : "#e91e63" }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: unlocked ? "#22c55e" : "#E0156F" }}>
             {unlocked ? "✅ وصلتِ للهدف!" : `وصلتِ لـ ${fmt(current)}`}
           </span>
           <span style={{ fontSize: 11, color: "#9ca3af" }}>
@@ -91,7 +91,7 @@ export function StoreGiftProgressBar({ current, target, rewardLabel, height = 10
             background: "rgba(0,0,0,.08)",
             overflow: "hidden",
             position: "relative",
-            border: unlocked ? "1px solid rgba(34,197,94,.3)" : "1px solid rgba(233,30,99,.12)",
+            border: unlocked ? "1px solid rgba(34,197,94,.3)" : "1px solid rgba(224,21,111,.12)",
             animation: unlocked ? "sgb-progress-glow 1.8s ease-in-out infinite" : "none",
           }}
         >
@@ -104,7 +104,7 @@ export function StoreGiftProgressBar({ current, target, rewardLabel, height = 10
               borderRadius: 99,
               background: unlocked
                 ? "linear-gradient(90deg,#16a34a,#22c55e,#4ade80)"
-                : "linear-gradient(90deg,#be123c,#e91e63,#fb7185,#e91e63,#be123c)",
+                : "linear-gradient(90deg,#be123c,#E0156F,#fb7185,#E0156F,#be123c)",
               backgroundSize: "200% auto",
               transition: "width .05s linear",
               position: "relative",
@@ -168,10 +168,10 @@ export function StoreGiftProgressBar({ current, target, rewardLabel, height = 10
             </div>
           ) : (
             <span style={{ fontSize: 12, color: "#9ca3af" }}>
-              باقي <span style={{ color: "#e91e63", fontWeight: 700 }}>{fmt(remaining)}</span> وتفتحي هدية المتجر
+              باقي <span style={{ color: "#E0156F", fontWeight: 700 }}>{fmt(remaining)}</span> وتفتحي هدية المتجر
             </span>
           )}
-          <span style={{ fontSize: 11, fontWeight: 800, color: unlocked ? "#22c55e" : "#e91e63" }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: unlocked ? "#22c55e" : "#E0156F" }}>
             {displayPct}%
           </span>
         </div>

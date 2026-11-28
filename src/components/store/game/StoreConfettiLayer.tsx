@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-const COLORS = ["#e91e63","#f59e0b","#8b5cf6","#10b981","#f43f5e","#3b82f6","#f97316","#a855f7","#fbbf24"];
+const COLORS = ["#E0156F","#f59e0b","#8b5cf6","#10b981","#f43f5e","#3b82f6","#f97316","#a855f7","#fbbf24"];
 
 const CSS = `
 @keyframes sgc-fall {

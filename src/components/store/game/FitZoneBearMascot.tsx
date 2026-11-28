@@ -60,7 +60,7 @@ function lerp(a: number, b: number, t: number) { return a + (b - a) * Math.min(M
 // ── Colors ───────────────────────────────────────────────────────────────────
 const BR = "#7B4F2E", BM = "#A06030", BL = "#C8895A";
 const CR = "#F4D0A0", NS = "#2C1608";
-const BAND = "#E91E63";
+const BAND = "#E0156F";
 const GOLD = "#FBBF24";
 
 // ── Draw helpers ─────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ function drawBear(
   if (p.glow > 0.02) {
     const gg = ctx.createRadialGradient(CX, 145, 8, CX, 145, 110);
     gg.addColorStop(0, `rgba(251,191,36,${p.glow * 0.55})`);
-    gg.addColorStop(0.5, `rgba(233,30,99,${p.glow * 0.28})`);
+    gg.addColorStop(0.5, `rgba(224,21,111,${p.glow * 0.28})`);
     gg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = gg; fillEllipse(ctx, CX, 145, 108, 120);
   }
@@ -495,7 +495,7 @@ export function FitZoneBearMascot({ state, reducedMotion = false, size = "md" }:
           color: "#1a0010",
           fontSize: size === "sm" ? 10 : 12,
           fontWeight: 800,
-          fontFamily: "Cairo,Tajawal,sans-serif",
+          fontFamily: "var(--fz-font, Cairo, sans-serif)",
           padding: size === "sm" ? "5px 9px" : "7px 12px",
           borderRadius: 12,
           maxWidth: pxSize + 20,

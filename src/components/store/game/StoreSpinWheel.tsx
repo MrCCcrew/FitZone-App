@@ -20,7 +20,7 @@ const CSS = `
 }
 `;
 
-const SEG_COLORS = ["#e91e63","#f59e0b","#8b5cf6","#10b981","#f43f5e","#3b82f6","#f97316","#a855f7"];
+const SEG_COLORS = ["#E0156F","#f59e0b","#8b5cf6","#10b981","#f43f5e","#3b82f6","#f97316","#a855f7"];
 const SEG_LIGHT  = ["#ff8fb5","#fde68a","#c4b5fd","#6ee7b7","#fda4af","#93c5fd","#fdba74","#d8b4fe"];
 
 type WheelSegment = { id: string; labelAr: string; type: string };
@@ -123,7 +123,7 @@ export function StoreSpinWheel({ segments, onSpin, disabled }: Props) {
                     fill="#fff"
                     fontSize="11"
                     fontWeight="800"
-                    fontFamily="Cairo,Tajawal,sans-serif"
+                    fontFamily="var(--fz-font, Cairo, sans-serif)"
                     transform={`rotate(${midDeg + 90},${lx},${ly})`}
                     style={{ pointerEvents: "none" }}
                   >
@@ -163,13 +163,13 @@ export function StoreSpinWheel({ segments, onSpin, disabled }: Props) {
             border: "none",
             background: spinning || disabled
               ? "rgba(255,255,255,.1)"
-              : "linear-gradient(135deg,#e91e63,#c2185b)",
+              : "linear-gradient(135deg,#E0156F,#c2185b)",
             color: spinning || disabled ? "rgba(255,255,255,.4)" : "#fff",
             fontSize: 18,
             fontWeight: 900,
             cursor: spinning || disabled ? "not-allowed" : "pointer",
-            fontFamily: "Cairo,Tajawal,sans-serif",
-            boxShadow: spinning || disabled ? "none" : "0 6px 24px rgba(233,30,99,.45)",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
+            boxShadow: spinning || disabled ? "none" : "0 6px 24px rgba(224,21,111,.45)",
             animation: !spinning && !disabled ? "ssw-btn-pulse 2s ease-in-out infinite" : "none",
             transition: "all .25s",
           }}

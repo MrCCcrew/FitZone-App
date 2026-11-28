@@ -68,7 +68,7 @@ export default function PwaInstallPrompt() {
 
   return (
     <>
-      <div className="fixed left-1/2 top-1/2 z-[70] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-pink-200/40 bg-[#2a0f1f]/95 p-4 text-[#fff4f8] shadow-[0_24px_80px_rgba(30,8,18,0.35)] backdrop-blur-xl">
+      <div className="fixed left-1/2 top-1/2 z-[70] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-pink-200/40 bg-gradient-to-br from-[#7A1048] to-[#3A0B24] p-4 text-[#fff4f8] shadow-[0_24px_80px_rgba(30,8,18,0.35)] backdrop-blur-xl">
         <div className="mb-2 text-sm font-black">ثبتي FitZone على الهاتف</div>
         <div className="mb-3 text-xs leading-6 text-[#f5cddd]">
           افتحي الموقع كتطبيق سريع من الشاشة الرئيسية للوصول السهل للحساب والكلاسات والعروض.
@@ -92,8 +92,8 @@ export default function PwaInstallPrompt() {
       </div>
 
       {showIosHelp ? (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-pink-200/20 bg-[#2a0f1f] p-6 text-[#fff4f8] shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#2B0F1E]/55 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-pink-200/20 bg-gradient-to-br from-[#7A1048] to-[#3A0B24] p-6 text-[#fff4f8] shadow-2xl">
             <div className="mb-3 text-lg font-black">تثبيت التطبيق على iPhone أو iPad</div>
             <div className="space-y-2 text-sm leading-7 text-[#f5cddd]">
               <p>1. اضغطي زر المشاركة في Safari.</p>

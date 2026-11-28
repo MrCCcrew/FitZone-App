@@ -81,7 +81,7 @@ export default function GoogleConsentPage() {
       alignItems: "center",
       justifyContent: "center",
       padding: "24px 16px",
-      fontFamily: "'Cairo','Tajawal',sans-serif",
+      fontFamily: "var(--fz-font, Cairo, sans-serif)",
       direction: lang === "ar" ? "rtl" : "ltr",
     }}>
       <div style={{

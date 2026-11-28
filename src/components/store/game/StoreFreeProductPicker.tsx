@@ -55,10 +55,10 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
       <style>{CSS}</style>
       <div>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 6, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             🎁 {t("اختاري هداياك المجانية", "Choose Your Free Gifts")}
           </h2>
-          <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {statusText}
           </p>
         </div>
@@ -103,13 +103,13 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
                 <div style={{ padding: "8px 10px 10px" }}>
                   <p style={{
                     fontSize: 12, fontWeight: 700, color: "#fff",
-                    margin: 0, lineHeight: 1.4, fontFamily: "Cairo,Tajawal,sans-serif",
+                    margin: 0, lineHeight: 1.4, fontFamily: "var(--fz-font, Cairo, sans-serif)",
                     display: "-webkit-box", WebkitLineClamp: 2,
                     WebkitBoxOrient: "vertical", overflow: "hidden",
                   }}>
                     {p.name}
                   </p>
-                  <p style={{ fontSize: 11, color: "rgba(249,115,22,.8)", margin: "4px 0 0", fontWeight: 800, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+                  <p style={{ fontSize: 11, color: "rgba(249,115,22,.8)", margin: "4px 0 0", fontWeight: 800, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
                     {t("مجاناً 🎁", "Free 🎁")}
                   </p>
                 </div>
@@ -129,7 +129,7 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
         </div>
 
         {products.length === 0 && (
-          <div style={{ textAlign: "center", padding: "40px 20px", color: "rgba(255,255,255,.4)", fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <div style={{ textAlign: "center", padding: "40px 20px", color: "rgba(255,255,255,.4)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {t("لا توجد منتجات متاحة حالياً", "No products available right now")}
           </div>
         )}

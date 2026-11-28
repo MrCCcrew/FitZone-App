@@ -60,10 +60,10 @@ export function StoreRewardResultModal({
             {REWARD_ICONS[reward.type] ?? "🎁"}
           </div>
           <div style={{ fontSize: 18, letterSpacing: 6, color: "#fbbf24", marginBottom: 16 }}>★ ★ ★</div>
-          <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", marginBottom: 8, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", marginBottom: 8, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {t("مبروك! 🎉", "Congrats! 🎉")}
           </h2>
-          <p style={{ fontSize: 16, color: "#fff", fontWeight: 700, marginBottom: 6, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <p style={{ fontSize: 16, color: "#fff", fontWeight: 700, marginBottom: 6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {t("حصلتِ على:", "You won:")}
           </p>
           <div style={{
@@ -75,7 +75,7 @@ export function StoreRewardResultModal({
             fontSize: 18,
             fontWeight: 900,
             color: "#fde68a",
-            fontFamily: "Cairo,Tajawal,sans-serif",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
           }}>
             {label}
           </div>
@@ -85,7 +85,7 @@ export function StoreRewardResultModal({
               width: "100%", padding: "14px", borderRadius: 12,
               border: "none", background: "linear-gradient(135deg,#f59e0b,#f97316)",
               color: "#fff", fontSize: 16, fontWeight: 900,
-              cursor: "pointer", fontFamily: "Cairo,Tajawal,sans-serif",
+              cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)",
               boxShadow: "0 6px 24px rgba(249,115,22,.45)",
             }}
           >

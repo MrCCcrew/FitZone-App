@@ -37,7 +37,7 @@ export default function LegalPage({ content }: { content: LegalContent }) {
         minHeight: "100vh",
         background: "linear-gradient(180deg, #F8ECF0 0%, #FFF6F9 100%)",
         color: "#2b1c26",
-        fontFamily: "'Cairo', sans-serif",
+        fontFamily: "var(--fz-font, Cairo, sans-serif)",
         padding: "60px 20px",
       }}
     >

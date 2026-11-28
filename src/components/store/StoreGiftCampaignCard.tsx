@@ -10,8 +10,8 @@ const CSS = `
   to{transform:translateY(0);opacity:1}
 }
 @keyframes sgb-badge-pulse {
-  0%,100%{box-shadow:0 0 0 0 rgba(233,30,99,.4)}
-  50%{box-shadow:0 0 0 6px rgba(233,30,99,0)}
+  0%,100%{box-shadow:0 0 0 0 rgba(224,21,111,.4)}
+  50%{box-shadow:0 0 0 6px rgba(224,21,111,0)}
 }
 @media (prefers-reduced-motion:reduce){
   .sgb-card{animation:none!important}
@@ -78,8 +78,8 @@ export function StoreGiftCampaignCard({ giftCampaign, cartItems }: Props) {
 
   // State أ: campaign not active → don't render (caught by parent)
   // State ب/ج/د: locked, near, unlocked
-  const cardBorderColor = unlocked ? "rgba(34,197,94,.4)" : pct > 50 ? "rgba(233,30,99,.5)" : "rgba(233,30,99,.22)";
-  const cardBg = unlocked ? "rgba(34,197,94,.04)" : pct > 50 ? "rgba(233,30,99,.06)" : "rgba(233,30,99,.03)";
+  const cardBorderColor = unlocked ? "rgba(34,197,94,.4)" : pct > 50 ? "rgba(224,21,111,.5)" : "rgba(224,21,111,.22)";
+  const cardBg = unlocked ? "rgba(34,197,94,.04)" : pct > 50 ? "rgba(224,21,111,.06)" : "rgba(224,21,111,.03)";
 
   return (
     <>

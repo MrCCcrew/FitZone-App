@@ -100,7 +100,7 @@ export function StoreGiftToast() {
           gap: 10,
           boxShadow: isUnlocked
             ? "0 8px 32px rgba(22,163,74,.3)"
-            : "0 8px 32px rgba(233,30,99,.15)",
+            : "0 8px 32px rgba(224,21,111,.15)",
         }}>
           <span style={{ fontSize: 22, flexShrink: 0 }}>{isUnlocked ? "🎉" : "🎁"}</span>
           <div>
@@ -123,14 +123,14 @@ export function StoreGiftToast() {
                   {lang === "ar" ? (
                     <>
                       باقي{" "}
-                      <span style={{ color: "#e91e63", fontWeight: 700 }}>
+                      <span style={{ color: "#E0156F", fontWeight: 700 }}>
                         {(payload as { type: "progress"; remaining: number }).remaining.toLocaleString("ar-EG")} ج.م
                       </span>{" "}
                       وتفتحي هدية المتجر
                     </>
                   ) : (
                     <>
-                      <span style={{ color: "#e91e63", fontWeight: 700 }}>
+                      <span style={{ color: "#E0156F", fontWeight: 700 }}>
                         {(payload as { type: "progress"; remaining: number }).remaining.toLocaleString("en-US")} EGP
                       </span>{" "}
                       more to unlock your store gift

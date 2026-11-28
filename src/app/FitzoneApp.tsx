@@ -228,7 +228,7 @@ const css = `
     .hide-desktop{display:none!important;}
   }
 
-  .glow-red{box-shadow:0 0 30px rgba(233,30,99,.2);}
+  .glow-red{box-shadow:0 0 30px rgba(224,21,111,.2);}
   .glow-gold{box-shadow:0 0 30px rgba(200,162,0,.2);}
 
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -1225,7 +1225,7 @@ const GymImg = ({
             cy="85%"
             rx="120"
             ry="40"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".1"
           />
           <rect
@@ -1233,7 +1233,7 @@ const GymImg = ({
             y="35%"
             width="8"
             height="50%"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".4"
             rx="3"
           />
@@ -1251,7 +1251,7 @@ const GymImg = ({
             cy="40%"
             rx="18"
             ry="18"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".35"
           />
           <ellipse
@@ -1259,7 +1259,7 @@ const GymImg = ({
             cy="40%"
             rx="18"
             ry="18"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".35"
           />
           {/* Athlete outline */}
@@ -1268,13 +1268,13 @@ const GymImg = ({
             cy="28%"
             rx="22"
             ry="22"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".15"
           />
           <ellipse cx="32%" cy="21%" rx="8" ry="8" fill="#C2185B" />
           <path
             d="M 112 87 Q 128 75 144 87 L 140 165 L 128 156 L 116 165 Z"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".7"
           />
           {/* FITZONE on wall */}
@@ -1283,7 +1283,7 @@ const GymImg = ({
             y="60%"
             width="35%"
             height="5"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".15"
             rx="2"
           />
@@ -1293,7 +1293,7 @@ const GymImg = ({
             textAnchor="middle"
             fontSize="18"
             fontWeight="900"
-            fill="#E91E63"
+            fill="#E0156F"
             fontFamily="inherit"
             letterSpacing="3"
             opacity=".8"
@@ -1302,8 +1302,8 @@ const GymImg = ({
           </text>
           {/* Red glow */}
           <radialGradient id="redGlow" cx="32%" cy="50%">
-            <stop offset="0%" stopColor="#E91E63" stopOpacity=".08" />
-            <stop offset="100%" stopColor="#E91E63" stopOpacity="0" />
+            <stop offset="0%" stopColor="#E0156F" stopOpacity=".08" />
+            <stop offset="100%" stopColor="#E0156F" stopOpacity="0" />
           </radialGradient>
           <rect x="0" y="0" width="100%" height="100%" fill="url(#redGlow)" />
         </>
@@ -1359,7 +1359,7 @@ const GymImg = ({
             </linearGradient>
           </defs>
           <rect width="100%" height="100%" fill="url(#zg)" />
-          <circle cx="50%" cy="40%" r="50" fill="rgba(233,30,99,.12)" />
+          <circle cx="50%" cy="40%" r="50" fill="rgba(224,21,111,.12)" />
           <ellipse cx="50%" cy="36%" rx="11" ry="11" fill="#888" />
           <path
             d="M 176 132 Q 192 120 208 126 Q 224 132 232 156 L 208 198 L 192 192 Z"
@@ -1536,11 +1536,11 @@ const GymImg = ({
             </radialGradient>
           </defs>
           <rect width="100%" height="100%" fill="url(#t1g)" />
-          <circle cx="50%" cy="38%" r="45" fill="rgba(233,30,99,.08)" />
+          <circle cx="50%" cy="38%" r="45" fill="rgba(224,21,111,.08)" />
           <ellipse cx="50%" cy="32%" rx="20" ry="20" fill="#C2185B" />
           <path
             d="M 144 144 Q 200 126 256 144 L 248 240 L 200 228 L 152 240 Z"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".7"
           />
           <rect x="5%" y="78%" width="90%" height="1" fill={C.border} />
@@ -1582,7 +1582,7 @@ const GymImg = ({
           <ellipse cx="50%" cy="32%" rx="20" ry="20" fill="#C2185B" />
           <path
             d="M 144 144 Q 200 126 256 144 L 248 240 L 200 228 L 152 240 Z"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".7"
           />
           <rect x="5%" y="78%" width="90%" height="1" fill={C.border} />
@@ -1624,7 +1624,7 @@ const GymImg = ({
           <ellipse cx="50%" cy="32%" rx="20" ry="20" fill="#C2185B" />
           <path
             d="M 144 144 Q 200 126 256 144 L 248 240 L 200 228 L 152 240 Z"
-            fill="#E91E63"
+            fill="#E0156F"
             opacity=".7"
           />
           <rect x="5%" y="78%" width="90%" height="1" fill={C.border} />
@@ -1733,7 +1733,7 @@ const GymImg = ({
             y="48%"
             textAnchor="middle"
             fontSize="48"
-            fill="rgba(233,30,99,.7)"
+            fill="rgba(224,21,111,.7)"
           >
             🏋️
           </text>
@@ -1761,13 +1761,13 @@ const GymImg = ({
             </linearGradient>
           </defs>
           <rect width="100%" height="100%" fill="url(#blg)" />
-          <circle cx="50%" cy="40%" r="40" fill="rgba(233,30,99,.08)" />
+          <circle cx="50%" cy="40%" r="40" fill="rgba(224,21,111,.08)" />
           <text
             x="50%"
             y="50%"
             textAnchor="middle"
             fontSize="32"
-            fill="rgba(233,30,99,.6)"
+            fill="rgba(224,21,111,.6)"
           >
             📰
           </text>
@@ -1834,7 +1834,7 @@ const GymImg = ({
               cx: 48,
               cy: 180,
               r: 55,
-              color: "#E91E63",
+              color: "#E0156F",
               op: 0.12,
               dur: "6s",
               delay: "0s",
@@ -1843,7 +1843,7 @@ const GymImg = ({
               cx: 112,
               cy: 390,
               r: 35,
-              color: "#F06292",
+              color: "#FF2D87",
               op: 0.18,
               dur: "8s",
               delay: "1s",
@@ -1861,7 +1861,7 @@ const GymImg = ({
               cx: 248,
               cy: 450,
               r: 45,
-              color: "#E91E63",
+              color: "#E0156F",
               op: 0.14,
               dur: "9s",
               delay: "0.5s",
@@ -1870,7 +1870,7 @@ const GymImg = ({
               cx: 312,
               cy: 240,
               r: 60,
-              color: "#F06292",
+              color: "#FF2D87",
               op: 0.12,
               dur: "6.5s",
               delay: "1.5s",
@@ -1888,7 +1888,7 @@ const GymImg = ({
               cx: 20,
               cy: 420,
               r: 40,
-              color: "#E91E63",
+              color: "#E0156F",
               op: 0.1,
               dur: "8.5s",
               delay: "2.5s",
@@ -1897,7 +1897,7 @@ const GymImg = ({
               cx: 220,
               cy: 330,
               r: 25,
-              color: "#F06292",
+              color: "#FF2D87",
               op: 0.16,
               dur: "5.5s",
               delay: "4s",
@@ -1946,7 +1946,7 @@ const GymImg = ({
             y="20%"
             width="70%"
             height="28"
-            fill="rgba(233,30,99,.15)"
+            fill="rgba(224,21,111,.15)"
             rx="3"
           />
           <text
@@ -1963,7 +1963,7 @@ const GymImg = ({
           </text>
           {/* Glow */}
           <radialGradient id="atmG" cx="50%" cy="50%">
-            <stop offset="0%" stopColor="#E91E63" stopOpacity=".1" />
+            <stop offset="0%" stopColor="#E0156F" stopOpacity=".1" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
           <rect x="0" y="0" width="100%" height="100%" fill="url(#atmG)" />
@@ -3205,7 +3205,7 @@ const AboutPage = () => {
                 position: "absolute",
                 inset: 0,
                 background:
-                  "radial-gradient(circle at 12% 20%, rgba(233,30,99,.25), transparent 55%), radial-gradient(circle at 90% 10%, rgba(200,162,0,.2), transparent 45%)",
+                  "radial-gradient(circle at 12% 20%, rgba(224,21,111,.25), transparent 55%), radial-gradient(circle at 90% 10%, rgba(200,162,0,.2), transparent 45%)",
               }}
             />
             <div style={{ position: "relative" }}>
@@ -3241,7 +3241,7 @@ const AboutPage = () => {
                 </div>
                 <span
                   style={{
-                    background: "rgba(233,30,99,.15)",
+                    background: "rgba(224,21,111,.15)",
                     color: "#fff",
                     borderRadius: 999,
                     padding: "6px 16px",
@@ -4150,7 +4150,7 @@ const PrivateBookingModal = ({
       padding: "6px 14px",
       borderRadius: 20,
       border: `1.5px solid ${active ? C.red : "rgba(255,255,255,.18)"}`,
-      background: active ? "rgba(233,30,99,.22)" : "transparent",
+      background: active ? "rgba(224,21,111,.22)" : "transparent",
       color: active ? "#fff" : "#b0a0a8",
       fontSize: 13,
       cursor: "pointer",
@@ -4436,8 +4436,8 @@ const PrivateBookingModal = ({
         {/* Info banner */}
         <div
           style={{
-            background: "rgba(233,30,99,.08)",
-            border: "1px solid rgba(233,30,99,.22)",
+            background: "rgba(224,21,111,.08)",
+            border: "1px solid rgba(224,21,111,.22)",
             borderRadius: 10,
             padding: "10px 14px",
             marginBottom: 20,
@@ -5102,7 +5102,7 @@ const PrivateBookingModal = ({
             style={{
               background: msg.ok
                 ? "rgba(74,222,128,.12)"
-                : "rgba(233,30,99,.12)",
+                : "rgba(224,21,111,.12)",
               border: `1px solid ${msg.ok ? "#4ade80" : C.red}`,
               borderRadius: 10,
               padding: "12px 14px",
@@ -5262,7 +5262,8 @@ function OfferBoxStudentAgeDialog({
         position: "fixed",
         inset: 0,
         zIndex: 100000,
-        background: "rgba(0,0,0,.72)",
+        background: "rgba(43,15,30,.55)",
+        backdropFilter: "blur(6px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -5285,20 +5286,22 @@ function OfferBoxStudentAgeDialog({
           width: "100%",
           maxWidth: 430,
           padding: 24,
-          borderRadius: 18,
+          borderRadius: 30,
           background: "#fff",
-          color: "#111827",
+          color: C.white,
+          border: `1px solid ${C.border}`,
           fontFamily: "var(--fz-font)",
-          boxShadow: "0 18px 60px rgba(0,0,0,.35)",
+          boxShadow: "0 30px 80px rgba(43,15,30,.3)",
         }}
       >
-        <h3 style={{ margin: "0 0 12px", color: "#111827" }}>
+        <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 18, background: C.blush, display: "grid", placeItems: "center", fontSize: 26, marginBottom: 12 }}>🎓</div>
+        <h3 style={{ margin: "0 0 8px", color: C.white, fontFamily: "var(--fz-display)", fontSize: 22, fontWeight: 900 }}>
           {lang === "en"
             ? "Student offer age verification"
             : "التحقق من السن لعرض الطلبة"}
         </h3>
 
-        <p style={{ color: "#374151", lineHeight: 1.8 }}>
+        <p style={{ color: C.gray, lineHeight: 1.8 }}>
           {lang === "en"
             ? "Enter your Egyptian national ID before checkout."
             : "أدخلي الرقم القومي المصري للتحقق من السن قبل متابعة الدفع."}
@@ -5327,10 +5330,10 @@ function OfferBoxStudentAgeDialog({
               width: "100%",
               marginTop: 8,
               padding: "12px 14px",
-              borderRadius: 10,
-              border: "1px solid #9ca3af",
-              background: "#fff",
-              color: "#111827",
+              borderRadius: 16,
+              border: `1.5px solid ${C.border}`,
+              background: C.bgCard2,
+              color: C.white,
               fontSize: 16,
               direction: "ltr",
             }}
@@ -5338,7 +5341,7 @@ function OfferBoxStudentAgeDialog({
         </label>
 
         <p style={{
-          color: "#4b5563",
+          color: C.gray,
           fontSize: 12,
           lineHeight: 1.7,
         }}>
@@ -5352,7 +5355,7 @@ function OfferBoxStudentAgeDialog({
             role="alert"
             style={{
               padding: 12,
-              borderRadius: 10,
+              borderRadius: 14,
               background: "#FEF2F2",
               color: "#991B1B",
               marginBottom: 12,
@@ -5375,9 +5378,11 @@ function OfferBoxStudentAgeDialog({
               flex: 1,
               padding: 12,
               background: "#fff",
-              color: "#374151",
-              border: "1px solid #9ca3af",
-              borderRadius: 10,
+              color: C.redText,
+              border: `1.5px solid ${C.border}`,
+              borderRadius: 999,
+              fontWeight: 700,
+              fontFamily: "var(--fz-font)",
             }}
           >
             {lang === "en" ? "Cancel" : "إلغاء"}
@@ -5389,11 +5394,13 @@ function OfferBoxStudentAgeDialog({
             style={{
               flex: 1,
               padding: 12,
-              background: "#166534",
+              background: `linear-gradient(120deg, ${C.red}, ${C.hot})`,
               color: "#fff",
               border: 0,
-              borderRadius: 10,
-              fontWeight: 700,
+              borderRadius: 999,
+              fontWeight: 800,
+              fontFamily: "var(--fz-font)",
+              boxShadow: "0 12px 26px rgba(224,21,111,.28)",
             }}
           >
             {busy
@@ -5781,8 +5788,8 @@ const HomePage = ({
             name: "Zumba",
             count: "8 classes",
             color: C.red,
-            bg: "rgba(233,30,99,.08)",
-            border: "rgba(233,30,99,.2)",
+            bg: "rgba(224,21,111,.08)",
+            border: "rgba(224,21,111,.2)",
           },
           {
             icon: "🏋️",
@@ -5823,8 +5830,8 @@ const HomePage = ({
             name: "زومبا",
             count: "8 كلاسات",
             color: C.red,
-            bg: "rgba(233,30,99,.08)",
-            border: "rgba(233,30,99,.2)",
+            bg: "rgba(224,21,111,.08)",
+            border: "rgba(224,21,111,.2)",
           },
           {
             icon: "🏋️",
@@ -7754,7 +7761,7 @@ const HomePage = ({
                             (
                               e.currentTarget as HTMLDivElement
                             ).style.boxShadow =
-                              "0 8px 32px rgba(233,30,99,.18)";
+                              "0 8px 32px rgba(224,21,111,.18)";
                             (
                               e.currentTarget as HTMLDivElement
                             ).style.transform = "translateY(-3px)";
@@ -8649,7 +8656,7 @@ const HomePage = ({
                       <span
                         key={i}
                         style={{
-                          background: "rgba(233,30,99,.12)",
+                          background: "rgba(224,21,111,.12)",
                           border: `1px solid ${C.red}`,
                           borderRadius: 20,
                           padding: "5px 14px",
@@ -9150,8 +9157,8 @@ const HomePage = ({
                           </div>
                           <div
                             style={{
-                              background: "rgba(233,30,99,.12)",
-                              border: `1px solid rgba(233,30,99,.3)`,
+                              background: "rgba(224,21,111,.12)",
+                              border: `1px solid rgba(224,21,111,.3)`,
                               borderRadius: 12,
                               padding: "14px 20px",
                               marginBottom: 20,
@@ -9181,8 +9188,8 @@ const HomePage = ({
                           {nutritionMsg && (
                             <div
                               style={{
-                                background: "rgba(233,30,99,.1)",
-                                border: "1px solid rgba(233,30,99,.3)",
+                                background: "rgba(224,21,111,.1)",
+                                border: "1px solid rgba(224,21,111,.3)",
                                 borderRadius: 10,
                                 padding: "10px 14px",
                                 fontSize: 13,
@@ -9318,7 +9325,7 @@ const HomePage = ({
                                 border: `2px solid ${nutritionType === type ? C.red : mdBorder}`,
                                 background:
                                   nutritionType === type
-                                    ? "rgba(233,30,99,.1)"
+                                    ? "rgba(224,21,111,.1)"
                                     : "rgba(255,255,255,.03)",
                                 cursor: "pointer",
                                 textAlign: "start",
@@ -9387,8 +9394,8 @@ const HomePage = ({
                               style={{
                                 fontSize: 12,
                                 color: C.gray,
-                                background: "rgba(233,30,99,.1)",
-                                border: `1px solid rgba(233,30,99,.3)`,
+                                background: "rgba(224,21,111,.1)",
+                                border: `1px solid rgba(224,21,111,.3)`,
                                 borderRadius: 8,
                                 padding: "8px 12px",
                                 marginBottom: 12,
@@ -9672,7 +9679,7 @@ const HomePage = ({
                                     borderRadius: 10,
                                     border: `1px solid ${checked ? C.red : mdBorder}`,
                                     background: checked
-                                      ? "rgba(233,30,99,.1)"
+                                      ? "rgba(224,21,111,.1)"
                                       : "rgba(255,255,255,.03)",
                                     cursor: "pointer",
                                     transition: "border-color .2s",
@@ -9756,7 +9763,7 @@ const HomePage = ({
                                     borderRadius: 10,
                                     border: `1px solid ${checked ? C.red : mdBorder}`,
                                     background: checked
-                                      ? "rgba(233,30,99,.1)"
+                                      ? "rgba(224,21,111,.1)"
                                       : "rgba(255,255,255,.03)",
                                     cursor: "pointer",
                                   }}
@@ -9978,7 +9985,7 @@ const HomePage = ({
                                     borderRadius: 12,
                                     border: `2px solid ${selected ? C.red : mdBorder}`,
                                     background: selected
-                                      ? "rgba(233,30,99,.1)"
+                                      ? "rgba(224,21,111,.1)"
                                       : "rgba(255,255,255,.04)",
                                     cursor: "pointer",
                                     textAlign: "start",
@@ -10031,7 +10038,7 @@ const HomePage = ({
                                 border: `1px solid ${nutritionSlot === null ? C.red : mdBorder}`,
                                 background:
                                   nutritionSlot === null
-                                    ? "rgba(233,30,99,.08)"
+                                    ? "rgba(224,21,111,.08)"
                                     : "transparent",
                                 cursor: "pointer",
                                 fontSize: 13,
@@ -10120,8 +10127,8 @@ const HomePage = ({
                       {nutritionMsg && (
                         <div
                           style={{
-                            background: "rgba(233,30,99,.1)",
-                            border: "1px solid rgba(233,30,99,.3)",
+                            background: "rgba(224,21,111,.1)",
+                            border: "1px solid rgba(224,21,111,.3)",
                             borderRadius: 10,
                             padding: "10px 14px",
                             fontSize: 13,
@@ -12323,8 +12330,8 @@ const MembershipsPage = ({
               padding: 28,
               maxWidth: 460,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(233,30,99,.25)",
-              border: "1px solid rgba(233,30,99,.25)",
+              boxShadow: "0 24px 60px rgba(224,21,111,.25)",
+              border: "1px solid rgba(224,21,111,.25)",
             }}
           >
             <div
@@ -12390,7 +12397,7 @@ const MembershipsPage = ({
                       borderRadius: 14,
                       border: `2px solid ${selected ? C.red : C.border}`,
                       background: selected
-                        ? "rgba(233,30,99,.18)"
+                        ? "rgba(224,21,111,.18)"
                         : C.bgCard2,
                       cursor: "pointer",
                       textAlign: "center",
@@ -12459,7 +12466,7 @@ const MembershipsPage = ({
             justifyContent: "center",
             padding: "10px 8px",
             overflowY: "auto",
-            background: "rgba(233,30,99,.12)",
+            background: "rgba(224,21,111,.12)",
             backdropFilter: "blur(6px)",
           }}
         >
@@ -12470,7 +12477,7 @@ const MembershipsPage = ({
               padding: viewportWidth() < 640 ? 16 : 28,
               maxWidth: 680,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(233,30,99,.2)",
+              boxShadow: "0 24px 60px rgba(224,21,111,.2)",
               border: `1px solid ${C.border}`,
               marginTop: "auto",
               marginBottom: "auto",
@@ -12562,7 +12569,7 @@ const MembershipsPage = ({
                           color: answer === true ? C.red : C.gray,
                           background:
                             answer === true
-                              ? "rgba(233,30,99,.08)"
+                              ? "rgba(224,21,111,.08)"
                               : "transparent",
                           fontSize: 13,
                         }}
@@ -12585,7 +12592,7 @@ const MembershipsPage = ({
                           color: answer === false ? C.red : C.gray,
                           background:
                             answer === false
-                              ? "rgba(233,30,99,.08)"
+                              ? "rgba(224,21,111,.08)"
                               : "transparent",
                           fontSize: 13,
                         }}
@@ -12646,7 +12653,7 @@ const MembershipsPage = ({
                 style={{
                   marginTop: 18,
                   padding: 14,
-                  background: "rgba(233,30,99,.06)",
+                  background: "rgba(224,21,111,.06)",
                 }}
               >
                 <div
@@ -12794,8 +12801,8 @@ const MembershipsPage = ({
             {surveyBlockedTypes.length > 0 && scheduleStep === "slots" && (
               <div
                 style={{
-                  background: "rgba(233,30,99,.08)",
-                  border: "1px solid rgba(233,30,99,.25)",
+                  background: "rgba(224,21,111,.08)",
+                  border: "1px solid rgba(224,21,111,.25)",
                   borderRadius: 10,
                   padding: 12,
                   color: C.gray,
@@ -13163,7 +13170,7 @@ const MembershipsPage = ({
                               border: `2px solid ${daysPerWeek === n ? C.red : C.border}`,
                               background:
                                 daysPerWeek === n
-                                  ? "rgba(233,30,99,.18)"
+                                  ? "rgba(224,21,111,.18)"
                                   : C.bgCard2,
                               color: daysPerWeek === n ? "#fff" : "#c9b9c1",
                               fontWeight: daysPerWeek === n ? 800 : 500,
@@ -13788,7 +13795,7 @@ const MembershipsPage = ({
             alignItems: "center",
             justifyContent: "center",
             padding: "12px 10px",
-            background: "rgba(233,30,99,.12)",
+            background: "rgba(224,21,111,.12)",
             backdropFilter: "blur(6px)",
           }}
         >
@@ -13799,7 +13806,7 @@ const MembershipsPage = ({
               padding: viewportWidth() < 640 ? 18 : 28,
               maxWidth: 520,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(233,30,99,.2)",
+              boxShadow: "0 24px 60px rgba(224,21,111,.2)",
               border: `1px solid ${C.border}`,
               maxHeight: "calc(100dvh - 24px)",
               overflowY: "auto",
@@ -14376,7 +14383,7 @@ const MembershipsPage = ({
                               padding: "12px 14px",
                               borderRadius: 10,
                               border: `2px solid ${C.red}`,
-                              background: "rgba(233,30,99,.08)",
+                              background: "rgba(224,21,111,.08)",
                             }}
                           >
                             <div
@@ -14804,7 +14811,7 @@ const MembershipsPage = ({
                   margin: "10px 0 16px",
                   padding: "9px 12px",
                   borderRadius: 10,
-                  background: "rgba(233,30,99,.07)",
+                  background: "rgba(224,21,111,.07)",
                   color: C.redText,
                   fontSize: 13,
                   fontWeight: 800,
@@ -14966,7 +14973,7 @@ const MembershipsPage = ({
             alignItems: "center",
             justifyContent: "center",
             padding: "12px 10px",
-            background: "rgba(233,30,99,.1)",
+            background: "rgba(224,21,111,.1)",
             backdropFilter: "blur(6px)",
           }}
         >
@@ -14977,7 +14984,7 @@ const MembershipsPage = ({
               padding: viewportWidth() < 640 ? 20 : 32,
               maxWidth: 420,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(233,30,99,.2)",
+              boxShadow: "0 24px 60px rgba(224,21,111,.2)",
               border: `1px solid ${C.border}`,
               textAlign: "center",
             }}
@@ -17092,7 +17099,7 @@ const OffersPage = ({
                       padding: 18,
                       borderRadius: 14,
                       border: `1px solid ${C.red}`,
-                      background: "rgba(233,30,99,.10)",
+                      background: "rgba(224,21,111,.10)",
                       color: C.white,
                       fontFamily: "var(--fz-font)",
                       fontWeight: 800,
@@ -18025,7 +18032,7 @@ function getIntensityLabel(val: string, lang: string) {
 const intensityColorMap: Record<string, string> = {
   low: "#22c55e",
   medium: "#EAB308",
-  high: "#E91E63",
+  high: "#E0156F",
   extreme: "#A855F7",
 };
 function getIntensityColor(val: string) {
@@ -18682,7 +18689,7 @@ const ClassDetailPage = ({ navigate }: { navigate: (p: string) => void }) => {
             <div className="divider" />
             <div
               style={{
-                background: "rgba(233,30,99,.08)",
+                background: "rgba(224,21,111,.08)",
                 border: `1px solid ${C.red}33`,
                 borderRadius: 8,
                 padding: 14,
@@ -19429,7 +19436,7 @@ const ProductMiniCard = ({
       }}
       onMouseEnter={(e) => {
         (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 8px 32px rgba(233,30,99,.18)";
+          "0 8px 32px rgba(224,21,111,.18)";
         (e.currentTarget as HTMLDivElement).style.transform =
           "translateY(-3px)";
       }}
@@ -19676,7 +19683,7 @@ const ProductMiniCard = ({
             justifyContent: "center",
             gap: compact ? 5 : 6,
             fontFamily: "inherit",
-            boxShadow: outOfStock ? "none" : "0 4px 14px rgba(233,30,99,.3)",
+            boxShadow: outOfStock ? "none" : "0 4px 14px rgba(224,21,111,.3)",
           }}
           disabled={outOfStock}
           onClick={(e) => {
@@ -20068,7 +20075,7 @@ const ShopPage = ({
             .fz-shop-search input { width:100%; min-height:52px; border-radius:18px; padding-inline-start:48px; box-sizing:border-box; }
             .fz-shop-search-icon { position:absolute; inset-inline-start:16px; top:50%; transform:translateY(-50%); pointer-events:none; }
             .fz-shop-control { display:flex; gap:9px; align-items:center; justify-content:center; min-height:48px; border:1.5px solid #F5D0DC; border-radius:16px; background:#FFFFFF; color:#1A0812; padding:9px 18px; font-weight:800; font-family:inherit; cursor:pointer; transition:border-color .2s, background .2s; }
-            .fz-shop-control:hover { border-color:#E91E63; }
+            .fz-shop-control:hover { border-color:#E0156F; }
             .fz-shop-filters { border:1px solid #F5D0DC; border-radius:24px; background:#FFFFFF; box-shadow:0 14px 40px rgba(194,24,91,.08); margin:0 0 22px; color:#1A0812; }
             .fz-shop-filters-head { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:20px 22px 14px; border-bottom:1px solid #FBE3EB; }
             .fz-shop-filters-title { font-size:19px; font-weight:900; }
@@ -20079,10 +20086,10 @@ const ShopPage = ({
             .fz-shop-price { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
             .fz-shop-field { display:grid; gap:6px; font-size:12px; font-weight:700; color:#7A5B68; }
             .fz-shop-field input,.fz-shop-field select { width:100%; box-sizing:border-box; border-radius:14px; min-height:46px; background:#FFF5F8; color:#1A0812; border:1.5px solid #F5D0DC; font-weight:700; }
-            .fz-shop-field input:focus,.fz-shop-field select:focus { outline:none; border-color:#E91E63; background:#FFFFFF; }
+            .fz-shop-field input:focus,.fz-shop-field select:focus { outline:none; border-color:#E0156F; background:#FFFFFF; }
             .fz-shop-chips { display:flex; flex-wrap:wrap; gap:8px; }
             .fz-shop-chip { white-space:nowrap; display:flex; align-items:center; gap:7px; border-radius:999px; min-height:40px; padding:7px 15px; border:1.5px solid #F5D0DC; background:#FFFFFF; color:#1A0812; cursor:pointer; font-family:inherit; font-weight:700; font-size:14px; transition:all .2s; }
-            .fz-shop-chip[aria-pressed="true"] { background:#E91E63; border-color:#E91E63; color:#FFFFFF; box-shadow:0 6px 16px rgba(233,30,99,.25); }
+            .fz-shop-chip[aria-pressed="true"] { background:#E0156F; border-color:#E0156F; color:#FFFFFF; box-shadow:0 6px 16px rgba(224,21,111,.25); }
             .fz-shop-chip[aria-pressed="true"] img { filter:brightness(0) invert(1); }
             .fz-shop-seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; background:#FFF5F8; border:1.5px solid #F5D0DC; border-radius:16px; padding:4px; }
             .fz-shop-seg button { min-height:40px; border:0; border-radius:12px; background:transparent; color:#7A5B68; font-family:inherit; font-weight:800; font-size:13px; cursor:pointer; padding:4px 6px; }
@@ -20090,14 +20097,14 @@ const ShopPage = ({
             .fz-shop-switch { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 14px; border:1.5px solid #F5D0DC; border-radius:16px; background:#FFF5F8; font-weight:800; cursor:pointer; }
             .fz-shop-switch input { appearance:none; -webkit-appearance:none; width:46px; height:26px; border-radius:999px; background:#E8D0D8; position:relative; cursor:pointer; flex:0 0 46px; margin:0; transition:background .2s; }
             .fz-shop-switch input::after { content:""; position:absolute; top:3px; inset-inline-start:3px; width:20px; height:20px; border-radius:50%; background:#FFFFFF; box-shadow:0 1px 4px rgba(0,0,0,.2); transition:inset-inline-start .2s; }
-            .fz-shop-switch input:checked { background:#E91E63; }
+            .fz-shop-switch input:checked { background:#E0156F; }
             .fz-shop-switch input:checked::after { inset-inline-start:23px; }
-            .fz-shop-range { accent-color:#E91E63; width:100%; cursor:pointer; margin:12px 0 2px; }
+            .fz-shop-range { accent-color:#E0156F; width:100%; cursor:pointer; margin:12px 0 2px; }
             .fz-shop-range-note { display:flex; justify-content:space-between; font-size:12px; color:#7A5B68; }
-            .fz-shop-pill { min-width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:#E91E63; color:#FFFFFF; font-size:12px; padding:0 6px; }
+            .fz-shop-pill { min-width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:#E0156F; color:#FFFFFF; font-size:12px; padding:0 6px; }
             .fz-shop-filters-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 22px 20px; }
             .fz-shop-reset { border:0; background:transparent; color:#C2185B; font-family:inherit; font-weight:800; cursor:pointer; padding:10px 4px; text-decoration:underline; text-underline-offset:4px; }
-            .fz-shop-apply { min-height:50px; border:0; border-radius:16px; background:#E91E63; color:#FFFFFF; font-family:inherit; font-weight:900; font-size:15px; padding:0 26px; cursor:pointer; box-shadow:0 10px 24px rgba(233,30,99,.28); }
+            .fz-shop-apply { min-height:50px; border:0; border-radius:16px; background:#E0156F; color:#FFFFFF; font-family:inherit; font-weight:900; font-size:15px; padding:0 26px; cursor:pointer; box-shadow:0 10px 24px rgba(224,21,111,.28); }
             .fz-shop-overlay { display:none; }
             .fz-shop-close { display:none; }
             .fz-shop-handle { display:none; }
@@ -20236,8 +20243,8 @@ const ShopPage = ({
                     alignItems: "center",
                     gap: 12,
                     background:
-                      "linear-gradient(135deg,rgba(233,30,99,.08),rgba(194,24,91,.04))",
-                    border: "1.5px solid rgba(233,30,99,.3)",
+                      "linear-gradient(135deg,rgba(224,21,111,.08),rgba(194,24,91,.04))",
+                    border: "1.5px solid rgba(224,21,111,.3)",
                     borderRadius: 14,
                     padding: "13px 16px",
                   }}
@@ -20281,8 +20288,8 @@ const ShopPage = ({
                     alignItems: "center",
                     gap: 12,
                     background:
-                      "linear-gradient(135deg,rgba(233,30,99,.08),rgba(194,24,91,.04))",
-                    border: "1.5px solid rgba(233,30,99,.3)",
+                      "linear-gradient(135deg,rgba(224,21,111,.08),rgba(194,24,91,.04))",
+                    border: "1.5px solid rgba(224,21,111,.3)",
                     borderRadius: 14,
                     padding: "13px 16px",
                     textDecoration: "none",
@@ -21979,7 +21986,7 @@ const ProductDetailPage = ({
                         }}
                         onMouseEnter={(e) => {
                           (e.currentTarget as HTMLDivElement).style.boxShadow =
-                            "0 8px 32px rgba(233,30,99,.18)";
+                            "0 8px 32px rgba(224,21,111,.18)";
                           (e.currentTarget as HTMLDivElement).style.transform =
                             "translateY(-3px)";
                         }}
@@ -22077,7 +22084,7 @@ const ProductDetailPage = ({
                               justifyContent: "center",
                               gap: 5,
                               fontFamily: "inherit",
-                              boxShadow: "0 3px 10px rgba(233,30,99,.25)",
+                              boxShadow: "0 3px 10px rgba(224,21,111,.25)",
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -22797,8 +22804,8 @@ const CartPage = ({
                       position: "relative",
                       ...(item.type === "gift"
                         ? {
-                            border: "1.5px solid rgba(233,30,99,.35)",
-                            background: "rgba(233,30,99,.04)",
+                            border: "1.5px solid rgba(224,21,111,.35)",
+                            background: "rgba(224,21,111,.04)",
                           }
                         : {}),
                     }}
@@ -22809,7 +22816,7 @@ const CartPage = ({
                           position: "absolute",
                           top: -10,
                           right: 14,
-                          background: "linear-gradient(135deg,#e91e63,#c2185b)",
+                          background: "linear-gradient(135deg,#E0156F,#c2185b)",
                           color: "#fff",
                           fontSize: 10,
                           fontWeight: 900,
@@ -22963,8 +22970,8 @@ const CartPage = ({
                       alignItems: "center",
                       gap: 12,
                       background:
-                        "linear-gradient(135deg,rgba(233,30,99,.1),rgba(194,24,91,.06))",
-                      border: "1.5px solid rgba(233,30,99,.4)",
+                        "linear-gradient(135deg,rgba(224,21,111,.1),rgba(194,24,91,.06))",
+                      border: "1.5px solid rgba(224,21,111,.4)",
                       borderRadius: 14,
                       padding: "13px 16px",
                       marginTop: 10,
@@ -23250,7 +23257,7 @@ const CartPage = ({
                               padding: 14,
                               textAlign: "right",
                               background: selected
-                                ? "rgba(233,30,99,.08)"
+                                ? "rgba(224,21,111,.08)"
                                 : "transparent",
                               cursor: "pointer",
                               display: "grid",
@@ -23316,7 +23323,7 @@ const CartPage = ({
                     style={{
                       marginTop: 12,
                       padding: 14,
-                      background: "rgba(233,30,99,.08)",
+                      background: "rgba(224,21,111,.08)",
                       border: `1px solid ${C.red}33`,
                     }}
                   >
@@ -23432,7 +23439,7 @@ const CartPage = ({
                         cursor: "pointer",
                         background:
                           payMethod === method.id
-                            ? "rgba(233,30,99,.08)"
+                            ? "rgba(224,21,111,.08)"
                             : "transparent",
                       }}
                     >
@@ -24033,7 +24040,7 @@ const WalletPage = () => {
                         : `1px solid ${C.border}`,
                     borderRadius: 8,
                     background:
-                      amount === opt ? "rgba(233,30,99,.12)" : C.bgCard2,
+                      amount === opt ? "rgba(224,21,111,.12)" : C.bgCard2,
                     color: amount === opt ? C.red : C.gray,
                     fontWeight: 700,
                     cursor: "pointer",
@@ -24575,7 +24582,7 @@ const ReferralPage = () => {
                 alignItems: "center",
                 justifyContent: "center",
                 flexWrap: "wrap",
-                background: "rgba(233,30,99,.08)",
+                background: "rgba(224,21,111,.08)",
                 border: `1px solid ${C.red}33`,
                 borderRadius: 10,
                 padding: "14px 20px",
@@ -24901,7 +24908,7 @@ const AccountPage = ({ navigate }: { navigate: (p: string) => void }) => {
             style={{
               width: 64,
               height: 64,
-              background: "rgba(233,30,99,.2)",
+              background: "rgba(224,21,111,.2)",
               border: `2px solid ${C.red}`,
               borderRadius: "50%",
               display: "flex",
@@ -24956,7 +24963,7 @@ const AccountPage = ({ navigate }: { navigate: (p: string) => void }) => {
                   borderRadius: 8,
                   border: "none",
                   background:
-                    activeTab === t.id ? "rgba(233,30,99,.12)" : "none",
+                    activeTab === t.id ? "rgba(224,21,111,.12)" : "none",
                   color: activeTab === t.id ? C.red : C.gray,
                   fontFamily: "var(--fz-font)",
                   fontSize: 13,
@@ -25043,7 +25050,7 @@ const AccountPage = ({ navigate }: { navigate: (p: string) => void }) => {
                 </h3>
                 <div
                   style={{
-                    background: "rgba(233,30,99,.08)",
+                    background: "rgba(224,21,111,.08)",
                     border: `1px solid ${C.red}22`,
                     borderRadius: 8,
                     padding: 14,
@@ -25116,7 +25123,7 @@ const AccountPage = ({ navigate }: { navigate: (p: string) => void }) => {
                         b.status === "confirmed"
                           ? "rgba(34,197,94,.12)"
                           : b.status === "pending"
-                            ? "rgba(233,30,99,.12)"
+                            ? "rgba(224,21,111,.12)"
                             : "rgba(239,68,68,.1)",
                       color:
                         b.status === "confirmed"
@@ -25679,7 +25686,7 @@ const TrainersPage = ({
                           padding: "10px 6px",
                           borderRadius: 10,
                           border: `1.5px solid ${C.red}`,
-                          background: "rgba(233,30,99,.12)",
+                          background: "rgba(224,21,111,.12)",
                           color: "#ff7aa8",
                           fontSize: 13,
                           fontWeight: 700,
@@ -25911,7 +25918,7 @@ const TrainersPage = ({
                       <span
                         key={i}
                         style={{
-                          background: "rgba(233,30,99,.12)",
+                          background: "rgba(224,21,111,.12)",
                           border: `1px solid ${C.red}`,
                           borderRadius: 20,
                           padding: "5px 14px",
@@ -26608,7 +26615,7 @@ const BlogPage = () => {
             width: 64,
             height: 64,
             borderRadius: "50%",
-            background: "rgba(233,30,99,.7)",
+            background: "rgba(224,21,111,.7)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -27111,8 +27118,8 @@ const ContactPage = () => {
                           marginBottom: 14,
                           padding: "10px 14px",
                           borderRadius: 8,
-                          background: "rgba(233,30,99,.08)",
-                          border: "1px solid rgba(233,30,99,.25)",
+                          background: "rgba(224,21,111,.08)",
+                          border: "1px solid rgba(224,21,111,.25)",
                           color: C.red,
                           fontSize: 13,
                         }}
@@ -27249,7 +27256,7 @@ const ContactPage = () => {
                       style={{
                         width: 40,
                         height: 40,
-                        background: "rgba(233,30,99,.12)",
+                        background: "rgba(224,21,111,.12)",
                         borderRadius: 8,
                         display: "flex",
                         alignItems: "center",
@@ -27273,7 +27280,7 @@ const ContactPage = () => {
               </div>
               <div
                 style={{
-                  background: "rgba(233,30,99,.08)",
+                  background: "rgba(224,21,111,.08)",
                   border: `1px solid ${C.red}33`,
                   borderRadius: 10,
                   padding: 20,
@@ -27361,7 +27368,7 @@ const ContactPage = () => {
                 position: "relative",
                 borderRadius: 24,
                 overflow: "hidden",
-                border: "1px solid rgba(233,30,99,.25)",
+                border: "1px solid rgba(224,21,111,.25)",
                 boxShadow:
                   "0 24px 60px rgba(122,16,72,.12)",
                 background: "#fff",
@@ -27377,7 +27384,7 @@ const ContactPage = () => {
                   height: 4,
                   zIndex: 2,
                   background:
-                    "linear-gradient(90deg, #e91e63, #c2185b, #e91e63)",
+                    "linear-gradient(90deg, #E0156F, #c2185b, #E0156F)",
                 }}
               />
 
@@ -27419,8 +27426,8 @@ const ContactPage = () => {
                       height: 40,
                       borderRadius: 10,
                       flexShrink: 0,
-                      background: "rgba(233,30,99,.15)",
-                      border: "1px solid rgba(233,30,99,.3)",
+                      background: "rgba(224,21,111,.15)",
+                      border: "1px solid rgba(224,21,111,.3)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -27457,7 +27464,7 @@ const ContactPage = () => {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 8,
-                    background: "linear-gradient(135deg,#e91e63,#c2185b)",
+                    background: "linear-gradient(135deg,#E0156F,#c2185b)",
                     color: "#fff",
                     fontWeight: 800,
                     fontSize: 13,
@@ -27465,7 +27472,7 @@ const ContactPage = () => {
                     borderRadius: 10,
                     textDecoration: "none",
                     whiteSpace: "nowrap",
-                    boxShadow: "0 4px 16px rgba(233,30,99,.35)",
+                    boxShadow: "0 4px 16px rgba(224,21,111,.35)",
                     fontFamily: "var(--fz-font)",
                   }}
                 >

@@ -8,8 +8,8 @@ const CSS = `
   100%{transform:scale(1);opacity:1}
 }
 @keyframes sgsb-confirm-glow {
-  0%,100%{box-shadow:0 0 0 0 rgba(233,30,99,0)}
-  50%{box-shadow:0 0 0 8px rgba(233,30,99,.25)}
+  0%,100%{box-shadow:0 0 0 0 rgba(224,21,111,0)}
+  50%{box-shadow:0 0 0 8px rgba(224,21,111,.25)}
 }
 @media(prefers-reduced-motion:reduce){
   .sgsb-slot{animation:none!important}
@@ -72,8 +72,8 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
                 className={filled ? "sgsb-slot" : ""}
                 style={{
                   width: 52, height: 52, borderRadius: 10,
-                  border: filled ? "2px solid #e91e63" : "2px dashed rgba(255,255,255,.2)",
-                  background: filled ? "rgba(233,30,99,.12)" : "rgba(255,255,255,.04)",
+                  border: filled ? "2px solid #E0156F" : "2px dashed rgba(255,255,255,.2)",
+                  background: filled ? "rgba(224,21,111,.12)" : "rgba(255,255,255,.04)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   overflow: "hidden", flexShrink: 0,
                   animation: filled ? "sgsb-slot-pop .4s ease-out both" : "none",
@@ -103,19 +103,19 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
             width: "100%", maxWidth: 400, display: "block", margin: "0 auto",
             padding: "14px", borderRadius: 14, border: "none",
             background: ready && !confirming
-              ? "linear-gradient(135deg,#e91e63,#c2185b)"
+              ? "linear-gradient(135deg,#E0156F,#c2185b)"
               : "rgba(255,255,255,.08)",
             color: ready && !confirming ? "#fff" : "rgba(255,255,255,.3)",
             fontSize: 16, fontWeight: 900, cursor: ready && !confirming ? "pointer" : "not-allowed",
-            fontFamily: "Cairo,Tajawal,sans-serif",
-            boxShadow: ready ? "0 6px 24px rgba(233,30,99,.4)" : "none",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
+            boxShadow: ready ? "0 6px 24px rgba(224,21,111,.4)" : "none",
             animation: ready && !confirming ? "sgsb-confirm-glow 2s ease-in-out infinite" : "none",
             transition: "all .25s",
           }}
         >
           {btnLabel}
         </button>
-        <p style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,.3)", marginTop: 8, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+        <p style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,.3)", marginTop: 8, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
           {t("يمكنك إكمال طلب المتجر بدون المشاركة في الهدايا", "You can complete your order without participating in gifts")}
         </p>
       </div>

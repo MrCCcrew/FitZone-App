@@ -42,7 +42,7 @@ const CSS = `
 }
 `;
 
-const CONFETTI_COLORS = ["#e91e63","#f43f5e","#c2185b","#ff8fb5","#f59e0b","#fbbf24","#22c55e"];
+const CONFETTI_COLORS = ["#E0156F","#f43f5e","#c2185b","#ff8fb5","#f59e0b","#fbbf24","#22c55e"];
 
 type Props = {
   pct: number;
@@ -128,7 +128,7 @@ export function StoreGiftBoxAnimation({ pct, alreadyClaimed = false, size = 80 }
             position: "absolute",
             inset: -6,
             borderRadius: "50%",
-            background: "radial-gradient(ellipse, rgba(233,30,99,.25) 0%, transparent 70%)",
+            background: "radial-gradient(ellipse, rgba(224,21,111,.25) 0%, transparent 70%)",
             animation: !reduced ? "sgb-glow-ring 1.8s ease-in-out infinite" : "none",
             pointerEvents: "none",
           }} />

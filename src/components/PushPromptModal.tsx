@@ -196,15 +196,15 @@ export default function PushPromptModal() {
         }}
       >
         <div style={{
-          background: "linear-gradient(160deg,#2a0f1c,#1a0c14)",
-          border: "1px solid rgba(233,30,99,.35)",
+          background: "linear-gradient(160deg,#7A1048,#3A0B24)",
+          border: "1px solid rgba(224,21,111,.35)",
           borderRadius: 22,
           padding: "26px 24px 22px",
           maxWidth: 440,
           width: "100%",
-          boxShadow: "0 -8px 40px rgba(233,30,99,.18), 0 24px 60px rgba(0,0,0,.5)",
+          boxShadow: "0 -8px 40px rgba(224,21,111,.18), 0 24px 60px rgba(0,0,0,.5)",
           textAlign: "center",
-          fontFamily: "'Cairo','Tajawal',sans-serif",
+          fontFamily: "var(--fz-font, Cairo, sans-serif)",
         }}>
 
           {done ? (
@@ -223,14 +223,14 @@ export default function PushPromptModal() {
                 width: 66,
                 height: 66,
                 borderRadius: "50%",
-                background: "rgba(233,30,99,.15)",
-                border: "1.5px solid rgba(233,30,99,.35)",
+                background: "rgba(224,21,111,.15)",
+                border: "1.5px solid rgba(224,21,111,.35)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 margin: "0 auto 16px",
                 fontSize: 30,
-                boxShadow: "0 0 24px rgba(233,30,99,.2)",
+                boxShadow: "0 0 24px rgba(224,21,111,.2)",
               }}>
                 🔔
               </div>
@@ -276,13 +276,13 @@ export default function PushPromptModal() {
                   padding: "13px",
                   borderRadius: 12,
                   border: "none",
-                  background: "linear-gradient(135deg,#e91e63,#c2185b)",
+                  background: "linear-gradient(135deg,#E0156F,#c2185b)",
                   color: "#fff",
                   fontWeight: 900,
                   fontSize: 15,
                   cursor: loading ? "wait" : "pointer",
                   opacity: loading ? 0.75 : 1,
-                  boxShadow: "0 8px 24px rgba(233,30,99,.35)",
+                  boxShadow: "0 8px 24px rgba(224,21,111,.35)",
                   marginBottom: 10,
                   fontFamily: "inherit",
                   transition: "opacity .2s",

@@ -74,7 +74,7 @@ export function StoreGiftGameEntryPopup() {
           style={{
             width: "100%", maxWidth: 420,
             background: "linear-gradient(145deg,#1a0030,#0d001a)",
-            border: "1.5px solid rgba(233,30,99,.4)",
+            border: "1.5px solid rgba(224,21,111,.4)",
             borderRadius: "24px 24px 20px 20px",
             padding: "28px 24px 24px",
             animation: "sgep-in .45s cubic-bezier(.4,0,.2,1) both",
@@ -85,7 +85,7 @@ export function StoreGiftGameEntryPopup() {
           {/* Shimmer strip */}
           <div style={{
             position: "absolute", top: 0, left: 0, right: 0, height: 3,
-            background: "linear-gradient(90deg,#e91e63,#c2185b,#f06292,#e91e63)",
+            background: "linear-gradient(90deg,#E0156F,#c2185b,#f06292,#E0156F)",
             backgroundSize: "200% auto",
             animation: "sgep-shine 2s linear infinite",
           }} />
@@ -101,14 +101,14 @@ export function StoreGiftGameEntryPopup() {
           <h2 style={{
             textAlign: "center", fontSize: 20, fontWeight: 900,
             color: "#fbbf24", margin: "0 0 8px",
-            fontFamily: "Cairo,Tajawal,sans-serif",
+            fontFamily: "var(--fz-font, Cairo, sans-serif)",
           }}>
             {t("عندك هدايا مجانية في انتظارك!", "You have free gifts waiting for you!")}
           </h2>
           <p style={{
             textAlign: "center", fontSize: 14,
             color: "rgba(255,255,255,.65)", margin: "0 0 24px",
-            fontFamily: "Cairo,Tajawal,sans-serif", lineHeight: 1.7,
+            fontFamily: "var(--fz-font, Cairo, sans-serif)", lineHeight: 1.7,
           }}>
             {t("العبي عجلة الحظ، اختاري كارت، وخدي منتجات مجانية مع طلبك 🎰", "Spin the wheel, pick a card, and get free products with your order 🎰")}
           </p>
@@ -118,10 +118,10 @@ export function StoreGiftGameEntryPopup() {
             style={{
               width: "100%", padding: "14px",
               borderRadius: 14, border: "none",
-              background: "linear-gradient(135deg,#e91e63,#c2185b)",
+              background: "linear-gradient(135deg,#E0156F,#c2185b)",
               color: "#fff", fontSize: 16, fontWeight: 900,
-              cursor: "pointer", fontFamily: "Cairo,Tajawal,sans-serif",
-              boxShadow: "0 6px 24px rgba(233,30,99,.45)",
+              cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)",
+              boxShadow: "0 6px 24px rgba(224,21,111,.45)",
               marginBottom: 10,
             }}
           >
@@ -135,7 +135,7 @@ export function StoreGiftGameEntryPopup() {
               borderRadius: 12, border: "1px solid rgba(255,255,255,.1)",
               background: "transparent",
               color: "rgba(255,255,255,.4)", fontSize: 13,
-              cursor: "pointer", fontFamily: "Cairo,Tajawal,sans-serif",
+              cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)",
             }}
           >
             {t("لاحقاً", "Maybe later")}

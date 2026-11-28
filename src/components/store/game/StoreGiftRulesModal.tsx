@@ -55,7 +55,7 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
             animation: "sgrm-in .35s cubic-bezier(.4,0,.2,1) both",
           }}
         >
-          <h2 style={{ textAlign: "center", fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 20, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+          <h2 style={{ textAlign: "center", fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 20, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             📋 {t("قواعد لعبة الهدايا", "Gift Game Rules")}
           </h2>
 
@@ -63,7 +63,7 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
             {RULES.map((r, i) => (
               <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <span style={{ fontSize: 18, flexShrink: 0, marginTop: 1 }}>{r.icon}</span>
-                <p style={{ margin: 0, fontSize: 13, color: "rgba(255,255,255,.75)", lineHeight: 1.6, fontFamily: "Cairo,Tajawal,sans-serif" }}>
+                <p style={{ margin: 0, fontSize: 13, color: "rgba(255,255,255,.75)", lineHeight: 1.6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
                   {r.text}
                 </p>
               </div>
@@ -82,7 +82,7 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
               fontSize: 15,
               fontWeight: 900,
               cursor: "pointer",
-              fontFamily: "Cairo,Tajawal,sans-serif",
+              fontFamily: "var(--fz-font, Cairo, sans-serif)",
             }}
           >
             {t("فهمت ✓", "Got it ✓")}
