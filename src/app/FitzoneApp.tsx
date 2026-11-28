@@ -674,6 +674,9 @@ const css = `
   .fz-cart-summary{border-radius:30px !important;padding:0 22px 22px !important;overflow:hidden;box-shadow:0 24px 60px rgba(122,16,72,.1);}
   .fz-cart-summary-head{display:flex;align-items:center;gap:10px;margin:0 -22px 14px;padding:18px 22px;background:linear-gradient(135deg,${C.berry},${C.berryDeep});color:#fff;font-family:var(--fz-display);font-size:18px;font-weight:800;}
   @media(max-width:520px){.fz-cart-step-dot{width:36px;height:36px;font-size:15px;}.fz-cart-steps li:not(:last-child)::after{top:17px;inset-inline-start:calc(50% + 22px);inset-inline-end:calc(-50% + 22px);}.fz-cart-step-label{font-size:11px;}}
+  .fz-sch{width:100%;max-width:100%;min-width:0;overflow-x:clip;}
+  .fz-sch-tools,.fz-sch-chips,.fz-sch-seg,.fz-sch-days{min-width:0;max-width:100%;}
+  @media(max-width:767px){.fz-sch-seg{width:100%;box-sizing:border-box;}.fz-sch-seg button{min-width:0;white-space:nowrap;}.fz-sch-chips{width:100%;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
