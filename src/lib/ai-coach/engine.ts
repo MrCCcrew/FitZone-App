@@ -51,6 +51,7 @@ import type {
   CoachStructuredReply,
 } from "@/lib/ai-coach/types";
 import { db } from "@/lib/db";
+import { ringSupportResponders } from "@/lib/support-call";
 import { findConservativeSemanticStaticKnowledge, findExactApprovedStaticKnowledge } from "@/lib/ai-coach/shared-knowledge-cache";
 
 type ChatSessionWithRelations = Awaited<ReturnType<typeof getSessionWithRelations>>;
@@ -111,6 +112,8 @@ export async function transferToLiveSupport(sessionId: string, lang: CoachLang) 
       sessionId,
       senderType: "system",
       senderName: lang === "en" ? "System" : "النظام",
+      // Marks the moment the customer asked for staff, so admin devices know which request is ringing.
+      metadata: JSON.stringify({ kind: "support_call" }),
       content: support
         ? lang === "en"
           ? `Your conversation was transferred to ${support.name || support.email || "support"} and they will reply soon.`
@@ -120,6 +123,16 @@ export async function transferToLiveSupport(sessionId: string, lang: CoachLang) 
           : "تم تسجيل طلبك. لا توجد موظفة متاحة الآن وسيتم الرد عند التوفر.",
     },
   });
+
+  // Ring staff phones / laptops like an incoming call. Never let a push failure break the chat.
+  try {
+    const ringed = await db.chatSession.findUnique({ where: { id: sessionId }, select: { visitorName: true } });
+    void ringSupportResponders({ sessionId, customerName: ringed?.visitorName ?? null }).catch((error: unknown) => {
+      console.warn("[SUPPORT_CALL_RING]", error instanceof Error ? error.message : "failed");
+    });
+  } catch {
+    /* ringing is best-effort */
+  }
 }
 
 async function closeConversation(sessionId: string, context: CoachConversationContext) {

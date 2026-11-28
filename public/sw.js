@@ -14,6 +14,35 @@ self.addEventListener("push", (event) => {
   let payload = { title: "FitZone", body: "", url: "/" };
   try { payload = Object.assign(payload, event.data.json()); } catch {}
 
+  // A customer asked AI Coach for a staff member: show it as a ringing call.
+  if (payload.kind === "support_call") {
+    event.waitUntil(
+      Promise.all([
+        self.registration.showNotification(payload.title, {
+          body: payload.body,
+          icon: "/brand/logo.png",
+          badge: "/fitzone-logo.jpeg",
+          data: { url: payload.url || "/admin?section=chat", kind: "support_call", sessionId: payload.sessionId || null },
+          tag: "fitzone-support-call-" + (payload.sessionId || "x"),
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [700, 300, 700, 300, 700, 300, 700, 900, 700, 300, 700, 300, 700],
+          actions: [
+            { action: "accept", title: "✅ رد" },
+            { action: "decline", title: "✖ تجاهل" },
+          ],
+        }),
+        // Pages that are open start their own ringtone straight away.
+        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+          list.forEach(function (client) {
+            client.postMessage({ type: "fitzone-support-call", sessionId: payload.sessionId || null });
+          });
+        }),
+      ])
+    );
+    return;
+  }
+
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
@@ -29,7 +58,11 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
+  const data = event.notification.data || {};
+  if (data.kind === "support_call" && event.action === "decline") return;
+
+  let url = data.url || "/";
+  if (data.kind === "support_call") url += (url.indexOf("?") >= 0 ? "&" : "?") + "answer=1";
 
   event.waitUntil(
     self.clients

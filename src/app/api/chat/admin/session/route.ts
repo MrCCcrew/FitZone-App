@@ -52,6 +52,7 @@ export async function PATCH(req: Request) {
           sessionId,
           senderType: "system",
           senderName: "System",
+          metadata: JSON.stringify({ kind: "support_join" }),
           content: `${user.name ?? "الدعم"} انضم للمحادثة الآن.`,
         },
       });

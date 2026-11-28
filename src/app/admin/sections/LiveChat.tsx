@@ -38,7 +38,23 @@ export default function LiveChat() {
     const res = await fetch("/api/chat/admin/sessions", { cache: "no-store" });
     const data = await res.json();
     setSessions(Array.isArray(data) ? data : []);
-    if (!selectedId && Array.isArray(data) && data[0]?.id) setSelectedId(data[0].id);
+    // A call that was just answered opens its own conversation first.
+    let requested: string | null = null;
+    try {
+      requested = window.sessionStorage.getItem("fz-admin-open-chat");
+    } catch {
+      requested = null;
+    }
+    if (requested && Array.isArray(data) && data.some((item: { id?: string }) => item.id === requested)) {
+      setSelectedId(requested);
+      try {
+        window.sessionStorage.removeItem("fz-admin-open-chat");
+      } catch {
+        /* storage unavailable */
+      }
+    } else if (!selectedId && Array.isArray(data) && data[0]?.id) {
+      setSelectedId(data[0].id);
+    }
     setLoading(false);
   };
 
@@ -52,12 +68,31 @@ export default function LiveChat() {
     loadSessions().catch(() => setLoading(false));
     loadQuickReplies().catch(() => {});
     const poll = setInterval(() => loadSessions().catch(() => {}), 25000);
+    const onOpenChat = (event: Event) => {
+      const id = (event as CustomEvent<{ sessionId?: string }>).detail?.sessionId;
+      if (!id) return;
+      setSelectedId(id);
+      loadSessions().catch(() => {});
+    };
+    window.addEventListener("fitzone-admin-open-chat", onOpenChat);
     const presencePulse = setInterval(() => {
       fetch("/api/chat/admin/presence", { method: "POST" }).catch(() => {});
     }, 60000);
     fetch("/api/chat/admin/presence", { method: "POST" }).catch(() => {});
-    return () => { clearInterval(poll); clearInterval(presencePulse); };
+    return () => { clearInterval(poll); clearInterval(presencePulse); window.removeEventListener("fitzone-admin-open-chat", onOpenChat); };
   }, []);
+
+  // Faster refresh only while the open conversation is live, so replies feel like a call
+  // without loading the server when nobody is talking.
+  const selectedIsLive = selected?.mode === "live" && selected?.status !== "resolved";
+  useEffect(() => {
+    if (!selectedIsLive) return;
+    const fast = setInterval(() => {
+      if (document.visibilityState === "visible") loadSessions().catch(() => {});
+    }, 7000);
+    return () => clearInterval(fast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIsLive]);
 
   const updateSession = async (payload: Record<string, unknown>) => {
     if (!selected) return;

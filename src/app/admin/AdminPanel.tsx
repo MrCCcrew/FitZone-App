@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
+import SupportCallRinger, { SupportCallDeviceButton } from "./SupportCallRinger";
 import type { Section } from "./types";
 import {
   canAccessAdminSection,
@@ -560,6 +561,37 @@ export default function AdminPanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const canAnswerChat = canAccessAdminSection(role, permissions, "chat");
+
+  // Open a chat straight from a call: the ringing screen, or the push notification link
+  // (/admin?section=chat&session=…&answer=1).
+  const openChatSession = (sessionId: string) => {
+    try {
+      window.sessionStorage.setItem("fz-admin-open-chat", sessionId);
+    } catch {
+      /* storage unavailable */
+    }
+    navigate("chat");
+    window.dispatchEvent(new CustomEvent("fitzone-admin-open-chat", { detail: { sessionId } }));
+  };
+
+  useEffect(() => {
+    if (status !== "authenticated" || !canAnswerChat) return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session");
+    if (params.get("section") !== "chat" || !sessionId) return;
+    if (params.get("answer") === "1") {
+      void fetch("/api/chat/admin/session", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, assignToMe: true, mode: "live", status: "live" }),
+      }).catch(() => null);
+    }
+    openChatSession(sessionId);
+    window.history.replaceState(null, "", "/admin");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, canAnswerChat]);
+
   const toggleRail = () => {
     setRailCollapsed((value) => {
       const next = !value;
@@ -937,6 +969,7 @@ export default function AdminPanel() {
               <div className="text-xs text-[#d7aabd]">فيت زون - بني سويف</div>
             </div>
           </div>
+          {canAnswerChat ? <SupportCallDeviceButton /> : null}
           <button
             type="button"
             className="fz-admin-search fz-admin-search--top hidden md:flex"
@@ -993,6 +1026,8 @@ export default function AdminPanel() {
           )}
         </main>
       </div>
+
+      {canAnswerChat ? <SupportCallRinger onAccept={openChatSession} /> : null}
 
       {paletteOpen && (
         <div className="fz-admin-palette-backdrop" onClick={() => setPaletteOpen(false)}>

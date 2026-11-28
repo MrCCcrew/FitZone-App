@@ -13,6 +13,14 @@ export type PushPayload = {
   title: string;
   body: string;
   url?: string;
+  /** "support_call" makes the service worker show a ringing call notification. */
+  kind?: string;
+  sessionId?: string;
+};
+
+export type PushSendOptions = {
+  ttlSeconds?: number;
+  urgency?: "very-low" | "low" | "normal" | "high";
 };
 
 export type PushSubData = {
@@ -27,13 +35,14 @@ export function getVapidPublicKey(): string {
 export async function sendOnePush(
   sub: PushSubData,
   payload: PushPayload,
+  options: PushSendOptions = {},
 ): Promise<{ ok: boolean; expired: boolean }> {
   try {
     assertExternalSideEffectsAllowed("Web Push");
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: sub.keys },
       JSON.stringify(payload),
-      { TTL: 86400 },
+      { TTL: options.ttlSeconds ?? 86400, ...(options.urgency ? { urgency: options.urgency } : {}) },
     );
     return { ok: true, expired: false };
   } catch (err: unknown) {
