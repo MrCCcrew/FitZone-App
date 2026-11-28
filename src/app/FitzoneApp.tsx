@@ -526,8 +526,8 @@ const css = `
   .fz-sch-row.is-next .fz-sch-time{border:2px solid ${C.hot};box-shadow:0 0 0 6px rgba(255,45,135,.12);}
   .fz-sch-row.is-past{opacity:.5;}
   .fz-sch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
-  .fz-sch-card{position:relative;overflow:hidden;text-align:start;border:0;border-radius:26px;padding:18px 18px 16px;min-height:150px;display:flex;flex-direction:column;gap:10px;cursor:pointer;font-family:var(--fz-font);box-shadow:0 16px 34px rgba(43,15,30,.18);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;}
-  .fz-sch-card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 24px 44px rgba(43,15,30,.26);}
+  .fz-sch-card{position:relative;overflow:hidden;text-align:start;border:0;border-inline-start:5px solid currentColor;border-radius:22px;padding:16px 16px 14px;min-height:0;display:flex;flex-direction:column;gap:8px;font-family:var(--fz-font);box-shadow:0 6px 16px rgba(43,15,30,.06);}
+
   .fz-sch-card-shine{position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 65%);inset-inline-end:-60px;top:-70px;pointer-events:none;transition:transform .5s;}
   .fz-sch-card:hover .fz-sch-card-shine{transform:scale(1.3);}
   .fz-sch-card>*:not(.fz-sch-card-shine){position:relative;}
@@ -537,7 +537,7 @@ const css = `
   .fz-sch-card-title{font-family:var(--fz-display);font-size:20px;font-weight:800;line-height:1.4;margin:0;color:inherit;}
   .fz-sch-card-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;}
   .fz-sch-coach{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-width:0;}
-  .fz-sch-coach img,.fz-sch-coach i{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(255,255,255,.5);}
+  .fz-sch-coach img,.fz-sch-coach i{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid #fff;}
   .fz-sch-coach i{display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;}
   .fz-sch-card-go{font-weight:800;opacity:.9;white-space:nowrap;}
   .fz-sch-empty{text-align:center;padding:50px 20px;border-radius:32px;background:#fff;border:1px dashed ${C.border};}
@@ -583,15 +583,15 @@ const css = `
   .fz-wk-time{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:${C.bgCard2};padding:10px 4px;}
   .fz-wk-time b{font-family:var(--fz-display);font-size:19px;font-weight:900;color:${C.white};direction:ltr;}
   .fz-wk-time span{font-size:11px;font-weight:700;color:${C.gray};}
-  .fz-wk-cell{min-height:74px;border-radius:18px;background:#FFFBFD;border:1px solid #F8E3EC;padding:6px;display:flex;flex-direction:column;gap:5px;justify-content:center;}
+  .fz-wk-cell{min-height:74px;border-radius:16px;background:#fff;border:1.5px solid #EBCFDC;padding:6px;display:flex;flex-direction:column;gap:5px;justify-content:center;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(122,16,72,.05);}
   .fz-wk-cell.is-alt{background:#FFF6FA;}
-  .fz-wk-cell.is-today{border-color:rgba(224,21,111,.35);background:#FFF0F6;}
+  .fz-wk-cell.is-today{border-color:#F08CB8;background:#FFF7FA;}
   .fz-wk-empty{width:6px;height:6px;border-radius:50%;background:${C.border};margin:auto;}
-  .fz-wk-pill{border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;box-shadow:0 8px 18px rgba(43,15,30,.14);transition:transform .2s,opacity .2s,filter .2s;animation:fzSchIn .4s cubic-bezier(.2,.8,.2,1) both;}
-  .fz-wk-pill:hover{transform:translateY(-2px) scale(1.02);}
+  .fz-wk-pill{border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;border-inline-start:4px solid currentColor;box-shadow:0 1px 2px rgba(43,15,30,.06);transition:transform .2s,opacity .2s,filter .2s,box-shadow .2s;animation:fzSchIn .4s cubic-bezier(.2,.8,.2,1) both;}
+  .fz-wk-pill:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(43,15,30,.1);}
   .fz-wk-pill strong{font-size:13px;font-weight:800;line-height:1.35;}
-  .fz-wk-pill small{font-size:11px;opacity:.85;}
-  .fz-wk-pill.is-dim{opacity:.18;filter:grayscale(1);box-shadow:none;}
+  .fz-wk-pill small{font-size:11px;opacity:.75;font-weight:600;}
+  .fz-wk-pill.is-dim{opacity:.25;filter:grayscale(1);}
   @media(min-width:1024px){
     .fz-wk{display:block;}
     .fz-sch-mobile{display:none;}
@@ -606,7 +606,7 @@ const css = `
   [dir="rtl"] .fz-wk-sep i{background:linear-gradient(270deg,currentColor,transparent);}
   .fz-wk-time.is-pm{background:#F3EDFF;}
   .fz-wk-time.is-pm b{color:#3B0764;}
-  .fz-wk-cell.is-pm{background:#FAF7FF;border-color:#ECE3FF;}
+  .fz-wk-cell.is-pm{background:#FDFBFF;border-color:#DCCFF5;}
   .fz-wk-cell.is-pm.is-today{background:#F4ECFF;border-color:rgba(124,58,237,.35);}
   .fz-sch-block{display:flex;flex-direction:column;gap:10px;}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
@@ -18649,13 +18649,13 @@ const ClassDetailPage = ({ navigate }: { navigate: (p: string) => void }) => {
 
 // ─── SCHEDULE PAGE ────────────────────────────────────────────────────────────
 const SCHEDULE_TONES = [
-  { bg: "linear-gradient(135deg,#FF5FA2,#E0156F)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
-  { bg: "linear-gradient(135deg,#A78BFA,#7C3AED)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
-  { bg: "linear-gradient(135deg,#FF8A65,#F43F5E)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
-  { bg: "linear-gradient(135deg,#E879F9,#C026D3)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
-  { bg: "linear-gradient(135deg,#C2185B,#7A1048)", fg: "#fff", soft: "rgba(255,255,255,.2)" },
-  { bg: "linear-gradient(135deg,#818CF8,#4F46E5)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
-  { bg: "linear-gradient(135deg,#FBBF24,#F97316)", fg: "#3B1A00", soft: "rgba(255,255,255,.35)" },
+  { bg: "#FFE4EF", fg: "#8A0F48", soft: "#FFD0E3", edge: "#E0156F" },
+  { bg: "#EFE7FF", fg: "#4C1D95", soft: "#E0D3FF", edge: "#7C3AED" },
+  { bg: "#FFE9E2", fg: "#9A2E12", soft: "#FFD7CA", edge: "#F2643D" },
+  { bg: "#FBE6FF", fg: "#7E1A8C", soft: "#F3CCFA", edge: "#C026D3" },
+  { bg: "#F7E3EC", fg: "#5B1238", soft: "#EECBDB", edge: "#7A1048" },
+  { bg: "#E6EAFF", fg: "#2E3192", soft: "#D3DAFF", edge: "#4F46E5" },
+  { bg: "#FFF2D9", fg: "#7A4A00", soft: "#FFE4B0", edge: "#E08A00" },
 ];
 
 type ScheduleEntry = {
@@ -18872,7 +18872,7 @@ const SchedulePage = () => {
                     className={typeFilter === ty ? "is-on" : ""}
                     onClick={() => setTypeFilter(typeFilter === ty ? "" : ty)}
                   >
-                    <span className="fz-sch-dot" style={{ background: toneFor(ty).bg }} />
+                    <span className="fz-sch-dot" style={{ background: toneFor(ty).edge }} />
                     {ty}
                   </button>
                 ))}
@@ -18937,7 +18937,7 @@ const SchedulePage = () => {
                                   <div
                                     key={e.key}
                                     className={`fz-wk-pill${dim ? " is-dim" : ""}`}
-                                    style={{ background: tone.bg, color: tone.fg }}
+                                    style={{ background: tone.bg, color: tone.fg, borderInlineStartColor: tone.edge }}
                                     title={[e.title, e.trainer, e.tag].filter(Boolean).join(" · ")}
                                   >
                                     <strong>{e.title}</strong>
@@ -19014,7 +19014,7 @@ const SchedulePage = () => {
                           <article
                             key={e.key}
                             className="fz-sch-card"
-                            style={{ background: tone.bg, color: tone.fg }}
+                            style={{ background: tone.bg, color: tone.fg, borderInlineStartColor: tone.edge }}
                           >
                             <span className="fz-sch-card-shine" aria-hidden="true" />
                             <div className="fz-sch-card-top">

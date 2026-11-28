@@ -55,8 +55,13 @@ export default function AuthArt({ lang = "ar", variant = "member" }: Props) {
 
       <div className="fz-auth-art-inner">
 
-        <div className="fz-mascot" dir="ltr">
-          <svg className="fz-mascot-fig" viewBox="0 0 200 240" role="img">
+        {/* The real logo stays fixed; only the girl walks out, trains in the empty space and walks back. */}
+        <div className="fz-brand" dir="ltr">
+          <img className="fz-brand-text" src="/brand/logo-white-text.png" alt="FIT ZONE" />
+          <div className="fz-brand-girl">
+            <span className="fz-brand-spot" />
+            <img className="fz-brand-raster" src="/brand/logo-white-girl.png" alt="" />
+            <svg className="fz-brand-fig" viewBox="0 0 200 240" aria-hidden="true">
             <g className="fzm-body" fill="#fff" stroke="#fff" strokeLinecap="round">
               <g className="fzm-tL">
                 <line x1="94" y1="124" x2="94" y2="170" strokeWidth="15" />
@@ -95,12 +100,7 @@ export default function AuthArt({ lang = "ar", variant = "member" }: Props) {
                 </g>
               </g>
             </g>
-            <ellipse className="fzm-shadow" cx="100" cy="226" rx="46" ry="6" fill="rgba(0,0,0,.25)" />
           </svg>
-          <div className="fz-mascot-word">
-            <b>FIT</b>
-            <b>ZONE</b>
-            <small>FITNESS CLUB</small>
           </div>
         </div>
 
