@@ -60,47 +60,7 @@ export default function AuthArt({ lang = "ar", variant = "member" }: Props) {
           <img className="fz-brand-text" src="/brand/logo-white-text.png" alt="FIT ZONE" />
           <div className="fz-brand-girl">
             <span className="fz-brand-spot" />
-            <img className="fz-brand-raster" src="/brand/logo-white-girl.png" alt="" />
-            <svg className="fz-brand-fig" viewBox="0 0 200 240" aria-hidden="true">
-            <g className="fzm-body" fill="#fff" stroke="#fff" strokeLinecap="round">
-              <g className="fzm-tL">
-                <line x1="94" y1="124" x2="94" y2="170" strokeWidth="15" />
-                <path d="M88 132 q6 6 12 0 M88 150 q6 6 12 0" stroke="#FF2D87" strokeWidth="2.5" fill="none" />
-                <g className="fzm-sL">
-                  <line x1="94" y1="170" x2="94" y2="210" strokeWidth="12" />
-                  <ellipse cx="89" cy="214" rx="10" ry="5" stroke="none" />
-                </g>
-              </g>
-              <g className="fzm-tR">
-                <line x1="106" y1="124" x2="106" y2="170" strokeWidth="15" />
-                <path d="M100 140 q6 6 12 0 M100 158 q6 6 12 0" stroke="#FF2D87" strokeWidth="2.5" fill="none" />
-                <g className="fzm-sR">
-                  <line x1="106" y1="170" x2="106" y2="210" strokeWidth="12" />
-                  <ellipse cx="111" cy="214" rx="10" ry="5" stroke="none" />
-                </g>
-              </g>
-              <g className="fzm-tor">
-                <path d="M86 64 Q100 57 114 64 L108 104 Q112 116 111 129 L89 129 Q88 116 92 104 Z" stroke="none" />
-                <rect x="95.5" y="50" width="9" height="14" rx="3" stroke="none" />
-                <ellipse cx="100" cy="39" rx="12" ry="14" stroke="none" />
-                <circle cx="100" cy="21" r="8" stroke="none" />
-                <g className="fzm-aL">
-                  <line x1="88" y1="66" x2="88" y2="100" strokeWidth="9" />
-                  <g className="fzm-fL">
-                    <line x1="88" y1="100" x2="88" y2="127" strokeWidth="8" />
-                    <circle cx="88" cy="131" r="5" stroke="none" />
-                  </g>
-                </g>
-                <g className="fzm-aR">
-                  <line x1="112" y1="66" x2="112" y2="100" strokeWidth="9" />
-                  <g className="fzm-fR">
-                    <line x1="112" y1="100" x2="112" y2="127" strokeWidth="8" />
-                    <circle cx="112" cy="131" r="5" stroke="none" />
-                  </g>
-                </g>
-              </g>
-            </g>
-          </svg>
+            <img className="fz-brand-raster" src="/brand/logo-white-girl.png" alt="" draggable={false} />
           </div>
         </div>
 
