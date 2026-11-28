@@ -1,0 +1,120 @@
+/* ── FIT ZONE 2027: account area in the light brand theme ──
+   The account page was built on a dark palette with Tailwind utilities; this file remaps
+   those utilities inside .fz-acct so every tab follows the 2027 light design. */
+.account-theme.fz-acct {
+  --ac-ink: #2b0f1e;
+  --ac-ink2: #4b3341;
+  --ac-mute: #6e4a5c;
+  --ac-faint: #a27a8e;
+  --ac-border: #f5d0e0;
+  --ac-soft: #fff0f6;
+  --ac-red: #e0156f;
+  --ac-red-text: #b0105a;
+  background:
+    radial-gradient(ellipse 60% 40% at 100% 0%, #ffe1ee, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 0% 100%, #ffe9f2, transparent 70%),
+    #fff6fa !important;
+  color: var(--ac-ink) !important;
+  font-family: var(--fz-font, inherit);
+}
+.account-theme.fz-acct::before,
+.account-theme.fz-acct::after { opacity: 0.35; }
+
+/* header band */
+.fz-acct .fz-acct-head {
+  position: relative;
+  background: #fff !important;
+  border-bottom: 1px solid var(--ac-border) !important;
+  box-shadow: 0 14px 40px rgba(122, 16, 72, 0.06);
+}
+.fz-acct .fz-acct-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: linear-gradient(90deg, #ff2d87, #e0156f, #7a1048);
+}
+.fz-acct h1, .fz-acct h2, .fz-acct h3 { font-family: var(--fz-display, inherit); }
+
+/* text */
+.fz-acct .text-white:not([class*="bg-red-"]):not([class*="bg-pink-5"]):not([class*="bg-pink-6"]):not([class*="bg-green-6"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-5"]):not([class*="bg-blue-6"]):not([class*="bg-amber-5"]):not([class*="bg-gradient"]):not([class*="from-"]),
+.fz-acct .text-\[\#fff7fb\], .fz-acct .text-\[\#fff4f8\], .fz-acct .text-\[\#ffd6e7\],
+.fz-acct .text-\[\#ffdbe7\], .fz-acct .text-\[\#f6dbe7\], .fz-acct .text-gray-100 { color: var(--ac-ink) !important; }
+.fz-acct .text-gray-200, .fz-acct .text-gray-300 { color: var(--ac-ink2) !important; }
+.fz-acct .text-\[\#d7aabd\], .fz-acct .text-\[\#c896aa\], .fz-acct .text-\[\#caa0b0\],
+.fz-acct .text-gray-400, .fz-acct .text-\[\#a98997\], .fz-acct .text-\[\#ffb7d0\] { color: var(--ac-mute) !important; }
+.fz-acct .text-gray-500, .fz-acct .text-gray-600, .fz-acct .text-\[\#9a7a88\], .fz-acct .text-white\/60 { color: var(--ac-faint) !important; }
+.fz-acct .text-pink-100, .fz-acct .text-pink-200, .fz-acct .text-pink-300 { color: var(--ac-red-text) !important; }
+.fz-acct .text-red-200, .fz-acct .text-red-300, .fz-acct .text-red-400, .fz-acct .text-rose-300 { color: #b91c1c !important; }
+.fz-acct .text-yellow-200, .fz-acct .text-yellow-300, .fz-acct .text-yellow-400,
+.fz-acct .text-amber-100, .fz-acct .text-amber-200, .fz-acct .text-amber-300, .fz-acct .text-amber-400 { color: #a16207 !important; }
+.fz-acct .text-green-300, .fz-acct .text-green-400, .fz-acct .text-emerald-200,
+.fz-acct .text-emerald-300, .fz-acct .text-emerald-400 { color: #15803d !important; }
+.fz-acct .text-blue-400, .fz-acct .text-sky-200 { color: #1d4ed8 !important; }
+.fz-acct .text-purple-400, .fz-acct .text-violet-200 { color: #7e22ce !important; }
+.fz-acct a.hover\:text-white:hover, .fz-acct button.hover\:text-white:hover { color: var(--ac-red) !important; }
+
+/* surfaces */
+.fz-acct .bg-\[\#3f1426\], .fz-acct .bg-\[\#3f1426\]\/85, .fz-acct .bg-\[\#2a0f1b\] {
+  background: #fff !important;
+  backdrop-filter: none !important;
+}
+.fz-acct .rounded-2xl.bg-\[\#3f1426\]\/85 { border-radius: 26px; box-shadow: 0 14px 36px rgba(122, 16, 72, 0.07) !important; }
+.fz-acct .bg-black\/20, .fz-acct .bg-black\/25, .fz-acct .bg-black\/30, .fz-acct .bg-white\/5, .fz-acct .bg-white\/2,
+.fz-acct .bg-white\/3, .fz-acct .bg-white\/7, .fz-acct .bg-white\/10 { background: var(--ac-soft) !important; }
+.fz-acct .bg-black\/40 { background: #fbe6ef !important; }
+.fz-acct .bg-gray-900, .fz-acct .bg-gray-800, .fz-acct .bg-gray-800\/50, .fz-acct .bg-gray-700 {
+  background: var(--ac-soft) !important;
+  color: var(--ac-ink) !important;
+  backdrop-filter: none !important;
+}
+.fz-acct .bg-gray-600, .fz-acct .bg-gray-500\/20 { background: #f3dbe6 !important; }
+.fz-acct .bg-pink-500\/10, .fz-acct .bg-pink-500\/15, .fz-acct .bg-pink-500\/20, .fz-acct .bg-pink-500\/25,
+.fz-acct .bg-pink-900\/20, .fz-acct .bg-pink-900\/30 { background: #ffe4ef !important; }
+.fz-acct .bg-red-500\/10, .fz-acct .bg-red-500\/15, .fz-acct .bg-red-500\/20,
+.fz-acct .bg-red-900\/20, .fz-acct .bg-red-900\/30, .fz-acct .bg-red-900\/40 { background: #fef2f2 !important; }
+.fz-acct .bg-amber-500\/10, .fz-acct .bg-amber-500\/15, .fz-acct .bg-amber-500\/20, .fz-acct .bg-yellow-500\/20 { background: #fff7e0 !important; }
+.fz-acct .bg-emerald-500\/10, .fz-acct .bg-emerald-500\/15, .fz-acct .bg-emerald-500\/20,
+.fz-acct .bg-green-500\/20, .fz-acct .bg-green-900\/30 { background: #ecfdf5 !important; }
+.fz-acct .bg-blue-500\/20, .fz-acct .bg-sky-500\/10 { background: #eff6ff !important; }
+.fz-acct .from-\[\#3a0f22\] { --tw-gradient-from: #fff !important; }
+.fz-acct .to-\[\#5c1535\], .fz-acct .to-\[\#4f1530\] { --tw-gradient-to: #fff0f6 !important; }
+
+/* borders */
+.fz-acct .border-\[\#ffbcdb\]\/10, .fz-acct .border-\[\#ffbcdb\]\/15, .fz-acct .border-\[\#ffbcdb\]\/20,
+.fz-acct .border-white\/5, .fz-acct .border-white\/8, .fz-acct .border-white\/10, .fz-acct .border-white\/15, .fz-acct .border-white\/20,
+.fz-acct .border-gray-700, .fz-acct .border-gray-800, .fz-acct .border-pink-300\/20, .fz-acct .border-pink-400\/20 {
+  border-color: var(--ac-border) !important;
+}
+.fz-acct .border-red-500\/30, .fz-acct .border-red-500\/40 { border-color: #fecaca !important; }
+.fz-acct .border-yellow-500\/30 { border-color: #fde68a !important; }
+
+/* inputs */
+.fz-acct input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.fz-acct select, .fz-acct textarea {
+  background: #fff7fa !important;
+  color: var(--ac-ink) !important;
+  border-color: var(--ac-border) !important;
+  border-radius: 16px;
+}
+.fz-acct input::placeholder, .fz-acct textarea::placeholder { color: #c4a3b3 !important; }
+.fz-acct input:focus, .fz-acct select:focus, .fz-acct textarea:focus {
+  border-color: var(--ac-red) !important;
+  box-shadow: 0 0 0 4px rgba(224, 21, 111, 0.12);
+  outline: none;
+}
+
+/* buttons keep brand colours */
+.fz-acct .bg-red-600, .fz-acct .bg-pink-600 { background: linear-gradient(120deg, #e0156f, #ff2d87) !important; border-radius: 999px; }
+.fz-acct .bg-red-700, .fz-acct .hover\:bg-red-700:hover { background: #c0105e !important; }
+
+/* tab bar (sticky row of tab buttons) */
+.fz-acct .fz-acct-tabs { background: rgba(255, 246, 250, 0.9) !important; backdrop-filter: blur(12px); border-color: var(--ac-border) !important; }
+
+/* modal backdrops stay dark so dialogs stand out */
+.fz-acct .fixed.inset-0.bg-black\/80 { background: rgba(43, 15, 30, 0.55) !important; }
+
+/* sidebar tabs */
+.fz-acct nav [class*="bg-[rgba(255,255,255,0.04)]"] { background: #fff !important; border: 1px solid var(--ac-border); }
+.fz-acct nav button { border-radius: 16px !important; }
+.fz-acct nav button.bg-gradient-to-r { background: linear-gradient(120deg, #e0156f, #ff2d87) !important; }

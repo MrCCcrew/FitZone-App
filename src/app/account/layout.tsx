@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./account.css";
+import "./account-2027.css";
 
 export const metadata: Metadata = {
   robots: {

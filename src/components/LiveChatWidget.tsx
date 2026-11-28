@@ -195,11 +195,11 @@ export function buildAiCoachShellStyle(isMobile: boolean): CSSProperties {
     height: isMobile ? "var(--ai-chat-viewport-height, 100dvh)" : "min(720px, calc(100dvh - 40px))",
     maxHeight: isMobile ? "none" : "calc(100dvh - 40px)",
     minHeight: 0,
-    background: "#FFF5F8",
-    border: "1px solid #F5D0DC",
+    background: "#FFF6FA",
+    border: "1px solid #F5D0E0",
     borderRadius: isMobile ? 0 : 24,
     overflow: "hidden",
-    boxShadow: "0 18px 50px rgba(233,30,99,.15)",
+    boxShadow: "0 18px 50px rgba(224,21,111,.15)",
     display: "flex",
     flexDirection: "column",
   };
@@ -1204,12 +1204,12 @@ export default function LiveChatWidget() {
           height: 68,
           borderRadius: "999px",
           border: "none",
-          background: "linear-gradient(135deg, #E91E63, #F06292)",
+          background: "linear-gradient(135deg, #E0156F, #FF2D87)",
           color: "#fff",
           fontSize: 12,
           fontWeight: 900,
           cursor: "pointer",
-          boxShadow: "0 12px 30px rgba(233,30,99,.35)",
+          boxShadow: "0 12px 30px rgba(224,21,111,.35)",
         }}
       >
         AI Coach
@@ -1224,7 +1224,7 @@ export default function LiveChatWidget() {
         >
           <audio ref={realtimeAudioRef} autoPlay playsInline controls={false} style={{ display: "none" }} />
           <div style={{ position: "relative", display: "flex", flexDirection: "column", flex: "1 1 auto", height: "100%", minHeight: 0, overflow: "hidden" }}>
-          <div style={{ flexShrink: 0, padding: isMobile ? "calc(16px + env(safe-area-inset-top, 0px)) 16px 16px" : 16, borderBottom: "1px solid #F5D0DC", background: "linear-gradient(135deg, #E91E63, #F06292)" }}>
+          <div style={{ flexShrink: 0, padding: isMobile ? "calc(16px + env(safe-area-inset-top, 0px)) 16px 16px" : 16, borderBottom: "1px solid #F5D0E0", background: "linear-gradient(135deg, #E0156F, #FF2D87)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <div>
                 <div style={{ color: "#fff", fontWeight: 900, fontSize: 16 }}>AI Coach</div>
@@ -1278,10 +1278,10 @@ export default function LiveChatWidget() {
             style={{
               flexShrink: 0,
               padding: 12,
-              borderBottom: "1px solid #F5D0DC",
+              borderBottom: "1px solid #F5D0E0",
               display: "grid",
               gap: 8,
-              background: "#FFF0F5",
+              background: "#FFF0F6",
             }}
           >
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("اسمك", "Your name")} style={inputStyle} />
@@ -1300,7 +1300,7 @@ export default function LiveChatWidget() {
                 style={{
                   background: "rgba(190,24,93,.08)",
                   border: "1px solid rgba(190,24,93,.2)",
-                  color: "#BE185D",
+                  color: "#7A1048",
                   borderRadius: 12,
                   padding: "10px 12px",
                   fontSize: 12,
@@ -1319,7 +1319,7 @@ export default function LiveChatWidget() {
               minHeight: 0,
               overflow: "hidden",
               padding: 0,
-              background: "#FFF5F8",
+              background: "#FFF6FA",
               display: "flex",
               flexDirection: "column",
             }}
@@ -1343,13 +1343,13 @@ export default function LiveChatWidget() {
                       maxWidth: "84%",
                       padding: "12px 14px",
                       borderRadius: 18,
-                      background: isUser ? "#FFFFFF" : isSupport ? "rgba(233,30,99,.12)" : "rgba(233,30,99,.07)",
+                      background: isUser ? "#FFFFFF" : isSupport ? "rgba(224,21,111,.12)" : "rgba(224,21,111,.07)",
                       color: "#1A0812",
                       border: isUser
-                        ? "1px solid #F5D0DC"
+                        ? "1px solid #F5D0E0"
                         : isSupport
-                          ? "1px solid rgba(233,30,99,.25)"
-                          : "1px solid rgba(233,30,99,.15)",
+                          ? "1px solid rgba(224,21,111,.25)"
+                          : "1px solid rgba(224,21,111,.15)",
                       lineHeight: 1.8,
                       fontSize: 13,
                     }}
@@ -1378,11 +1378,11 @@ export default function LiveChatWidget() {
                   marginTop: 12,
                   padding: 14,
                   borderRadius: 18,
-                  background: "rgba(233,30,99,.08)",
-                  border: "1px solid rgba(233,30,99,.25)",
+                  background: "rgba(224,21,111,.08)",
+                  border: "1px solid rgba(224,21,111,.25)",
                 }}
               >
-                <div style={{ color: "#E91E63", fontWeight: 800, marginBottom: 6 }}>
+                <div style={{ color: "#E0156F", fontWeight: 800, marginBottom: 6 }}>
                   {t("الباقة المقترحة", "Recommended membership")}
                 </div>
                 <div style={{ color: "#7A5B68", fontSize: 13 }}>
@@ -1398,8 +1398,8 @@ export default function LiveChatWidget() {
             style={{
               flexShrink: 0,
               padding: isMobile ? "12px 12px calc(env(safe-area-inset-bottom, 0px) + 8px)" : 12,
-              borderTop: "1px solid #F5D0DC",
-              background: "#FFF0F5",
+              borderTop: "1px solid #F5D0E0",
+              background: "#FFF0F6",
               display: "flex",
               flexWrap: "wrap",
               gap: 8,
@@ -1407,12 +1407,12 @@ export default function LiveChatWidget() {
               zIndex: 1,
             }}
           >
-            {recorderEnabled && (recording || transcribing) && <div style={{ width: "100%", fontSize: 12, color: "#E91E63" }}>{recording ? `${t("بتسمعك دلوقتي", "Listening")}… ${recordingSeconds}s` : t("جاري فهم كلامك…", "Understanding your voice…")}</div>}
-            {realtimeEnabled && realtimeState !== "idle" && <div style={{ width: "100%", fontSize: 12, color: "#E91E63" }}>{realtimeStatusLabel}</div>}
+            {recorderEnabled && (recording || transcribing) && <div style={{ width: "100%", fontSize: 12, color: "#E0156F" }}>{recording ? `${t("بتسمعك دلوقتي", "Listening")}… ${recordingSeconds}s` : t("جاري فهم كلامك…", "Understanding your voice…")}</div>}
+            {realtimeEnabled && realtimeState !== "idle" && <div style={{ width: "100%", fontSize: 12, color: "#E0156F" }}>{realtimeStatusLabel}</div>}
             {realtimeEnabled && autoplayBlocked && <button onClick={() => { void realtimeAudioRef.current?.play().then(() => setAutoplayBlocked(false)); }} style={{ ...quickButtonStyle, width: "100%" }}>{t("اضغطي مرة واحدة لتشغيل صوت المساعد.", "Tap once to play assistant audio.")}</button>}
             {ttsEnabled && ttsAutoplayBlocked && <button onClick={() => { void audioRef.current?.play().then(() => { setTtsAutoplayBlocked(false); setError(""); }).catch(() => {}); }} style={{ ...quickButtonStyle, width: "100%" }}>{t("اضغطي لتشغيل الرد الصوتي", "Tap to play the voice reply")}</button>}
-            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showCallButton && <button aria-label={realtimeState === "idle" ? "ابدئي محادثة صوتية" : "إنهاء المحادثة الصوتية"} title={realtimeState === "idle" ? "محادثة صوتية" : "إنهاء المحادثة"} onClick={realtimeState === "idle" ? startRealtime : () => endRealtime()} disabled={realtimeState === "connecting"} style={{ flex: "0 0 44px", width: 44, height: 52, border: "1px solid #F5D0DC", borderRadius: 14, background: realtimeState === "idle" ? "#fff" : "#BE185D", color: realtimeState === "idle" ? "#E91E63" : "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}>{realtimeState === "connecting" ? <Loader2 size={18} className="animate-spin" /> : realtimeState === "idle" ? <Phone size={18} /> : <PhoneOff size={18} />}</button>}
-            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showRecorderButton && <button aria-label={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} title={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} onClick={recording ? stopRecording : startRecording} disabled={loading || transcribing} style={{ flex: "0 0 44px", width: 44, height: 52, border: "1px solid #F5D0DC", borderRadius: 14, background: recording ? "#BE185D" : "#fff", color: recording ? "#fff" : "#E91E63", display: "grid", placeItems: "center", cursor: "pointer" }}>{transcribing ? <Loader2 size={18} className="animate-spin" /> : recording ? <Square size={17} fill="currentColor" /> : <Mic size={19} />}</button>}
+            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showCallButton && <button aria-label={realtimeState === "idle" ? "ابدئي محادثة صوتية" : "إنهاء المحادثة الصوتية"} title={realtimeState === "idle" ? "محادثة صوتية" : "إنهاء المحادثة"} onClick={realtimeState === "idle" ? startRealtime : () => endRealtime()} disabled={realtimeState === "connecting"} style={{ flex: "0 0 44px", width: 44, height: 52, border: "1px solid #F5D0E0", borderRadius: 14, background: realtimeState === "idle" ? "#fff" : "#7A1048", color: realtimeState === "idle" ? "#E0156F" : "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}>{realtimeState === "connecting" ? <Loader2 size={18} className="animate-spin" /> : realtimeState === "idle" ? <Phone size={18} /> : <PhoneOff size={18} />}</button>}
+            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showRecorderButton && <button aria-label={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} title={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} onClick={recording ? stopRecording : startRecording} disabled={loading || transcribing} style={{ flex: "0 0 44px", width: 44, height: 52, border: "1px solid #F5D0E0", borderRadius: 14, background: recording ? "#7A1048" : "#fff", color: recording ? "#fff" : "#E0156F", display: "grid", placeItems: "center", cursor: "pointer" }}>{transcribing ? <Loader2 size={18} className="animate-spin" /> : recording ? <Square size={17} fill="currentColor" /> : <Mic size={19} />}</button>}
             {realtimeEnabled && manualVoiceFallback && <button onClick={() => { realtimeStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = true; }); setManualVoiceFallback(false); }} style={{ ...quickButtonStyle, flex: "0 0 auto" }}>{t("ابدئي الكلام", "Start talking")}</button>}
             {voiceDebugEnabled && <div aria-label="AI Coach voice debug" style={{ position: "absolute", insetInline: 12, bottom: isMobile ? "calc(env(safe-area-inset-bottom, 0px) + 104px)" : 96, zIndex: 2, maxWidth: "calc(100% - 24px)", pointerEvents: "none", fontSize: 10, color: "#7A5B68", direction: "ltr", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{`platform=${voiceDebug.platform || "unknown"} · pc=${voiceDebug.pcState} · ice=${voiceDebug.iceState} · dc=${voiceDebug.dataChannelState} · track=${voiceDebug.trackState}/${voiceDebug.trackMuted ? "muted" : "unmuted"} · event=${voiceDebug.lastRealtimeEvent || "—"} · errorCode=${voiceDebug.lastErrorCode || "—"} · errorType=${voiceDebug.lastErrorType || "—"}`}</div>}
             {/* R19 D149 customer memory navigation */}
@@ -1443,7 +1443,7 @@ export default function LiveChatWidget() {
               style={{
                 border: "none",
                 borderRadius: 16,
-                background: "linear-gradient(135deg, #E91E63, #F06292)",
+                background: "linear-gradient(135deg, #E0156F, #FF2D87)",
                 color: "#fff",
                 padding: "0 18px",
                 flex: "0 0 auto",
@@ -1467,7 +1467,7 @@ const inputStyle: CSSProperties = {
   width: "100%",
   background: "#FFFFFF",
   color: "#1A0812",
-  border: "1px solid #F5D0DC",
+  border: "1px solid #F5D0E0",
   borderRadius: 14,
   padding: "10px 12px",
   outline: "none",
@@ -1475,9 +1475,9 @@ const inputStyle: CSSProperties = {
 };
 
 const quickButtonStyle: CSSProperties = {
-  background: "rgba(233,30,99,.08)",
-  border: "1px solid rgba(233,30,99,.2)",
-  color: "#E91E63",
+  background: "rgba(224,21,111,.08)",
+  border: "1px solid rgba(224,21,111,.2)",
+  color: "#E0156F",
   borderRadius: 999,
   padding: "8px 12px",
   cursor: "pointer",

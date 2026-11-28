@@ -609,6 +609,71 @@ const css = `
   .fz-wk-cell.is-pm{background:#FDFBFF;border-color:#DCCFF5;}
   .fz-wk-cell.is-pm.is-today{background:#F4ECFF;border-color:rgba(124,58,237,.35);}
   .fz-sch-block{display:flex;flex-direction:column;gap:10px;}
+  .fz-newdrops{padding:26px 0 8px;overflow:hidden;}
+  .fz-newdrops-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+  .fz-newdrops-head h2{font-family:var(--fz-display);font-size:24px;font-weight:900;color:${C.white};margin:0;}
+  .fz-newdrops-head p{margin:0;color:${C.gray};font-size:14px;}
+  .fz-newdrops-dot{width:12px;height:12px;border-radius:50%;background:${C.hot};box-shadow:0 0 0 0 rgba(255,45,135,.6);animation:fzDropPulse 1.6s ease-out infinite;}
+  @keyframes fzDropPulse{0%{box-shadow:0 0 0 0 rgba(255,45,135,.55);}100%{box-shadow:0 0 0 14px rgba(255,45,135,0);}}
+  .fz-newdrops-viewport{direction:ltr;overflow:hidden;padding:8px 0 22px;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);}
+  .fz-newdrops-track{display:flex;gap:16px;width:max-content;animation:fzDropsMove 40s linear infinite;}
+  .fz-newdrops-viewport:hover .fz-newdrops-track,.fz-newdrops-viewport:focus-within .fz-newdrops-track{animation-play-state:paused;}
+  @keyframes fzDropsMove{from{transform:translateX(0);}to{transform:translateX(calc(-50% - 8px));}}
+  .fz-newdrop{direction:inherit;flex:0 0 230px;display:flex;flex-direction:column;text-align:start;background:#fff;border:1px solid ${C.border};border-radius:26px;padding:8px;cursor:pointer;font-family:var(--fz-font);box-shadow:0 12px 30px rgba(122,16,72,.08);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;}
+  [dir="rtl"] .fz-newdrop,html[dir="rtl"] .fz-newdrop{direction:rtl;}
+  .fz-newdrop:hover{transform:translateY(-6px);box-shadow:0 22px 40px rgba(122,16,72,.16);}
+  .fz-newdrop-img{position:relative;display:block;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:${C.blush};}
+  .fz-newdrop-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s;}
+  .fz-newdrop:hover .fz-newdrop-img img{transform:scale(1.07);}
+  .fz-newdrop-badge{position:absolute;top:10px;inset-inline-start:10px;font-style:normal;background:${C.hot};color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;}
+  .fz-newdrop-body{display:flex;flex-direction:column;gap:3px;padding:10px 8px 6px;}
+  .fz-newdrop-body small{font-size:11px;color:${C.redText};font-weight:700;}
+  .fz-newdrop-body strong{font-size:14px;font-weight:800;color:${C.white};line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em;}
+  .fz-newdrop-price{display:flex;align-items:baseline;gap:5px;margin-top:2px;}
+  .fz-newdrop-price b{font-family:var(--fz-display);font-size:19px;font-weight:900;color:${C.white};}
+  .fz-newdrop-price em{font-style:normal;font-size:11px;color:${C.gray};}
+  .fz-newdrop-price s{font-size:12px;color:#A27A8E;}
+  @media(max-width:767px){.fz-newdrop{flex-basis:168px;border-radius:22px;}.fz-newdrops-head h2{font-size:20px;}.fz-newdrops-head p{width:100%;}}
+  @media(prefers-reduced-motion:reduce){.fz-newdrops-track{animation:none;}.fz-newdrops-viewport{overflow-x:auto;}}
+  .fz-pd-main{border-radius:34px !important;background:radial-gradient(circle at 30% 20%,#fff,${C.blush} 70%);border:1px solid ${C.border};padding:18px;box-shadow:0 24px 60px rgba(122,16,72,.1);}
+  .fz-pd-main>img{background:transparent !important;border-radius:22px;height:clamp(300px,42vw,520px) !important;}
+  .fz-pd-main>div[style*="bottom"]{background:rgba(255,255,255,.9) !important;color:${C.white} !important;border-color:${C.border} !important;}
+  .fz-pd-thumb{border-radius:18px !important;background:#fff;transition:transform .2s,box-shadow .2s;}
+  .fz-pd-thumb img{background:#fff !important;height:78px !important;}
+  .fz-pd-thumb:hover{transform:translateY(-2px);}
+  .fz-pd-thumb.is-on{box-shadow:0 0 0 3px rgba(224,21,111,.18);}
+  @media(min-width:1024px){.fz-pd-gallery{position:sticky;top:100px;}}
+  .fz-pd-info{background:#fff;border:1px solid ${C.border};border-radius:34px;padding:30px;box-shadow:0 24px 60px rgba(122,16,72,.07);}
+  .fz-pd-cat{background:${C.blush} !important;color:${C.redText} !important;border-radius:999px !important;padding:6px 14px !important;font-weight:800;}
+  .fz-pd-title{font-family:var(--fz-display);line-height:1.4;}
+  .fz-pd-price{font-family:var(--fz-display);color:${C.white} !important;}
+  .fz-pd-qty{border-radius:999px !important;background:${C.bgCard2};border-color:${C.border} !important;}
+  .fz-pd-qty button{background:transparent !important;font-size:18px;font-weight:800;color:${C.redText};padding:12px 18px !important;}
+  .fz-pd-add{min-height:54px;font-size:16px !important;box-shadow:0 14px 30px rgba(224,21,111,.28);}
+  .fz-pd-perks{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px;}
+  .fz-pd-perks span{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:${C.bgCard2};border:1px solid ${C.border};font-size:13px;font-weight:700;color:${C.grayLight};}
+  .fz-pd-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-radius:26px;background:linear-gradient(135deg,${C.berry},${C.berryDeep});color:#fff;box-shadow:0 16px 34px rgba(91,18,56,.22);}
+  .fz-pd-wallet small{display:block;font-size:13px;color:#FFC6DE;margin-bottom:4px;}
+  .fz-pd-wallet b{font-family:var(--fz-display);font-size:26px;font-weight:900;}
+  .fz-pd-wallet b em{font-style:normal;font-size:13px;color:#FFC6DE;font-family:var(--fz-font);}
+  .fz-pd-wallet>span{font-size:34px;}
+  @media(max-width:767px){.fz-pd-info{padding:20px 16px;border-radius:28px;}.fz-pd-main{padding:10px;border-radius:28px !important;}}
+  .fz-cart-steps{list-style:none;margin:0 auto;padding:0;display:flex;justify-content:center;gap:0;max-width:720px;counter-reset:s;}
+  .fz-cart-steps li{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}
+  .fz-cart-steps li:not(:last-child)::after{content:"";position:absolute;top:21px;inset-inline-start:calc(50% + 26px);inset-inline-end:calc(-50% + 26px);height:3px;border-radius:3px;background:${C.border};}
+  .fz-cart-steps li.is-done:not(:last-child)::after{background:linear-gradient(90deg,${C.red},${C.hot});}
+  .fz-cart-step-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid ${C.border};font-size:18px;font-weight:900;color:${C.gray};transition:all .3s;}
+  .fz-cart-steps li.is-done .fz-cart-step-dot{background:${C.red};border-color:${C.red};color:#fff;font-size:16px;}
+  .fz-cart-steps li.is-now .fz-cart-step-dot{border-color:${C.red};box-shadow:0 0 0 6px rgba(224,21,111,.14);transform:scale(1.06);background:${C.blush};}
+  .fz-cart-step-label{font-size:13px;font-weight:700;color:${C.gray};white-space:nowrap;}
+  .fz-cart-steps li.is-now .fz-cart-step-label{color:${C.white};font-weight:800;}
+  .fz-cart-title{display:flex;align-items:center;gap:10px;font-family:var(--fz-display);font-size:26px;font-weight:900;color:${C.white};margin:0 0 18px;}
+  .fz-cart-title span{font-family:var(--fz-font);font-size:13px;background:${C.red};color:#fff;min-width:26px;height:26px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;}
+  .fz-cart-item{border-radius:26px !important;padding:16px 18px !important;box-shadow:0 10px 26px rgba(122,16,72,.06);}
+  .fz-cart-item img{border-radius:18px !important;}
+  .fz-cart-summary{border-radius:30px !important;padding:0 22px 22px !important;overflow:hidden;box-shadow:0 24px 60px rgba(122,16,72,.1);}
+  .fz-cart-summary-head{display:flex;align-items:center;gap:10px;margin:0 -22px 14px;padding:18px 22px;background:linear-gradient(135deg,${C.berry},${C.berryDeep});color:#fff;font-family:var(--fz-display);font-size:18px;font-weight:800;}
+  @media(max-width:520px){.fz-cart-step-dot{width:36px;height:36px;font-size:15px;}.fz-cart-steps li:not(:last-child)::after{top:17px;inset-inline-start:calc(50% + 22px);inset-inline-end:calc(-50% + 22px);}.fz-cart-step-label{font-size:11px;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -19223,6 +19288,10 @@ const mapApiProductToStoreProduct = (
     disclaimer?: string | null;
     editorialReview?: string | null;
     unitLabel?: string | null;
+    createdAt?: string;
+    isNew?: boolean;
+    isBestSeller?: boolean;
+    isFeatured?: boolean;
   },
   i: number,
 ): StoreProduct => ({
@@ -19252,6 +19321,10 @@ const mapApiProductToStoreProduct = (
   disclaimer: p.disclaimer ?? null,
   editorialReview: p.editorialReview ?? null,
   unitLabel: p.unitLabel ?? null,
+  createdAt: p.createdAt,
+  isNew: p.isNew ?? false,
+  isBestSeller: p.isBestSeller ?? false,
+  isFeatured: p.isFeatured ?? false,
 });
 const ProductVisual = ({
   product,
@@ -19925,6 +19998,64 @@ const ShopPage = ({
           </p>
         </div>
       </section>
+      {(() => {
+        // Newest products (by the date they were added in admin) glide across the top of the shop.
+        const latest = products
+          .filter((p) => (p.images?.length ?? 0) > 0)
+          .slice()
+          .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
+          .slice(0, 12);
+        if (latest.length < 3) return null;
+        const loop = [...latest, ...latest];
+        const secs = Math.max(28, latest.length * 6);
+        return (
+          <section className="fz-newdrops" aria-label={t("أحدث المنتجات", "Latest products")}>
+            <div className="container fz-newdrops-head">
+              <span className="fz-newdrops-dot" aria-hidden="true" />
+              <h2>{t("وصل حديثًا", "New arrivals")}</h2>
+              <p>{t("أحدث المنتجات اللي نزلت المتجر", "The latest products in the shop")}</p>
+            </div>
+            <div className="fz-newdrops-viewport">
+              <div className="fz-newdrops-track" style={{ animationDuration: `${secs}s` }}>
+                {loop.map((p, i) => {
+                  const off = p.oldPrice && p.oldPrice > p.price ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
+                  return (
+                    <button
+                      key={`${p.id ?? p.name}-${i}`}
+                      type="button"
+                      className="fz-newdrop"
+                      aria-hidden={i >= latest.length ? true : undefined}
+                      tabIndex={i >= latest.length ? -1 : 0}
+                      onClick={() => {
+                        window.sessionStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(p));
+                        navigate("productDetail");
+                      }}
+                    >
+                      <span className="fz-newdrop-img">
+                        <img src={p.images![0]} alt={p.name} loading="lazy" />
+                        <i className="fz-newdrop-badge">
+                          {off > 0 ? t(`خصم ${off}%`, `${off}% off`) : t("جديد", "New")}
+                        </i>
+                      </span>
+                      <span className="fz-newdrop-body">
+                        <small>{p.cat}</small>
+                        <strong>{p.name}</strong>
+                        <span className="fz-newdrop-price">
+                          <b>{p.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b>
+                          <em>{t("ج.م", "EGP")}</em>
+                          {off > 0 && p.oldPrice ? (
+                            <s>{p.oldPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</s>
+                          ) : null}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
       <section className="section">
         <div className="container">
           {/* R19 D241: category data is sourced from /api/public, never sample UI values. */}
@@ -20680,15 +20811,17 @@ const ProductDetailPage = ({
         style={{ padding: viewportWidth() < 768 ? "24px 16px" : "48px 24px" }}
       >
         <div
+          className="fz-pd"
           style={{
             display: "grid",
-            gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 1fr"),
-            gap: viewportWidth() < 768 ? 24 : 48,
+            gridTemplateColumns: responsiveColumns("1fr", "1fr", "1.05fr 1fr"),
+            gap: viewportWidth() < 768 ? 20 : 40,
             alignItems: "start",
           }}
         >
-          <div>
+          <div className="fz-pd-gallery">
             <div
+              className="fz-pd-main"
               style={{
                 borderRadius: 12,
                 overflow: "hidden",
@@ -20751,19 +20884,21 @@ const ProductDetailPage = ({
               )}
             </div>
             <div
+              className="fz-pd-thumbs"
               style={{
                 display: "grid",
                 gridTemplateColumns: responsiveColumns(
-                  "repeat(3, 1fr)",
                   "repeat(4, 1fr)",
-                  "repeat(4, 1fr)",
+                  "repeat(5, 1fr)",
+                  "repeat(5, 1fr)",
                 ),
-                gap: 8,
+                gap: 10,
               }}
             >
               {gallery.map((item, i) => (
                 <div
                   key={`${product.id ?? product.name}-${i}`}
+                  className={`fz-pd-thumb${i === selectedImage ? " is-on" : ""}`}
                   onClick={() => setSelectedImage(i)}
                   style={{
                     borderRadius: 8,
@@ -20794,14 +20929,15 @@ const ProductDetailPage = ({
               ))}
             </div>
           </div>
-          <div>
+          <div className="fz-pd-info">
             <span
-              className="tag"
+              className="tag fz-pd-cat"
               style={{ marginBottom: 12, display: "inline-flex" }}
             >
               {product.cat}
             </span>
             <h1
+              className="fz-pd-title"
               style={{
                 fontSize: viewportWidth() < 768 ? 22 : 30,
                 fontWeight: 900,
@@ -20821,6 +20957,7 @@ const ProductDetailPage = ({
               }}
             >
               <span
+                className="fz-pd-price"
                 style={{
                   fontSize: viewportWidth() < 768 ? 34 : 42,
                   fontWeight: 900,
@@ -21042,6 +21179,7 @@ const ProductDetailPage = ({
               }}
             >
               <div
+                className="fz-pd-qty"
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -21087,7 +21225,7 @@ const ProductDetailPage = ({
                 </button>
               </div>
               <button
-                className="btn-primary"
+                className="btn-primary fz-pd-add"
                 style={{
                   flex: 1,
                   minWidth: 160,
@@ -21126,13 +21264,17 @@ const ProductDetailPage = ({
               </button>
             </div>
 
-            <div className="card" style={{ padding: 18 }}>
-              <div style={{ color: C.gray, fontSize: 13, marginBottom: 8 }}>
-                {t("الرصيد الحالي بالمحفظة", "Current wallet balance")}
+            <div className="fz-pd-perks">
+              <span>🛍️ {t("استلام من النادي أو توصيل", "Pick up at the club or delivery")}</span>
+              <span>💳 {t("ادفعي من المحفظة واكسبي فيتزونات", "Pay from your wallet and earn FitZonas")}</span>
+            </div>
+
+            <div className="fz-pd-wallet">
+              <div>
+                <small>{t("الرصيد الحالي بالمحفظة", "Current wallet balance")}</small>
+                <b>{formatCurrency(walletBalance)} <em>{t("ج.م", "EGP")}</em></b>
               </div>
-              <div style={{ color: C.gold, fontWeight: 900, fontSize: 24 }}>
-                {formatCurrency(walletBalance)}
-              </div>
+              <span aria-hidden="true">👛</span>
             </div>
 
             {/* وسائل الدفع */}
@@ -22570,66 +22712,28 @@ const CartPage = ({
         }}
       >
         <div className="container">
-          <div
-            style={{
-              display: "flex",
-              gap: viewportWidth() < 480 ? 8 : 16,
-              justifyContent: "center",
-              alignItems: "center",
-              flexWrap: "nowrap",
-              overflowX: "auto",
-              padding: "0 8px",
-            }}
-          >
-            {[
-              ["cart", t("السلة", "Cart")],
-              ["address", t("العنوان", "Address")],
-              ["delivery", t("الشحن", "Shipping")],
-              ["payment", t("الدفع", "Payment")],
-            ].map(([s, label], i) => (
-              <div
-                key={s}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  flexShrink: 0,
-                }}
-              >
-                <div
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: "50%",
-                    background: step === s ? C.red : C.grayDark,
-                    color: "#fff",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: 700,
-                    fontSize: 12,
-                    flexShrink: 0,
-                  }}
-                >
-                  {i + 1}
-                </div>
-                <span
-                  style={{
-                    fontWeight: 700,
-                    fontSize: viewportWidth() < 480 ? 12 : 14,
-                    color: step === s ? C.white : C.gray,
-                  }}
-                >
-                  {label}
-                </span>
-                {i < 3 && (
-                  <span style={{ color: C.grayDark, fontSize: 12 }}>
-                    {lang === "ar" ? "←" : "→"}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
+          {(() => {
+            const order = ["cart", "address", "delivery", "payment"];
+            const current = Math.max(0, order.indexOf(step));
+            return (
+              <ol className="fz-cart-steps">
+                {[
+                  ["cart", t("السلة", "Cart"), "🛍️"],
+                  ["address", t("العنوان", "Address"), "📍"],
+                  ["delivery", t("الشحن", "Shipping"), "🚚"],
+                  ["payment", t("الدفع", "Payment"), "💳"],
+                ].map(([s, label, icon], i) => (
+                  <li
+                    key={s}
+                    className={`${i < current ? "is-done" : ""}${i === current ? " is-now" : ""}`}
+                  >
+                    <span className="fz-cart-step-dot">{i < current ? "✓" : icon}</span>
+                    <span className="fz-cart-step-label">{label}</span>
+                  </li>
+                ))}
+              </ol>
+            );
+          })()}
         </div>
       </section>
 
@@ -22662,15 +22766,9 @@ const CartPage = ({
           <div>
             {step === "cart" && (
               <div>
-                <h2
-                  style={{
-                    fontWeight: 800,
-                    fontSize: 22,
-                    color: C.white,
-                    marginBottom: 20,
-                  }}
-                >
-                  {t("السلة", "Cart")}
+                <h2 className="fz-cart-title">
+                  {t("سلة المشتريات", "Your cart")}
+                  <span>{cartItems.length.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</span>
                 </h2>
                 {cartItems.length === 0 && (
                   <div
@@ -22686,7 +22784,7 @@ const CartPage = ({
                 {cartItems.map((item) => (
                   <div
                     key={`${item.productId}-${item.size ?? ""}`}
-                    className="card"
+                    className="card fz-cart-item"
                     style={{
                       padding: 18,
                       marginBottom: 12,
@@ -23590,21 +23688,15 @@ const CartPage = ({
           </div>
 
           <div
-            className="card"
+            className="card fz-cart-summary"
             style={{
               padding: 24,
               position: viewportWidth() < 1024 ? "static" : "sticky",
               top: 90,
             }}
           >
-            <h3
-              style={{
-                fontWeight: 800,
-                fontSize: 17,
-                color: C.white,
-                marginBottom: 16,
-              }}
-            >
+            <h3 className="fz-cart-summary-head">
+              <span aria-hidden="true">🧾</span>
               {t("ملخص الطلب", "Order summary")}
             </h3>
             {cartItems.map((item) => (

@@ -3143,18 +3143,18 @@ function BookingsTab({ bookings }: {
             alignItems: "center",
             justifyContent: "center",
             padding: 16,
-            background: "rgba(0,0,0,.78)",
+            background: "rgba(43,15,30,.55)",
             backdropFilter: "blur(8px)",
           }}
         >
           <div
             style={{
-              background: "#111",
+              background: "#fff",
               borderRadius: 22,
               maxWidth: 920,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(0,0,0,.6)",
-              border: "1px solid rgba(255,255,255,.12)",
+              boxShadow: "0 30px 80px rgba(43,15,30,.3)",
+              border: "1px solid #F5D0E0",
               maxHeight: "92vh",
               display: "flex",
               flexDirection: "column",
@@ -3168,14 +3168,14 @@ function BookingsTab({ bookings }: {
                 alignItems: "center",
                 justifyContent: "space-between",
                 flexShrink: 0,
-                borderBottom: "1px solid rgba(255,255,255,.08)",
+                borderBottom: "1px solid #F5D0E0",
               }}
             >
               <div>
-                <h3 style={{ color: "#fff", fontWeight: 900, fontSize: 18 }}>
+                <h3 style={{ color: "#2B0F1E", fontWeight: 900, fontSize: 18 }}>
                   {t("طلب استبدال كلاس", "Request Class Exchange")}
                 </h3>
-                <p style={{ color: "#c9b9c1", fontSize: 13, marginTop: 4 }}>
+                <p style={{ color: "#6E4A5C", fontSize: 13, marginTop: 4 }}>
                   {t(
                     "اختاري الكلاس المطلوب. الإدارة ستراجع الطلب وتحدد الحصتين اللتين سيتم استبدالهما.",
                     "Choose the requested class. Administration will review the request and select the two sessions to be exchanged.",
@@ -3196,7 +3196,7 @@ function BookingsTab({ bookings }: {
                 style={{
                   background: "none",
                   border: "none",
-                  color: "#c9b9c1",
+                  color: "#6E4A5C",
                   fontSize: 26,
                   cursor: "pointer",
                   lineHeight: 1,
@@ -3228,7 +3228,7 @@ function BookingsTab({ bookings }: {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="sticky top-0 z-10 bg-[#111] pb-2">
+                  <div className="sticky top-0 z-10 bg-white pb-2">
                     <input
                       type="search"
                       value={exchangeScheduleSearch}
@@ -3454,22 +3454,22 @@ function BookingsTab({ bookings }: {
       )}
 
       {editingBooking && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,.78)", backdropFilter: "blur(8px)" }}>
-          <div style={{ background: "#111", borderRadius: 22, maxWidth: 920, width: "100%", boxShadow: "0 24px 60px rgba(0,0,0,.6)", border: "1px solid rgba(255,255,255,.12)", maxHeight: "92vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, borderBottom: "1px solid rgba(255,255,255,.08)" }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(43,15,30,.55)", backdropFilter: "blur(8px)" }}>
+          <div style={{ background: "#fff", borderRadius: 22, maxWidth: 920, width: "100%", boxShadow: "0 30px 80px rgba(43,15,30,.3)", border: "1px solid #F5D0E0", maxHeight: "92vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, borderBottom: "1px solid #F5D0E0" }}>
               <div>
-                <h3 style={{ color: "#fff", fontWeight: 900, fontSize: 18 }}>
+                <h3 style={{ color: "#2B0F1E", fontWeight: 900, fontSize: 18 }}>
                   {editingBooking && isPastBooking(editingBooking)
                     ? t("طلب تعويض حصة سابقة", "Request Missed-Class Makeup")
                     : t("طلب تغيير موعد الحجز", "Request Booking Reschedule")}
                 </h3>
-                <p style={{ color: "#c9b9c1", fontSize: 13, marginTop: 4 }}>
+                <p style={{ color: "#6E4A5C", fontSize: 13, marginTop: 4 }}>
                   {t("طلب تغيير", "Reschedule request")}: {editingBooking.className}
                 </p>
               </div>
               <button
                 onClick={() => { setEditingBooking(null); setSelectedScheduleId(null); setAbsenceReason(""); setUpdateError(null); }}
-                style={{ background: "none", border: "none", color: "#c9b9c1", fontSize: 26, cursor: "pointer", lineHeight: 1, padding: "0 4px" }}
+                style={{ background: "none", border: "none", color: "#6E4A5C", fontSize: 26, cursor: "pointer", lineHeight: 1, padding: "0 4px" }}
               >×</button>
             </div>
 
@@ -7093,9 +7093,9 @@ export default function AccountClient({ data }: { data: AccountData }) {
       : undefined;
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="account-theme min-h-screen bg-[radial-gradient(circle_at_top,rgba(255,140,190,0.22),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,186,216,0.16),transparent_30%),linear-gradient(180deg,#2a0f1b_0%,#391320_48%,#4a1b2d_100%)] text-[#fff4f8]">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="account-theme fz-acct min-h-screen bg-[radial-gradient(circle_at_top,rgba(255,140,190,0.22),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,186,216,0.16),transparent_30%),linear-gradient(180deg,#2a0f1b_0%,#391320_48%,#4a1b2d_100%)] text-[#fff4f8]">
       {/* ── Header ── */}
-      <div className="border-b border-[#ffbcdb]/20 bg-[#14060d]/92 backdrop-blur-xl">
+      <div className="fz-acct-head border-b border-[#ffbcdb]/20 bg-[#14060d]/92 backdrop-blur-xl">
         <div className="max-w-5xl mx-auto px-4 py-6">
           <div className="flex items-center gap-4">
             {(() => {
