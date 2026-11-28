@@ -375,6 +375,13 @@ const css = `
   .fz-review-who b{font-size:14px;color:${C.white};}
   @media(max-width:640px){.fz-review{width:280px;flex-basis:280px;}}
   @media(prefers-reduced-motion:reduce){.fz-reviews-track{animation:none;}.fz-reviews{overflow-x:auto;}}
+  .fz-steps{list-style:none;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;}
+  .fz-steps li{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;background:#fff;border:1px solid ${C.border};font-size:13px;font-weight:700;color:${C.gray};}
+  .fz-steps li span{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${C.bgCard2};color:${C.gray};font-weight:800;font-size:12px;}
+  .fz-steps li.is-on{border-color:${C.red};color:${C.white};}
+  .fz-steps li.is-on span{background:${C.red};color:#fff;}
+  .fz-goal-check{position:absolute;top:18px;inset-inline-end:18px;z-index:2;width:32px;height:32px;border-radius:50%;background:${C.red};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 6px 16px rgba(224,21,111,.35);}
+  .fz-goal-more{position:absolute;top:18px;inset-inline-start:18px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92);color:${C.berry};font-size:12px;font-weight:800;}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -3986,13 +3993,13 @@ const PrivateBookingModal = ({
     >
       <div
         style={{
-          background: "#0e0812",
+          background: "#fff",
           borderRadius: _w < 640 ? "0 0 24px 24px" : 20,
           maxWidth: 560,
           width: "100%",
           margin: "0 auto",
-          boxShadow: "0 24px 60px rgba(0,0,0,.7)",
-          border: "1px solid rgba(255,255,255,.1)",
+          boxShadow: "0 30px 80px rgba(43,15,30,.35)",
+          border: `1px solid ${C.border}`,
           padding: _w < 640 ? "16px 14px 28px" : 28,
           marginBottom: _w < 640 ? 24 : 0,
         }}
@@ -4011,7 +4018,7 @@ const PrivateBookingModal = ({
               style={{
                 fontWeight: 900,
                 fontSize: _w < 640 ? 17 : 20,
-                color: "#fff",
+                color: C.white,
                 margin: 0,
                 lineHeight: 1.3,
               }}
@@ -4028,9 +4035,9 @@ const PrivateBookingModal = ({
             onClick={onClose}
             style={{
               border: "none",
-              background: "rgba(255,255,255,.1)",
+              background: C.bgCard2,
               borderRadius: 10,
-              color: "#ccc",
+              color: C.gray,
               fontSize: 20,
               cursor: "pointer",
               width: 40,
@@ -4055,13 +4062,13 @@ const PrivateBookingModal = ({
             padding: "10px 14px",
             marginBottom: 20,
             fontSize: 12,
-            color: "#ffb7d0",
+            color: C.gray,
             lineHeight: 1.9,
           }}
         >
           {isPrivate ? (
             <>
-              <strong style={{ color: "#fff" }}>
+              <strong style={{ color: C.white }}>
                 🎯 {t("برايفيت", "Private")} —
               </strong>{" "}
               {t(
@@ -4078,7 +4085,7 @@ const PrivateBookingModal = ({
             </>
           ) : (
             <>
-              <strong style={{ color: "#fff" }}>
+              <strong style={{ color: C.white }}>
                 👥 {t("ميني برايفيت", "Mini Private")} —
               </strong>{" "}
               {t(
@@ -4096,7 +4103,7 @@ const PrivateBookingModal = ({
           )}
         </div>
 
-        <p style={{ fontSize: 12, color: "#888", marginBottom: 20 }}>
+        <p style={{ fontSize: 12, color: C.gray, marginBottom: 20 }}>
           {t(
             "من فضلك أملئي البيانات بدقة عشان نقدر نعمل برنامج مناسب ليكي 100% 👌",
             "Please fill in accurately so we can build the perfect program for you 100% 👌",
@@ -12496,7 +12503,7 @@ const MembershipsPage = ({
         >
           <div
             style={{
-              background: "#1a0a2e",
+              background: "#fff",
               borderRadius: 22,
               padding: 28,
               maxWidth: 460,
@@ -12513,7 +12520,7 @@ const MembershipsPage = ({
                 marginBottom: 6,
               }}
             >
-              <h2 style={{ fontWeight: 900, fontSize: 20, color: "#fff" }}>
+              <h2 style={{ fontWeight: 900, fontSize: 20, color: C.white }}>
                 {t("اختاري عدد الشهور", "Select number of months")}
               </h2>
               <button
@@ -12523,13 +12530,13 @@ const MembershipsPage = ({
                   background: "none",
                   fontSize: 22,
                   cursor: "pointer",
-                  color: "#aaa",
+                  color: C.gray,
                 }}
               >
                 ×
               </button>
             </div>
-            <p style={{ color: "#bbb", fontSize: 13, marginBottom: 22 }}>
+            <p style={{ color: C.gray, fontSize: 13, marginBottom: 22 }}>
               {t(
                 `سعر الشهر الواحد: ${customMonthsPlan.price} ج.م — خصم ${customMonthsPlan.discountPct ?? 0}%`,
                 `Price per month: ${customMonthsPlan.price} EGP — ${customMonthsPlan.discountPct ?? 0}% discount`,
@@ -12566,20 +12573,20 @@ const MembershipsPage = ({
                       minWidth: 120,
                       padding: "14px 10px",
                       borderRadius: 14,
-                      border: `2px solid ${selected ? C.red : "rgba(255,255,255,.15)"}`,
+                      border: `2px solid ${selected ? C.red : C.border}`,
                       background: selected
                         ? "rgba(233,30,99,.18)"
-                        : "rgba(255,255,255,.04)",
+                        : C.bgCard2,
                       cursor: "pointer",
                       textAlign: "center",
                     }}
                   >
                     <div
-                      style={{ fontWeight: 900, fontSize: 18, color: "#fff" }}
+                      style={{ fontWeight: 900, fontSize: 18, color: C.white }}
                     >
                       {m} {t("شهور", "months")}
                     </div>
-                    <div style={{ fontSize: 11, color: "#bbb", marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                       {customMonthsPlan.price} × {m} ={" "}
                       <span style={{ color: "#f87" }}>
                         {customMonthsPlan.price * m} ج.م
@@ -12793,7 +12800,7 @@ const MembershipsPage = ({
                             width: "100%",
                             borderRadius: 10,
                             border: `1px solid ${C.border}`,
-                            background: "rgba(255,255,255,0.04)",
+                            background: C.bgCard2,
                             color: C.white,
                             fontSize: 13,
                             padding: "8px 12px",
@@ -12898,13 +12905,13 @@ const MembershipsPage = ({
         >
           <div
             style={{
-              background: "#111",
+              background: "#fff",
               borderRadius: 18,
               padding: viewportWidth() < 640 ? 16 : 28,
               maxWidth: 1060,
               width: "100%",
               boxShadow: "0 24px 60px rgba(0,0,0,.45)",
-              border: "1px solid rgba(255,255,255,.12)",
+              border: `1px solid ${C.border}`,
               marginTop: "auto",
               marginBottom: "auto",
             }}
@@ -12976,7 +12983,7 @@ const MembershipsPage = ({
                   border: "1px solid rgba(233,30,99,.25)",
                   borderRadius: 10,
                   padding: 12,
-                  color: "#ffb7d0",
+                  color: C.gray,
                   fontSize: 12,
                   marginBottom: 16,
                 }}
@@ -13236,8 +13243,8 @@ const MembershipsPage = ({
                     <div>
                       <div
                         style={{
-                          background: "rgba(255,255,255,.04)",
-                          border: "1px solid rgba(255,255,255,.12)",
+                          background: C.bgCard2,
+                          border: `1px solid ${C.border}`,
                           borderRadius: 14,
                           padding: 18,
                           color: "#c9b9c1",
@@ -13264,7 +13271,7 @@ const MembershipsPage = ({
                           style={{
                             padding: "10px 20px",
                             borderRadius: 10,
-                            border: "1px solid rgba(255,255,255,.15)",
+                            border: `1px solid ${C.border}`,
                             background: "transparent",
                             color: "#c9b9c1",
                             cursor: "pointer",
@@ -13338,11 +13345,11 @@ const MembershipsPage = ({
                             style={{
                               padding: "18px 12px",
                               borderRadius: 14,
-                              border: `2px solid ${daysPerWeek === n ? C.red : "rgba(255,255,255,.15)"}`,
+                              border: `2px solid ${daysPerWeek === n ? C.red : C.border}`,
                               background:
                                 daysPerWeek === n
                                   ? "rgba(233,30,99,.18)"
-                                  : "rgba(255,255,255,.04)",
+                                  : C.bgCard2,
                               color: daysPerWeek === n ? "#fff" : "#c9b9c1",
                               fontWeight: daysPerWeek === n ? 800 : 500,
                               fontSize: 15,
@@ -13399,7 +13406,7 @@ const MembershipsPage = ({
                         style={{
                           padding: "10px 20px",
                           borderRadius: 10,
-                          border: "1px solid rgba(255,255,255,.15)",
+                          border: `1px solid ${C.border}`,
                           background: "transparent",
                           color: "#c9b9c1",
                           cursor: "pointer",
@@ -13423,7 +13430,7 @@ const MembershipsPage = ({
                           border: "none",
                           background: daysPerWeek
                             ? C.red
-                            : "rgba(255,255,255,.1)",
+                            : C.blush,
                           color: daysPerWeek ? "#fff" : "#666",
                           cursor: daysPerWeek ? "pointer" : "not-allowed",
                           fontWeight: 700,
@@ -13489,7 +13496,7 @@ const MembershipsPage = ({
                         ← تغيير الأيام
                       </button>
                     )}
-                    <div style={{ color: "#fff", fontSize: 12 }}>
+                    <div style={{ color: C.white, fontSize: 12 }}>
                       تم اختيار {scheduleSelections.length}
                     </div>
                   </div>
@@ -15292,8 +15299,7 @@ const MembershipsPage = ({
       <section
         id="memberships"
         style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "64px 0",
+          padding: "34px 0 10px",
           scrollMarginTop: 120,
         }}
       >
@@ -15304,10 +15310,26 @@ const MembershipsPage = ({
           >
             {t("الأهداف والاشتراكات", "Goals and memberships")}
           </span>
+          {/* Steps: goal → plan → health survey → times (the flow itself is unchanged) */}
+          <ol className="fz-steps" aria-label={t("خطوات الاشتراك", "Subscription steps")}>
+            {[
+              t("الهدف", "Goal"),
+              t("الباقة", "Plan"),
+              t("الاستبيان", "Health survey"),
+              t("المواعيد", "Times"),
+            ].map((label, i) => (
+              <li key={label} className={i === 0 ? "is-on" : undefined}>
+                <span>{i + 1}</span>
+                {label}
+              </li>
+            ))}
+          </ol>
           <h1
             style={{
-              fontSize: viewportWidth() < 768 ? 32 : 44,
+              fontFamily: "var(--fz-display)",
+              fontSize: "clamp(32px,4.6vw,58px)",
               fontWeight: 900,
+              lineHeight: 1.3,
               marginBottom: 12,
               color: C.white,
             }}
@@ -15484,17 +15506,28 @@ const MembershipsPage = ({
                           }
                           toggleGoal(goal.id);
                         }}
-                        className="card card-hover"
+                        className="card card-hover fz-goal"
+                        aria-pressed={hasChildren ? undefined : active}
                         style={{
                           border: active
                             ? `2px solid ${C.red}`
                             : `1px solid ${C.border}`,
-                          padding: 14,
+                          padding: 10,
                           textAlign: "center",
-                          background: active ? "rgba(233,30,99,.08)" : C.bgCard,
+                          background: active ? C.blush : C.bgCard,
                           cursor: "pointer",
+                          position: "relative",
+                          borderRadius: 30,
                         }}
                       >
+                        {active && (
+                          <span className="fz-goal-check" aria-hidden="true">✓</span>
+                        )}
+                        {hasChildren && (
+                          <span className="fz-goal-more">
+                            {t("أهداف فرعية", "Sub-goals")} {lang === "ar" ? "←" : "→"}
+                          </span>
+                        )}
                         <div style={{ marginBottom: 12 }}>
                           {goal.image ? (
                             <img
@@ -15505,19 +15538,19 @@ const MembershipsPage = ({
                                 width: "100%",
                                 height: "auto",
                                 aspectRatio: "4 / 3",
-                                maxHeight: 200,
+                                maxHeight: 240,
                                 objectFit: "cover",
                                 objectPosition: "top",
                                 display: "block",
-                                borderRadius: 12,
+                                borderRadius: 22,
                               }}
                             />
                           ) : (
                             <div
                               style={{
-                                height: 120,
-                                borderRadius: 12,
-                                background: "rgba(233,30,99,.08)",
+                                height: 150,
+                                borderRadius: 22,
+                                background: `linear-gradient(135deg, ${C.blush}, ${C.lilac})`,
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -15531,9 +15564,12 @@ const MembershipsPage = ({
                         </div>
                         <div
                           style={{
+                            fontFamily: "var(--fz-display)",
                             fontWeight: 800,
-                            fontSize: 14,
+                            fontSize: 19,
+                            lineHeight: 1.45,
                             color: C.white,
+                            padding: "0 6px",
                           }}
                         >
                           {goal.name}
@@ -15543,7 +15579,9 @@ const MembershipsPage = ({
                             style={{
                               marginTop: 6,
                               color: C.gray,
-                              fontSize: 12,
+                              fontSize: 13,
+                              lineHeight: 1.7,
+                              padding: "0 6px 6px",
                             }}
                           >
                             {goal.description}
@@ -15757,32 +15795,39 @@ const MembershipsPage = ({
                     ref={featuredCardRef}
                     style={{
                       marginBottom: 32,
-                      borderRadius: 20,
-                      border: "2px solid rgba(199,0,114,0.45)",
-                      background:
-                        "linear-gradient(135deg, rgba(28,0,22,0.97) 0%, rgba(48,0,32,0.97) 60%, rgba(33,0,25,0.97) 100%)",
-                      boxShadow:
-                        "0 20px 60px rgba(199,0,114,0.15), 0 4px 20px rgba(0,0,0,0.4)",
+                      borderRadius: 40,
+                      border: "none",
+                      background: C.berryDeep,
+                      boxShadow: "0 30px 70px rgba(91,18,56,.25)",
                       overflow: "hidden",
                       position: "relative",
                     }}
                   >
                     {/* Accent shimmer top border */}
                     <div
+                      aria-hidden="true"
                       style={{
-                        height: 3,
-                        background:
-                          "linear-gradient(90deg, transparent, #c70072, #e0359a, #c70072, transparent)",
+                        position: "absolute",
+                        width: 320,
+                        height: 320,
+                        borderRadius: "50%",
+                        background: C.hot,
+                        opacity: 0.3,
+                        filter: "blur(80px)",
+                        insetInlineEnd: -80,
+                        top: -120,
+                        pointerEvents: "none",
                       }}
                     />
 
                     <div
                       style={{
-                        padding: "24px 20px 20px",
+                        padding: viewportWidth() < 640 ? "26px 20px 22px" : "36px 40px",
                         display: "flex",
                         flexWrap: "wrap",
                         gap: 24,
                         alignItems: "flex-start",
+                        position: "relative",
                       }}
                     >
                       {/* Left: Info */}
@@ -16127,19 +16172,21 @@ const MembershipsPage = ({
                           ? `2px solid ${C.red}`
                           : `1px solid ${C.border}`,
                         boxShadow: p.popular
-                          ? `0 8px 28px rgba(233,30,99,.22)`
-                          : "0 4px 16px rgba(0,0,0,.18)",
+                          ? `0 18px 40px rgba(224,21,111,.2)`
+                          : "none",
                         overflow: "hidden",
                         display: "flex",
                         flexDirection: "column",
                         scrollMarginTop: "110px",
-                        borderRadius: 18,
+                        borderRadius: 28,
                       }}
                     >
                       {/* Accent bar */}
                       <div
                         style={{
-                          height: 4,
+                          height: 6,
+                          margin: "10px 22px 0",
+                          borderRadius: 999,
                           background: p.color,
                           flexShrink: 0,
                         }}
@@ -16149,9 +16196,11 @@ const MembershipsPage = ({
                       {p.image && (
                         <div
                           style={{
-                            height: 110,
+                            height: 140,
                             overflow: "hidden",
                             flexShrink: 0,
+                            margin: "10px 10px 0",
+                            borderRadius: 20,
                           }}
                         >
                           <img
@@ -16171,8 +16220,8 @@ const MembershipsPage = ({
                       {/* Header */}
                       <div
                         style={{
-                          padding: "14px 16px 12px",
-                          background: `${p.color}12`,
+                          padding: "14px 18px 12px",
+                          background: "transparent",
                           borderBottom: `1px solid ${C.border}`,
                         }}
                       >
@@ -16192,23 +16241,23 @@ const MembershipsPage = ({
                                 style={{
                                   background: C.redText,
                                   color: "#fff",
-                                  padding: "2px 9px",
+                                  padding: "5px 11px",
                                   borderRadius: 999,
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: 800,
                                 }}
                               >
-                                ⭐ {t("الأكثر شعبية", "Popular")}
+                                {t("الأكثر طلبًا", "Most popular")}
                               </span>
                             )}
                             {hasDiscount && discountPercent != null && (
                               <span
                                 style={{
-                                  background: C.gold,
-                                  color: "#000",
-                                  padding: "2px 9px",
+                                  background: C.blush,
+                                  color: C.redText,
+                                  padding: "5px 11px",
                                   borderRadius: 999,
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: 800,
                                 }}
                               >
@@ -16224,11 +16273,12 @@ const MembershipsPage = ({
                         {/* Plan name */}
                         <h3
                           style={{
+                            fontFamily: "var(--fz-display)",
                             fontWeight: 800,
-                            fontSize: 14,
+                            fontSize: 18,
                             color: C.white,
                             marginBottom: 10,
-                            lineHeight: 1.4,
+                            lineHeight: 1.45,
                           }}
                         >
                           {p.name}
@@ -16245,9 +16295,10 @@ const MembershipsPage = ({
                         >
                           <span
                             style={{
-                              fontSize: 26,
+                              fontFamily: "var(--fz-display)",
+                              fontSize: 32,
                               fontWeight: 900,
-                              color: p.color,
+                              color: C.white,
                               lineHeight: 1,
                             }}
                           >
@@ -16287,9 +16338,9 @@ const MembershipsPage = ({
                               style={{
                                 fontSize: 11,
                                 color: C.gray,
-                                background: `${p.color}18`,
-                                padding: "2px 8px",
-                                borderRadius: 6,
+                                background: C.bgCard2,
+                                padding: "5px 10px",
+                                borderRadius: 999,
                               }}
                             >
                               🎯 {p.sessionsCount} {t("حصة", "sessions")}
@@ -16299,9 +16350,9 @@ const MembershipsPage = ({
                             style={{
                               fontSize: 11,
                               color: C.gray,
-                              background: `${C.border}`,
-                              padding: "2px 8px",
-                              borderRadius: 6,
+                              background: C.bgCard2,
+                              padding: "5px 10px",
+                              borderRadius: 999,
                             }}
                           >
                             📅 {p.durationDays} {t("يوم", "days")}
@@ -16356,8 +16407,8 @@ const MembershipsPage = ({
                           style={{
                             width: "100%",
                             marginTop: 14,
-                            padding: "10px 12px",
-                            borderRadius: 10,
+                            padding: "12px 12px",
+                            borderRadius: 999,
                             border: `2px solid ${p.color}`,
                             background: p.popular ? p.color : "transparent",
                             color: p.popular ? "#fff" : p.color,
@@ -26630,19 +26681,19 @@ const TrainersPage = ({
             alignItems: "flex-start",
             justifyContent: "center",
             padding: _w < 640 ? "0" : "20px 12px",
-            background: "rgba(0,0,0,.82)",
+            background: "rgba(43,15,30,.55)",
             backdropFilter: "blur(10px)",
             overflowY: "auto",
           }}
         >
           <div
             style={{
-              background: "#111",
-              borderRadius: _w < 640 ? "0 0 24px 24px" : 20,
+              background: "#fff",
+              borderRadius: _w < 640 ? "0 0 28px 28px" : 30,
               maxWidth: 580,
               width: "100%",
-              boxShadow: "0 24px 60px rgba(0,0,0,.7)",
-              border: "1px solid rgba(255,255,255,.12)",
+              boxShadow: "0 30px 80px rgba(43,15,30,.35)",
+              border: `1px solid ${C.border}`,
               marginBottom: _w < 640 ? 24 : 0,
             }}
           >
@@ -26741,38 +26792,38 @@ const TrainersPage = ({
                   justifyContent: "space-around",
                   gap: 8,
                   marginBottom: 20,
-                  background: "rgba(255,255,255,.04)",
+                  background: C.bgCard2,
                   borderRadius: 12,
                   padding: "14px 8px",
                 }}
               >
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18, color: C.gold }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: C.goldDark }}>
                     ⭐ {trainerDetailModal.rating}
                   </div>
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                     {t("التقييم", "Rating")}
                   </div>
                 </div>
                 <div
-                  style={{ width: 1, background: "rgba(255,255,255,.08)" }}
+                  style={{ width: 1, background: C.border }}
                 />
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18, color: "#fff" }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: C.white }}>
                     {trainerDetailModal.sessionsCount}
                   </div>
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                     {t("جلسة", "Sessions")}
                   </div>
                 </div>
                 <div
-                  style={{ width: 1, background: "rgba(255,255,255,.08)" }}
+                  style={{ width: 1, background: C.border }}
                 />
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18, color: "#fff" }}>
+                  <div style={{ fontWeight: 800, fontSize: 18, color: C.white }}>
                     {trainerDetailModal.classesCount}
                   </div>
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
                     {t("كلاس", "Classes")}
                   </div>
                 </div>
@@ -26784,7 +26835,7 @@ const TrainersPage = ({
                   <div
                     style={{
                       fontWeight: 800,
-                      color: "#fff",
+                      color: C.white,
                       marginBottom: 8,
                       fontSize: 14,
                     }}
@@ -26792,7 +26843,7 @@ const TrainersPage = ({
                     {t("نبذة", "About")}
                   </div>
                   <p
-                    style={{ color: "#e8d8e0", fontSize: 14, lineHeight: 1.85 }}
+                    style={{ color: "#4B3341", fontSize: 14, lineHeight: 1.85 }}
                   >
                     {lang === "en"
                       ? trainerDetailModal.bioEn || trainerDetailModal.bio
@@ -26809,7 +26860,7 @@ const TrainersPage = ({
                   <div
                     style={{
                       fontWeight: 800,
-                      color: "#f9a8d4",
+                      color: C.redText,
                       marginBottom: 10,
                       fontSize: 14,
                     }}
@@ -26830,7 +26881,7 @@ const TrainersPage = ({
                           borderRadius: 20,
                           padding: "5px 14px",
                           fontSize: 12,
-                          color: "#ffb7d0",
+                          color: C.redText,
                         }}
                       >
                         🎓 {cert}
@@ -26877,7 +26928,7 @@ const TrainersPage = ({
                       borderRadius: 12,
                       border: `1px solid #c060e0`,
                       background: "rgba(160,60,200,0.45)",
-                      color: "#fff",
+                      color: C.white,
                       cursor: "pointer",
                       fontWeight: 700,
                       fontSize: 14,
