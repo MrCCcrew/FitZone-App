@@ -575,7 +575,7 @@ const css = `
   .fz-wk{display:none;margin-top:6px;background:#fff;border:1px solid ${C.border};border-radius:34px;padding:14px;box-shadow:0 24px 60px rgba(122,16,72,.08);}
   .fz-wk-grid{display:grid;gap:6px;}
   .fz-wk-corner{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:${C.gray};}
-  .fz-wk-day{position:sticky;top:96px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:20px;background:${C.berryDeep};color:#fff;}
+  .fz-wk-day{position:sticky;top:96px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:20px;background:linear-gradient(160deg,#7A1048,#4A0E2E);color:#fff;box-shadow:0 10px 22px rgba(91,18,56,.18);}
   .fz-wk-day strong{font-family:var(--fz-display);font-size:16px;font-weight:800;}
   .fz-wk-day span{font-size:11px;font-weight:800;background:${C.hot};padding:2px 10px;border-radius:999px;}
   .fz-wk-day.is-today{background:linear-gradient(135deg,${C.hot},${C.red});box-shadow:0 12px 26px rgba(224,21,111,.3);}
@@ -598,6 +598,17 @@ const css = `
     .fz-sch-days{display:none;}
     .fz-sch-hero-top{margin-bottom:0;}
   }
+  .fz-wk-sep{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:10px 0 2px;font-family:var(--fz-display);font-size:16px;font-weight:800;color:${C.redText};}
+  .fz-wk-sep span{width:34px;height:34px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:#FFF1D6;font-size:17px;}
+  .fz-wk-sep.is-pm{color:#5B21B6;}
+  .fz-wk-sep.is-pm span{background:#EDE4FF;}
+  .fz-wk-sep i{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,currentColor,transparent);opacity:.25;}
+  [dir="rtl"] .fz-wk-sep i{background:linear-gradient(270deg,currentColor,transparent);}
+  .fz-wk-time.is-pm{background:#F3EDFF;}
+  .fz-wk-time.is-pm b{color:#3B0764;}
+  .fz-wk-cell.is-pm{background:#FAF7FF;border-color:#ECE3FF;}
+  .fz-wk-cell.is-pm.is-today{background:#F4ECFF;border-color:rgba(124,58,237,.35);}
+  .fz-sch-block{display:flex;flex-direction:column;gap:10px;}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -18638,11 +18649,13 @@ const ClassDetailPage = ({ navigate }: { navigate: (p: string) => void }) => {
 
 // ─── SCHEDULE PAGE ────────────────────────────────────────────────────────────
 const SCHEDULE_TONES = [
-  { bg: "#FF2D87", fg: "#fff", soft: "rgba(255,255,255,.2)" },
-  { bg: "#7A1048", fg: "#fff", soft: "rgba(255,255,255,.16)" },
-  { bg: "#4A1D6B", fg: "#fff", soft: "rgba(255,255,255,.16)" },
-  { bg: "#C2185B", fg: "#fff", soft: "rgba(255,255,255,.18)" },
-  { bg: "#2B0F1E", fg: "#fff", soft: "rgba(255,255,255,.14)" },
+  { bg: "linear-gradient(135deg,#FF5FA2,#E0156F)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
+  { bg: "linear-gradient(135deg,#A78BFA,#7C3AED)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
+  { bg: "linear-gradient(135deg,#FF8A65,#F43F5E)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
+  { bg: "linear-gradient(135deg,#E879F9,#C026D3)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
+  { bg: "linear-gradient(135deg,#C2185B,#7A1048)", fg: "#fff", soft: "rgba(255,255,255,.2)" },
+  { bg: "linear-gradient(135deg,#818CF8,#4F46E5)", fg: "#fff", soft: "rgba(255,255,255,.22)" },
+  { bg: "linear-gradient(135deg,#FBBF24,#F97316)", fg: "#3B1A00", soft: "rgba(255,255,255,.35)" },
 ];
 
 type ScheduleEntry = {
@@ -18890,8 +18903,20 @@ const SchedulePage = () => {
                   ))}
                   {times.map((time, ri) => {
                     const tp = timeParts(time);
+                    const isPm = parseTime(time) >= 15 * 60;
+                    const prev = ri > 0 ? times[ri - 1] : null;
+                    const startsBlock = ri === 0 || (prev != null && (parseTime(prev) >= 15 * 60) !== isPm);
                     return [
-                      <div key={`t-${time}`} className={`fz-wk-time${ri % 2 ? " is-alt" : ""}`}>
+                      ...(startsBlock
+                        ? [
+                            <div key={`sep-${time}`} className={`fz-wk-sep${isPm ? " is-pm" : ""}`}>
+                              <span>{isPm ? "🌙" : "☀️"}</span>
+                              {isPm ? t("الفترة المسائية", "Evening classes") : t("الفترة الصباحية", "Morning classes")}
+                              <i />
+                            </div>,
+                          ]
+                        : []),
+                      <div key={`t-${time}`} className={`fz-wk-time${isPm ? " is-pm" : ""}`}>
                         <b>{tp.clock}</b>
                         <span>{tp.suffix}</span>
                       </div>,
@@ -18900,7 +18925,7 @@ const SchedulePage = () => {
                         return (
                           <div
                             key={`c-${d}-${time}`}
-                            className={`fz-wk-cell${ri % 2 ? " is-alt" : ""}${d === todayIdx ? " is-today" : ""}`}
+                            className={`fz-wk-cell${isPm ? " is-pm" : ""}${d === todayIdx ? " is-today" : ""}`}
                           >
                             {cell.length === 0 ? (
                               <i className="fz-wk-empty" aria-hidden="true" />
@@ -18960,11 +18985,20 @@ const SchedulePage = () => {
             <div className="fz-sch-timeline" key={`${activeDay}-${period}-${typeFilter}`}>
               {groups.map((g, gi) => {
                 const tp = timeParts(g.time);
+                const gPm = parseTime(g.time) >= 15 * 60;
+                const gStarts = gi === 0 || (parseTime(groups[gi - 1].time) >= 15 * 60) !== gPm;
                 const past = isToday && parseTime(g.time) + 60 < nowMinutes;
                 const isNext = g.time === nextTime;
                 return (
+                  <div key={g.time} className="fz-sch-block">
+                  {gStarts && (
+                    <div className={`fz-wk-sep${gPm ? " is-pm" : ""}`}>
+                      <span>{gPm ? "🌙" : "☀️"}</span>
+                      {gPm ? t("الفترة المسائية", "Evening classes") : t("الفترة الصباحية", "Morning classes")}
+                      <i />
+                    </div>
+                  )}
                   <div
-                    key={g.time}
                     className={`fz-sch-row${past ? " is-past" : ""}${isNext ? " is-next" : ""}`}
                     style={{ animationDelay: `${gi * 60}ms` }}
                   >
@@ -19013,6 +19047,7 @@ const SchedulePage = () => {
                         );
                       })}
                     </div>
+                  </div>
                   </div>
                 );
               })}
