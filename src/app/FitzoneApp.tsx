@@ -382,6 +382,25 @@ const css = `
   .fz-steps li.is-on span{background:${C.red};color:#fff;}
   .fz-goal-check{position:absolute;top:18px;inset-inline-end:18px;z-index:2;width:32px;height:32px;border-radius:50%;background:${C.red};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 6px 16px rgba(224,21,111,.35);}
   .fz-goal-more{position:absolute;top:18px;inset-inline-start:18px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92);color:${C.berry};font-size:12px;font-weight:800;}
+  .fz-offers-hero{position:relative;overflow:hidden;border-radius:44px;color:#fff;display:flex;gap:30px;align-items:center;flex-wrap:wrap;padding:40px 44px 76px;transition:background .5s;box-shadow:0 30px 70px rgba(91,18,56,.25);}
+  .fz-offers-hero-glow{position:absolute;width:380px;height:380px;border-radius:50%;background:${C.hot};opacity:.35;filter:blur(90px);inset-inline-end:-100px;top:-140px;pointer-events:none;}
+  .fz-offers-hero-copy{position:relative;flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px;}
+  .fz-offers-hero-tag{align-self:flex-start;padding:7px 14px;border-radius:999px;background:${C.hot};font-size:13px;font-weight:800;}
+  .fz-offers-hero-title{font-family:var(--fz-display);font-size:clamp(26px,3.2vw,42px);font-weight:900;line-height:1.35;margin:0;}
+  .fz-offers-hero-sub{margin:0;color:#F3D2E2;line-height:1.85;font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .fz-offers-hero-price{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+  .fz-offers-hero-now{font-family:var(--fz-display);font-size:46px;font-weight:900;line-height:1;}
+  .fz-offers-hero-now small{font-size:16px;color:#FFC6DE;font-weight:600;}
+  .fz-offers-hero-old{color:#E9A9C6;text-decoration:line-through;font-size:18px;}
+  .fz-offers-hero-media{position:relative;flex:1 1 360px;min-width:0;aspect-ratio:4/3;border-radius:30px;overflow:hidden;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:72px;}
+  .fz-offers-hero-media img{width:100%;height:100%;object-fit:cover;display:block;}
+  .fz-offers-hero-nav{position:absolute;bottom:22px;inset-inline-start:44px;display:flex;align-items:center;gap:10px;}
+  .fz-offers-hero-nav>button{width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:${C.berry};font-size:18px;font-weight:900;cursor:pointer;}
+  .fz-offers-hero-nav>span{font-size:13px;color:#FFE1EE;margin-inline-start:4px;}
+  .fz-offers-hero-dots{display:flex;gap:6px;align-items:center;}
+  .fz-offers-hero-dots button{width:8px;height:8px;border-radius:9px;border:0;padding:0;background:rgba(255,255,255,.45);cursor:pointer;transition:width .3s;}
+  .fz-offers-hero-dots button[aria-current="true"]{width:28px;background:#fff;}
+  @media(max-width:767px){.fz-offers-hero{padding:22px 18px 76px;border-radius:32px;gap:18px;}.fz-offers-hero-media{order:-1;flex-basis:100%;}.fz-offers-hero-nav{inset-inline-start:18px;}.fz-offers-hero-now{font-size:38px;}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -17335,6 +17354,20 @@ const OffersPage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary?.authenticated, offers.length]);
 
+  // 2027 hero: rotates through every current offer (admin: Subscriptions → offers).
+  const [offerHeroIndex, setOfferHeroIndex] = useState(0);
+  const offerHeroPaused = useRef(false);
+  useEffect(() => {
+    if (offers.length < 2) return;
+    const timer = window.setInterval(() => {
+      if (!offerHeroPaused.current) {
+        setOfferHeroIndex((index) => (index + 1) % offers.length);
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [offers.length]);
+  const heroOffer = offers.length > 0 ? offers[offerHeroIndex % offers.length] : null;
+
   return (
     <div>
       {friendOffer ? (
@@ -17581,7 +17614,7 @@ const OffersPage = ({
                     padding: 14,
                     borderRadius: 12,
                     border: `1px solid ${C.border}`,
-                    background: "rgba(255,255,255,.05)",
+                    background: C.bgCard2,
                     marginBottom: 15,
                     display: "flex",
                     justifyContent: "space-between",
@@ -17697,7 +17730,7 @@ const OffersPage = ({
                         padding: 11,
                         borderRadius: 10,
                         border: `1px solid ${C.border}`,
-                        background: "rgba(255,255,255,.05)",
+                        background: C.bgCard2,
                         color: C.grayLight,
                         marginBottom: 9,
                       }}
@@ -18054,51 +18087,102 @@ ${friendInviteUrl(link.token)}`,
           </div>
         </div>
       ) : null}
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, #FFF5F8, ${C.bg})`,
-          padding: "64px 0",
-          textAlign: "center",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(circle at 30% 50%, rgba(200,162,0,.08), transparent 60%), radial-gradient(circle at 70% 50%, rgba(233,30,99,.08), transparent 60%)",
-          }}
-        />
-        <div className="container" style={{ position: "relative" }}>
-          <div
-            style={{
-              fontSize: viewportWidth() < 768 ? 42 : 56,
-              marginBottom: 16,
-            }}
-          >
-            🔥
+      <section style={{ padding: "28px 0 10px" }}>
+        <div className="container">
+          <div style={{ textAlign: "center", marginBottom: 22 }}>
+            <h1
+              style={{
+                fontFamily: "var(--fz-display)",
+                fontSize: "clamp(32px,4.6vw,58px)",
+                fontWeight: 900,
+                lineHeight: 1.3,
+                color: C.white,
+                marginBottom: 10,
+              }}
+            >
+              {t("العروض", "Offers")}{" "}
+              <span style={{ color: C.red }}>{t("والباقات", "and packages")}</span>
+            </h1>
+            <p style={{ color: C.gray, fontSize: 17, maxWidth: 680, margin: "0 auto" }}>
+              {t(
+                "عروض الاشتراكات والباقات الخاصة في فيت زون بني سويف لتبدأي أو تجددي اشتراكك بسعر أفضل.",
+                "Membership offers and special packages at Fit Zone Beni Suef to help you start or renew at a better price.",
+              )}
+            </p>
           </div>
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 32 : 44,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 12,
-            }}
-          >
-            {t("العروض", "Offers")}{" "}
-            <span style={{ color: C.red }}>
-              {t("والباقات", "and packages")}
-            </span>
-          </h1>
-          <p style={{ color: C.gray, fontSize: 17 }}>
-            {t(
-              "عروض الاشتراكات والباقات الخاصة في فيت زون بني سويف لتبدأي أو تجددي اشتراكك بسعر أفضل.",
-              "Membership offers and special packages at Fit Zone Beni Suef to help you start or renew at a better price.",
-            )}
-          </p>
+          {heroOffer && (() => {
+            const cd = getCountdownParts(heroOffer.expiresAt, offerClock);
+            const price = heroOffer.specialPrice ?? null;
+            const tones = [C.berryDeep, C.berry, "#8C1157", C.berryDeep];
+            return (
+              <div
+                className="fz-offers-hero"
+                style={{ background: tones[offerHeroIndex % tones.length] }}
+                onMouseEnter={() => { offerHeroPaused.current = true; }}
+                onMouseLeave={() => { offerHeroPaused.current = false; }}
+                aria-roledescription={t("عروض متقلبة", "rotating offers")}
+              >
+                <div className="fz-offers-hero-glow" aria-hidden="true" />
+                <div className="fz-offers-hero-copy">
+                  <span className="fz-offers-hero-tag">
+                    {heroOffer.type === "special" ? t("عرض خاص", "Special offer") : t("خصم متاح", "Active discount")}
+                    {!cd.expired && ` · ${t("ينتهي خلال", "Ends in")} ${cd.days}${t("ي", "d")} ${cd.hours}${t("س", "h")}`}
+                  </span>
+                  <h2 className="fz-offers-hero-title">{heroOffer.title}</h2>
+                  {heroOffer.description && <p className="fz-offers-hero-sub">{heroOffer.description}</p>}
+                  <div className="fz-offers-hero-price">
+                    {price != null && (
+                      <span className="fz-offers-hero-now">
+                        {formatCurrency(price)} <small>{t("ج.م", "EGP")}</small>
+                      </span>
+                    )}
+                    {heroOffer.priceBefore != null && price != null && heroOffer.priceBefore > price && (
+                      <span className="fz-offers-hero-old">{formatCurrency(heroOffer.priceBefore)}</span>
+                    )}
+                    {heroOffer.discount > 0 && price == null && (
+                      <span className="fz-offers-hero-now">{t(`خصم ${heroOffer.discount}%`, `${heroOffer.discount}% off`)}</span>
+                    )}
+                  </div>
+                  <button
+                    className="btn-primary"
+                    style={{ background: "#fff", color: C.berry, alignSelf: "flex-start" }}
+                    onClick={() => {
+                      document
+                        .getElementById(`offer-card-${heroOffer.id}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                  >
+                    {t("تفاصيل العرض", "Offer details")} {lang === "ar" ? "←" : "→"}
+                  </button>
+                </div>
+                <div className="fz-offers-hero-media">
+                  {heroOffer.image ? (
+                    <img src={heroOffer.image} alt={heroOffer.title} />
+                  ) : (
+                    <span aria-hidden="true">{heroOffer.type === "special" ? "⏳" : "🎁"}</span>
+                  )}
+                </div>
+                {offers.length > 1 && (
+                  <div className="fz-offers-hero-nav">
+                    <button type="button" aria-label={t("العرض اللي قبله", "Previous offer")} onClick={() => setOfferHeroIndex((i) => (i - 1 + offers.length) % offers.length)}>{lang === "ar" ? "→" : "←"}</button>
+                    <div className="fz-offers-hero-dots">
+                      {offers.map((o, i) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          aria-label={t(`العرض ${i + 1}`, `Offer ${i + 1}`)}
+                          aria-current={i === offerHeroIndex % offers.length}
+                          onClick={() => setOfferHeroIndex(i)}
+                        />
+                      ))}
+                    </div>
+                    <button type="button" aria-label={t("العرض اللي بعده", "Next offer")} onClick={() => setOfferHeroIndex((i) => (i + 1) % offers.length)}>{lang === "ar" ? "←" : "→"}</button>
+                    <span>{t(`${(offerHeroIndex % offers.length) + 1} من ${offers.length}`, `${(offerHeroIndex % offers.length) + 1} of ${offers.length}`)}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -18135,10 +18219,11 @@ ${friendInviteUrl(link.token)}`,
                   remaining != null &&
                   remaining <= 0);
               const offerTextColor =
-                o.type === "special" ? C.redText : C.goldText;
+                o.type === "special" ? C.redText : C.berry;
               return (
                 <div
                   key={o.id}
+                  id={`offer-card-${o.id}`}
                   className="card card-hover"
                   style={{
                     padding: 0,
@@ -18155,8 +18240,8 @@ ${friendInviteUrl(link.token)}`,
                 >
                   <div
                     style={{
-                      padding: "28px 24px 18px",
-                      background: `linear-gradient(135deg, ${o.color}20, rgba(255,255,255,.72))`,
+                      padding: "14px 18px 18px",
+                      background: "#fff",
                       borderBottom: `1px solid ${C.border}`,
                       position: "relative",
                     }}
@@ -18164,7 +18249,7 @@ ${friendInviteUrl(link.token)}`,
                     <div
                       style={{
                         marginBottom: 14,
-                        borderRadius: 14,
+                        borderRadius: 22,
                         overflow: "hidden",
                       }}
                     >
@@ -18174,7 +18259,7 @@ ${friendInviteUrl(link.token)}`,
                           alt={o.title}
                           style={{
                             width: "100%",
-                            height: 140,
+                            height: 200,
                             objectFit: "cover",
                             objectPosition: "top",
                             display: "block",
@@ -18327,9 +18412,9 @@ ${friendInviteUrl(link.token)}`,
                           key={item.label}
                           style={{
                             minWidth: 52,
-                            borderRadius: 10,
-                            background: "rgba(255,255,255,.06)",
-                            border: "1px solid rgba(255,255,255,.1)",
+                            borderRadius: 14,
+                            background: C.bgCard2,
+                            border: `1px solid ${C.border}`,
                             padding: "8px 6px",
                             textAlign: "center",
                           }}
