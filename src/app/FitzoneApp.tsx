@@ -9,6 +9,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
+  type Ref,
 } from "react";
 import dynamic from "next/dynamic";
 import { useLang } from "@/lib/language";
@@ -401,6 +403,72 @@ const css = `
   .fz-offers-hero-dots button{width:8px;height:8px;border-radius:9px;border:0;padding:0;background:rgba(255,255,255,.45);cursor:pointer;transition:width .3s;}
   .fz-offers-hero-dots button[aria-current="true"]{width:28px;background:#fff;}
   @media(max-width:767px){.fz-offers-hero{padding:22px 18px 76px;border-radius:32px;gap:18px;}.fz-offers-hero-media{order:-1;flex-basis:100%;}.fz-offers-hero-nav{inset-inline-start:18px;}.fz-offers-hero-now{font-size:38px;}}
+  .fz-offer-card{border-radius:34px;padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px;height:100%;box-sizing:border-box;box-shadow:0 20px 50px rgba(122,16,72,.12);}
+  .fz-offer-card-media{height:230px;border-radius:24px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:56px;flex-shrink:0;}
+  .fz-offer-card-media img{width:100%;height:100%;object-fit:cover;display:block;}
+  .fz-offer-card-body{padding:0 10px;display:flex;flex-direction:column;gap:12px;flex:1;}
+  .fz-offer-card-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .fz-offer-card-tag{padding:6px 14px;border-radius:999px;border:1.5px solid currentColor;font-size:13px;font-weight:700;}
+  .fz-offer-card-title{font-family:var(--fz-display);font-size:21px;font-weight:800;line-height:1.4;margin:2px 0 0;}
+  .fz-offer-card-desc{margin:0;line-height:1.75;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .fz-offer-card-feats{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;}
+  .fz-offer-card-feats li{padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;}
+  .fz-offer-card-price{display:flex;align-items:baseline;gap:12px;margin-top:auto;flex-wrap:wrap;}
+  .fz-offer-card-now{font-family:var(--fz-display);font-size:44px;font-weight:900;line-height:1;}
+  .fz-offer-card-old{font-size:16px;text-decoration:line-through;opacity:.6;}
+  .fz-offer-card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .fz-offer-card-timer{font-family:var(--fz-display);font-size:17px;font-weight:800;direction:ltr;letter-spacing:.5px;}
+  .fz-offer-card-cta{padding:13px 22px;border-radius:999px;border:0;font-family:var(--fz-font);font-weight:800;font-size:14px;cursor:pointer;transition:transform .2s;}
+  .fz-offer-card-cta:hover:not(:disabled){transform:translateY(-2px);}
+  .fz-offer-card-box{width:100%;padding:11px;border-radius:999px;border:1.5px dashed;background:transparent;font-family:var(--fz-font);font-weight:700;font-size:13px;cursor:pointer;}
+  .fz-pcard{position:relative;background:#fff;border:1px solid ${C.border};border-radius:32px;padding:12px;display:flex;flex-direction:column;height:100%;box-sizing:border-box;scroll-margin-top:110px;box-shadow:0 14px 40px rgba(122,16,72,.07);}
+  .fz-pcard.is-featured{border:2px solid ${C.red};box-shadow:0 22px 50px rgba(224,21,111,.18);}
+  .fz-pcard.is-highlight{outline:3px solid ${C.red};outline-offset:2px;}
+  .fz-pcard-media{position:relative;height:200px;border-radius:24px;overflow:hidden;background:${C.blush};flex-shrink:0;}
+  .fz-pcard-media img{width:100%;height:100%;object-fit:cover;display:block;}
+  .fz-pcard-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,${C.blush},#fff);color:${C.redText};}
+  .fz-pcard-fallback span{font-size:42px;}
+  .fz-pcard-fallback small{font-size:12px;font-weight:800;}
+  .fz-pcard-tags{position:absolute;top:12px;inset-inline-start:12px;display:flex;gap:6px;flex-wrap:wrap;}
+  .fz-pcard-tag{background:${C.red};color:#fff;font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;}
+  .fz-pcard-tag.is-soft{background:#fff;color:${C.redText};}
+  .fz-pcard-chip{position:absolute;bottom:12px;inset-inline-end:12px;background:#fff;color:${C.berryDeep};font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;box-shadow:0 6px 16px rgba(43,15,30,.12);}
+  .fz-pcard-body{padding:16px 10px 8px;display:flex;flex-direction:column;gap:10px;flex:1;}
+  .fz-pcard-eyebrow{font-size:13px;font-weight:700;color:${C.redText};}
+  .fz-pcard-title{font-family:var(--fz-display);font-size:19px;font-weight:800;line-height:1.45;color:${C.white};margin:0;}
+  .fz-pcard-desc{margin:0;font-size:14px;line-height:1.75;color:${C.gray};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .fz-pcard-meta{display:flex;gap:6px;flex-wrap:wrap;}
+  .fz-pcard-meta span{font-size:12px;font-weight:600;color:${C.berryDeep};background:${C.bgCard2};padding:5px 10px;border-radius:999px;}
+  .fz-pcard-feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
+  .fz-pcard-feats li{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.6;color:${C.grayLight};}
+  .fz-pcard-feats li svg{flex-shrink:0;margin-top:3px;}
+  .fz-pcard-foot{margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .fz-pcard-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .fz-pcard-now{font-family:var(--fz-display);font-size:30px;font-weight:900;line-height:1;color:${C.white};}
+  .fz-pcard-unit{font-size:12px;color:${C.gray};font-weight:600;}
+  .fz-pcard-old{font-size:14px;color:#A27A8E;text-decoration:line-through;}
+  .fz-pcard-cta{background:${C.red};color:#fff;border:0;border-radius:999px;padding:12px 18px;font-family:var(--fz-font);font-weight:800;font-size:14px;cursor:pointer;transition:transform .2s,background .2s;white-space:nowrap;}
+  .fz-pcard-cta:hover:not(:disabled){background:${C.redDark};transform:translateY(-2px);}
+  .fz-pcard-cta:disabled{opacity:.6;cursor:not-allowed;}
+  .fz-pcard-extra{width:100%;padding:11px;border-radius:999px;border:1.5px dashed ${C.red};background:transparent;color:${C.redText};font-family:var(--fz-font);font-weight:700;font-size:13px;cursor:pointer;}
+  .fz-pcard-extra:disabled{opacity:.6;cursor:not-allowed;}
+  .fz-pcard-timer{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:${C.gray};flex-wrap:wrap;}
+  .fz-pcard-timer b{font-family:var(--fz-display);font-size:16px;color:${C.berryDeep};direction:ltr;letter-spacing:.5px;}
+  @media (max-width:640px){
+    .fz-pcard--compact{border-radius:24px;padding:8px;}
+    .fz-pcard--compact .fz-pcard-media{height:120px;border-radius:18px;}
+    .fz-pcard--compact .fz-pcard-body{padding:10px 4px 4px;gap:7px;}
+    .fz-pcard--compact .fz-pcard-title{font-size:15px;}
+    .fz-pcard--compact .fz-pcard-desc{display:none;}
+    .fz-pcard--compact .fz-pcard-feats li{font-size:12px;}
+    .fz-pcard--compact .fz-pcard-feats li:nth-child(n+3){display:none;}
+    .fz-pcard--compact .fz-pcard-tag{font-size:10px;padding:4px 8px;}
+    .fz-pcard--compact .fz-pcard-chip{font-size:10px;padding:4px 8px;bottom:8px;inset-inline-end:8px;}
+    .fz-pcard--compact .fz-pcard-tags{top:8px;inset-inline-start:8px;}
+    .fz-pcard--compact .fz-pcard-foot{flex-direction:column;align-items:stretch;}
+    .fz-pcard--compact .fz-pcard-now{font-size:22px;}
+    .fz-pcard--compact .fz-pcard-cta{padding:10px 12px;font-size:13px;}
+  }
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -3530,6 +3598,103 @@ function addToCart(item: CartItem) {
   writeCart(current);
 }
 
+// ─── 2027 PLAN / PACKAGE CARD (shared by home, memberships & offers pages) ───
+type FZPlanCardProps = {
+  id?: string;
+  cardRef?: Ref<HTMLDivElement>;
+  dataTour?: string;
+  image?: string | null;
+  imageAlt: string;
+  fallbackIcon: string;
+  fallbackLabel?: string;
+  tag?: string | null;
+  tagAlt?: string | null;
+  chip?: string | null;
+  eyebrow?: string | null;
+  title: string;
+  desc?: string | null;
+  features?: string[];
+  maxFeatures?: number;
+  meta?: string[];
+  price: string;
+  unit?: string;
+  oldPrice?: string | null;
+  ctaLabel: string;
+  onCta: () => void;
+  ctaDisabled?: boolean;
+  highlight?: boolean;
+  featured?: boolean;
+  compact?: boolean;
+  children?: ReactNode;
+};
+function FZPlanCard(props: FZPlanCardProps) {
+  const feats = (props.features ?? []).filter(Boolean).slice(0, props.maxFeatures ?? 3);
+  return (
+    <div
+      id={props.id}
+      ref={props.cardRef}
+      data-tour={props.dataTour}
+      className={`fz-pcard card-hover${props.compact ? " fz-pcard--compact" : ""}${props.featured ? " is-featured" : ""}${props.highlight ? " is-highlight" : ""}`}
+    >
+      <div className="fz-pcard-media">
+        {props.image ? (
+          <img src={props.image} alt={props.imageAlt} loading="lazy" />
+        ) : (
+          <div className="fz-pcard-fallback">
+            <span aria-hidden="true">{props.fallbackIcon}</span>
+            {props.fallbackLabel ? <small>{props.fallbackLabel}</small> : null}
+          </div>
+        )}
+        {(props.tag || props.tagAlt) && (
+          <div className="fz-pcard-tags">
+            {props.tag ? <span className="fz-pcard-tag">{props.tag}</span> : null}
+            {props.tagAlt ? <span className="fz-pcard-tag is-soft">{props.tagAlt}</span> : null}
+          </div>
+        )}
+        {props.chip ? <span className="fz-pcard-chip">{props.chip}</span> : null}
+      </div>
+      <div className="fz-pcard-body">
+        {props.eyebrow ? <div className="fz-pcard-eyebrow">{props.eyebrow}</div> : null}
+        <h3 className="fz-pcard-title">{props.title}</h3>
+        {props.desc ? <p className="fz-pcard-desc">{props.desc}</p> : null}
+        {props.meta && props.meta.length > 0 && (
+          <div className="fz-pcard-meta">
+            {props.meta.map((m) => (
+              <span key={m}>{m}</span>
+            ))}
+          </div>
+        )}
+        {feats.length > 0 && (
+          <ul className="fz-pcard-feats">
+            {feats.map((f, i) => (
+              <li key={`${i}-${f}`}>
+                <I n="check" s={14} c={C.red} />
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="fz-pcard-foot">
+          <div className="fz-pcard-price">
+            <span className="fz-pcard-now">{props.price}</span>
+            {props.unit ? <span className="fz-pcard-unit">{props.unit}</span> : null}
+            {props.oldPrice ? <span className="fz-pcard-old">{props.oldPrice}</span> : null}
+          </div>
+          <button
+            type="button"
+            className="fz-pcard-cta"
+            onClick={props.onCta}
+            disabled={props.ctaDisabled}
+          >
+            {props.ctaLabel}
+          </button>
+        </div>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
 function formatCurrency(value?: number) {
   const lang = getUiLang();
   const formatted = Number(value ?? 0).toLocaleString(
@@ -6421,7 +6586,7 @@ const HomePage = ({
                   gap: 24,
                 }}
               >
-                {homeOffers.map((offer) => {
+                {homeOffers.map((offer, offerIndex) => {
                   const cd = getCountdownParts(offer.expiresAt, offerClock);
                   const maxSubscribers =
                     typeof offer.maxSubscribers === "number"
@@ -6436,289 +6601,97 @@ const HomePage = ({
                     : null;
                   const isSpecial = offer.type === "special";
                   const accentColor = isSpecial ? C.redText : C.berry;
+                  // 2027: cards alternate hot pink / white / berry, like the approved design.
+                  const tone = [
+                    { bg: C.hot, fg: "#fff", sub: "rgba(255,255,255,.85)", btnBg: "#fff", btnFg: C.redText, chip: "rgba(255,255,255,.18)" },
+                    { bg: "#fff", fg: C.white, sub: C.gray, btnBg: C.red, btnFg: "#fff", chip: C.bgCard2 },
+                    { bg: C.berry, fg: "#fff", sub: "rgba(255,255,255,.82)", btnBg: C.hot, btnFg: "#fff", chip: "rgba(255,255,255,.14)" },
+                  ][offerIndex % 3];
+                  const offerTag = isSpecial
+                    ? t("عرض خاص", "Special")
+                    : offer.type === "percentage"
+                      ? `${offer.discount}% ${t("خصم", "off")}`
+                      : t("عرض", "Offer");
+                  const priceLabel = isSpecial
+                    ? formatCurrency(offer.specialPrice ?? 0)
+                    : offer.type === "percentage"
+                      ? `${offer.discount}%`
+                      : `${offer.discount} ${t("ج.م", "EGP")}`;
                   return (
-                    <div
+                    <article
                       key={offer.id}
-                      className="card card-hover"
+                      className="fz-offer-card card-hover"
                       style={{
-                        padding: 0,
-                        overflow: "hidden",
-                        border: `1px solid ${accentColor}33`,
+                        background: tone.bg,
+                        color: tone.fg,
+                        border: tone.bg === "#fff" ? `1px solid ${C.border}` : "none",
                       }}
                     >
-                      {/* Image */}
-                      {offer.image && (
-                        <div
-                          style={{
-                            height: 210,
-                            overflow: "hidden",
-                            position: "relative",
-                            margin: "12px 12px 0",
-                            borderRadius: 22,
-                          }}
-                        >
-                          <img
-                            src={offer.image}
-                            alt={offer.title}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                            }}
-                          />
-                          <div
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              background:
-                                "linear-gradient(to top, rgba(43,15,30,.25) 0%, transparent 45%)",
-                            }}
-                          />
-                          <span
-                            style={{
-                              position: "absolute",
-                              top: 12,
-                              insetInlineStart: 12,
-                              background: accentColor,
-                              color: "#fff",
-                              fontSize: 12,
-                              fontWeight: 800,
-                              padding: "6px 12px",
-                              borderRadius: 999,
-                            }}
-                          >
-                            {isSpecial
-                              ? t("عرض خاص", "Special")
-                              :  offer.type === "percentage"
-                                ? `${offer.discount}% ${t("خصم", "off")}`
-                                : t("عرض", "Offer")}
-                          </span>
-                        </div>
-                      )}
-                      <div style={{ padding: "18px 22px 22px" }}>
-                        {!offer.image && (
-                          <span
-                            style={{
-                              display: "inline-block",
-                              background: isSpecial
-                                ? C.redText
-                                : `${accentColor}22`,
-                              color: isSpecial ? "#fff" : accentColor,
-                              fontSize: 12,
-                              fontWeight: 800,
-                              padding: "6px 12px",
-                              borderRadius: 999,
-                              marginBottom: 10,
-                            }}
-                          >
-                            {isSpecial
-                              ? t("عرض خاص", "Special")
-                              :  offer.type === "percentage"
-                                ? `${offer.discount}% ${t("خصم", "off")}`
-                                : t("عرض", "Offer")}
-                          </span>
+                      <div className="fz-offer-card-media" style={{ background: tone.chip }}>
+                        {offer.image ? (
+                          <img src={offer.image} alt={offer.title} loading="lazy" />
+                        ) : (
+                          <span aria-hidden="true">{isSpecial ? "⏳" : "🎁"}</span>
                         )}
-                        {/* Price */}
-                        {isSpecial &&
-                          offer.priceBefore != null &&
-                          offer.priceBefore > 0 && (
-                            <div
-                              style={{
-                                fontSize: 15,
-                                color: C.gray,
-                                textDecoration: "line-through",
-                                marginBottom: 2,
-                              }}
-                            >
-                              {formatCurrency(offer.priceBefore)}
-                            </div>
+                      </div>
+                      <div className="fz-offer-card-body">
+                        <div className="fz-offer-card-row">
+                          <span className="fz-offer-card-tag">{offerTag}</span>
+                          {(offer.showCurrentSubscribers !== false || remaining != null) && (
+                            <span style={{ fontSize: 13, fontWeight: 600 }}>
+                              {offer.showCurrentSubscribers !== false &&
+                                t(
+                                  `${offer.currentSubscribers.toLocaleString("ar-EG")} اشتركوا`,
+                                  `${offer.currentSubscribers.toLocaleString("en-US")} joined`,
+                                )}
+                              {offer.showCurrentSubscribers !== false && remaining != null && " · "}
+                              {remaining != null &&
+                                t(
+                                  `فاضل ${remaining.toLocaleString("ar-EG")} مقعد`,
+                                  `${remaining.toLocaleString("en-US")} seats left`,
+                                )}
+                            </span>
                           )}
-                        <div
-                          style={{
-                            fontSize: 34,
-                            fontFamily: "var(--fz-display)",
-                            fontWeight: 900,
-                            color: accentColor,
-                            lineHeight: 1,
-                            marginBottom: 4,
-                          }}
-                        >
-                          {isSpecial
-                            ? formatCurrency(offer.specialPrice ?? 0)
-                            :  offer.type === "percentage"
-                              ? `${offer.discount}%`
-                              : `${offer.discount} ${t("ج.م", "EGP")}`}
                         </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: C.gray,
-                            marginBottom: 10,
-                          }}
-                        >
-                          {isSpecial
-                            ? t("سعر العرض", "Offer price")
-                            :  t("قيمة الخصم", "Discount value")}
-                        </div>
-                        <h3
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 18,
-                            lineHeight: 1.45,
-                            color: C.white,
-                            marginBottom: 6,
-                          }}
-                        >
-                          {offer.title}
-                        </h3>
+                        <h3 className="fz-offer-card-title">{offer.title}</h3>
                         {offer.description ? (
-                          <p
-                            style={{
-                              color: C.gray,
-                              fontSize: 12,
-                              lineHeight: 1.7,
-                              marginBottom: 10,
-                            }}
-                          >
-                            {offer.description}
-                          </p>
+                          <p className="fz-offer-card-desc" style={{ color: tone.sub }}>{offer.description}</p>
                         ) : null}
-                        {/* Features */}
                         {(offer.features ?? []).length > 0 && (
-                          <ul style={{ listStyle: "none", marginBottom: 12 }}>
-                            {(offer.features ?? []).map((f, i) => (
-                              <li
-                                key={i}
-                                style={{
-                                  display: "flex",
-                                  alignItems: "flex-start",
-                                  gap: 8,
-                                  padding: "5px 0",
-                                  fontSize: 12,
-                                  color: C.grayLight,
-                                  borderBottom: `1px solid ${C.border}`,
-                                }}
-                              >
-                                <I n="check" s={13} c={accentColor} />
-                                <span>{f}</span>
-                              </li>
+                          <ul className="fz-offer-card-feats">
+                            {(offer.features ?? []).slice(0, 4).map((f, i) => (
+                              <li key={i} style={{ background: tone.chip }}>{f}</li>
                             ))}
                           </ul>
                         )}
-                        {/* Stats row */}
-                        {(offer.showCurrentSubscribers !== false ||
-                          remaining != null) && (
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 16,
-                              marginBottom: 14,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            {offer.showCurrentSubscribers !== false && (
-                              <div style={{ textAlign: "center" }}>
-                                <div
-                                  style={{
-                                    fontWeight: 800,
-                                    fontSize: 18,
-                                    color: C.white,
-                                  }}
-                                >
-                                  {offer.currentSubscribers.toLocaleString(
-                                    lang === "en" ? "en-US" : "ar-EG",
-                                  )}
-                                </div>
-                                <div style={{ fontSize: 10, color: C.gray }}>
-                                  {t("اشتركن", "Joined")}
-                                </div>
-                              </div>
-                            )}
-                            {remaining != null && (
-                              <div style={{ textAlign: "center" }}>
-                                <div
-                                  style={{
-                                    fontWeight: 800,
-                                    fontSize: 18,
-                                    color: C.goldText,
-                                  }}
-                                >
-                                  {remaining.toLocaleString(
-                                    lang === "en" ? "en-US" : "ar-EG",
-                                  )}
-                                </div>
-                                <div style={{ fontSize: 10, color: C.gray }}>
-                                  {t("مقعد متبقي", "left")}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        {/* Countdown */}
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 6,
-                            marginBottom: 16,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          {[
-                            { label: t("يوم", "d"), value: cd.days },
-                            { label: t("ساعة", "h"), value: cd.hours },
-                            { label: t("دقيقة", "m"), value: cd.minutes },
-                            { label: t("ثانية", "s"), value: cd.seconds },
-                          ].map((item) => (
-                            <div
-                              key={item.label}
-                              style={{
-                                minWidth: 52,
-                                borderRadius: 14,
-                                background: C.bgCard2,
-                                border: `1px solid ${C.border}`,
-                                padding: "8px 6px",
-                                textAlign: "center",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  fontSize: 18,
-                                  fontFamily: "var(--fz-display)",
-                                  fontWeight: 900,
-                                  color: cd.expired ? C.gray : C.white,
-                                }}
-                              >
-                                {String(item.value).padStart(2, "0")}
-                              </div>
-                              <div style={{ fontSize: 9, color: C.gray }}>
-                                {item.label}
-                              </div>
-                            </div>
-                          ))}
+                        <div className="fz-offer-card-price">
+                          <span className="fz-offer-card-now">{priceLabel}</span>
+                          {isSpecial && offer.priceBefore != null && offer.priceBefore > 0 && (
+                            <span className="fz-offer-card-old">{formatCurrency(offer.priceBefore)}</span>
+                          )}
                         </div>
-                        {/* CTA */}
-                        <button
-                          className={isSpecial ? "btn-primary" : "btn-outline"}
-                          style={{
-                            width: "100%",
-                            justifyContent: "center",
-                            fontSize: 13,
-                            borderColor: isSpecial ? undefined : accentColor,
-                            color: isSpecial ? undefined : accentColor,
-                            opacity: cd.expired ? 0.65 : 1,
-                          }}
+                        <div className="fz-offer-card-foot">
+                          <span className="fz-offer-card-timer" aria-label={t("الوقت الباقي", "Time left")}>
+                            {cd.expired
+                              ? t("انتهى", "Ended")
+                              : `${String(cd.days).padStart(2, "0")} : ${String(cd.hours).padStart(2, "0")} : ${String(cd.minutes).padStart(2, "0")} : ${String(cd.seconds).padStart(2, "0")}`}
+                          </span>
+                          <button
+                            type="button"
+                            className="fz-offer-card-cta"
+                            style={{ background: tone.btnBg, color: tone.btnFg, opacity: cd.expired ? 0.65 : 1 }}
                           onClick={() => {
-                            if (offer.friendOfferEnabled) {
-                              window.sessionStorage.setItem(
-                                "fitzone_friend_offer_pending",
-                                JSON.stringify({
-                                  kind: "open",
-                                  offerId: offer.id,
-                                }),
-                              );
-                              navigate("offers");
-                              return;
-                            }
+                              if (offer.friendOfferEnabled) {
+                                window.sessionStorage.setItem(
+                                  "fitzone_friend_offer_pending",
+                                  JSON.stringify({
+                                    kind: "open",
+                                    offerId: offer.id,
+                                  }),
+                                );
+                                navigate("offers");
+                                return;
+                              }
 
 
                 if (offer.offerBoxEnabled) {
@@ -6739,56 +6712,47 @@ const HomePage = ({
                   offer.id,
                   offer.specialPrice ?? null,
                 );
-                          }}
-                          disabled={cd.expired}
-                        >
-                          {cd.expired ? t("انتهى العرض", "Ended") : t("اشتركي الآن", "Join now")}
-                        </button>
-
-        {offer.offerBoxEnabled && !offer.friendOfferEnabled && (
-          <button
-            type="button"
-            className="btn-outline hover:!bg-[#a61759] hover:!text-white focus-visible:!bg-[#a61759] focus-visible:!text-white"
-            data-offer-box-id={offer.id}
-            onClick={() => void purchaseOfferBox(offer)}
-            disabled={cd.expired || offerBoxBusyId !== null}
-            style={{
-              width: "100%",
-              justifyContent: "center",
-              marginTop: 8,
-              fontSize: 12,
-              borderColor: accentColor,
-              color: accentColor,
-              opacity: cd.expired ? 0.65 : 1,
-            }}
-          >
-            {offerBoxBusyId === offer.id
-              ? t("جاري تجهيز الدفع...", "Preparing payment...")
-              : t("احفظيه في صندوق العروض", "Save in Offer Box")}
-          </button>
-        )}
-        {offer.offerBoxEnabled &&
-          offerBoxError?.offerId === offer.id && (
-            <div
-              role="alert"
-              aria-live="polite"
-              style={{
-                marginTop: 8,
-                padding: "8px 10px",
-                borderRadius: 14,
-                background: "#FEF2F2",
-                color: "#991B1B",
-                fontSize: 12,
-                lineHeight: 1.6,
-                overflowWrap: "anywhere",
-              }}
-            >
-              {offerBoxError.message}
-            </div>
-          )}
-        {offerBoxAgeDialogId === offer.id && offerBoxAgeDialog}
+                            }}
+                            disabled={cd.expired}
+                          >
+                            {cd.expired ? t("انتهى العرض", "Ended") : t("احجزي العرض", "Book this offer")}
+                          </button>
+                        </div>
+                        {offer.offerBoxEnabled && !offer.friendOfferEnabled && (
+                          <button
+                            type="button"
+                            className="fz-offer-card-box"
+                            data-offer-box-id={offer.id}
+                            onClick={() => void purchaseOfferBox(offer)}
+                            disabled={cd.expired || offerBoxBusyId !== null}
+                            style={{ borderColor: tone.bg === "#fff" ? C.red : "rgba(255,255,255,.6)", color: tone.fg, opacity: cd.expired ? 0.65 : 1 }}
+                          >
+                            {offerBoxBusyId === offer.id
+                              ? t("جاري تجهيز الدفع...", "Preparing payment...")
+                              : t("احفظيه في صندوق العروض", "Save in Offer Box")}
+                          </button>
+                        )}
+                        {offer.offerBoxEnabled &&
+                          offerBoxError?.offerId === offer.id && (
+                            <div
+                              role="alert"
+                              aria-live="polite"
+                              style={{
+                                padding: "8px 10px",
+                                borderRadius: 14,
+                                background: "#FEF2F2",
+                                color: "#991B1B",
+                                fontSize: 12,
+                                lineHeight: 1.6,
+                                overflowWrap: "anywhere",
+                              }}
+                            >
+                              {offerBoxError.message}
+                            </div>
+                          )}
+                        {offerBoxAgeDialogId === offer.id && offerBoxAgeDialog}
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
                 {homeCustomPlans.map((plan) => {
@@ -6803,208 +6767,23 @@ const HomePage = ({
                         : plan.price;
                   const hasDiscount = pct > 0 && discountedPrice < plan.price;
                   return (
-                    <div
+                    <FZPlanCard
                       key={plan.id}
-                      className="card card-hover"
-                      style={{
-                        padding: 0,
-                        overflow: "hidden",
-                        border: `1px solid ${C.red}33`,
-                        boxShadow: "0 18px 45px rgba(233,30,99,.12)",
-                        display: "flex",
-                        flexDirection: "column",
-                        height: "100%",
-                      }}
-                    >
-                      <div
-                        style={{
-                          height: 210,
-                          overflow: "hidden",
-                          position: "relative",
-                          flexShrink: 0,
-                          margin: "12px 12px 0",
-                          borderRadius: 22,
-                        }}
-                      >
-                        {plan.image ? (
-                          <img
-                            src={plan.image}
-                            alt={plan.name}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              objectPosition: "center",
-                              display: "block",
-                            }}
-                          />
-                        ) : (
-                          <div
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              display: "flex",
-                              flexDirection: "column",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 10,
-                              background: `linear-gradient(135deg, ${C.red}22, ${C.red}0D)`,
-                            }}
-                          >
-                            <div style={{ fontSize: 42 }}>🎯</div>
-                            <div
-                              style={{
-                                color: C.redText,
-                                fontSize: 12,
-                                fontWeight: 800,
-                              }}
-                            >
-                              {t("عرض تخصيص", "Custom plan")}
-                            </div>
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            background:
-                              "linear-gradient(to top, rgba(43,15,30,.25) 0%, transparent 45%)",
-                          }}
-                        />
-                        {pct > 0 && (
-                          <span
-                            style={{
-                              position: "absolute",
-                              top: 12,
-                              insetInlineStart: 12,
-                              background: C.gold,
-                              color: "#000",
-                              fontSize: 12,
-                              fontWeight: 800,
-                              padding: "6px 12px",
-                              borderRadius: 999,
-                            }}
-                          >
-                            {t(`خصم ${pct}%`, `${pct}% off`)}
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        style={{
-                          padding: "20px 22px 22px",
-                          display: "flex",
-                          flexDirection: "column",
-                          flex: 1,
-                        }}
-                      >
-                        {hasDiscount && (
-                          <div
-                            style={{
-                              fontSize: 15,
-                              color: C.gray,
-                              textDecoration: "line-through",
-                              lineHeight: 1,
-                              marginBottom: 2,
-                            }}
-                          >
-                            {plan.price.toLocaleString(
-                              lang === "en" ? "en-US" : "ar-EG",
-                            )}
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            fontSize: 34,
-                            fontFamily: "var(--fz-display)",
-                            fontWeight: 900,
-                            color: C.redText,
-                            lineHeight: 1,
-                            marginBottom: 2,
-                          }}
-                        >
-                          {discountedPrice.toLocaleString(
-                            lang === "en" ? "en-US" : "ar-EG",
-                          )}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: C.gray,
-                            marginBottom: 10,
-                          }}
-                        >
-                          {t("ج.م / شهر", "EGP / month")}
-                        </div>
-                        <h3
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 16,
-                            color: C.white,
-                            marginBottom: 8,
-                          }}
-                        >
-                          {plan.name}
-                        </h3>
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 10,
-                            color: C.gray,
-                            fontSize: 12,
-                            marginBottom: 14,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <span>
-                            📅 {minM} – {maxM} {t("شهور", "months")}
-                          </span>
-                          {pct > 0 && (
-                            <span style={{ color: C.successText }}>
-                              ✅{" "}
-                              {t(
-                                `خصم ${pct}% على الإجمالي`,
-                                `${pct}% total discount`,
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        <ul
-                          style={{
-                            listStyle: "none",
-                            marginBottom: 20,
-                            flex: 1,
-                          }}
-                        >
-                          {(plan.features ?? []).slice(0, 4).map((item) => (
-                            <li
-                              key={`${plan.id}-${item}`}
-                              style={{
-                                display: "flex",
-                                gap: 10,
-                                padding: "7px 0",
-                                fontSize: 13,
-                                color: C.grayLight,
-                                borderBottom: `1px solid ${C.border}`,
-                              }}
-                            >
-                              <I n="check" s={14} c={C.red} /> {item}
-                            </li>
-                          ))}
-                        </ul>
-                        <button
-                          className="btn-primary"
-                          style={{
-                            width: "100%",
-                            justifyContent: "center",
-                            fontSize: 14,
-                            marginTop: "auto",
-                          }}
-                          onClick={() => startMembershipFlow(plan.id)}
-                        >
-                          {t("اشتركي الآن", "Subscribe now")}
-                        </button>
-                      </div>
-                    </div>
+                      image={plan.image}
+                      imageAlt={plan.name}
+                      fallbackIcon="🎯"
+                      fallbackLabel={t("عرض تخصيص", "Custom plan")}
+                      tag={pct > 0 ? t(`خصم ${pct}%`, `${pct}% off`) : t("تخصيص", "Flexible")}
+                      chip={`${minM} – ${maxM} ${t("شهور", "months")}`}
+                      eyebrow={t("اختاري مدتك", "Pick your duration")}
+                      title={plan.name}
+                      features={plan.features ?? []}
+                      price={discountedPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
+                      unit={t("ج.م / شهر", "EGP / month")}
+                      oldPrice={hasDiscount ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
+                      ctaLabel={t("اشتركي الآن", "Subscribe now")}
+                      onCta={() => startMembershipFlow(plan.id)}
+                    />
                   );
                 })}
               </div>
@@ -7325,203 +7104,24 @@ const HomePage = ({
                       )
                     : null;
                   return (
-                    <div
+                    <FZPlanCard
                       key={m.name}
-                      className="card card-hover"
-                      style={{
-                        padding: 0,
-                        overflow: "hidden",
-                        border: `1px solid ${accentColor}33`,
-                        boxShadow: m.popular ? `0 0 0 2px ${C.red}, 0 24px 50px rgba(224,21,111,.16)` : "none",
-                        display: "flex",
-                        flexDirection: "column",
-                        height: "100%",
-                      }}
-                    >
-                      {/* Full-bleed image */}
-                      <div
-                        style={{
-                          height: 210,
-                          overflow: "hidden",
-                          position: "relative",
-                          flexShrink: 0,
-                          margin: "12px 12px 0",
-                          borderRadius: 22,
-                        }}
-                      >
-                        {m.image ? (
-                          <img
-                            src={m.image}
-                            alt={m.name}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              objectPosition: "center",
-                              display: "block",
-                            }}
-                          />
-                        ) : (
-                          <div
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              display: "flex",
-                              flexDirection: "column",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 8,
-                              background: `linear-gradient(135deg, ${accentColor}22, ${accentColor}0D)`,
-                            }}
-                          >
-                            <div style={{ fontSize: 38 }}>🎟️</div>
-                            <div
-                              style={{
-                                color: textColor,
-                                fontSize: 12,
-                                fontWeight: 800,
-                              }}
-                            >
-                              {m.name}
-                            </div>
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            background:
-                              "linear-gradient(to top, rgba(43,15,30,.25) 0%, transparent 45%)",
-                          }}
-                        />
-                        {m.popular && (
-                          <span
-                            style={{
-                              position: "absolute",
-                              top: 12,
-                              insetInlineEnd: 12,
-                              background: C.redDark,
-                              color: "#fff",
-                              fontSize: 12,
-                              fontWeight: 800,
-                              padding: "6px 12px",
-                              borderRadius: 999,
-                            }}
-                          >
-                            {t("الأكثر طلبًا", "Most popular")}
-                          </span>
-                        )}
-                        {hasDis && discount != null && (
-                          <span
-                            style={{
-                              position: "absolute",
-                              top: 12,
-                              insetInlineStart: 12,
-                              background: C.gold,
-                              color: "#000",
-                              fontSize: 12,
-                              fontWeight: 800,
-                              padding: "6px 12px",
-                              borderRadius: 999,
-                            }}
-                          >
-                            {t(`خصم ${discount}%`, `${discount}% off`)}
-                          </span>
-                        )}
-                      </div>
-                      {/* Content */}
-                      <div
-                        style={{
-                          padding: "18px 20px 20px",
-                          display: "flex",
-                          flexDirection: "column",
-                          flex: 1,
-                        }}
-                      >
-                        <div
-                          style={{
-                            fontSize: 34,
-                            fontFamily: "var(--fz-display)",
-                            fontWeight: 900,
-                            color: textColor,
-                            lineHeight: 1,
-                            marginBottom: 2,
-                          }}
-                        >
-                          {formatCurrency(m.priceAfter ?? m.price)}
-                        </div>
-                        {hasDis && m.priceBefore != null && (
-                          <div
-                            style={{
-                              color: C.gray,
-                              fontSize: 12,
-                              textDecoration: "line-through",
-                              marginBottom: 2,
-                            }}
-                          >
-                            {formatCurrency(m.priceBefore)} {t("ج.م", "EGP")}
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: C.gray,
-                            marginBottom: 10,
-                          }}
-                        >
-                          {m.period}
-                        </div>
-                        <h3
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 18,
-                            lineHeight: 1.45,
-                            color: C.white,
-                            marginBottom: 12,
-                          }}
-                        >
-                          {m.name}
-                        </h3>
-                        <ul
-                          style={{
-                            listStyle: "none",
-                            marginBottom: 20,
-                            flex: 1,
-                          }}
-                        >
-                          {m.features.map((f) => (
-                            <li
-                              key={f}
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 10,
-                                padding: "7px 0",
-                                fontSize: 13,
-                                color: C.grayLight,
-                                borderBottom: `1px solid ${C.border}`,
-                              }}
-                            >
-                              <I n="check" s={14} c={accentColor} /> {f}
-                            </li>
-                          ))}
-                        </ul>
-                        <button
-                          className="btn-primary"
-                          style={{
-                            width: "100%",
-                            justifyContent: "center",
-                            fontSize: 14,
-                            background: accentColor,
-                            borderColor: accentColor,
-                            marginTop: "auto",
-                          }}
-                          onClick={() => startMembershipFlow(m.id)}
-                        >
-                          {t("اشتركي الآن", "Subscribe now")}
-                        </button>
-                      </div>
-                    </div>
+                      image={m.image}
+                      imageAlt={m.name}
+                      fallbackIcon="🎟️"
+                      fallbackLabel={m.name}
+                      tag={m.popular ? t("الأكثر طلبًا", "Most popular") : null}
+                      tagAlt={hasDis && discount != null ? t(`خصم ${discount}%`, `${discount}% off`) : null}
+                      chip={m.period || null}
+                      title={m.name}
+                      features={m.features}
+                      featured={Boolean(m.popular)}
+                      price={formatCurrency(m.priceAfter ?? m.price)}
+                      unit={t("ج.م", "EGP")}
+                      oldPrice={hasDis && m.priceBefore != null ? formatCurrency(m.priceBefore) : null}
+                      ctaLabel={t("اشتركي الآن", "Subscribe now")}
+                      onCta={() => startMembershipFlow(m.id)}
+                    />
                   );
                 })
               )}
@@ -16172,286 +15772,36 @@ const MembershipsPage = ({
                   const discountPercent = hasDiscount
                     ? Math.round((1 - after / before) * 100)
                     : null;
+                  const isBusy = p.id !== null && subscribing === p.id;
+                  const meta = [
+                    p.sessionsCount ? `${p.sessionsCount} ${t("حصة", "sessions")}` : "",
+                    `${p.durationDays} ${t("يوم", "days")}`,
+                  ].filter(Boolean);
                   return (
-                    <div
+                    <FZPlanCard
                       key={p.name}
-                      ref={
-                        index === 0 && selectedGoals.length > 0
-                          ? firstMatchingPlanRef
-                          : undefined
-                      }
-                      data-tour={
-                        index === 0 ? "first-goal-membership-card" : undefined
-                      }
-                      className="card"
-                      style={{
-                        padding: 0,
-                        position: "relative",
-                        border: p.popular
-                          ? `2px solid ${C.red}`
-                          : `1px solid ${C.border}`,
-                        boxShadow: p.popular
-                          ? `0 18px 40px rgba(224,21,111,.2)`
-                          : "none",
-                        overflow: "hidden",
-                        display: "flex",
-                        flexDirection: "column",
-                        scrollMarginTop: "110px",
-                        borderRadius: 28,
-                      }}
-                    >
-                      {/* Accent bar */}
-                      <div
-                        style={{
-                          height: 6,
-                          margin: "10px 22px 0",
-                          borderRadius: 999,
-                          background: p.color,
-                          flexShrink: 0,
-                        }}
-                      />
-
-                      {/* Image — only when present */}
-                      {p.image && (
-                        <div
-                          style={{
-                            height: 140,
-                            overflow: "hidden",
-                            flexShrink: 0,
-                            margin: "10px 10px 0",
-                            borderRadius: 20,
-                          }}
-                        >
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              objectPosition: "center",
-                              display: "block",
-                            }}
-                          />
-                        </div>
-                      )}
-
-                      {/* Header */}
-                      <div
-                        style={{
-                          padding: "14px 18px 12px",
-                          background: "transparent",
-                          borderBottom: `1px solid ${C.border}`,
-                        }}
-                      >
-                        {/* Badges row */}
-                        {(p.popular ||
-                          (hasDiscount && discountPercent != null)) && (
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 6,
-                              marginBottom: 8,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            {p.popular && (
-                              <span
-                                style={{
-                                  background: C.redText,
-                                  color: "#fff",
-                                  padding: "5px 11px",
-                                  borderRadius: 999,
-                                  fontSize: 11,
-                                  fontWeight: 800,
-                                }}
-                              >
-                                {t("الأكثر طلبًا", "Most popular")}
-                              </span>
-                            )}
-                            {hasDiscount && discountPercent != null && (
-                              <span
-                                style={{
-                                  background: C.blush,
-                                  color: C.redText,
-                                  padding: "5px 11px",
-                                  borderRadius: 999,
-                                  fontSize: 11,
-                                  fontWeight: 800,
-                                }}
-                              >
-                                {t(
-                                  `خصم ${discountPercent}%`,
-                                  `${discountPercent}% off`,
-                                )}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Plan name */}
-                        <h3
-                          style={{
-                            fontFamily: "var(--fz-display)",
-                            fontWeight: 800,
-                            fontSize: 18,
-                            color: C.white,
-                            marginBottom: 10,
-                            lineHeight: 1.45,
-                          }}
-                        >
-                          {p.name}
-                        </h3>
-
-                        {/* Price row */}
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "baseline",
-                            gap: 4,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontFamily: "var(--fz-display)",
-                              fontSize: 32,
-                              fontWeight: 900,
-                              color: C.white,
-                              lineHeight: 1,
-                            }}
-                          >
-                            {formatCurrency(after)}
-                          </span>
-                          <span style={{ color: C.gray, fontSize: 11 }}>
-                            {t("ج.م", "EGP")}
-                          </span>
-                          <span style={{ color: C.gray, fontSize: 11 }}>
-                            / {cycleLabel(p.cycle, p.durationDays)}
-                          </span>
-                        </div>
-                        {hasDiscount && before != null && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: C.gray,
-                              textDecoration: "line-through",
-                              marginTop: 3,
-                            }}
-                          >
-                            {formatCurrency(before)} {t("ج.م", "EGP")}
-                          </div>
-                        )}
-
-                        {/* Meta: sessions + duration */}
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 10,
-                            marginTop: 8,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          {p.sessionsCount ? (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                color: C.gray,
-                                background: C.bgCard2,
-                                padding: "5px 10px",
-                                borderRadius: 999,
-                              }}
-                            >
-                              🎯 {p.sessionsCount} {t("حصة", "sessions")}
-                            </span>
-                          ) : null}
-                          <span
-                            style={{
-                              fontSize: 11,
-                              color: C.gray,
-                              background: C.bgCard2,
-                              padding: "5px 10px",
-                              borderRadius: 999,
-                            }}
-                          >
-                            📅 {p.durationDays} {t("يوم", "days")}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Features */}
-                      <div
-                        style={{
-                          padding: "12px 16px 16px",
-                          flex: 1,
-                          display: "flex",
-                          flexDirection: "column",
-                        }}
-                      >
-                        <div style={{ flex: 1 }}>
-                          {p.features.map((feat, fi) => (
-                            <div
-                              key={fi}
-                              style={{
-                                display: "flex",
-                                alignItems: "flex-start",
-                                gap: 7,
-                                padding: "5px 0",
-                                borderBottom: `1px solid ${C.border}`,
-                                fontSize: 12,
-                              }}
-                            >
-                              <span
-                                style={{
-                                  color: p.color,
-                                  fontWeight: 900,
-                                  fontSize: 13,
-                                  flexShrink: 0,
-                                  marginTop: 1,
-                                }}
-                              >
-                                ✓
-                              </span>
-                              <span
-                                style={{ color: C.grayLight, lineHeight: 1.5 }}
-                              >
-                                {feat}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                        <button
-                          onClick={() => openSurvey(p)}
-                          disabled={p.id !== null && subscribing === p.id}
-                          style={{
-                            width: "100%",
-                            marginTop: 14,
-                            padding: "12px 12px",
-                            borderRadius: 999,
-                            border: `2px solid ${p.color}`,
-                            background: p.popular ? p.color : "transparent",
-                            color: p.popular ? "#fff" : p.color,
-                            fontSize: 13,
-                            fontWeight: 800,
-                            cursor:
-                              p.id !== null && subscribing === p.id
-                                ? "not-allowed"
-                                : "pointer",
-                            transition: "all .2s",
-                            opacity:
-                              p.id !== null && subscribing === p.id ? 0.7 : 1,
-                            boxShadow: p.popular
-                              ? `0 6px 18px ${p.color}44`
-                              : "none",
-                            fontFamily: "var(--fz-font)",
-                          }}
-                        >
-                          {p.id !== null && subscribing === p.id
-                            ? t("جارٍ الاشتراك...", "Processing...")
-                            : t("اشتركي الآن", "Subscribe now")}
-                        </button>
-                      </div>
-                    </div>
+                      cardRef={index === 0 && selectedGoals.length > 0 ? firstMatchingPlanRef : undefined}
+                      dataTour={index === 0 ? "first-goal-membership-card" : undefined}
+                      compact
+                      image={p.image}
+                      imageAlt={p.name}
+                      fallbackIcon="💪"
+                      fallbackLabel={p.name}
+                      tag={p.popular ? t("الأكثر طلبًا", "Most popular") : null}
+                      tagAlt={hasDiscount && discountPercent != null ? t(`خصم ${discountPercent}%`, `${discountPercent}% off`) : null}
+                      chip={cycleLabel(p.cycle, p.durationDays)}
+                      title={p.name}
+                      desc={p.subtitle ?? null}
+                      meta={meta}
+                      features={p.features}
+                      featured={Boolean(p.popular)}
+                      price={formatCurrency(after)}
+                      unit={t("ج.م", "EGP")}
+                      oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
+                      ctaLabel={isBusy ? t("جارٍ الاشتراك...", "Processing...") : t("اشتركي الآن", "Subscribe now")}
+                      onCta={() => openSurvey(p)}
+                      ctaDisabled={isBusy}
+                    />
                   );
                 })}
               </div>
@@ -18220,384 +17570,107 @@ ${friendInviteUrl(link.token)}`,
                   remaining <= 0);
               const offerTextColor =
                 o.type === "special" ? C.redText : C.berry;
+              const offerTag =
+                o.type === "special"
+                  ? t("عرض خاص", "Special")
+                  : o.type === "percentage"
+                    ? `${o.discount}% ${t("خصم", "off")}`
+                    : t("خصم متاح", "Discount");
+              const offerPrice =
+                o.type === "special"
+                  ? formatCurrency(o.specialPrice ?? 0)
+                  : o.type === "percentage"
+                    ? `${o.discount}%`
+                    : `${o.discount}`;
+              const seatsLine = [
+                o.showCurrentSubscribers !== false
+                  ? t(
+                      `${o.currentSubscribers.toLocaleString("ar-EG")} اشتركوا`,
+                      `${o.currentSubscribers.toLocaleString("en-US")} joined`,
+                    )
+                  : "",
+                remaining != null
+                  ? t(`فاضل ${remaining.toLocaleString("ar-EG")} مقعد`, `${remaining.toLocaleString("en-US")} seats left`)
+                  : "",
+              ].filter(Boolean);
               return (
-                <div
+                <FZPlanCard
                   key={o.id}
                   id={`offer-card-${o.id}`}
-                  className="card card-hover"
-                  style={{
-                    padding: 0,
-                    position: "relative",
-                    border: coachState?.highlightedItems.offer?.includes(o.id)
-                      ? `3px solid ${C.red}`
-                      : `1px solid ${o.color}33`,
-                    boxShadow: "0 18px 45px rgba(233,30,99,.12)",
-                    overflow: "hidden",
-                    display: "flex",
-                    flexDirection: "column",
-                    height: "100%",
+                  highlight={Boolean(coachState?.highlightedItems.offer?.includes(o.id))}
+                  image={o.image}
+                  imageAlt={o.title}
+                  fallbackIcon={o.type === "special" ? "⏳" : "🎁"}
+                  fallbackLabel={o.type === "special" ? t("عرض خاص", "Special offer") : t("خصم متاح", "Active discount")}
+                  tag={offerTag}
+                  chip={o.appliesTo ? o.appliesTo : null}
+                  title={o.title}
+                  desc={o.description || null}
+                  meta={seatsLine}
+                  features={o.features ?? []}
+                  maxFeatures={4}
+                  price={offerPrice}
+                  unit={o.type === "special" ? t("ج.م", "EGP") : o.type === "percentage" ? t("خصم", "off") : t("ج.م خصم", "EGP off")}
+                  oldPrice={o.type === "special" && o.priceBefore != null && o.priceBefore > 0 ? formatCurrency(o.priceBefore) : null}
+                  ctaLabel={offerUnavailable ? t("العرض غير متاح", "Offer unavailable") : t("اشتركي الآن", "Subscribe now")}
+                  ctaDisabled={offerUnavailable || (o.offerBoxEnabled && offerBoxBusyId !== null)}
+                  onCta={() => {
+                    trackBusinessView("offer_viewed", o.id);
+                    if (o.friendOfferEnabled) {
+                      openFriendOffer(o);
+                      return;
+                    }
+                    if (o.offerBoxEnabled) {
+                      void purchaseOfferBox(o);
+                      return;
+                    }
+                    openSubscribeModal(o.membershipId, o.id, o.specialPrice ?? null);
                   }}
                 >
-                  <div
-                    style={{
-                      padding: "14px 18px 18px",
-                      background: "#fff",
-                      borderBottom: `1px solid ${C.border}`,
-                      position: "relative",
-                    }}
-                  >
-                    <div
-                      style={{
-                        marginBottom: 14,
-                        borderRadius: 22,
-                        overflow: "hidden",
-                      }}
-                    >
-                      {o.image ? (
-                        <img
-                          src={o.image}
-                          alt={o.title}
-                          style={{
-                            width: "100%",
-                            height: 200,
-                            objectFit: "cover",
-                            objectPosition: "top",
-                            display: "block",
-                          }}
-                        />
-                      ) : (
-                        <div
-                          style={{
-                            height: 140,
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 10,
-                            background: `linear-gradient(135deg, ${o.color}22, ${o.color}0D)`,
-                          }}
-                        >
-                          <div
-                            style={{
-                              fontSize: viewportWidth() < 768 ? 34 : 42,
-                            }}
-                          >
-                            {o.type === "special" ? "⏳" : "🎁"}
-                          </div>
-                          <div
-                            style={{
-                              color: offerTextColor,
-                              fontSize: 12,
-                              fontWeight: 800,
-                            }}
-                          >
-                            {o.type === "special"
-                              ? t("عرض خاص", "Special offer")
-                              : t("خصم متاح", "Active discount")}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: 12,
-                        marginBottom: 10,
-                      }}
-                    >
-                      <h3
-                        style={{
-                          fontWeight: 900,
-                          fontSize: 20,
-                          color: C.white,
-                        }}
-                      >
-                        {o.title}
-                      </h3>
-                      <div style={{ flexShrink: 0, textAlign: "left" }}>
-                        {o.type === "special" &&
-                          o.priceBefore != null &&
-                          o.priceBefore > 0 && (
-                            <div
-                              style={{
-                                fontSize: 16,
-                                color: C.gray,
-                                textDecoration: "line-through",
-                                lineHeight: 1,
-                                marginBottom: 2,
-                              }}
-                            >
-                              {formatCurrency(o.priceBefore)}
-                            </div>
-                          )}
-                        <div
-                          style={{
-                            fontSize: 34,
-                            fontWeight: 900,
-                            color: offerTextColor,
-                            lineHeight: 1,
-                          }}
-                        >
-                          {o.type === "special"
-                            ? formatCurrency(o.specialPrice ?? 0)
-                            :  o.type === "percentage"
-                              ? `${o.discount}%`
-                              : `${o.discount} ${t("ج.م", "EGP")}`}
-                        </div>
-                        <div
-                          style={{ color: C.gray, fontSize: 11, marginTop: 4 }}
-                        >
-                          {o.type === "special"
-                            ? t("سعر العرض الخاص", "Special offer price")
-                            :  t("قيمة الخصم", "Discount value")}
-                        </div>
-                      </div>
-                    </div>
-                    {o.description ? (
-                      <p
-                        style={{ color: C.gray, fontSize: 13, lineHeight: 1.8 }}
-                      >
-                        {o.description}
-                      </p>
-                    ) : null}
+                  <div className="fz-pcard-timer">
+                    <span>{countdown.expired ? t("انتهى العرض", "Offer expired") : t("ينتهي خلال", "Ends in")}</span>
+                    {!countdown.expired && (
+                      <b>
+                        {`${String(countdown.days).padStart(2, "0")}${t("ي", "d")} : ${String(countdown.hours).padStart(2, "0")} : ${String(countdown.minutes).padStart(2, "0")} : ${String(countdown.seconds).padStart(2, "0")}`}
+                      </b>
+                    )}
                   </div>
-                  <div
-                    style={{
-                      padding: "18px 24px 22px",
-                      display: "flex",
-                      flexDirection: "column",
-                      flex: 1,
-                    }}
-                  >
-                    {/* Features */}
-                    {(o.features ?? []).length > 0 && (
-                      <ul style={{ listStyle: "none", marginBottom: 14 }}>
-                        {(o.features ?? []).map((f, i) => (
-                          <li
-                            key={i}
-                            style={{
-                              display: "flex",
-                              alignItems: "flex-start",
-                              gap: 8,
-                              padding: "6px 0",
-                              fontSize: 13,
-                              color: C.grayLight,
-                              borderBottom: `1px solid ${C.border}`,
-                            }}
-                          >
-                            <I n="check" s={14} c={o.color} />
-                            <span>{f}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {/* Countdown */}
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        marginBottom: 14,
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      {[
-                        { label: t("يوم", "d"), value: countdown.days },
-                        { label: t("ساعة", "h"), value: countdown.hours },
-                        { label: t("دقيقة", "m"), value: countdown.minutes },
-                        { label: t("ثانية", "s"), value: countdown.seconds },
-                      ].map((item) => (
-                        <div
-                          key={item.label}
-                          style={{
-                            minWidth: 52,
-                            borderRadius: 14,
-                            background: C.bgCard2,
-                            border: `1px solid ${C.border}`,
-                            padding: "8px 6px",
-                            textAlign: "center",
-                          }}
-                        >
-                          <div
-                            style={{
-                              fontSize: 17,
-                              fontWeight: 900,
-                              color: countdown.expired
-                                ? C.gray
-                                : offerTextColor,
-                            }}
-                          >
-                            {String(item.value).padStart(2, "0")}
-                          </div>
-                          <div style={{ fontSize: 9, color: C.gray }}>
-                            {item.label}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {/* Stats */}
-                    {(o.showCurrentSubscribers !== false ||
-                      remaining != null) && (
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 16,
-                          marginBottom: 14,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        {o.showCurrentSubscribers !== false && (
-                          <div>
-                            <div
-                              style={{
-                                fontWeight: 800,
-                                fontSize: 16,
-                                color: C.white,
-                              }}
-                            >
-                              {o.currentSubscribers.toLocaleString(
-                                lang === "en" ? "en-US" : "ar-EG",
-                              )}
-                            </div>
-                            <div style={{ fontSize: 10, color: C.gray }}>
-                              {t("اشتركن", "Joined")}
-                            </div>
-                          </div>
-                        )}
-                        {remaining != null && (
-                          <div>
-                            <div
-                              style={{
-                                fontWeight: 800,
-                                fontSize: 16,
-                                color: C.goldText,
-                              }}
-                            >
-                              {remaining.toLocaleString(
-                                lang === "en" ? "en-US" : "ar-EG",
-                              )}
-                            </div>
-                            <div style={{ fontSize: 10, color: C.gray }}>
-                              {t("مقعد متبقي", "left")}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 12,
-                        color: C.gray,
-                        fontSize: 12,
-                        marginBottom: 14,
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      {o.appliesTo ? (
-                        <span>
-                          {t("ينطبق على:", "Applies to:")} {o.appliesTo}
-                        </span>
-                      ) : null}
-                      <span>
-                        {countdown.expired
-                          ? t("انتهى العرض", "Offer expired")
-                          : t("العرض ساري الآن", "Offer is active")}
-                      </span>
-                    </div>
+                  {o.offerBoxEnabled && !o.friendOfferEnabled && (
                     <button
-                      data-popup-original-offer-id={o.id}
+                      type="button"
+                      className="fz-pcard-extra"
+                      data-offer-box-id={o.id}
+                      data-popup-offer-box-id={o.id}
                       onClick={() => {
                         trackBusinessView("offer_viewed", o.id);
-
-                        if (o.friendOfferEnabled) {
-                          openFriendOffer(o);
-                          return;
-                        }
-
-                if (o.offerBoxEnabled) {
-                  void purchaseOfferBox(o);
-                  return;
-                }
-                openSubscribeModal(
-                  o.membershipId,
-                  o.id,
-                  o.specialPrice ?? null,
-                );
+                        void purchaseOfferBox(o);
                       }}
-                      disabled={offerUnavailable || (o.offerBoxEnabled && offerBoxBusyId !== null)}
+                      disabled={offerUnavailable || offerBoxBusyId !== null}
+                    >
+                      {offerBoxBusyId === o.id
+                        ? t("جاري تجهيز الدفع...", "Preparing payment...")
+                        : t("احفظيه في صندوق العروض", "Save in Offer Box")}
+                    </button>
+                  )}
+                  {o.offerBoxEnabled && offerBoxError?.offerId === o.id && (
+                    <div
+                      role="alert"
+                      aria-live="polite"
                       style={{
-                        width: "100%",
-                        padding: "10px",
-                        borderRadius: 10,
-                        border: `2px solid ${offerTextColor}`,
-                        background: "transparent",
-                        color: offerTextColor,
-                        fontFamily: "var(--fz-font)",
-                        fontSize: 14,
-                        fontWeight: 700,
-                        cursor: offerUnavailable ? "not-allowed" : "pointer",
-                        marginTop: "auto",
-                        opacity: offerUnavailable ? 0.6 : 1,
+                        padding: "8px 10px",
+                        borderRadius: 14,
+                        background: "#FEF2F2",
+                        color: "#991B1B",
+                        fontSize: 12,
+                        lineHeight: 1.6,
+                        overflowWrap: "anywhere",
                       }}
                     >
-                      {offerUnavailable ? t("العرض غير متاح", "Offer unavailable") : t("اشتركي الآن", "Subscribe now")}
-                    </button>
-
-        {o.offerBoxEnabled && !o.friendOfferEnabled && (
-          <button
-            type="button"
-            className="hover:!bg-[#a61759] hover:!text-white focus-visible:!bg-[#a61759] focus-visible:!text-white"
-            data-offer-box-id={o.id}
-          data-popup-offer-box-id={o.id}
-            onClick={() => {
-              trackBusinessView("offer_viewed", o.id);
-              void purchaseOfferBox(o);
-            }}
-            disabled={offerUnavailable || offerBoxBusyId !== null}
-            style={{
-              width: "100%",
-              padding: "10px",
-              marginTop: 8,
-              borderRadius: 10,
-              border: `1px dashed ${offerTextColor}`,
-              background: "transparent",
-              color: offerTextColor,
-              fontFamily: "var(--fz-font)",
-              fontSize: 13,
-              fontWeight: 700,
-              opacity: offerUnavailable ? 0.6 : 1,
-              cursor: offerUnavailable ? "not-allowed" : "pointer",
-            }}
-          >
-            {offerBoxBusyId === o.id
-              ? t("جاري تجهيز الدفع...", "Preparing payment...")
-              : t("احفظيه في صندوق العروض", "Save in Offer Box")}
-          </button>
-        )}
-        {o.offerBoxEnabled &&
-          offerBoxError?.offerId === o.id && (
-            <div
-              role="alert"
-              aria-live="polite"
-              style={{
-                marginTop: 8,
-                padding: "8px 10px",
-                borderRadius: 8,
-                background: "#FEF2F2",
-                color: "#991B1B",
-                fontSize: 12,
-                lineHeight: 1.6,
-                overflowWrap: "anywhere",
-              }}
-            >
-              {offerBoxError.message}
-            </div>
-          )}
-        {offerBoxAgeDialogId === o.id && offerBoxAgeDialog}
-                  </div>
-                </div>
+                      {offerBoxError.message}
+                    </div>
+                  )}
+                  {offerBoxAgeDialogId === o.id && offerBoxAgeDialog}
+                </FZPlanCard>
               );
             })}
           </div>
@@ -18628,11 +17701,10 @@ ${friendInviteUrl(link.token)}`,
                   marginBottom: 0,
                 }}
               >
-                {customPlans.map((plan, i) => {
+                {customPlans.map((plan) => {
                   const minM = plan.minMonths ?? 3;
                   const maxM = plan.maxMonths ?? 6;
                   const pct = plan.discountPct ?? 0;
-                  const planColor = PLAN_COLORS[i % PLAN_COLORS.length];
                   const discountedPrice =
                     plan.priceAfter != null
                       ? plan.priceAfter
@@ -18641,211 +17713,25 @@ ${friendInviteUrl(link.token)}`,
                         : plan.price;
                   const hasDiscount = pct > 0 && discountedPrice < plan.price;
                   return (
-                    <div
+                    <FZPlanCard
                       key={plan.id}
-                      className="card card-hover"
-                      style={{
-                        padding: 0,
-                        overflow: "hidden",
-                        border: coachState?.highlightedItems.offer?.includes(
-                          plan.id,
-                        )
-                          ? `3px solid ${C.red}`
-                          : `1px solid ${planColor}33`,
-                        boxShadow: "0 18px 45px rgba(233,30,99,.12)",
-                        display: "flex",
-                        flexDirection: "column",
-                        height: "100%",
-                      }}
-                    >
-                      <div
-                        style={{
-                          height: 200,
-                          overflow: "hidden",
-                          position: "relative",
-                          flexShrink: 0,
-                        }}
-                      >
-                        {plan.image ? (
-                          <img
-                            src={plan.image}
-                            alt={plan.name}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              objectPosition: "center",
-                              display: "block",
-                            }}
-                          />
-                        ) : (
-                          <div
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              display: "flex",
-                              flexDirection: "column",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 10,
-                              background: `linear-gradient(135deg, ${planColor}22, ${planColor}0D)`,
-                            }}
-                          >
-                            <div style={{ fontSize: 42 }}>🎯</div>
-                            <div
-                              style={{
-                                color: planColor,
-                                fontSize: 12,
-                                fontWeight: 800,
-                              }}
-                            >
-                              {t("عرض تخصيص", "Custom plan")}
-                            </div>
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            background:
-                              "linear-gradient(to top, rgba(10,5,8,.80) 0%, transparent 55%)",
-                          }}
-                        />
-                        {pct > 0 && (
-                          <span
-                            style={{
-                              position: "absolute",
-                              top: 12,
-                              insetInlineStart: 12,
-                              background: C.gold,
-                              color: "#000",
-                              fontSize: 11,
-                              fontWeight: 800,
-                              padding: "3px 10px",
-                              borderRadius: 20,
-                            }}
-                          >
-                            {t(`خصم ${pct}%`, `${pct}% off`)}
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        style={{
-                          padding: "20px 22px 22px",
-                          display: "flex",
-                          flexDirection: "column",
-                          flex: 1,
-                        }}
-                      >
-                        {hasDiscount && (
-                          <div
-                            style={{
-                              fontSize: 15,
-                              color: C.gray,
-                              textDecoration: "line-through",
-                              lineHeight: 1,
-                              marginBottom: 2,
-                            }}
-                          >
-                            {plan.price.toLocaleString(
-                              lang === "en" ? "en-US" : "ar-EG",
-                            )}
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            fontSize: 32,
-                            fontWeight: 900,
-                            color: planColor,
-                            lineHeight: 1,
-                            marginBottom: 2,
-                          }}
-                        >
-                          {discountedPrice.toLocaleString(
-                            lang === "en" ? "en-US" : "ar-EG",
-                          )}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: C.gray,
-                            marginBottom: 10,
-                          }}
-                        >
-                          {t("ج.م / شهر", "EGP / month")}
-                        </div>
-                        <h3
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 16,
-                            color: C.white,
-                            marginBottom: 8,
-                          }}
-                        >
-                          {plan.name}
-                        </h3>
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 10,
-                            color: C.gray,
-                            fontSize: 12,
-                            marginBottom: 14,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <span>
-                            📅 {minM} – {maxM} {t("شهور", "months")}
-                          </span>
-                          {pct > 0 && (
-                            <span style={{ color: C.successText }}>
-                              ✅{" "}
-                              {t(
-                                `خصم ${pct}% على الإجمالي`,
-                                `${pct}% total discount`,
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        <ul
-                          style={{
-                            listStyle: "none",
-                            marginBottom: 20,
-                            flex: 1,
-                          }}
-                        >
-                          {(plan.features ?? []).map((item) => (
-                            <li
-                              key={`${plan.id}-${item}`}
-                              style={{
-                                display: "flex",
-                                gap: 10,
-                                padding: "7px 0",
-                                fontSize: 13,
-                                color: C.grayLight,
-                                borderBottom: `1px solid ${C.border}`,
-                              }}
-                            >
-                              <I n="check" s={14} c={planColor} /> {item}
-                            </li>
-                          ))}
-                        </ul>
-                        <button
-                          className="btn-primary"
-                          style={{
-                            width: "100%",
-                            justifyContent: "center",
-                            fontSize: 14,
-                            background: planColor,
-                            borderColor: planColor,
-                            marginTop: "auto",
-                          }}
-                          onClick={() => openSubscribeModal(plan.id)}
-                        >
-                          {t("اشتركي الآن", "Subscribe now")}
-                        </button>
-                      </div>
-                    </div>
+                      highlight={Boolean(coachState?.highlightedItems.offer?.includes(plan.id))}
+                      image={plan.image}
+                      imageAlt={plan.name}
+                      fallbackIcon="🎯"
+                      fallbackLabel={t("عرض تخصيص", "Custom plan")}
+                      tag={pct > 0 ? t(`خصم ${pct}%`, `${pct}% off`) : t("تخصيص", "Flexible")}
+                      chip={`${minM} – ${maxM} ${t("شهور", "months")}`}
+                      eyebrow={t("اختاري مدتك", "Pick your duration")}
+                      title={plan.name}
+                      features={plan.features ?? []}
+                      maxFeatures={5}
+                      price={discountedPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
+                      unit={t("ج.م / شهر", "EGP / month")}
+                      oldPrice={hasDiscount ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
+                      ctaLabel={t("اشتركي الآن", "Subscribe now")}
+                      onCta={() => openSubscribeModal(plan.id)}
+                    />
                   );
                 })}
               </div>
@@ -18881,212 +17767,37 @@ ${friendInviteUrl(link.token)}`,
                 gap: 24,
               }}
             >
-              {packages.map((pkg, i) => {
+              {packages.map((pkg) => {
                 const before = pkg.priceBefore ?? null;
                 const after = pkg.priceAfter ?? pkg.price;
                 const hasDiscount = before != null && before > after;
                 const discount = hasDiscount
                   ? Math.round((1 - after / before) * 100)
                   : null;
-                const packageColor = PLAN_COLORS[i % PLAN_COLORS.length];
                 return (
-                  <div
+                  <FZPlanCard
                     key={pkg.id}
-                    className="card card-hover"
-                    style={{
-                      padding: 0,
-                      overflow: "hidden",
-                      border: coachState?.highlightedItems.membership?.includes(
-                        pkg.id,
-                      )
-                        ? `3px solid ${C.red}`
-                        : `1px solid ${packageColor}33`,
-                      boxShadow: "0 18px 45px rgba(233,30,99,.12)",
-                      display: "flex",
-                      flexDirection: "column",
-                      height: "100%",
+                    highlight={Boolean(coachState?.highlightedItems.membership?.includes(pkg.id))}
+                    image={pkg.image}
+                    imageAlt={pkg.name}
+                    fallbackIcon="🎟️"
+                    fallbackLabel={t("باقة خاصة", "Special package")}
+                    tag={t("باقة", "Package")}
+                    tagAlt={hasDiscount && discount != null ? t(`خصم ${discount}%`, `${discount}% off`) : null}
+                    chip={`${pkg.durationDays} ${t("يوم", "days")}`}
+                    title={pkg.name}
+                    meta={pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []}
+                    features={pkg.features ?? []}
+                    maxFeatures={5}
+                    price={formatCurrency(after)}
+                    unit={t("ج.م", "EGP")}
+                    oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
+                    ctaLabel={t("اشتركي الآن", "Subscribe now")}
+                    onCta={() => {
+                      trackBusinessView("package_viewed", pkg.id);
+                      openSubscribeModal(pkg.id);
                     }}
-                  >
-                    {/* Full-bleed image */}
-                    <div
-                      style={{
-                        height: 200,
-                        overflow: "hidden",
-                        position: "relative",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {pkg.image ? (
-                        <img
-                          src={pkg.image}
-                          alt={pkg.name}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            objectPosition: "center",
-                            display: "block",
-                          }}
-                        />
-                      ) : (
-                        <div
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 10,
-                            background: `linear-gradient(135deg, ${packageColor}22, ${packageColor}0D)`,
-                          }}
-                        >
-                          <div style={{ fontSize: 42 }}>🎟️</div>
-                          <div
-                            style={{
-                              color: packageColor,
-                              fontSize: 12,
-                              fontWeight: 800,
-                            }}
-                          >
-                            {t("باقة خاصة", "Special package")}
-                          </div>
-                        </div>
-                      )}
-                      <div
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          background:
-                            "linear-gradient(to top, rgba(10,5,8,.80) 0%, transparent 55%)",
-                        }}
-                      />
-                      {hasDiscount && discount != null && (
-                        <span
-                          style={{
-                            position: "absolute",
-                            top: 12,
-                            insetInlineStart: 12,
-                            background: C.gold,
-                            color: "#000",
-                            fontSize: 11,
-                            fontWeight: 800,
-                            padding: "3px 10px",
-                            borderRadius: 20,
-                          }}
-                        >
-                          {t(`خصم ${discount}%`, `${discount}% off`)}
-                        </span>
-                      )}
-                    </div>
-                    {/* Content */}
-                    <div
-                      style={{
-                        padding: "20px 22px 22px",
-                        display: "flex",
-                        flexDirection: "column",
-                        flex: 1,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontSize: 32,
-                          fontWeight: 900,
-                          color: packageColor,
-                          lineHeight: 1,
-                          marginBottom: 2,
-                        }}
-                      >
-                        {formatCurrency(after)}
-                      </div>
-                      {hasDiscount && before != null && (
-                        <div
-                          style={{
-                            color: C.gray,
-                            fontSize: 12,
-                            textDecoration: "line-through",
-                            marginBottom: 2,
-                          }}
-                        >
-                          {formatCurrency(before)} {t("ج.م", "EGP")}
-                        </div>
-                      )}
-                      <div
-                        style={{
-                          fontSize: 11,
-                          color: C.gray,
-                          marginBottom: 10,
-                        }}
-                      >
-                        {t("سعر الباقة", "Package price")}
-                      </div>
-                      <h3
-                        style={{
-                          fontWeight: 800,
-                          fontSize: 16,
-                          color: C.white,
-                          marginBottom: 8,
-                        }}
-                      >
-                        {pkg.name}
-                      </h3>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 10,
-                          color: C.gray,
-                          fontSize: 12,
-                          marginBottom: 14,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <span>
-                          📅 {pkg.durationDays} {t("يوم", "days")}
-                        </span>
-                        {pkg.sessionsCount ? (
-                          <span>
-                            🎯 {pkg.sessionsCount} {t("حصة", "sessions")}
-                          </span>
-                        ) : null}
-                      </div>
-                      <ul
-                        style={{ listStyle: "none", marginBottom: 20, flex: 1 }}
-                      >
-                        {(pkg.features ?? []).map((item) => (
-                          <li
-                            key={`${pkg.id}-${item}`}
-                            style={{
-                              display: "flex",
-                              gap: 10,
-                              padding: "7px 0",
-                              fontSize: 13,
-                              color: C.grayLight,
-                              borderBottom: `1px solid ${C.border}`,
-                            }}
-                          >
-                            <I n="check" s={14} c={packageColor} /> {item}
-                          </li>
-                        ))}
-                      </ul>
-                      <button
-                        className="btn-primary"
-                        style={{
-                          width: "100%",
-                          justifyContent: "center",
-                          fontSize: 14,
-                          background: packageColor,
-                          borderColor: packageColor,
-                          marginTop: "auto",
-                        }}
-                        onClick={() => {
-                          trackBusinessView("package_viewed", pkg.id);
-                          openSubscribeModal(pkg.id);
-                        }}
-                      >
-                        {t("اشتركي الآن", "Subscribe now")}
-                      </button>
-                    </div>
-                  </div>
+                  />
                 );
               })}
             </div>
