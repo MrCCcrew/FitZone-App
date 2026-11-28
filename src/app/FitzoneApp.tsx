@@ -248,6 +248,7 @@ const css = `
   /* Desktop: the wordmark is its own band above the hero, so its O never sits behind the headline. */
   .fz-ghost-desk{position:relative;top:auto;left:auto;right:auto;font-size:clamp(90px,11.5vw,190px);margin:0 0 -0.04em;z-index:0;}
   .fz-hero-grid{z-index:1;}
+  .fz-hero-grid>*{min-width:0;}
 
   .fz-hero-grid{position:relative;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;}
   .fz-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid #F5B8D2;background:#fff;color:${C.redText};font-size:14px;font-weight:600;}
@@ -277,7 +278,9 @@ const css = `
     .fz-hero-grid{grid-template-columns:1fr;gap:20px;}
     .fz-hero-media{order:-1;padding:14px 0 30px;}
     .fz-ghost-desk{display:none;}
-    .fz-ghost-mob{display:flex;position:relative;top:auto;left:auto;right:auto;font-size:21vw;margin:0 0 6px;-webkit-text-stroke:1.2px rgba(224,21,111,.3);}
+    .fz-ghost-mob{display:flex;position:relative;top:auto;left:auto;right:auto;width:100%;max-width:100%;overflow:hidden;font-size:min(15.5vw,92px);margin:0 auto 6px;-webkit-text-stroke:1.2px rgba(224,21,111,.3);}
+    .fz-hero{overflow-x:clip;}
+    .fz-hero-media,.fz-hero-frame{max-width:100%;}
     .fz-hero-member{display:none;}
     .fz-hero-next{inset-inline-start:8px;bottom:0;padding:10px 14px;}
     .fz-hero-next-n{font-size:15px;}
@@ -318,7 +321,7 @@ const css = `
   .fz-shop-band{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;}
   .fz-shop-panel{position:relative;overflow:hidden;flex:1 1 340px;min-width:0;border-radius:40px;background:${C.white};color:#fff;padding:34px;display:flex;flex-direction:column;gap:14px;}
   .fz-shop-panel-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:${C.red};opacity:.35;filter:blur(60px);inset-inline-start:-60px;bottom:-80px;pointer-events:none;}
-  .fz-shop-panel>*{position:relative;}
+  .fz-shop-panel>*:not(.fz-shop-panel-glow){position:relative;}
   .fz-shop-panel-tag{align-self:flex-start;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:13px;font-weight:700;}
   .fz-shop-panel-title{font-family:var(--fz-display);font-size:clamp(28px,3vw,42px);font-weight:900;line-height:1.4;margin:0;}
   .fz-shop-panel-sub{margin:0;color:#E9CDDB;line-height:1.8;}
@@ -469,43 +472,51 @@ const css = `
     .fz-pcard--compact .fz-pcard-now{font-size:22px;}
     .fz-pcard--compact .fz-pcard-cta{padding:10px 12px;font-size:13px;}
   }
+  .fz-pagehead{position:relative;overflow:hidden;padding:56px 0 44px;background:radial-gradient(ellipse 60% 90% at 100% 0%,${C.blush},transparent 70%),radial-gradient(ellipse 50% 80% at 0% 100%,#FFE9F2,transparent 70%),${C.bg};}
+  .fz-pagehead::after{content:attr(data-ghost);position:absolute;inset-inline-end:-0.04em;bottom:-0.22em;font-family:var(--fz-display);font-weight:900;font-size:clamp(80px,13vw,200px);line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.14);pointer-events:none;white-space:nowrap;direction:ltr;}
+  .fz-pagehead>.container{position:relative;z-index:1;}
+  .fz-pagehead-title{font-family:var(--fz-display);font-size:clamp(32px,4.6vw,56px);font-weight:900;line-height:1.35;color:${C.white};margin:0 0 10px;}
+  .fz-pagehead-sub{font-size:17px;line-height:1.8;color:${C.gray};max-width:640px;margin:0;}
+  @media(max-width:767px){.fz-pagehead{padding:34px 0 30px;}.fz-pagehead-sub{font-size:15px;}.fz-pagehead::after{font-size:22vw;bottom:-0.18em;}}
+  .fz-blog-hero .fz-offers-hero-media>*{width:100%;height:100% !important;border-radius:0 !important;}
+  .fz-blog-hero .fz-offers-hero-media img,.fz-blog-hero .fz-offers-hero-media video{height:100% !important;}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
 
-  .schedule-shell{background:linear-gradient(160deg,#1a1015 0%,#0d0a0c 100%);border-radius:24px;padding:32px 28px;border:1px solid rgba(255,255,255,.1);position:relative;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:var(--fz-font);}
-  .schedule-shell::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 55% 40% at 0% 0%,rgba(245,197,66,.1),transparent),radial-gradient(ellipse 45% 35% at 100% 100%,rgba(245,197,66,.07),transparent);pointer-events:none;z-index:0;}
+  .schedule-shell{background:#fff;border-radius:32px;padding:30px 26px;border:1px solid ${C.border};position:relative;box-shadow:0 24px 60px rgba(122,16,72,.08);font-family:var(--fz-font);}
+  .schedule-shell::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 50% 35% at 0% 0%,rgba(224,21,111,.06),transparent),radial-gradient(ellipse 45% 35% at 100% 100%,rgba(176,16,90,.05),transparent);pointer-events:none;z-index:0;}
   .schedule-shell > *{position:relative;z-index:1;}
-  .schedule-title{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:28px;text-align:center;}
-  .schedule-title h2{font-size:34px;font-weight:900;color:#fff;letter-spacing:.3px;line-height:1.15;}
-  .schedule-title span{background:rgba(245,197,66,.1);color:#f5c542;border-radius:999px;padding:5px 20px;font-size:15px;font-weight:800;border:1px solid rgba(245,197,66,.3);letter-spacing:.2px;}
-  .schedule-scroll{overflow-x:auto;overflow-y:auto;max-height:min(520px,65dvh);max-width:100%;scrollbar-width:thin;scrollbar-color:rgba(245,197,66,.4) rgba(255,255,255,.06);scroll-padding-inline-start:var(--schedule-day-col,68px);}
+  .schedule-title{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:24px;text-align:center;}
+  .schedule-title h2{font-family:var(--fz-display);font-size:32px;font-weight:900;color:${C.white};line-height:1.3;}
+  .schedule-title span{background:${C.blush};color:${C.redText};border-radius:999px;padding:6px 20px;font-size:14px;font-weight:800;}
+  .schedule-scroll{overflow-x:auto;overflow-y:auto;max-height:min(560px,68dvh);max-width:100%;scrollbar-width:thin;scrollbar-color:${C.red}55 transparent;scroll-padding-inline-start:var(--schedule-day-col,68px);}
   .schedule-scroll::-webkit-scrollbar{height:5px;width:5px;}
-  .schedule-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:99px;}
-  .schedule-scroll::-webkit-scrollbar-thumb{background:rgba(245,197,66,.4);border-radius:99px;}
-  .schedule-outer{border-radius:14px;overflow:hidden;border:1.5px solid rgba(255,255,255,.12);--schedule-col-min:130px;--schedule-day-col:68px;}
-  .schedule-table{border-collapse:collapse;background:#0d0a0c;min-width:100%;}
+  .schedule-scroll::-webkit-scrollbar-track{background:transparent;}
+  .schedule-scroll::-webkit-scrollbar-thumb{background:${C.red}55;border-radius:99px;}
+  .schedule-outer{border-radius:20px;overflow:hidden;border:1px solid ${C.border};--schedule-col-min:130px;--schedule-day-col:68px;}
+  .schedule-table{border-collapse:collapse;background:#fff;min-width:100%;}
   .schedule-table th,.schedule-table td{display:table-cell;vertical-align:top;}
-  .schedule-cell{border-right:1px solid rgba(255,255,255,.08);border-top:1px solid rgba(255,255,255,.08);padding:10px 8px;text-align:center;}
-  .schedule-cell.time{background:linear-gradient(180deg,#1d1619,#161114);font-weight:900;font-size:12px;color:#fff;letter-spacing:.2px;min-width:var(--schedule-col-min,130px);padding:12px 8px;vertical-align:middle;position:sticky;top:0;z-index:4;}
-  .schedule-cell.time span{font-size:11px;color:#9d8a96;font-weight:700;display:block;margin-top:2px;}
-  .schedule-cell.day{background:linear-gradient(90deg,#1d1619,#161114);color:#fff;font-weight:900;font-size:13px;position:sticky;right:0;z-index:3;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1.5px 0 0 rgba(255,255,255,.16);padding:10px 4px;vertical-align:middle;text-align:center;}
-  @media(min-width:768px){.schedule-outer{--schedule-day-col:76px;}.schedule-cell.time{font-size:14px;}.schedule-cell.day{font-size:14px;}.schedule-cell.day-head{}}
-  .schedule-cell.day-head{background:#161214;color:#9d8a96;font-weight:800;font-size:12px;position:sticky;top:0;right:0;z-index:7;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1.5px 0 0 rgba(255,255,255,.16);vertical-align:middle;}
-  .schedule-block{margin-top:20px;}
+  .schedule-cell{border-right:1px solid ${C.border};border-top:1px solid ${C.border};padding:10px 8px;text-align:center;}
+  .schedule-cell.time{background:${C.bgCard2};font-family:var(--fz-display);font-weight:800;font-size:12px;color:${C.white};min-width:var(--schedule-col-min,130px);padding:12px 8px;vertical-align:middle;position:sticky;top:0;z-index:4;}
+  .schedule-cell.time span{font-size:11px;color:${C.gray};font-weight:600;display:block;margin-top:2px;font-family:var(--fz-font);}
+  .schedule-cell.day{background:#FFF7FA;color:${C.berryDeep};font-weight:800;font-size:13px;position:sticky;right:0;z-index:3;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1px 0 0 ${C.border};padding:10px 4px;vertical-align:middle;text-align:center;}
+  @media(min-width:768px){.schedule-outer{--schedule-day-col:76px;}.schedule-cell.time{font-size:14px;}.schedule-cell.day{font-size:14px;}}
+  .schedule-cell.day-head{background:${C.blush};color:${C.redText};font-weight:800;font-size:12px;position:sticky;top:0;right:0;z-index:7;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1px 0 0 ${C.border};vertical-align:middle;}
+  .schedule-block{margin-top:22px;}
   .schedule-block:first-child{margin-top:0;}
-  .schedule-block-title{display:inline-flex;align-items:center;gap:8px;color:#f5c542;font-weight:900;font-size:15px;margin-bottom:12px;padding:4px 14px 4px 0;border-bottom:2px solid rgba(245,197,66,.22);}
+  .schedule-block-title{display:inline-flex;align-items:center;gap:8px;color:${C.redText};font-family:var(--fz-display);font-weight:800;font-size:16px;margin-bottom:12px;padding:6px 16px;border-radius:999px;background:${C.bgCard2};}
   .schedule-slot-box{width:100%;display:flex;flex-direction:column;gap:5px;}
-  .schedule-multi-hint{width:100%;height:3px;border-radius:2px;background:rgba(233,30,99,.5);margin-bottom:3px;}
-  .schedule-slot-item{width:100%;border-radius:10px;padding:10px 8px;border:1.5px solid rgba(245,197,66,.2);background:rgba(245,197,66,.05);cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;justify-content:center;}
-  .schedule-slot-item:hover:not(.disabled){background:rgba(245,197,66,.11);border-color:rgba(245,197,66,.45);box-shadow:0 2px 10px rgba(245,197,66,.1);}
-  .schedule-slot-item.selected{border-color:#e91e63;background:rgba(233,30,99,.18);box-shadow:0 2px 12px rgba(233,30,99,.2);}
-  .schedule-slot-item.disabled{cursor:not-allowed;opacity:.3;border-color:rgba(255,255,255,.07);background:rgba(255,255,255,.02);}
-  .schedule-item-title{color:#f5c542;font-weight:900;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
-  .schedule-slot-item.selected .schedule-item-title{color:#ff8fb5;}
-  .schedule-item-tag{display:block;background:rgba(245,197,66,.12);color:#e8b840;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;border:1px solid rgba(245,197,66,.2);word-break:break-word;max-width:100%;line-height:1.4;}
-  .schedule-slot-item.selected .schedule-item-tag{background:rgba(233,30,99,.2);color:#ff8fb5;border-color:rgba(233,30,99,.3);}
-  .schedule-empty{color:rgba(255,255,255,.15);font-size:18px;font-weight:300;text-align:center;}
+  .schedule-multi-hint{width:100%;height:3px;border-radius:2px;background:${C.red}88;margin-bottom:3px;}
+  .schedule-slot-item{width:100%;border-radius:14px;padding:10px 8px;border:1px solid ${C.border};background:#FFF7FA;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;justify-content:center;font-family:var(--fz-font);}
+  .schedule-slot-item:hover:not(.disabled){background:${C.blush};border-color:${C.red}66;box-shadow:0 6px 16px rgba(224,21,111,.12);transform:translateY(-1px);}
+  .schedule-slot-item.selected{border-color:${C.red};background:${C.red};box-shadow:0 8px 20px rgba(224,21,111,.28);}
+  .schedule-slot-item.disabled{cursor:not-allowed;opacity:.45;background:#F7F1F4;border-color:transparent;}
+  .schedule-item-title{color:${C.white};font-weight:800;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
+  .schedule-slot-item.selected .schedule-item-title{color:#fff;}
+  .schedule-item-tag{display:block;background:#fff;color:${C.redText};font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid ${C.border};word-break:break-word;max-width:100%;line-height:1.4;}
+  .schedule-slot-item.selected .schedule-item-tag{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35);}
+  .schedule-empty{color:${C.border};font-size:18px;font-weight:300;text-align:center;}
   .today-classes-carousel{position:relative;overflow:hidden;padding:6px 0;direction:ltr;}
   .today-classes-carousel::before,.today-classes-carousel::after{content:'';position:absolute;top:0;bottom:0;width:72px;z-index:2;pointer-events:none;}
   .today-classes-carousel::before{left:0;background:linear-gradient(to right,${C.bg},rgba(255,245,248,0));}
@@ -738,14 +749,14 @@ const PaymobIframeModal = ({
         zIndex: 9999,
         display: "flex",
         flexDirection: "column",
-        background: "rgba(0,0,0,.96)",
+        background: "rgba(43,15,30,.6)",
       }}
     >
       {/* Header */}
       <div
         style={{
-          background: "#0d1117",
-          borderBottom: "1px solid rgba(255,255,255,.08)",
+          background: "#fff",
+          borderBottom: `1px solid ${C.border}`,
           padding: "12px 20px",
           display: "flex",
           alignItems: "center",
@@ -766,7 +777,7 @@ const PaymobIframeModal = ({
           />
           <span
             style={{
-              color: "#fff",
+              color: C.white,
               fontWeight: 700,
               fontSize: isMobile ? 13 : 15,
               fontFamily: "var(--fz-font)",
@@ -830,9 +841,9 @@ const PaymobIframeModal = ({
           <button
             onClick={onClose}
             style={{
-              background: "rgba(255,255,255,.1)",
+              background: C.bgCard2,
               border: "none",
-              color: "#fff",
+              color: C.white,
               width: 32,
               height: 32,
               borderRadius: 8,
@@ -860,8 +871,8 @@ const PaymobIframeModal = ({
       {/* Footer */}
       <div
         style={{
-          background: "#0d1117",
-          borderTop: "1px solid rgba(255,255,255,.08)",
+          background: "#fff",
+          borderTop: `1px solid ${C.border}`,
           padding: "14px 20px",
           display: "flex",
           gap: 10,
@@ -894,8 +905,8 @@ const PaymobIframeModal = ({
           onClick={onClose}
           style={{
             background: "transparent",
-            border: "1px solid rgba(255,255,255,.2)",
-            color: "#aaa",
+            border: `1px solid ${C.border}`,
+            color: C.gray,
             padding: isMobile ? "12px 16px" : "13px 24px",
             borderRadius: 12,
             cursor: "pointer",
@@ -931,7 +942,7 @@ const SmartImage = ({
       borderRadius: radius,
       overflow: "hidden",
       position: "relative",
-      background: "#0d0a0c",
+      background: C.blush,
     }}
   >
     {/* Blurred backdrop — only needed when fixed height */}
@@ -947,7 +958,7 @@ const SmartImage = ({
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          filter: "blur(18px) brightness(0.45) saturate(1.4)",
+          filter: "blur(18px) brightness(1.05) saturate(1.2)",
           transform: "scale(1.12)",
           pointerEvents: "none",
         }}
@@ -2979,12 +2990,7 @@ const AboutPage = () => {
 
   return (
     <div>
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC 0%, #FFF5F8 60%, ${C.bg} 100%)`,
-          padding: "72px 0",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
           <div
             style={{
@@ -3051,17 +3057,10 @@ const AboutPage = () => {
               </div>
 
               <div style={{ marginTop: 28 }}>
-                <h1
-                  style={{
-                    fontSize: viewportWidth() < 768 ? 30 : 40,
-                    color: "#fff",
-                    fontWeight: 900,
-                    marginBottom: 12,
-                  }}
-                >
+                <h1 className="fz-pagehead-title">
                   {t("احنا مين؟", "Who are we?")}
                 </h1>
-                <p style={{ color: "#f4dbe5", fontSize: 15, lineHeight: 2 }}>
+                <p className="fz-pagehead-sub">
                   {lang === "en"
                     ? (about.descriptionEn ?? about.description)
                     : about.description}
@@ -14382,8 +14381,8 @@ const MembershipsPage = ({
                                 padding: "11px 12px",
                                 borderRadius: 9,
                                 border: `1px solid ${C.border}`,
-                                background: "#111827",
-                                color: "#fff",
+                                background: "#fff",
+                                color: C.white,
                                 fontWeight: 700,
                                 outline: "none",
                               }}
@@ -17914,24 +17913,12 @@ const ClassesPage = ({ navigate }: { navigate: (p: string) => void }) => {
 
   return (
     <div>
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "48px 0",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 30 : 40,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 8,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {t("كلاساتنا", "Our Classes")}
           </h1>
-          <p style={{ color: C.gray, fontSize: 15, marginBottom: 24 }}>
+          <p className="fz-pagehead-sub">
             {t(
               "اكتشفي كلاساتنا المتنوعة واحجزي مكانك الآن",
               "Explore our diverse classes and book your spot now",
@@ -18670,11 +18657,11 @@ const SchedulePage = () => {
           position: "sticky",
           right: 0,
           zIndex: 5,
-          background: "#161214",
-          color: "#9d8a96",
+          background: C.blush,
+          color: C.redText,
           fontWeight: 800,
           fontSize: 11,
-          boxShadow: "-1.5px 0 0 rgba(255,255,255,.16)",
+          boxShadow: `-1px 0 0 ${C.border}`,
           textAlign: "center",
           padding: "10px 4px",
           width: 88,
@@ -18684,11 +18671,11 @@ const SchedulePage = () => {
           position: "sticky",
           left: 0,
           zIndex: 5,
-          background: "#161214",
-          color: "#9d8a96",
+          background: C.blush,
+          color: C.redText,
           fontWeight: 800,
           fontSize: 11,
-          boxShadow: "1.5px 0 0 rgba(255,255,255,.16)",
+          boxShadow: `1px 0 0 ${C.border}`,
           textAlign: "center",
           padding: "10px 4px",
           width: 88,
@@ -18699,11 +18686,11 @@ const SchedulePage = () => {
           position: "sticky",
           right: 0,
           zIndex: 3,
-          background: "linear-gradient(90deg,#1d1619,#161114)",
-          color: "#fff",
+          background: "#FFF7FA",
+          color: C.berryDeep,
           fontWeight: 900,
           fontSize: 12,
-          boxShadow: "-1.5px 0 0 rgba(255,255,255,.16)",
+          boxShadow: `-1px 0 0 ${C.border}`,
           padding: "10px 4px",
           textAlign: "center",
           alignItems: "center",
@@ -18715,11 +18702,11 @@ const SchedulePage = () => {
           position: "sticky",
           left: 0,
           zIndex: 3,
-          background: "linear-gradient(90deg,#161114,#1d1619)",
-          color: "#fff",
+          background: "#FFF7FA",
+          color: C.berryDeep,
           fontWeight: 900,
           fontSize: 12,
-          boxShadow: "1.5px 0 0 rgba(255,255,255,.16)",
+          boxShadow: `1px 0 0 ${C.border}`,
           padding: "10px 4px",
           textAlign: "center",
           alignItems: "center",
@@ -18831,25 +18818,12 @@ const SchedulePage = () => {
   return (
     <div>
       <section
-        id="classes"
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "48px 0 32px",
-          scrollMarginTop: 120,
-        }}
-      >
+        id="classes" className="fz-pagehead" data-ghost="FIT ZONE" style={{ scrollMarginTop: 120 }}>
         <div className="container">
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 30 : 40,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 8,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {t("الجدول الأسبوعي", "Weekly Schedule")}
           </h1>
-          <p style={{ color: C.gray, fontSize: 15 }}>
+          <p className="fz-pagehead-sub">
             {t(
               "كل المواعيد تُسجَّل من لوحة الإدارة ويمكن تعديلها في أي وقت.",
               "All times are managed from the admin panel and can be updated anytime.",
@@ -19723,24 +19697,12 @@ const ShopPage = ({
   return (
     <div>
       <StoreGiftGameEntryPopup />
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "48px 0",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 30 : 40,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 8,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {t("المتجر الرياضي", "Sports shop")}
           </h1>
-          <p style={{ color: C.gray, fontSize: 15 }}>
+          <p className="fz-pagehead-sub">
             {t(
               "ملابس وإكسسوارات ومنتجات رياضية مختارة لدعم التمرين والتعافي وأهداف اللياقة.",
               "Selected apparel, accessories, and fitness products to support training, recovery, and your fitness goals.",
@@ -24245,13 +24207,7 @@ const ReferralPage = () => {
 
   return (
     <div>
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "64px 0",
-          textAlign: "center",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
           <div
             style={{
@@ -24261,27 +24217,13 @@ const ReferralPage = () => {
           >
             🎁
           </div>
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 32 : 44,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 12,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {t("ادعي صحبتك", "Invite a friend")}{" "}
             <span style={{ color: C.red }}>
               {t("واكسبي مكافأة مالية!", "and earn a cash reward!")}
             </span>
           </h1>
-          <p
-            style={{
-              color: C.gray,
-              fontSize: 17,
-              maxWidth: 460,
-              margin: "0 auto",
-            }}
-          >
+          <p className="fz-pagehead-sub">
             {t(
               "مكافأة تتضاف على محفظتك بمجرد اشتراك صديقتك بدعوتك.",
               "A reward is added to your wallet as soon as your friend subscribes through your invite.",
@@ -25155,13 +25097,7 @@ const TrainersPage = ({
 
   return (
     <div>
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "60px 0",
-          textAlign: "center",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
           <span
             className="tag"
@@ -25169,17 +25105,10 @@ const TrainersPage = ({
           >
             {badge}
           </span>
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 32 : 44,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 12,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {title}
           </h1>
-          <p style={{ color: C.gray, fontSize: 17, marginBottom: 8 }}>
+          <p className="fz-pagehead-sub">
             {subtitle}
           </p>
           <p
@@ -26281,10 +26210,21 @@ const BlogPage = () => {
         );
   const cats = [allLabel, ...categories];
   const activePosts = blog.posts.filter((post) => post.active !== false);
-  const featured = activePosts.find((post) => post.featured) ?? activePosts[0];
+  // 2027: featured posts rotate in the top banner (posts marked featured, else the newest 3).
+  const markedFeatured = activePosts.filter((post) => post.featured);
+  const featuredList = (markedFeatured.length > 0 ? markedFeatured : activePosts.slice(0, 3)).slice(0, 6);
+  const [blogHeroIndex, setBlogHeroIndex] = useState(0);
+  const [blogHeroPaused, setBlogHeroPaused] = useState(false);
+  useEffect(() => {
+    if (featuredList.length < 2 || blogHeroPaused) return;
+    const id = window.setInterval(() => setBlogHeroIndex((i) => (i + 1) % featuredList.length), 6000);
+    return () => window.clearInterval(id);
+  }, [featuredList.length, blogHeroPaused]);
+  const featured = featuredList.length > 0 ? featuredList[blogHeroIndex % featuredList.length] : undefined;
+  const featuredIds = new Set(featuredList.map((post) => post.id));
   const rest = activePosts.filter(
     (post) =>
-      post.id !== featured?.id && (cat === allLabel || post.category === cat),
+      (cat === allLabel ? !featuredIds.has(post.id) : post.category === cat),
   );
   useEffect(() => {
     setCat(allLabel);
@@ -26347,7 +26287,7 @@ const BlogPage = () => {
         style={{
           width: "100%",
           height: 300,
-          background: "linear-gradient(135deg,#1a0010,#2d0020)",
+          background: `linear-gradient(135deg,${C.berry},${C.berryDeep})`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -26476,25 +26416,13 @@ const BlogPage = () => {
 
   return (
     <div>
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "48px 0",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 30 : 40,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 8,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {t("مدونة", "Blog")}{" "}
             <span style={{ color: C.red }}>{t("فيت زون", "Fit Zone")}</span>
           </h1>
-          <p style={{ color: C.gray, fontSize: 15 }}>
+          <p className="fz-pagehead-sub">
             {t(
               "مقالات ونصائح عن اللياقة والصحة والتغذية للسيدات في بني سويف.",
               "Articles and practical tips on fitness, health, and nutrition for women in Beni Suef.",
@@ -26584,76 +26512,56 @@ const BlogPage = () => {
         <div className="container">
           {featured && (
             <div
-              className="card card-hover"
-              style={{
-                overflow: "hidden",
-                marginBottom: 48,
-                display: "grid",
-                gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 1fr"),
-                cursor: "pointer",
-                border: `1px solid ${C.red}22`,
-              }}
+              className="fz-offers-hero fz-blog-hero"
+              style={{ background: C.berryDeep, marginBottom: 40, cursor: "pointer" }}
+              onMouseEnter={() => setBlogHeroPaused(true)}
+              onMouseLeave={() => setBlogHeroPaused(false)}
               onClick={() => setActiveArticle(featured)}
             >
-              <div style={{ height: 300 }}>{renderMedia(featured, 300)}</div>
-              <div
-                style={{
-                  padding: 36,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                }}
-              >
-                <span
-                  className="badge"
-                  style={{
-                    marginBottom: 14,
-                    display: "inline-flex",
-                    width: "fit-content",
-                  }}
-                >
+              <div className="fz-offers-hero-glow" aria-hidden="true" />
+              <div className="fz-offers-hero-copy">
+                <span className="fz-offers-hero-tag">
                   {t("مقال مميز", "Featured")}
+                  {featured.category ? ` · ${featured.category}` : ""}
                 </span>
-                <h2
-                  style={{
-                    fontSize: 26,
-                    fontWeight: 900,
-                    color: C.white,
-                    marginBottom: 14,
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {featured.title}
-                </h2>
-                <p
-                  style={{
-                    color: C.gray,
-                    lineHeight: 1.7,
-                    marginBottom: 18,
-                    fontSize: 13,
-                  }}
-                >
-                  {(featured.summary || featured.content).substring(0, 80)}...
-                </p>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 16,
-                    color: C.gray,
-                    fontSize: 12,
-                    marginBottom: 22,
-                  }}
-                >
-                  <span>✍️ {featured.author}</span>
-                  <span>⏱ {featured.readTime}</span>
+                <h2 className="fz-offers-hero-title">{featured.title}</h2>
+                <p className="fz-offers-hero-sub">{featured.summary || featured.content}</p>
+                <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#FFC6DE", flexWrap: "wrap" }}>
+                  {featured.author ? <span>✍️ {featured.author}</span> : null}
+                  {featured.readTime ? <span>⏱ {featured.readTime}</span> : null}
                 </div>
                 <button
+                  type="button"
                   className="btn-primary"
-                  style={{ width: "fit-content" }}
+                  style={{ alignSelf: "flex-start", background: "#fff", color: C.berryDeep }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveArticle(featured);
+                  }}
                 >
-                  {t("اقرئي المقال", "Read article")} →
+                  {t("اقرئي المقال", "Read article")} {lang === "ar" ? "←" : "→"}
                 </button>
               </div>
+              <div className="fz-offers-hero-media" key={featured.id}>
+                {renderMedia(featured, 320)}
+              </div>
+              {featuredList.length > 1 && (
+                <div className="fz-offers-hero-nav" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" aria-label={t("المقال اللي قبله", "Previous article")} onClick={() => setBlogHeroIndex((i) => (i - 1 + featuredList.length) % featuredList.length)}>{lang === "ar" ? "→" : "←"}</button>
+                  <div className="fz-offers-hero-dots">
+                    {featuredList.map((post, i) => (
+                      <button
+                        key={post.id}
+                        type="button"
+                        aria-label={t(`المقال ${i + 1}`, `Article ${i + 1}`)}
+                        aria-current={i === blogHeroIndex % featuredList.length}
+                        onClick={() => setBlogHeroIndex(i)}
+                      />
+                    ))}
+                  </div>
+                  <button type="button" aria-label={t("المقال اللي بعده", "Next article")} onClick={() => setBlogHeroIndex((i) => (i + 1) % featuredList.length)}>{lang === "ar" ? "←" : "→"}</button>
+                </div>
+              )}
             </div>
           )}
           <div
@@ -26798,26 +26706,13 @@ const ContactPage = () => {
 
   return (
     <div>
-      <section
-        style={{
-          background: `linear-gradient(135deg, #FFE0EC, ${C.bg})`,
-          padding: "60px 0",
-          textAlign: "center",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
-          <h1
-            style={{
-              fontSize: viewportWidth() < 768 ? 32 : 44,
-              fontWeight: 900,
-              color: C.white,
-              marginBottom: 10,
-            }}
-          >
+          <h1 className="fz-pagehead-title">
             {t("تواصلي", "Contact")}{" "}
             <span style={{ color: C.red }}>{t("معنا", "us")}</span>
           </h1>
-          <p style={{ color: C.gray, fontSize: 17 }}>
+          <p className="fz-pagehead-sub">
             {t(
               "إحنا موجودين عشانك في أي وقت 💪",
               "We are here for you anytime 💪",
@@ -27158,8 +27053,8 @@ const ContactPage = () => {
                 overflow: "hidden",
                 border: "1px solid rgba(233,30,99,.25)",
                 boxShadow:
-                  "0 0 0 1px rgba(233,30,99,.1), 0 24px 60px rgba(0,0,0,.45)",
-                background: "#0d0a0c",
+                  "0 24px 60px rgba(122,16,72,.12)",
+                background: "#fff",
               }}
             >
               {/* Top accent bar */}
@@ -27195,8 +27090,8 @@ const ContactPage = () => {
               <div
                 style={{
                   background:
-                    "linear-gradient(135deg, rgba(26,12,20,.97), rgba(42,15,28,.97))",
-                  borderTop: "1px solid rgba(233,30,99,.2)",
+                    "#fff",
+                  borderTop: `1px solid ${C.border}`,
                   padding: "20px 24px",
                   display: "flex",
                   alignItems: "center",

@@ -905,7 +905,7 @@ function AvatarSection({ avatar, name, onAvatarChange }: { avatar: string | null
             <button key={f.id} onClick={() => setFrame(f.id as FrameId)}
               className="flex flex-col items-center gap-1">
               <div style={{ width: 52, height: 52, borderRadius: "50%", border: frame === f.id ? "3px solid #ef4444" : "3px solid rgba(255,255,255,.15)", transition: "all .2s", overflow: "hidden", position: "relative" }}>
-                <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#374151,#111827)" }} />
+                <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#FFE1EE,#FFF0F6)" }} />
                 {f.id === "fitzone" && <div style={{ position: "absolute", inset: 0, border: "3px solid #ef4444", borderRadius: "50%" }} />}
                 {f.id === "gold" && <div style={{ position: "absolute", inset: 0, border: "4px solid #f59e0b", borderRadius: "50%" }} />}
                 {f.id === "dark" && <div style={{ position: "absolute", inset: 0, border: "3px solid #6366f1", borderRadius: "50%" }} />}
