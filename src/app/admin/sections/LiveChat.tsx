@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChatMessage, ChatSession, QuickReply } from "../types";
 import { formatDateTime12Hour } from "@/lib/time-format";
 
@@ -29,15 +29,17 @@ export default function LiveChat() {
   const [newQRContent, setNewQRContent] = useState("");
   const [savingQR, setSavingQR] = useState(false);
 
+  const chatPanelRef = useRef<HTMLElement | null>(null);
+  const replyRef = useRef<HTMLTextAreaElement | null>(null);
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+
   const selected = useMemo(
     () => sessions.find((s) => s.id === selectedId) ?? sessions[0] ?? null,
     [selectedId, sessions],
   );
 
   const loadSessions = async () => {
-    const res = await fetch("/api/chat/admin/sessions", { cache: "no-store" });
-    const data = await res.json();
-    setSessions(Array.isArray(data) ? data : []);
     // A call that was just answered opens its own conversation first.
     let requested: string | null = null;
     try {
@@ -45,15 +47,27 @@ export default function LiveChat() {
     } catch {
       requested = null;
     }
-    if (requested && Array.isArray(data) && data.some((item: { id?: string }) => item.id === requested)) {
+    const url = requested ? `/api/chat/admin/sessions?include=${encodeURIComponent(requested)}` : "/api/chat/admin/sessions";
+    const res = await fetch(url, { cache: "no-store" });
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : [];
+    if (requested && list.some((item: { id?: string }) => item.id === requested)) {
+      // Put the answered conversation on top and bring the chat panel into view (it sits under the list on phones).
+      list.sort((a: { id?: string }, b: { id?: string }) => (a.id === requested ? -1 : b.id === requested ? 1 : 0));
+      setSessions(list);
       setSelectedId(requested);
       try {
         window.sessionStorage.removeItem("fz-admin-open-chat");
       } catch {
         /* storage unavailable */
       }
-    } else if (!selectedId && Array.isArray(data) && data[0]?.id) {
-      setSelectedId(data[0].id);
+      window.setTimeout(() => {
+        chatPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        replyRef.current?.focus({ preventScroll: true });
+      }, 120);
+    } else {
+      setSessions(list);
+      if (!selectedIdRef.current && list[0]?.id) setSelectedId(list[0].id);
     }
     setLoading(false);
   };
@@ -71,6 +85,11 @@ export default function LiveChat() {
     const onOpenChat = (event: Event) => {
       const id = (event as CustomEvent<{ sessionId?: string }>).detail?.sessionId;
       if (!id) return;
+      try {
+        window.sessionStorage.setItem("fz-admin-open-chat", id);
+      } catch {
+        /* storage unavailable */
+      }
       setSelectedId(id);
       loadSessions().catch(() => {});
     };
@@ -204,7 +223,7 @@ export default function LiveChat() {
       </section>
 
       {/* ── Chat panel ────────────────────────────────────────────── */}
-      <section className="overflow-hidden rounded-3xl border border-gray-800 bg-gray-950">
+      <section ref={chatPanelRef} className="scroll-mt-20 overflow-hidden rounded-3xl border border-gray-800 bg-gray-950">
         {!selected ? (
           <div className="p-8 text-sm text-gray-500">اختر محادثة من القائمة لعرض الرسائل.</div>
         ) : (
@@ -356,6 +375,7 @@ export default function LiveChat() {
             <div className="border-t border-gray-800 p-5">
               <div className="flex gap-3">
                 <textarea
+                  ref={replyRef}
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder="اكتب ردك هنا..."
