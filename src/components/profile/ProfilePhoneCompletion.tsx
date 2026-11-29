@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 type ProfileStatus = {
   phoneVerified: boolean;
@@ -31,6 +31,7 @@ function messageForError(error: unknown): string {
 }
 
 export default function ProfilePhoneCompletion() {
+  const pathname = usePathname();
   const router = useRouter();
 
   const [status, setStatus] = useState<ProfileStatus | null>(null);
@@ -180,6 +181,8 @@ export default function ProfilePhoneCompletion() {
 
   if (!status || status.eligible !== true) return null;
   if (status.phoneVerified && !open) return null;
+  // The account page has its own phone step in the profile journey; staff screens need no reminder.
+  if ((pathname?.startsWith("/account") || pathname?.startsWith("/admin")) && !open) return null;
 
   const showReminder =
     !status.phoneVerified && !dismissed && !open;

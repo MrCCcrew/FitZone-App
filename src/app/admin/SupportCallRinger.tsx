@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Phone, PhoneIncoming, PhoneOff } from "lucide-react";
 
 /**
  * Incoming "talk to staff" calls from AI Coach.
@@ -264,7 +265,7 @@ export default function SupportCallRinger({ onAccept }: { onAccept: (sessionId: 
   return (
     <div className="fz-call" role="alertdialog" aria-modal="true" aria-label={`مكالمة دعم من ${name}`} onPointerDown={() => unlockSupportCallAudio()}>
       <div className="fz-call-card">
-        <div className="fz-call-kicker">📞 مكالمة دعم من AI Coach</div>
+        <div className="fz-call-kicker"><PhoneIncoming size={14} strokeWidth={2.2} /> مكالمة دعم من AI Coach</div>
         <div className="fz-call-avatar">
           <span className="fz-call-wave" />
           <span className="fz-call-wave is-2" />
@@ -283,11 +284,11 @@ export default function SupportCallRinger({ onAccept }: { onAccept: (sessionId: 
         ) : null}
         <div className="fz-call-actions">
           <button type="button" className="fz-call-btn is-decline" onClick={decline} disabled={accepting}>
-            <span aria-hidden="true">✖</span>
+            <span aria-hidden="true"><PhoneOff size={26} strokeWidth={2.2} /></span>
             <small>تجاهل</small>
           </button>
           <button type="button" className="fz-call-btn is-accept" onClick={() => void accept()} disabled={accepting}>
-            <span aria-hidden="true">✆</span>
+            <span aria-hidden="true"><Phone size={26} strokeWidth={2.2} /></span>
             <small>{accepting ? "جارٍ الفتح…" : "رد"}</small>
           </button>
         </div>

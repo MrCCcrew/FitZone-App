@@ -1,5 +1,6 @@
 "use client";
 import BodyMeasurementsPanel from "@/components/body-measurements/BodyMeasurementsPanel";
+import { AccountTabIcon } from "./AccountTabIcon";
 import ProfileJourney from "./ProfileJourney";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -665,7 +666,7 @@ function StatCard({
 }) {
   return (
     <div className={CARD + " text-center"}>
-      <div className="text-2xl mb-2">{icon}</div>
+      <StatIcon icon={icon} />
       <div className={`text-xl font-black ${color}`}>{value}</div>
       <div className="text-gray-400 text-xs font-medium mt-0.5">{label}</div>
       {sub && <div className="text-gray-600 text-xs mt-0.5">{sub}</div>}
@@ -677,6 +678,16 @@ function StatCard({
           {actionLabel}
         </a>
       ) : null}
+    </div>
+  );
+}
+
+function StatIcon({ icon }: { icon: string }) {
+  const map: Record<string, string> = { "💳": "wallet", "🏅": "membership", "📅": "bookings", "🔔": "notifications" };
+  const id = map[icon];
+  return (
+    <div className="fz-acct-staticon mb-2">
+      {id ? <AccountTabIcon id={id === "membership" ? "agentCommissions" : id} /> : <span className="text-2xl">{icon}</span>}
     </div>
   );
 }
@@ -4322,7 +4333,7 @@ function WalletTab({
         <div className="fz-wallet-card">
           <div className="fz-wallet-card-top">
             <span>{t("محفظة FIT ZONE", "FIT ZONE wallet")}</span>
-            <span aria-hidden="true">👛</span>
+            <span aria-hidden="true" className="fz-wallet-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1" /><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2Z" /><circle cx="16.5" cy="13.5" r="1.2" /></svg></span>
           </div>
           <div className="fz-wallet-balance">
             <b>{formatMoney(wallet.balance, lang)}</b>
@@ -4335,7 +4346,7 @@ function WalletTab({
           <span className="fz-wallet-chip" aria-hidden="true" />
         </div>
         <button type="button" className={`fz-points-card${activeSection === "points" ? " is-on" : ""}`} onClick={() => setActiveSection("points")}>
-          <span className="fz-points-top">🏅 {t("فيتزونات الولاء", "FitZonas")}</span>
+          <span className="fz-points-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6" /><path d="M8.5 14.5 7 22l5-3 5 3-1.5-7.5" /></svg> {t("فيتزونات الولاء", "FitZonas")}</span>
           <b>{formatMoney(rewards.points, lang)}</b>
           <small>{t(`تساوي ${formatMoney(pointsValue, lang)} ج.م`, `≈ ${formatMoney(pointsValue, lang)} EGP`)}</small>
           <span className="fz-points-tier">{getTierLabel(rewards.tier, lang)}</span>
@@ -7469,33 +7480,21 @@ export default function AccountClient({ data }: { data: AccountData }) {
       )}
 
       {/* ── Floating profile-complete CTA (mobile + desktop) ── */}
-      {!data.onboarding.profileComplete && !ctaDismissed && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 max-w-[92vw]" style={{ animation: "pcta-pulse 2.4s ease-in-out infinite" }}>
-          <style>{`
-            @keyframes pcta-pulse {
-              0%,100% { box-shadow: 0 8px 32px rgba(190,24,93,0.55); }
-              50%      { box-shadow: 0 12px 52px rgba(190,24,93,0.82); }
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .pcta-wrap { animation: none !important; }
-            }
-          `}</style>
-          <div className="pcta-wrap flex items-center gap-3 rounded-2xl bg-gradient-to-r from-pink-600 to-fuchsia-600 px-5 py-3.5 shadow-[0_8px_32px_rgba(190,24,93,0.55)]">
-            <span className="shrink-0 text-xl">👤</span>
-            <button
-              onClick={scrollToProfileForm}
-              className="flex-1 text-start text-sm font-black text-white"
-            >
-              {t(`اكملي بياناتك واحصلي على ${data.onboarding.profilePoints} فيتزونة ↓`, `Complete your profile & earn ${data.onboarding.profilePoints} pts ↓`)}
-            </button>
-            <button
-              onClick={() => setCtaDismissed(true)}
-              aria-label="إغلاق"
-              className="shrink-0 rounded-lg px-1.5 py-1 text-xs text-white/60 transition-colors hover:text-white"
-            >
-              ✕
-            </button>
+      {!data.onboarding.profileComplete && !ctaDismissed && activeTab !== "profile" && (
+        <div className="fz-pcta" role="status">
+          <span className="fz-pcta-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+          </span>
+          <div className="fz-pcta-text">
+            <b>{t("كمّلي بياناتك", "Complete your profile")}</b>
+            <span>{t(`واكسبي ${data.onboarding.profilePoints} فيتزونة هدية`, `and earn ${data.onboarding.profilePoints} FitZonas`)}</span>
           </div>
+          <button type="button" onClick={scrollToProfileForm} className="fz-pcta-go">
+            {t("كمّلي دلوقتي", "Complete now")}
+          </button>
+          <button type="button" onClick={() => setCtaDismissed(true)} aria-label={t("إغلاق", "Close")} className="fz-pcta-x">
+            ×
+          </button>
         </div>
       )}
 
@@ -7945,7 +7944,7 @@ export default function AccountClient({ data }: { data: AccountData }) {
                       : "text-[#d7aabd] bg-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,130,186,0.14)] hover:text-white"
                   }`}
                 >
-                  <span className="shrink-0">{tab.icon}</span>
+                  <AccountTabIcon id={tab.id} fallback={tab.icon} active={activeTab === tab.id} />
                   <span className="truncate">{getTabLabel(tab.id, lang)}</span>
                   {tab.id === "notifications" && unreadCount > 0 && (
                     <span className="mr-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-xs font-black text-white">

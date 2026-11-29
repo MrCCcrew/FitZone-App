@@ -5,7 +5,7 @@
 @layer base {
   :root {
     --fz-font: var(--font-fz-body), var(--font-cairo), system-ui, sans-serif;
-    --fz-display: var(--font-fz-display), var(--font-fz-body), var(--font-cairo), sans-serif;
+    --fz-display: var(--font-fz-body), var(--font-cairo), sans-serif;
     --radius: 0.625rem;
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;

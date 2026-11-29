@@ -637,7 +637,16 @@ export default function LiveChatWidget() {
       if (componentUnmountedRef.current || controller.signal.aborted) return;
       if (!res.ok || !data?.id) {
         // Only a documented invalid/missing session clears local identity. No automatic retry.
-        if (res.status === 404 || res.status === 410) clearStoredSession();
+        // 403: the stored chat belongs to another visitor (e.g. after logging in or out), so start over.
+        if (res.status === 403 || res.status === 404 || res.status === 410) {
+          clearStoredSession();
+          lastSessionRequestKeyRef.current = null;
+          if (res.status === 403) {
+            setSessionId("");
+            setError("");
+            return;
+          }
+        }
         if (open) setError(data.error ?? t("تعذر تحميل المحادثة الحالية.", "Unable to load the current conversation."));
         return;
       }
@@ -672,7 +681,11 @@ export default function LiveChatWidget() {
         (currentIdentity.phone && storedVisitor.phone && currentIdentity.phone !== storedVisitor.phone);
 
       if (visitorChanged) return createFreshSession();
-      if (!sessionId) await loadSession(storedId);
+      if (!sessionId) {
+        await loadSession(storedId);
+        // The stored chat was not ours any more and has been cleared: open a new one.
+        if (typeof window !== "undefined" && !window.sessionStorage.getItem(STORAGE_KEY)) return createFreshSession();
+      }
       return storedId;
     }
 

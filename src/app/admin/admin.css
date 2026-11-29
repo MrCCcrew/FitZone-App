@@ -8,7 +8,7 @@
 
 .admin-font,
 .admin-font * {
-  font-family: "SKR", "Cairo", "Tajawal", sans-serif !important;
+  font-family: var(--font-fz-body), "Cairo", "Tajawal", sans-serif !important;
 }
 
 .fitzone-login-shell {
@@ -398,7 +398,7 @@
   background: linear-gradient(160deg, #7a1048, #3a0b24 70%); border: 1px solid rgba(255, 188, 219, 0.28);
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5); animation: fzAdmUp 0.3s cubic-bezier(.2,.8,.2,1) both;
 }
-.fz-call-kicker { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 12px; font-weight: 800; margin-bottom: 22px; }
+.fz-call-kicker { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 12px; font-weight: 800; margin-bottom: 22px; }
 .fz-call-avatar { position: relative; width: 108px; height: 108px; margin: 0 auto 18px; }
 .fz-call-avatar b {
   position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
@@ -426,3 +426,8 @@
 .fz-call-btn:disabled { opacity: 0.6; }
 .fz-call-more { margin-top: 18px; font-size: 12px; color: #ffc6de; }
 @media (prefers-reduced-motion: reduce) { .fz-call-wave, .fz-call-btn.is-accept span { animation: none; } }
+
+/* Section icons: lucide line icons (same family as the dashboard cards) on a soft tile */
+.fz-admin-ico { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 10px; display: inline-grid; place-items: center; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); font-size: 15px; line-height: 1; }
+button[class*="from-pink-600"] .fz-admin-ico { background: rgba(255, 255, 255, 0.18); box-shadow: none; }
+.fz-admin-palette-icon .fz-admin-ico { width: 28px; height: 28px; flex-basis: 28px; }

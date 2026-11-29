@@ -695,6 +695,39 @@ const css = `
   .fz-bn-bl{position:absolute;left:1.1%;top:69.2%;height:19.6%;display:flex;align-items:center;font-family:"Arial Black",Arial,sans-serif;font-weight:900;line-height:1;letter-spacing:-.02em;color:#9CC28F;-webkit-text-stroke:.28cqw #3E6B4C;paint-order:stroke fill;}
   .fz-bn-box{position:absolute;left:85%;width:12.8%;top:72.6%;height:16.2%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Arial,"Helvetica Neue",sans-serif;font-weight:800;line-height:1.12;letter-spacing:.07em;color:#24363A;}
   @media(max-width:767px){.fz-bn{transform:rotate(-1.5deg);}}
+  .fz-msheet{position:fixed;inset:0;z-index:300;overflow-y:auto;overscroll-behavior:contain;color:#fff;display:flex;flex-direction:column;gap:14px;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 60% at 100% 0%,#8A1452 0%,transparent 60%),radial-gradient(90% 50% at 0% 100%,#3A0A27 0%,transparent 70%),${C.berryDeep};animation:fzMenuIn .24s ease-out;font-family:var(--fz-font);}
+  .fz-msheet-glow{position:absolute;top:-80px;inset-inline-end:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,45,135,.45),transparent 70%);pointer-events:none;}
+  .fz-msheet>*:not(.fz-msheet-glow){position:relative;}
+  .fz-msheet-top{display:flex;justify-content:space-between;align-items:center;}
+  .fz-msheet-top img{width:62px;height:auto;display:block;}
+  .fz-msheet-top-actions{display:flex;gap:8px;align-items:center;}
+  .fz-msheet-chip{height:40px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;font:700 14px var(--fz-font);cursor:pointer;}
+  .fz-msheet-close{width:44px;height:44px;border-radius:999px;border:0;background:rgba(255,255,255,.14);display:grid;place-items:center;cursor:pointer;}
+  .fz-msheet-me{display:flex;align-items:center;gap:12px;padding:14px;border-radius:24px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);backdrop-filter:blur(8px);}
+  .fz-msheet-avatar{flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FF2D87,#B0125F);font:700 20px var(--fz-display);color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.15);}
+  .fz-msheet-me-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+  .fz-msheet-me-text b{font:700 16px var(--fz-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fz-msheet-me-sub{font-size:12px;color:#FFC6DE;line-height:1.5;}
+  .fz-msheet-me-stats{display:flex;flex-wrap:wrap;gap:6px;}
+  .fz-msheet-me-stats span{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:600;color:#fff;}
+  .fz-msheet-me-btn{flex:0 0 auto;height:40px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:${C.berry};font:700 13px var(--fz-font);cursor:pointer;}
+  .fz-msheet-cta{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;border-radius:24px;background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);color:#fff;text-align:start;cursor:pointer;box-shadow:0 16px 34px rgba(224,21,111,.38);font-family:var(--fz-font);}
+  .fz-msheet-cta-ico{flex:0 0 42px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.2);}
+  .fz-msheet-cta-text{flex:1;display:flex;flex-direction:column;gap:2px;}
+  .fz-msheet-cta-text b{font:700 17px var(--fz-display);}
+  .fz-msheet-cta-text small{font-size:12px;color:#FFE1EE;}
+  .fz-msheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .fz-msheet-tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:104px;padding:14px;border-radius:22px;border:0;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#fff;text-align:start;cursor:pointer;font-family:var(--fz-font);transition:background .15s,transform .15s;}
+  .fz-msheet-tile:active{transform:scale(.98);}
+  .fz-msheet-tile.is-on{background:linear-gradient(135deg,rgba(255,45,135,.35),rgba(176,18,95,.35));box-shadow:inset 0 0 0 1.5px rgba(255,140,192,.6);}
+  .fz-msheet-tile-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,45,135,.16);}
+  .fz-msheet-tile.is-on .fz-msheet-tile-ico{background:#FF2D87;}
+  .fz-msheet-tile-label{font:700 15px var(--fz-display);display:flex;align-items:center;gap:6px;}
+  .fz-msheet-tile-label em{font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:#FF2D87;color:#fff;}
+  .fz-msheet-tile small{font-size:11.5px;color:#FFC6DE;line-height:1.4;}
+  .fz-msheet-foot{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:4px;}
+  .fz-msheet-foot-btn{height:46px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);color:#fff;font:600 13px var(--fz-font);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;}
+  @media (prefers-reduced-motion:reduce){.fz-msheet{animation:none}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -914,6 +947,7 @@ const I = ({
     instagram:
       "M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z M17.5 6.5h.01 M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5z",
     handshake: "M20.5 14.5l-5 5-3-3-4 4-3-3 5-5 3 3 3-3m1-8l-4 4-2-2-4 4",
+    book: "M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z",
   };
   return (
     <svg
@@ -2473,102 +2507,80 @@ const Header = ({
         </div>
       </div>
       {mobileOpen && typeof document !== "undefined" && createStudentOfferPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("القائمة", "Menu")}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 300,
-            background: C.berryDeep,
-            color: "#fff",
-            display: "flex",
-            flexDirection: "column",
-            padding: "18px 20px calc(20px + env(safe-area-inset-bottom, 0px))",
-            overflowY: "auto",
-            animation: "fzMenuIn .22s ease-out",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <img src="/brand/logo-white.png" alt="FIT ZONE Fitness Club" width={66} height={49} style={{ width: 66, height: "auto", display: "block" }} />
-            <button
-              onClick={() => setMobileOpen(false)}
-              aria-label={t("إغلاق القائمة", "Close menu")}
-              style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: "rgba(255,255,255,.12)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <I n="x" s={20} c="#fff" />
-            </button>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "22px 0 10px" }}>
-            <button
-              className="btn-primary"
-              style={{ background: C.hot, width: "100%" }}
-              onClick={() => { navigate("memberships"); setMobileOpen(false); }}
-            >
-              {t("اشتركي الآن", "Subscribe now")}
-            </button>
-            <button
-              className="btn-primary"
-              style={{ background: "#fff", color: C.berry, width: "100%" }}
-              onClick={() => { navigate("account"); setMobileOpen(false); }}
-            >
-              {summary?.authenticated ? t("حسابي", "My account") : t("تسجيل الدخول", "Login")}
-            </button>
-          </div>
-          <nav aria-label={t("أقسام الموقع", "Site sections")}>
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  navigate(item.id);
-                  setMobileOpen(false);
-                }}
-                aria-current={currentPage === item.id ? "page" : undefined}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  borderBottom: "1px solid rgba(255,255,255,.1)",
-                  padding: "14px 4px",
-                  cursor: "pointer",
-                  color: currentPage === item.id ? "#FF7AB6" : "#fff",
-                  fontFamily: "var(--fz-font)",
-                  textAlign: "start",
-                }}
-              >
-                <span style={{ fontFamily: "var(--fz-display)", fontSize: 19, fontWeight: 800 }}>
-                  {item.label}
-                  {item.id === "shop" && (
-                    <span style={{ display: "inline-block", marginInlineStart: 8, padding: "2px 8px", borderRadius: 999, background: C.hot, color: "#fff", fontSize: 10, fontWeight: 800, verticalAlign: 3 }}>
-                      {t("جديد", "New")}
-                    </span>
-                  )}
-                </span>
-                {menuHints[item.id] && (
-                  <span style={{ fontSize: 12, color: "#FFC6DE", whiteSpace: "nowrap" }}>
-                    {lang === "ar" ? menuHints[item.id][0] : menuHints[item.id][1]} {lang === "ar" ? "←" : "→"}
-                  </span>
-                )}
+        <div role="dialog" aria-modal="true" aria-label={t("القائمة", "Menu")} className="fz-msheet" dir={lang === "ar" ? "rtl" : "ltr"}>
+          <span className="fz-msheet-glow" aria-hidden="true" />
+          <div className="fz-msheet-top">
+            <img src="/brand/logo-white.png" alt="FIT ZONE Fitness Club" width={66} height={49} />
+            <div className="fz-msheet-top-actions">
+              <button type="button" onClick={toggleLang} className="fz-msheet-chip">{lang === "ar" ? "EN" : "ع"}</button>
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label={t("إغلاق القائمة", "Close menu")} className="fz-msheet-close">
+                <I n="x" s={20} c="#fff" />
               </button>
-            ))}
-          </nav>
-          <div style={{ marginTop: "auto", paddingTop: 22, display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              onClick={toggleLang}
-              style={{ height: 40, padding: "0 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "transparent", color: "#fff", fontFamily: "var(--fz-font)", fontWeight: 700, cursor: "pointer" }}
-            >
-              {lang === "ar" ? "EN" : "ع"}
+            </div>
+          </div>
+
+          <div className="fz-msheet-me">
+            <span className="fz-msheet-avatar" aria-hidden="true">
+              {summary?.authenticated && summary.user?.name ? summary.user.name.trim().charAt(0) : <I n="user" s={22} c="#fff" />}
+            </span>
+            <div className="fz-msheet-me-text">
+              <b>
+                {summary?.authenticated
+                  ? t(`أهلاً يا ${summary.user?.name?.trim().split(/\s+/)[0] ?? ""}`, `Hi ${summary.user?.name?.trim().split(/\s+/)[0] ?? ""}`)
+                  : t("أهلاً بيكي في FIT ZONE", "Welcome to FIT ZONE")}
+              </b>
+              {summary?.authenticated ? (
+                <span className="fz-msheet-me-stats">
+                  <span><I n="wallet" s={13} c="#FFC6DE" /> {walletBalance} {t("ج.م", "EGP")}</span>
+                  <span><I n="award" s={13} c="#FFC6DE" /> {(summary.rewardPoints ?? 0).toLocaleString(lang === "en" ? "en-US" : "ar-EG")} {t("فيتزونة", "FitZonas")}</span>
+                </span>
+              ) : (
+                <span className="fz-msheet-me-sub">{t("سجّلي دخولك عشان تتابعي اشتراكك ومحفظتك", "Log in to follow your plan and wallet")}</span>
+              )}
+            </div>
+            <button type="button" className="fz-msheet-me-btn" onClick={() => { navigate("account"); setMobileOpen(false); }}>
+              {summary?.authenticated ? t("حسابي", "My account") : t("دخول", "Log in")}
             </button>
-            <button
-              onClick={() => { navigate("wallet"); setMobileOpen(false); }}
-              style={{ height: 40, padding: "0 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "transparent", color: "#fff", fontFamily: "var(--fz-font)", fontWeight: 700, cursor: "pointer" }}
-            >
-              {t("شحن المحفظة", "Top up wallet")}
+          </div>
+
+          <button type="button" className="fz-msheet-cta" onClick={() => { navigate("memberships"); setMobileOpen(false); }}>
+            <span className="fz-msheet-cta-ico"><I n="star" s={20} c="#fff" /></span>
+            <span className="fz-msheet-cta-text">
+              <b>{t("اشتركي الآن", "Subscribe now")}</b>
+              <small>{t("اختاري هدفك والباقة المناسبة ليكي", "Pick your goal and the right plan")}</small>
+            </span>
+            <I n={lang === "ar" ? "chevronLeft" : "chevronRight"} s={20} c="#fff" />
+          </button>
+
+          <nav aria-label={t("أقسام الموقع", "Site sections")} className="fz-msheet-grid">
+            {navItems.map((item) => {
+              const icon: Record<string, string> = { home: "home", about: "info", memberships: "star", classes: "fire", schedule: "calendar", shop: "cart", offers: "gift", trainers: "users", partners: "handshake", blog: "book" };
+              const active = currentPage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => { navigate(item.id); setMobileOpen(false); }}
+                  aria-current={active ? "page" : undefined}
+                  className={`fz-msheet-tile${active ? " is-on" : ""}`}
+                >
+                  <span className="fz-msheet-tile-ico"><I n={icon[item.id] ?? "star"} s={20} c={active ? "#fff" : "#FF8CC0"} /></span>
+                  <span className="fz-msheet-tile-label">
+                    {item.label}
+                    {item.id === "shop" && <em>{t("جديد", "New")}</em>}
+                  </span>
+                  {menuHints[item.id] && <small>{lang === "ar" ? menuHints[item.id][0] : menuHints[item.id][1]}</small>}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="fz-msheet-foot">
+            <button type="button" className="fz-msheet-foot-btn" onClick={() => { navigate("wallet"); setMobileOpen(false); }}>
+              <I n="wallet" s={18} c="#FFC6DE" /> {t("شحن المحفظة", "Top up wallet")}
+            </button>
+            <button type="button" className="fz-msheet-foot-btn" onClick={() => { navigate("contact"); setMobileOpen(false); }}>
+              <I n="phone" s={18} c="#FFC6DE" /> {t("تواصلي معانا", "Contact us")}
             </button>
           </div>
         </div>,
@@ -6446,19 +6458,19 @@ const HomePage = ({
       ]);
   const walletHighlights = [
     [
-      "💳",
+      "wallet",
       formatCurrency(summary?.walletBalance),
       t("رصيد المحفظة", "Wallet balance"),
     ],
     [
-      "🏅",
+      "award",
       (summary?.rewardPoints ?? 0).toLocaleString(
         lang === "en" ? "en-US" : "ar-EG",
       ),
       t("فيتزونات", "FitZonas"),
     ],
     [
-      "🎁",
+      "gift",
       summary?.authenticated
         ? `${summary?.referralEarned ?? 0} ${lang === "en" ? "EGP" : "ج.م"}`
         : "20%",
@@ -6467,7 +6479,7 @@ const HomePage = ({
         : t("خصم الإحالة", "Referral discount"),
     ],
     [
-      "📦",
+      "star",
       summary?.membership?.name ?? getTierLabel(summary?.rewardTier),
       summary?.membership
         ? t("الاشتراك النشط", "Active plan")
@@ -7719,7 +7731,7 @@ const HomePage = ({
                   textAlign: "center",
                 }}
               >
-                <div style={{ fontSize: 22, marginBottom: 6 }}>{icon}</div>
+                <div style={{ width: 40, height: 40, margin: "0 auto 8px", borderRadius: 14, background: "#FFE1EE", display: "grid", placeItems: "center" }}><I n={icon} s={20} c={C.red} /></div>
                 <div
                   style={{ color: C.berry, fontWeight: 900, fontSize: 20, fontFamily: "var(--fz-display)" }}
                 >

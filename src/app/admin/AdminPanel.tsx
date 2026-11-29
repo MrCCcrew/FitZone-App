@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentType } from "react";
+import { AdminNavIcon } from "./AdminNavIcon";
 import { useRouter } from "next/navigation";
 import SupportCallRinger, { SupportCallDeviceButton } from "./SupportCallRinger";
 import type { Section } from "./types";
@@ -787,7 +788,7 @@ export default function AdminPanel() {
               }`}
             >
               <span className="flex items-center gap-3">
-                <span className="text-base">{item.icon}</span>
+                <AdminNavIcon id={item.id} fallback={item.icon} active={safeActive === item.id} />
                 <span className="fz-nav-label flex-1">{item.label}</span>
                 {item.id === "approvals" && approvalPendingCount > 0 ? (
                   <span className="min-w-6 rounded-full bg-rose-500 px-2 py-0.5 text-center text-[10px] font-black text-white shadow-lg">
@@ -833,7 +834,7 @@ export default function AdminPanel() {
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="text-base">{item.icon}</span>
+                        <AdminNavIcon id={item.id} fallback={item.icon} active={safeActive === item.id} />
                         <span className="fz-nav-label flex-1">{item.label}</span>
                       </span>
                     </button>
@@ -878,7 +879,7 @@ export default function AdminPanel() {
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="text-base">{item.icon}</span>
+                        <AdminNavIcon id={item.id} fallback={item.icon} active={safeActive === item.id} />
                         <span className="fz-nav-label flex-1">{item.label}</span>
                       </span>
                     </button>
@@ -923,7 +924,7 @@ export default function AdminPanel() {
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="text-base">{item.icon}</span>
+                        <AdminNavIcon id={item.id} fallback={item.icon} active={safeActive === item.id} />
                         <span className="fz-nav-label flex-1">{item.label}</span>
                       </span>
                     </button>
@@ -1075,7 +1076,7 @@ export default function AdminPanel() {
                     onMouseEnter={() => setPaletteIndex(index)}
                     onClick={() => openFromPalette(item.id)}
                   >
-                    <span className="fz-admin-palette-icon">{item.icon}</span>
+                    <span className="fz-admin-palette-icon"><AdminNavIcon id={item.id} fallback={item.icon} /></span>
                     <span className="flex-1 text-right">{item.label}</span>
                     {item.id === safeActive ? <small>مفتوح دلوقتي</small> : <small>↵</small>}
                   </button>
