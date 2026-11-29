@@ -1200,22 +1200,27 @@ export default function LiveChatWidget() {
           bottom: isMobile ? "calc(92px + env(safe-area-inset-bottom, 0px))" : 20,
           right: 20,
           zIndex: 80,
-          width: 68,
-          height: 68,
+          width: 64,
+          height: 64,
           borderRadius: "999px",
-          border: "none",
+          border: "3px solid #fff",
           background: "linear-gradient(135deg, #E0156F, #FF2D87)",
           color: "#fff",
-          fontSize: 12,
-          fontWeight: 900,
           cursor: "pointer",
-          boxShadow: "0 12px 30px rgba(224,21,111,.35)",
+          boxShadow: "0 12px 30px rgba(224,21,111,.38)",
+          display: "grid",
+          placeItems: "center",
+          padding: 0,
         }}
+        aria-label="AI Coach"
+        title="AI Coach"
+        className="fz-coach-fab"
       >
-        AI Coach
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 1 3 6.2L4 20l1-3.3A7.9 7.9 0 0 1 4 12Z" /><path d="M9 11h.01M12 11h.01M15 11h.01" strokeLinecap="round" strokeWidth="2.6" /></svg>
+        <span className="fz-coach-fab-tag">AI</span>
       </button>}
 
-      <style>{`@media (max-width: 768px) { .fitzone-ai-coach-mobile-open .mobile-bottom-nav { display: none !important; } .ai-coach-quick-actions { scrollbar-width: none; -ms-overflow-style: none; } .ai-coach-quick-actions::-webkit-scrollbar { display: none; } }`}</style>
+      <style>{`.fz-coach-fab{animation:fzCoachPulse 2.4s ease-out infinite}.fz-coach-fab-tag{position:absolute;top:-6px;inset-inline-start:-6px;min-width:26px;height:22px;padding:0 6px;border-radius:999px;background:#5B1238;color:#fff;border:2px solid #fff;font:900 11px/18px var(--fz-display, Alexandria, sans-serif);letter-spacing:.04em}@keyframes fzCoachPulse{0%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 0 rgba(255,45,135,.45)}70%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 16px rgba(255,45,135,0)}100%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 0 rgba(255,45,135,0)}}@media (prefers-reduced-motion: reduce){.fz-coach-fab{animation:none}} @media (max-width: 768px) { .fitzone-ai-coach-mobile-open .mobile-bottom-nav { display: none !important; } .ai-coach-quick-actions { scrollbar-width: none; -ms-overflow-style: none; } .ai-coach-quick-actions::-webkit-scrollbar { display: none; } }`}</style>
 
       {open && (
         <div
@@ -1224,12 +1229,16 @@ export default function LiveChatWidget() {
         >
           <audio ref={realtimeAudioRef} autoPlay playsInline controls={false} style={{ display: "none" }} />
           <div style={{ position: "relative", display: "flex", flexDirection: "column", flex: "1 1 auto", height: "100%", minHeight: 0, overflow: "hidden" }}>
-          <div style={{ flexShrink: 0, padding: isMobile ? "calc(16px + env(safe-area-inset-top, 0px)) 16px 16px" : 16, borderBottom: "1px solid #F5D0E0", background: "linear-gradient(135deg, #E0156F, #FF2D87)" }}>
+          <div style={{ flexShrink: 0, padding: isMobile ? "calc(16px + env(safe-area-inset-top, 0px)) 16px 16px" : 16, borderBottom: "none", background: "#5B1238", borderRadius: isMobile ? "0 0 26px 26px" : 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <div>
-                <div style={{ color: "#fff", fontWeight: 900, fontSize: 16 }}>AI Coach</div>
-                <div style={{ color: online ? "#d4fce4" : "#ffe0ef", fontSize: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", background: "#FF2D87", display: "grid", placeItems: "center" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 1 3 6.2L4 20l1-3.3A7.9 7.9 0 0 1 4 12Z" /><path d="M9 11h.01M12 11h.01M15 11h.01" strokeLinecap="round" strokeWidth="2.6" /></svg></span>
+                <div style={{ minWidth: 0 }}>
+                <div style={{ color: "#fff", fontWeight: 900, fontSize: 17, fontFamily: "var(--fz-display, Alexandria, sans-serif)" }}>AI Coach</div>
+                <div style={{ color: "#FFC6DE", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <span style={{ width: 7, height: 7, borderRadius: "50%", background: online ? "#5BE49B" : "#FFC6DE" }} />
                   {online ? t("الدعم المباشر متاح الآن", "Live support is available now") : t("الرد الآلي متاح الآن", "AI coach is available now")}
+                </div>
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -1237,14 +1246,15 @@ export default function LiveChatWidget() {
                   <a
                     href={`tel:${gymPhone}`}
                     style={{
-                      background: "rgba(255,255,255,.18)",
-                      border: "1px solid rgba(255,255,255,.28)",
+                      background: "#FF2D87",
+                      border: "none",
                       color: "#fff",
                       fontSize: 12,
                       borderRadius: 999,
-                      padding: "6px 10px",
+                      padding: "8px 12px",
                       textDecoration: "none",
-                      fontWeight: 700,
+                      fontWeight: 800,
+                      whiteSpace: "nowrap",
                     }}
                   >
                     📞 {t("اتصال", "Call")}
@@ -1253,20 +1263,23 @@ export default function LiveChatWidget() {
                 <button
                   onClick={() => createFreshSession().catch(() => {})}
                   style={{
-                    background: "rgba(255,255,255,.18)",
-                    border: "1px solid rgba(255,255,255,.28)",
+                    background: "transparent",
+                    border: "1px solid rgba(255,255,255,.32)",
                     color: "#fff",
                     fontSize: 12,
+                    fontWeight: 700,
                     borderRadius: 999,
-                    padding: "6px 10px",
+                    padding: "8px 12px",
                     cursor: "pointer",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  {t("محادثة جديدة", "New chat")}
+                  + {t("جديدة", "New")}
                 </button>
                 <button
                   onClick={() => setOpen(false)}
-                  style={{ background: "none", border: "none", color: "#fff", fontSize: 20, cursor: "pointer" }}
+                  aria-label={t("إغلاق", "Close")}
+                  style={{ width: 38, height: 38, borderRadius: 999, background: "rgba(255,255,255,.12)", border: "none", color: "#fff", fontSize: 20, cursor: "pointer", display: "grid", placeItems: "center" }}
                 >
                   ×
                 </button>
@@ -1342,19 +1355,15 @@ export default function LiveChatWidget() {
                     style={{
                       maxWidth: "84%",
                       padding: "12px 14px",
-                      borderRadius: 18,
-                      background: isUser ? "#FFFFFF" : isSupport ? "rgba(224,21,111,.12)" : "rgba(224,21,111,.07)",
-                      color: "#1A0812",
-                      border: isUser
-                        ? "1px solid #F5D0E0"
-                        : isSupport
-                          ? "1px solid rgba(224,21,111,.25)"
-                          : "1px solid rgba(224,21,111,.15)",
+                      borderRadius: isUser ? "20px 20px 6px 20px" : "20px 20px 20px 6px",
+                      background: isUser ? "#E0156F" : isSupport ? "#EBDDFF" : "#FFFFFF",
+                      color: isUser ? "#FFFFFF" : "#2B0F1E",
+                      border: isUser ? "none" : isSupport ? "none" : "1px solid #F5D0E0",
                       lineHeight: 1.8,
-                      fontSize: 13,
+                      fontSize: 14,
                     }}
                   >
-                    <div style={{ fontSize: 11, opacity: 0.65, marginBottom: 4 }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, opacity: isUser ? 0.8 : 1, color: isUser ? "#FFE1EE" : isSupport ? "#5B1238" : "#B0567F", marginBottom: 2 }}>
                       {message.senderName || (isUser ? t("أنت", "You") : message.senderType === "bot" ? "AI Coach" : t("الدعم", "Support"))}
                     </div>
                     <div style={{ whiteSpace: "pre-wrap" }}>{message.content}</div>
@@ -1411,8 +1420,8 @@ export default function LiveChatWidget() {
             {realtimeEnabled && realtimeState !== "idle" && <div style={{ width: "100%", fontSize: 12, color: "#E0156F" }}>{realtimeStatusLabel}</div>}
             {realtimeEnabled && autoplayBlocked && <button onClick={() => { void realtimeAudioRef.current?.play().then(() => setAutoplayBlocked(false)); }} style={{ ...quickButtonStyle, width: "100%" }}>{t("اضغطي مرة واحدة لتشغيل صوت المساعد.", "Tap once to play assistant audio.")}</button>}
             {ttsEnabled && ttsAutoplayBlocked && <button onClick={() => { void audioRef.current?.play().then(() => { setTtsAutoplayBlocked(false); setError(""); }).catch(() => {}); }} style={{ ...quickButtonStyle, width: "100%" }}>{t("اضغطي لتشغيل الرد الصوتي", "Tap to play the voice reply")}</button>}
-            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showCallButton && <button aria-label={realtimeState === "idle" ? "ابدئي محادثة صوتية" : "إنهاء المحادثة الصوتية"} title={realtimeState === "idle" ? "محادثة صوتية" : "إنهاء المحادثة"} onClick={realtimeState === "idle" ? startRealtime : () => endRealtime()} disabled={realtimeState === "connecting"} style={{ flex: "0 0 44px", width: 44, height: 52, border: "1px solid #F5D0E0", borderRadius: 14, background: realtimeState === "idle" ? "#fff" : "#7A1048", color: realtimeState === "idle" ? "#E0156F" : "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}>{realtimeState === "connecting" ? <Loader2 size={18} className="animate-spin" /> : realtimeState === "idle" ? <Phone size={18} /> : <PhoneOff size={18} />}</button>}
-            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showRecorderButton && <button aria-label={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} title={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} onClick={recording ? stopRecording : startRecording} disabled={loading || transcribing} style={{ flex: "0 0 44px", width: 44, height: 52, border: "1px solid #F5D0E0", borderRadius: 14, background: recording ? "#7A1048" : "#fff", color: recording ? "#fff" : "#E0156F", display: "grid", placeItems: "center", cursor: "pointer" }}>{transcribing ? <Loader2 size={18} className="animate-spin" /> : recording ? <Square size={17} fill="currentColor" /> : <Mic size={19} />}</button>}
+            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showCallButton && <button aria-label={realtimeState === "idle" ? "ابدئي محادثة صوتية" : "إنهاء المحادثة الصوتية"} title={realtimeState === "idle" ? "محادثة صوتية" : "إنهاء المحادثة"} onClick={realtimeState === "idle" ? startRealtime : () => endRealtime()} disabled={realtimeState === "connecting"} style={{ flex: "0 0 44px", width: 44, height: 44, border: "none", borderRadius: 999, background: realtimeState === "idle" ? "#5B1238" : "#FF2D87", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer", alignSelf: "center" }}>{realtimeState === "connecting" ? <Loader2 size={18} className="animate-spin" /> : realtimeState === "idle" ? <Phone size={18} /> : <PhoneOff size={18} />}</button>}
+            {shouldShowVoiceControls(sessionCapabilities, realtimeState !== "idle").showRecorderButton && <button aria-label={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} title={recording ? "إيقاف التسجيل" : "ابدئي تسجيل صوتي"} onClick={recording ? stopRecording : startRecording} disabled={loading || transcribing} style={{ flex: "0 0 44px", width: 44, height: 44, border: "none", borderRadius: 999, background: recording ? "#7A1048" : "#FFE1EE", color: recording ? "#fff" : "#7A1048", display: "grid", placeItems: "center", cursor: "pointer", alignSelf: "center" }}>{transcribing ? <Loader2 size={18} className="animate-spin" /> : recording ? <Square size={17} fill="currentColor" /> : <Mic size={19} />}</button>}
             {realtimeEnabled && manualVoiceFallback && <button onClick={() => { realtimeStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = true; }); setManualVoiceFallback(false); }} style={{ ...quickButtonStyle, flex: "0 0 auto" }}>{t("ابدئي الكلام", "Start talking")}</button>}
             {voiceDebugEnabled && <div aria-label="AI Coach voice debug" style={{ position: "absolute", insetInline: 12, bottom: isMobile ? "calc(env(safe-area-inset-bottom, 0px) + 104px)" : 96, zIndex: 2, maxWidth: "calc(100% - 24px)", pointerEvents: "none", fontSize: 10, color: "#7A5B68", direction: "ltr", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{`platform=${voiceDebug.platform || "unknown"} · pc=${voiceDebug.pcState} · ice=${voiceDebug.iceState} · dc=${voiceDebug.dataChannelState} · track=${voiceDebug.trackState}/${voiceDebug.trackMuted ? "muted" : "unmuted"} · event=${voiceDebug.lastRealtimeEvent || "—"} · errorCode=${voiceDebug.lastErrorCode || "—"} · errorType=${voiceDebug.lastErrorType || "—"}`}</div>}
             {/* R19 D149 customer memory navigation */}
@@ -1421,39 +1430,49 @@ export default function LiveChatWidget() {
               aria-label={t("إعدادات ذاكرة المساعدة", "Coach memory settings")}
               title={t("إعدادات ذاكرة المساعدة", "Coach memory settings")}
               style={{
-                ...quickButtonStyle,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
+                flex: "0 0 44px",
+                width: 44,
+                height: 44,
+                borderRadius: 999,
+                background: "#FFF0F6",
+                border: "1px solid #F5D0E0",
+                color: "#7A1048",
+                display: "grid",
+                placeItems: "center",
                 textDecoration: "none",
-                minHeight: 44,
+                alignSelf: "center",
               }}
             >
-              {t("الذاكرة", "Memory")}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V4a3 3 0 0 0-3 0ZM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1" /></svg>
             </a>
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t("اكتبي سؤالك عن اللياقة أو التغذية أو الباقة...", "Ask about fitness, nutrition, membership, schedule, or support...")}
-              style={{ ...inputStyle, width: "auto", minWidth: 0, minHeight: 52, maxHeight: 120, resize: "vertical", flex: "1 1 180px" }}
+              rows={1}
+              style={{ ...inputStyle, width: "auto", minWidth: 0, minHeight: 44, maxHeight: 120, resize: "none", flex: "1 1 140px", borderRadius: 22, border: "1.5px solid #EBC3D5", padding: "11px 16px", fontSize: 14, lineHeight: 1.5 }}
             />
             <button
               onClick={() => sendMessage()}
               disabled={loading || !input.trim()}
+              aria-label={t("إرسال", "Send")}
+              title={t("إرسال", "Send")}
               style={{
                 border: "none",
-                borderRadius: 16,
-                background: "linear-gradient(135deg, #E0156F, #FF2D87)",
+                borderRadius: 999,
+                background: "#E0156F",
                 color: "#fff",
-                padding: "0 18px",
-                flex: "0 0 auto",
-                minWidth: 64,
-                fontWeight: 800,
+                width: 44,
+                height: 44,
+                flex: "0 0 44px",
+                display: "grid",
+                placeItems: "center",
                 cursor: "pointer",
+                alignSelf: "center",
                 opacity: loading || !input.trim() ? 0.6 : 1,
               }}
             >
-              {loading ? "..." : t("إرسال", "Send")}
+              {loading ? <Loader2 size={18} className="animate-spin" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: lang === "ar" ? "scaleX(-1)" : undefined }}><path d="M20 4 9 15M20 4l-6 16-3-7-7-3Z" /></svg>}
             </button>
           </div>
           </div>
@@ -1475,12 +1494,12 @@ const inputStyle: CSSProperties = {
 };
 
 const quickButtonStyle: CSSProperties = {
-  background: "rgba(224,21,111,.08)",
-  border: "1px solid rgba(224,21,111,.2)",
-  color: "#E0156F",
+  background: "#FFE1EE",
+  border: "none",
+  color: "#7A1048",
   borderRadius: 999,
-  padding: "8px 12px",
+  padding: "9px 13px",
   cursor: "pointer",
-  fontSize: 12,
+  fontSize: 13,
   fontWeight: 700,
 };
