@@ -677,6 +677,29 @@ const css = `
   .fz-sch{width:100%;max-width:100%;min-width:0;overflow-x:clip;}
   .fz-sch-tools,.fz-sch-chips,.fz-sch-seg,.fz-sch-days{min-width:0;max-width:100%;}
   @media(max-width:767px){.fz-sch-seg{width:100%;box-sizing:border-box;}.fz-sch-seg button{min-width:0;white-space:nowrap;}.fz-sch-chips{width:100%;}}
+  .fz-note{position:relative;overflow:hidden;width:100%;max-width:460px;aspect-ratio:2.2/1;align-self:center;border-radius:16px;color:#3B3216;transform:rotate(-3deg);
+    background:radial-gradient(ellipse 60% 80% at 76% 50%,rgba(255,250,225,.95),transparent 70%),radial-gradient(ellipse 50% 90% at 10% 50%,rgba(214,190,150,.55),transparent 70%),linear-gradient(115deg,#C9C49A 0%,#DCD7AE 30%,#CDBE92 58%,#B9A77A 100%);
+    box-shadow:0 30px 60px rgba(70,60,20,.28),inset 0 0 0 1px rgba(255,255,255,.4),inset 0 0 0 7px rgba(110,95,50,.18);font-family:var(--fz-font);}
+  .fz-note::before{content:"";position:absolute;inset:10px;border:1px solid rgba(90,75,35,.35);border-radius:10px;pointer-events:none;}
+  .fz-note-guilloche{position:absolute;inset:0;width:100%;height:100%;}
+  .fz-note-thread{position:absolute;top:0;bottom:0;left:34%;width:6px;background:repeating-linear-gradient(180deg,rgba(150,150,160,.9) 0 10px,rgba(230,230,240,.9) 10px 14px,rgba(120,120,130,.9) 14px 22px);opacity:.75;box-shadow:0 0 6px rgba(255,255,255,.6);}
+  .fz-note-watermark{position:absolute;top:56%;left:8%;transform:translateY(-50%);width:23%;aspect-ratio:3/4;border-radius:50%;background:radial-gradient(ellipse,rgba(255,252,235,.95),rgba(255,252,235,.4) 70%,transparent 72%);display:flex;align-items:center;justify-content:center;}
+  .fz-note-watermark img{width:86%;opacity:.32;filter:grayscale(1) sepia(.5);}
+  .fz-note-corner{position:absolute;font-family:var(--fz-display);font-weight:900;font-size:clamp(20px,4.2vw,30px);color:#5A4A1A;text-shadow:0 1px 0 rgba(255,255,255,.5);}
+  .fz-note-corner.is-tl{top:14px;left:18px;}
+  .fz-note-corner.is-br{bottom:12px;right:18px;}
+  .fz-note-head{position:absolute;top:14px;right:22px;text-align:right;display:flex;flex-direction:column;line-height:1.15;}
+  .fz-note-head b{font-family:var(--fz-display);font-size:clamp(15px,2.8vw,20px);font-weight:900;color:#3B2F0E;}
+  .fz-note-head small{font-size:9px;letter-spacing:2.5px;color:#6A5A2A;font-weight:700;}
+  .fz-note-amount{position:absolute;top:50%;right:12%;transform:translateY(-46%);text-align:center;display:flex;flex-direction:column;align-items:center;}
+  .fz-note-amount small{font-size:11px;color:#6A5A2A;font-weight:700;}
+  .fz-note-amount b{font-family:var(--fz-display);font-size:clamp(34px,7vw,52px);font-weight:900;line-height:1;color:#7A1048;text-shadow:0 2px 0 rgba(255,255,255,.55);}
+  .fz-note-amount span{font-size:11px;font-weight:800;color:#4A3C12;}
+  .fz-note-foot{position:absolute;bottom:12px;left:42%;right:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#4A3C12;}
+  .fz-note-serial{font-family:"Courier New",monospace;font-weight:900;font-size:12px;color:#B0105A;letter-spacing:1.5px;}
+  .fz-note-foot>span:last-child{display:none;}
+  @media(min-width:520px){.fz-note-foot>span:last-child{display:inline;}}
+  @media(max-width:767px){.fz-note{transform:rotate(-1.5deg);}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -7573,25 +7596,67 @@ const HomePage = ({
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div className="fz-wallet-card" aria-hidden="true">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontFamily: "var(--fz-display)", fontWeight: 900, fontSize: 18 }}>FITZONE WALLET</span>
-              {summary?.authenticated && summary.rewardTier && (
-                <span style={{ fontWeight: 700, fontSize: 13 }}>{summary.rewardTier}</span>
-              )}
-            </div>
-            <div>
-              <div style={{ fontSize: 12, color: "#FFC6DE" }}>{t("رصيد المحفظة", "Wallet balance")}</div>
-              <div style={{ fontFamily: "var(--fz-display)", fontSize: 38, fontWeight: 900 }}>
-                {formatCurrency(summary?.authenticated ? summary.walletBalance ?? 0 : 0)} {t("ج.م", "EGP")}
+          {(() => {
+            // Banknote-style wallet card (inspired by the EGP 200 note, carrying FIT ZONE data only).
+            const authed = Boolean(summary?.authenticated);
+            const balance = authed ? Number(summary?.walletBalance ?? 0) : 0;
+            const points = authed ? Number(summary?.rewardPoints ?? 0) : 0;
+            const arNum = (n: number) => n.toLocaleString("ar-EG");
+            const enNum = (n: number) => n.toLocaleString("en-US");
+            const serial = `FZ ${String(Math.max(0, Math.round(points))).padStart(7, "0")}`;
+            const tierLabel = authed && summary?.rewardTier ? getTierLabel(summary.rewardTier) : t("عضوية FIT ZONE", "FIT ZONE member");
+            return (
+              <div className="fz-note" aria-label={t(`رصيد المحفظة ${arNum(balance)} جنيه`, `Wallet balance ${enNum(balance)} EGP`)}>
+                <svg className="fz-note-guilloche" viewBox="0 0 440 200" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <pattern id="fzNoteWave" width="22" height="12" patternUnits="userSpaceOnUse">
+                      <path d="M0 6 Q5.5 0 11 6 T22 6" fill="none" stroke="rgba(70,82,40,.16)" strokeWidth=".8" />
+                    </pattern>
+                  </defs>
+                  <rect width="440" height="200" fill="url(#fzNoteWave)" />
+                  {Array.from({ length: 9 }).map((_, i) => (
+                    <ellipse key={i} cx="335" cy="100" rx={26 + i * 9} ry={20 + i * 7} fill="none" stroke="rgba(90,70,30,.13)" strokeWidth=".9" />
+                  ))}
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <ellipse
+                      key={`r${i}`}
+                      cx="335"
+                      cy="100"
+                      rx="58"
+                      ry="16"
+                      fill="none"
+                      stroke="rgba(120,60,40,.12)"
+                      strokeWidth=".8"
+                      transform={`rotate(${i * 15} 335 100)`}
+                    />
+                  ))}
+                </svg>
+                <span className="fz-note-thread" aria-hidden="true" />
+                <div className="fz-note-watermark" aria-hidden="true">
+                  <img src="/brand/logo.png" alt="" />
+                </div>
+                <div className="fz-note-corner is-tl" aria-hidden="true">{arNum(balance)}</div>
+                <div className="fz-note-corner is-br" aria-hidden="true" dir="ltr">{enNum(balance)}</div>
+                <div className="fz-note-head">
+                  <b>محفظة فيت زون</b>
+                  <small dir="ltr">FIT ZONE WALLET</small>
+                </div>
+                <div className="fz-note-amount">
+                  <small>{t("رصيد المحفظة", "Wallet balance")}</small>
+                  <b>{arNum(balance)}</b>
+                  <span>{t("جنيه مصري", "Egyptian pounds")}</span>
+                </div>
+                <div className="fz-note-foot">
+                  <span className="fz-note-serial" dir="ltr">{serial}</span>
+                  <span>
+                    {authed
+                      ? `🏅 ${arNum(points)} ${t("فيتزونة", "FitZonas")} · ${tierLabel}`
+                      : t("سجّلي دخولك وشوفي رصيدك", "Log in to see your balance")}
+                  </span>
+                </div>
               </div>
-            </div>
-            <div style={{ fontWeight: 700, fontSize: 13 }}>
-              {summary?.authenticated
-                ? `${(summary.rewardPoints ?? 0).toLocaleString(lang === "en" ? "en-US" : "ar-EG")} ${t("فيتزونة", "FitZonas")}`
-                : t("سجّلي دخولك وشوفي رصيدك", "Log in to see your balance")}
-            </div>
-          </div>
+            );
+          })()}
           <div
             style={{
               display: "grid",
