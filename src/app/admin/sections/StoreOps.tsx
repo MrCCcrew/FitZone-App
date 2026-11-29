@@ -190,7 +190,7 @@ function Shops() {
   );
   return (
     <div className="space-y-3">
-      <p className="text-sm text-gray-400">المحلات هنا هي الموردين. فعّلي «بوابة المحل» عشان المحل يستلم طلبات منتجاته ويرن عنده الأوردر. المحل يدخل من صفحة دخول الإدارة بالإيميل أو اسم المستخدم.</p>
+      <p className="text-sm text-gray-400">المحلات هنا هي الموردين. فعّل «بوابة المحل» عشان المحل يستلم طلبات منتجاته ويرن عنده الأوردر. المحل يدخل من صفحة دخول الإدارة بالإيميل أو اسم المستخدم.</p>
       <ErrorBox error={error} />
       {data?.shops.map((s) => (
         <div key={s.id} className={card + " space-y-3"}>
@@ -246,7 +246,7 @@ function Shops() {
           </div>
         </div>
       ))}
-      {data?.shops.length === 0 ? <div className={card + " text-sm text-gray-400"}>ضيفي المحلات الأول من قسم «الموردين».</div> : null}
+      {data?.shops.length === 0 ? <div className={card + " text-sm text-gray-400"}>ضيف المحلات الأول من قسم «الموردين».</div> : null}
     </div>
   );
 }
@@ -343,7 +343,7 @@ function CashOnDelivery() {
           </button>
         ))}
       </div>
-      <p className="text-xs text-gray-500">«مع شركة الشحن» = الطلب اتسلّم والفلوس لسه عند شركة الشحن. بتتحوّل «وصلنا» لوحدها لما تأكّدي كشف شركة الشحن من التبويب اللي بعده.</p>
+      <p className="text-xs text-gray-500">«مع شركة الشحن» = الطلب اتسلّم والفلوس لسه عند شركة الشحن. بتتحوّل «وصلنا» لوحدها لما تأكّد كشف شركة الشحن من التبويب اللي بعده.</p>
       <ErrorBox error={error} />
       <div className="overflow-x-auto rounded-2xl border border-gray-800">
         <table className="w-full min-w-[640px] text-sm">
@@ -433,7 +433,7 @@ function CourierStatements() {
     <div className="space-y-4">
       <div className={card + " space-y-3"}>
         <b className="text-white">كشف جديد من شركة الشحن</b>
-        <p className="text-xs text-gray-400">انسخي الجدول من ملف الإكسيل بتاع شركة الشحن والصقيه هنا. كل سطر: رقم الطلب (ORD-…) أو رقم الشحنة، المبلغ المحصّل، مصاريف الشحن، رسوم التحصيل.</p>
+        <p className="text-xs text-gray-400">انسخ الجدول من ملف الإكسيل بتاع شركة الشحن والصقه هنا. كل سطر: رقم الطلب (ORD-…) أو رقم الشحنة، المبلغ المحصّل، مصاريف الشحن، رسوم التحصيل.</p>
         <div className="flex flex-wrap gap-2">
           <select className={input} value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
             <option value="">شركة الشحن</option>
@@ -726,7 +726,7 @@ function Profit() {
           </div>
           <p className="text-xs text-gray-500">
             {data.totals.orders} طلب · {data.totals.pieces} قطعة · شحن محصّل {money(data.totals.shippingCharged)}
-            {data.totals.courierCostMissing > 0 ? ` · ${data.totals.courierCostMissing} طلب لسه مصاريف شحنه الفعلية مش معروفة (بتتسجّل لما تأكّدي كشف شركة الشحن)` : ""}
+            {data.totals.courierCostMissing > 0 ? ` · ${data.totals.courierCostMissing} طلب لسه مصاريف شحنه الفعلية مش معروفة (بتتسجّل لما تأكّد كشف شركة الشحن)` : ""}
           </p>
           <div className="flex flex-wrap gap-2">
             {([["byProduct", "حسب المنتج"], ["bySupplier", "حسب المحل"], ["byOrder", "حسب الطلب (الأقل ربحًا الأول)"]] as const).map(([key, label]) => (

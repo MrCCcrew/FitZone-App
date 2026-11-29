@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     }
     const from = day(body?.from);
     const to = day(body?.to, true);
-    if (!body?.supplierId || !from || !to || from > to) return NextResponse.json({ error: "اختاري المحل والفترة" }, { status: 400 });
+    if (!body?.supplierId || !from || !to || from > to) return NextResponse.json({ error: "اختار المحل والفترة" }, { status: 400 });
     if (body.action === "preview") return NextResponse.json({ preview: await previewSettlement(body.supplierId, from, to) });
     const row = await createSettlement({
       supplierId: body.supplierId,

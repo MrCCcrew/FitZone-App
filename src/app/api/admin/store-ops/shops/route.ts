@@ -75,7 +75,7 @@ export async function PATCH(req: Request) {
   if (typeof body?.pickupAddress === "string") data.pickupAddress = body.pickupAddress.trim().slice(0, 1000) || null;
   if (data.settlementMode === "commission" && data.commissionRate === undefined) {
     const current = await db.supplier.findUnique({ where: { id }, select: { commissionRate: true } });
-    if (!current?.commissionRate) return NextResponse.json({ error: "اكتبي نسبة العمولة" }, { status: 400 });
+    if (!current?.commissionRate) return NextResponse.json({ error: "اكتب نسبة العمولة" }, { status: 400 });
   }
   await db.supplier.update({ where: { id }, data });
   void logAudit({ action: "update_supplier_store_cycle", targetType: "Supplier", targetId: id, details: data });
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { supplierId?: string; login?: string; name?: string; password?: string } | null;
   const login = normalizeLogin(body?.login);
   const password = String(body?.password ?? "");
-  if (!body?.supplierId) return NextResponse.json({ error: "اختاري المحل" }, { status: 400 });
+  if (!body?.supplierId) return NextResponse.json({ error: "اختار المحل" }, { status: 400 });
   if (!/^[a-z0-9._@+-]{3,120}$/.test(login)) {
     return NextResponse.json({ error: "اسم المستخدم أو الإيميل: حروف إنجليزي وأرقام و . _ - @ بس (3 حروف على الأقل)" }, { status: 400 });
   }

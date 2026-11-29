@@ -141,7 +141,7 @@ export async function moveSettlement(id: string, action: "issue" | "pay" | "void
   if (action === "pay") {
     if (row.status !== "issued" && row.status !== "draft") throw new Error("الكشف ده اتدفع أو اتلغى");
     const amount = round2(Number(payment?.amount ?? toNumber(row.netPayable)));
-    if (!(amount > 0)) throw new Error("اكتبي المبلغ المدفوع");
+    if (!(amount > 0)) throw new Error("اكتب المبلغ المدفوع");
     return db.supplierSettlement.update({
       where: { id },
       data: {

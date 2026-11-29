@@ -127,7 +127,7 @@ export async function createRemittanceDraft(input: {
   userId: string | null;
 }) {
   const matched = await matchRemittanceLines(input.deliveryCompanyId, input.lines);
-  if (matched.length === 0) throw new Error("ضيفي سطر واحد على الأقل من كشف شركة الشحن");
+  if (matched.length === 0) throw new Error("ضيف سطر واحد على الأقل من كشف شركة الشحن");
   const totals = remittanceTotals(matched);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {

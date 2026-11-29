@@ -50,7 +50,7 @@ export async function PATCH(req: Request) {
   if (!product) return NextResponse.json({ error: "المنتج اتراجع قبل كده" }, { status: 409 });
   const note = String(body.note ?? "").trim().slice(0, 1000) || null;
   if (body.decision === "reject") {
-    if (!note) return NextResponse.json({ error: "اكتبي سبب الرفض عشان المحل يعرف يعدّل" }, { status: 400 });
+    if (!note) return NextResponse.json({ error: "اكتب سبب الرفض عشان المحل يعرف يعدّل" }, { status: 400 });
     await db.product.update({ where: { id: product.id }, data: { approvalStatus: "rejected", approvalNote: note, isActive: false } });
     return NextResponse.json({ ok: true });
   }

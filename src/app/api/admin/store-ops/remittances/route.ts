@@ -64,8 +64,8 @@ export async function POST(req: Request) {
       if (removed.count !== 1) return NextResponse.json({ error: "الكشف المؤكَّد مايتمسحش" }, { status: 409 });
       return NextResponse.json({ ok: true });
     }
-    if (!body?.deliveryCompanyId || !Array.isArray(body.lines)) return NextResponse.json({ error: "اختاري شركة الشحن وضيفي سطور الكشف" }, { status: 400 });
-    if (body.lines.length > 2000) return NextResponse.json({ error: "الكشف كبير جدًا، قسّميه" }, { status: 400 });
+    if (!body?.deliveryCompanyId || !Array.isArray(body.lines)) return NextResponse.json({ error: "اختار شركة الشحن وضيف سطور الكشف" }, { status: 400 });
+    if (body.lines.length > 2000) return NextResponse.json({ error: "الكشف كبير جدًا، قسّمه" }, { status: 400 });
     if (body.action === "preview") {
       const lines = await matchRemittanceLines(body.deliveryCompanyId, body.lines);
       return NextResponse.json({ lines, totals: remittanceTotals(lines) });

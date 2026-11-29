@@ -120,7 +120,7 @@ export async function approveReturn(id: string, userId: string | null, note?: st
 }
 
 export async function rejectReturn(id: string, userId: string | null, note: string) {
-  if (!note?.trim()) throw new ReturnError("اكتبي سبب الرفض");
+  if (!note?.trim()) throw new ReturnError("اكتب سبب الرفض");
   const updated = await db.returnRequest.updateMany({
     where: { id, status: { in: ["requested", "approved"] } },
     data: { status: "rejected", rejectedAt: new Date(), handledById: userId, adminNote: note.trim().slice(0, 2000) },
@@ -271,13 +271,13 @@ async function restockPart(
  */
 export async function refundReturn(id: string, userId: string | null, input: { method: "wallet" | "cash" | "original" | "none"; amount?: number; shippingRefund?: number }) {
   const row = await loadReturn(id);
-  if (row.status !== "received") throw new ReturnError("استلمي المرتجع الأول قبل الاسترداد", 409);
+  if (row.status !== "received") throw new ReturnError("استلم المرتجع الأول قبل الاسترداد", 409);
   const itemsTotal = round2(row.items.reduce((s: number, i: { quantity: number; unitPrice: unknown }) => s + i.quantity * toNumber(i.unitPrice as never), 0));
   const shippingRefund = round2(Math.max(0, Number(input.shippingRefund ?? 0)));
   const amount = round2(input.amount === undefined ? itemsTotal + shippingRefund : Number(input.amount));
-  if (input.method !== "none" && !(amount > 0)) throw new ReturnError("اكتبي مبلغ الاسترداد");
+  if (input.method !== "none" && !(amount > 0)) throw new ReturnError("اكتب مبلغ الاسترداد");
   if (amount > round2(Math.min(itemsTotal + shippingRefund, row.order.total + 0.001))) throw new ReturnError("المبلغ أكبر من قيمة المرتجع");
-  if (input.method === "wallet" && !row.userId) throw new ReturnError("الطلب ده لضيفة من غير حساب، اختاري كاش");
+  if (input.method === "wallet" && !row.userId) throw new ReturnError("الطلب ده لضيفة من غير حساب، اختار كاش");
   const wholeOrder = row.order.status === "returned";
 
   await db.$transaction(async (tx: Tx) => {
