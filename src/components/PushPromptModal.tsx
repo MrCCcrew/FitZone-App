@@ -3,21 +3,31 @@
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/language";
 
-const STORAGE_KEY = "fitzone_push_prompt_last_day";
+const STORAGE_KEY = "fitzone_push_prompt_last_at";
+// While notifications are not enabled the prompt comes back after this pause; once enabled it never shows.
+const REPEAT_MS = 10 * 60 * 1000;
+// When the browser has blocked notifications the member must change site settings herself, so remind less often.
+const BLOCKED_REPEAT_MS = 30 * 60 * 1000;
 
-function cairoDay(): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Cairo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-
-  const value = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-
-  return `${value("year")}-${value("month")}-${value("day")}`;
+function lastShownAt(): number {
+  try {
+    return Number(localStorage.getItem(STORAGE_KEY) || 0) || 0;
+  } catch {
+    return 0;
+  }
 }
+
+function markShown() {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+  } catch {}
+}
+
+function isDue(): boolean {
+  const gap = Notification.permission === "denied" ? BLOCKED_REPEAT_MS : REPEAT_MS;
+  return Date.now() - lastShownAt() >= gap;
+}
+
 const hydrationDebugEnabled = process.env.NODE_ENV === "production" && process.env.HYDRATION_AUTH_DEBUG === "true";
 
 function urlBase64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
@@ -36,6 +46,16 @@ async function swReady(ms = 8000): Promise<ServiceWorkerRegistration> {
       setTimeout(() => reject(new Error("sw-timeout")), ms)
     ),
   ]);
+}
+
+async function isAlreadyEnabled(): Promise<boolean> {
+  if (Notification.permission !== "granted") return false;
+  try {
+    const reg = await swReady(5000);
+    return Boolean(await reg.pushManager.getSubscription());
+  } catch {
+    return false;
+  }
 }
 
 export default function PushPromptModal() {
@@ -58,21 +78,8 @@ export default function PushPromptModal() {
     if (!("Notification" in window)) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
 
-    if (localStorage.getItem(STORAGE_KEY) === cairoDay()) return;
-
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const showPrompt = () => {
-      if (cancelled) return;
-      timer = setTimeout(() => {
-        if (cancelled) return;
-        if (localStorage.getItem(STORAGE_KEY) === cairoDay()) return;
-        localStorage.setItem(STORAGE_KEY, cairoDay());
-        setVisible(true);
-        requestAnimationFrame(() => setAnimIn(true));
-      }, 3000);
-    };
+    let showing = false;
 
     if (!navigator.serviceWorker.controller) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -85,27 +92,41 @@ export default function PushPromptModal() {
       })
       .catch(() => {});
 
-    swReady(5000)
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((subscription) => {
-        if (cancelled) return;
-        if (subscription && Notification.permission === "granted") return;
-        showPrompt();
-      })
-      .catch(() => {
-        if (!cancelled) showPrompt();
-      });
+    const check = async () => {
+      if (cancelled || showing || document.visibilityState !== "visible") return;
+      if (!isDue()) return;
+      if (await isAlreadyEnabled()) return;
+      if (cancelled || showing || !isDue()) return;
+      showing = true;
+      markShown();
+      setDone(false);
+      setVisible(true);
+      requestAnimationFrame(() => setAnimIn(true));
+    };
+
+    const timer = setTimeout(() => void check(), 3000);
+    const interval = setInterval(() => void check(), 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    const onClosed = () => { showing = false; };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("fitzone-push-prompt-closed", onClosed);
 
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("fitzone-push-prompt-closed", onClosed);
     };
   }, []);
 
   function dismiss() {
-    localStorage.setItem(STORAGE_KEY, cairoDay());
+    markShown();
     setAnimIn(false);
-    setTimeout(() => setVisible(false), 350);
+    setTimeout(() => {
+      setVisible(false);
+      window.dispatchEvent(new Event("fitzone-push-prompt-closed"));
+    }, 350);
   }
 
   async function enable() {
@@ -151,7 +172,6 @@ export default function PushPromptModal() {
 
       clearTimeout(killTimer);
       setDone(true);
-      localStorage.setItem(STORAGE_KEY, cairoDay());
       setTimeout(dismiss, 1800);
     } catch {
       dismiss();
