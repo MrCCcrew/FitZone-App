@@ -880,14 +880,14 @@ function AvatarSection({ avatar, name, onAvatarChange }: { avatar: string | null
         {PRESET_AVATARS.map(p => (
           <button key={p.id} onClick={() => void selectPreset(p.id)} disabled={saving}
             className="flex flex-col items-center gap-1 group disabled:opacity-50">
-            <div style={{ background: `linear-gradient(135deg,${p.from},${p.to})`, width: 64, height: 64, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, border: avatar === `avatar:preset:${p.id}` ? "3px solid #ef4444" : "3px solid transparent", transition: "all .2s" }}
+            <div style={{ background: `linear-gradient(135deg,${p.from},${p.to})`, width: 64, height: 64, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, border: avatar === `avatar:preset:${p.id}` ? "3px solid #E0156F" : "3px solid transparent", transition: "all .2s" }}
               className="group-hover:scale-110">
               {p.emoji}
             </div>
           </button>
         ))}
       </div>
-      {msg && <p className="text-sm text-center" style={{ color: msg.startsWith("✅") ? "#10b981" : "#ef4444" }}>{msg}</p>}
+      {msg && <p className="text-sm text-center" style={{ color: msg.startsWith("✅") ? "#10b981" : "#E0156F" }}>{msg}</p>}
     </div>
   );
 
@@ -905,9 +905,9 @@ function AvatarSection({ avatar, name, onAvatarChange }: { avatar: string | null
           {GYM_FRAMES.map(f => (
             <button key={f.id} onClick={() => setFrame(f.id as FrameId)}
               className="flex flex-col items-center gap-1">
-              <div style={{ width: 52, height: 52, borderRadius: "50%", border: frame === f.id ? "3px solid #ef4444" : "3px solid rgba(255,255,255,.15)", transition: "all .2s", overflow: "hidden", position: "relative" }}>
+              <div style={{ width: 52, height: 52, borderRadius: "50%", border: frame === f.id ? "3px solid #E0156F" : "3px solid #EFC2D6", transition: "all .2s", overflow: "hidden", position: "relative" }}>
                 <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#FFE1EE,#FFF0F6)" }} />
-                {f.id === "fitzone" && <div style={{ position: "absolute", inset: 0, border: "3px solid #ef4444", borderRadius: "50%" }} />}
+                {f.id === "fitzone" && <div style={{ position: "absolute", inset: 0, border: "3px solid #E0156F", borderRadius: "50%" }} />}
                 {f.id === "gold" && <div style={{ position: "absolute", inset: 0, border: "4px solid #f59e0b", borderRadius: "50%" }} />}
                 {f.id === "dark" && <div style={{ position: "absolute", inset: 0, border: "3px solid #6366f1", borderRadius: "50%" }} />}
               </div>
@@ -919,7 +919,7 @@ function AvatarSection({ avatar, name, onAvatarChange }: { avatar: string | null
 
       {/* Upload area */}
       <div onClick={() => fileRef.current?.click()}
-        className="cursor-pointer border-2 border-dashed border-white/15 rounded-2xl p-6 flex flex-col items-center gap-2 hover:border-red-500/50 transition-colors">
+        className="cursor-pointer border-2 border-dashed border-[#efc2d6] rounded-2xl p-6 flex flex-col items-center gap-2 hover:border-[#e0156f] transition-colors">
         {photoPreview
           ? <img src={photoPreview} alt="preview" className="w-24 h-24 rounded-full object-cover" />
           : <><div className="text-4xl">📷</div><p className="text-gray-400 text-sm">{t("اضغطي لاختيار صورة", "Tap to select a photo")}</p></>}
@@ -929,11 +929,11 @@ function AvatarSection({ avatar, name, onAvatarChange }: { avatar: string | null
       {photoFile && (
         <button onClick={() => void uploadPhoto()} disabled={saving}
           className="w-full py-3 rounded-xl font-black text-sm disabled:opacity-50 text-white"
-          style={{ background: "linear-gradient(135deg,#ef4444,#dc2626)" }}>
+          style={{ background: "linear-gradient(135deg,#E0156F,#FF2D87)" }}>
           {saving ? t("جارٍ الرفع...", "Uploading...") : t("رفع الصورة", "Upload Photo")}
         </button>
       )}
-      {msg && <p className="text-sm text-center" style={{ color: msg.startsWith("✅") ? "#10b981" : "#ef4444" }}>{msg}</p>}
+      {msg && <p className="text-sm text-center" style={{ color: msg.startsWith("✅") ? "#10b981" : "#E0156F" }}>{msg}</p>}
     </div>
   );
 
@@ -942,15 +942,15 @@ function AvatarSection({ avatar, name, onAvatarChange }: { avatar: string | null
       <div className="flex-1">
         <p className="text-white font-black text-sm mb-1">{t("الصورة الشخصية", "Profile Photo")}</p>
         <div className="flex gap-2">
-          <button onClick={() => setView("presets")} className="text-xs px-3 py-1.5 rounded-lg font-bold text-white" style={{ background: "rgba(239,68,68,.2)", border: "1px solid rgba(239,68,68,.3)" }}>
+          <button onClick={() => setView("presets")} className="text-xs px-4 py-2 rounded-full font-bold text-[#b0105a]" style={{ background: "rgba(224,21,111,.12)", border: "1px solid rgba(224,21,111,.35)" }}>
             {t("أفاتارز", "Avatars")}
           </button>
-          <button onClick={() => setView("upload")} className="text-xs px-3 py-1.5 rounded-lg font-bold text-gray-300" style={{ border: "1px solid rgba(255,255,255,.15)" }}>
+          <button onClick={() => setView("upload")} className="text-xs px-4 py-2 rounded-full font-bold text-[#6e4a5c]" style={{ border: "1px solid #EFC2D6" }}>
             {t("رفع صورة", "Upload")}
           </button>
         </div>
       </div>
-      {msg && <p className="text-xs" style={{ color: msg.startsWith("✅") ? "#10b981" : "#ef4444" }}>{msg}</p>}
+      {msg && <p className="text-xs" style={{ color: msg.startsWith("✅") ? "#10b981" : "#E0156F" }}>{msg}</p>}
     </div>
   );
 }
@@ -6392,6 +6392,8 @@ async function fetchFriendOfferCarryoverPreview(
 }
 
 export default function AccountClient({ data }: { data: AccountData }) {
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [heroAvatar, setHeroAvatar] = useState<string | null>(data.user.avatar ?? null);
   const { lang } = useLang();
   const t = (arText: string, enText: string) => (lang === "ar" ? arText : enText);
   const searchParams = useSearchParams();
@@ -7131,12 +7133,20 @@ export default function AccountClient({ data }: { data: AccountData }) {
                 : tier === "silver"   ? "#9ca3af"
                 : "#b45309";
               return (
-                <div className="relative shrink-0" style={{ width: 56, height: 56 }}>
-                  <AvatarDisplay avatar={data.user.avatar ?? null} name={data.user.name} size={56} />
-                  <div className="absolute inset-0 rounded-full pointer-events-none"
-                    style={{ border: `3px solid ${ringColor}`, boxShadow: `0 0 10px ${ringColor}80` }}
+                <button
+                  type="button"
+                  onClick={() => setAvatarOpen(true)}
+                  className="fz-acct-avatar relative shrink-0"
+                  style={{ width: 72, height: 72 }}
+                  title={t("غيّري صورتك", "Change your photo")}
+                  aria-label={t("غيّري صورتك", "Change your photo")}
+                >
+                  <AvatarDisplay avatar={heroAvatar} name={data.user.name} size={72} />
+                  <span className="absolute inset-0 rounded-full pointer-events-none"
+                    style={{ border: `3px solid ${ringColor}`, boxShadow: `0 0 14px ${ringColor}80` }}
                   />
-                </div>
+                  <span className="fz-acct-avatar-cam" aria-hidden="true">📷</span>
+                </button>
               );
             })()}
             <div className="flex-1">
@@ -7217,6 +7227,29 @@ export default function AccountClient({ data }: { data: AccountData }) {
           </div>
         </div>
       </div>
+
+      {avatarOpen ? (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setAvatarOpen(false)}>
+          <div className="fz-avatar-modal w-full max-w-md" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("صورتك الشخصية", "Your profile photo")}>
+            <div className="fz-avatar-modal-head">
+              <AvatarDisplay avatar={heroAvatar} name={data.user.name} size={88} />
+              <div>
+                <h3>{t("صورتك الشخصية", "Your profile photo")}</h3>
+                <p>{t("اختاري أفاتار جاهز أو ارفعي صورتك بإطار FIT ZONE.", "Pick a ready avatar or upload your photo with a FIT ZONE frame.")}</p>
+              </div>
+              <button type="button" onClick={() => setAvatarOpen(false)} aria-label={t("إغلاق", "Close")}>✕</button>
+            </div>
+            <AvatarSection
+              avatar={heroAvatar}
+              name={data.user.name}
+              onAvatarChange={(next) => {
+                setHeroAvatar(next);
+                window.setTimeout(() => setAvatarOpen(false), 900);
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
 
       {friendScheduleOffer ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">

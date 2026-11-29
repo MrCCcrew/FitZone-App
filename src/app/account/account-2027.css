@@ -37,7 +37,7 @@
 .fz-acct h1, .fz-acct h2, .fz-acct h3 { font-family: var(--fz-display, inherit); }
 
 /* text */
-.fz-acct .text-white:not([class*="bg-red-"]):not([class*="bg-pink-5"]):not([class*="bg-pink-6"]):not([class*="bg-green-6"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-5"]):not([class*="bg-blue-6"]):not([class*="bg-amber-5"]):not([class*="bg-gradient"]):not([class*="from-"]),
+.fz-acct .text-white:where(:not([class*="bg-red-"]):not([class*="bg-pink-5"]):not([class*="bg-pink-6"]):not([class*="bg-green-6"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-5"]):not([class*="bg-blue-6"]):not([class*="bg-amber-5"]):not([class*="bg-gradient"]):not([class*="from-"])),
 .fz-acct .text-\[\#fff7fb\], .fz-acct .text-\[\#fff4f8\], .fz-acct .text-\[\#ffd6e7\],
 .fz-acct .text-\[\#ffdbe7\], .fz-acct .text-\[\#f6dbe7\], .fz-acct .text-gray-100 { color: var(--ac-ink) !important; }
 .fz-acct .text-gray-200, .fz-acct .text-gray-300 { color: var(--ac-ink2) !important; }
@@ -416,3 +416,20 @@
   .fz-pj-panel { padding: 16px 14px 20px; }
   .fz-pj-boxes input { width: 42px !important; height: 54px; font-size: 22px !important; }
 }
+
+/* hero avatar: tap to change photo */
+.fz-acct .fz-acct-avatar { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; transition: transform 0.2s; }
+.fz-acct .fz-acct-avatar:hover { transform: scale(1.05); }
+.fz-acct-avatar-cam {
+  position: absolute; bottom: -2px; inset-inline-end: -2px; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 13px;
+  background: #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25); border: 2px solid #e0156f;
+}
+.fz-avatar-modal { background: #fff; border-radius: 30px; padding: 22px; box-shadow: 0 30px 80px rgba(43, 15, 30, 0.35); color: #2b0f1e; }
+.fz-avatar-modal-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #f6dce7; }
+.fz-avatar-modal-head h3 { margin: 0 0 4px; font-family: var(--fz-display, inherit); font-size: 20px; font-weight: 900; color: #2b0f1e; }
+.fz-avatar-modal-head p { margin: 0; font-size: 13px; color: #6e4a5c; line-height: 1.7; }
+.fz-avatar-modal-head > div { flex: 1; }
+.fz-avatar-modal-head button { align-self: flex-start; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff0f6; color: #b0105a; cursor: pointer; font-weight: 900; }
+.fz-avatar-modal .text-white { color: #2b0f1e !important; }
+.fz-avatar-modal .text-gray-400 { color: #6e4a5c !important; }
