@@ -1,5 +1,6 @@
 "use client";
 import { filterShopProducts } from "@/lib/store/shop-product-filter";
+import { arabicPounds, englishPounds } from "@/lib/money-words";
 import PinkFridayPopup, { type PinkFridayOffer } from "@/components/PinkFridayPopup";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
@@ -677,29 +678,29 @@ const css = `
   .fz-sch{width:100%;max-width:100%;min-width:0;overflow-x:clip;}
   .fz-sch-tools,.fz-sch-chips,.fz-sch-seg,.fz-sch-days{min-width:0;max-width:100%;}
   @media(max-width:767px){.fz-sch-seg{width:100%;box-sizing:border-box;}.fz-sch-seg button{min-width:0;white-space:nowrap;}.fz-sch-chips{width:100%;}}
-  .fz-note{position:relative;overflow:hidden;width:100%;max-width:460px;aspect-ratio:2.2/1;align-self:center;border-radius:16px;color:#3B3216;transform:rotate(-3deg);
-    background:radial-gradient(ellipse 60% 80% at 76% 50%,rgba(255,250,225,.95),transparent 70%),radial-gradient(ellipse 50% 90% at 10% 50%,rgba(214,190,150,.55),transparent 70%),linear-gradient(115deg,#C9C49A 0%,#DCD7AE 30%,#CDBE92 58%,#B9A77A 100%);
-    box-shadow:0 30px 60px rgba(70,60,20,.28),inset 0 0 0 1px rgba(255,255,255,.4),inset 0 0 0 7px rgba(110,95,50,.18);font-family:var(--fz-font);}
-  .fz-note::before{content:"";position:absolute;inset:10px;border:1px solid rgba(90,75,35,.35);border-radius:10px;pointer-events:none;}
-  .fz-note-guilloche{position:absolute;inset:0;width:100%;height:100%;}
-  .fz-note-thread{position:absolute;top:0;bottom:0;left:34%;width:6px;background:repeating-linear-gradient(180deg,rgba(150,150,160,.9) 0 10px,rgba(230,230,240,.9) 10px 14px,rgba(120,120,130,.9) 14px 22px);opacity:.75;box-shadow:0 0 6px rgba(255,255,255,.6);}
-  .fz-note-watermark{position:absolute;top:56%;left:8%;transform:translateY(-50%);width:23%;aspect-ratio:3/4;border-radius:50%;background:radial-gradient(ellipse,rgba(255,252,235,.95),rgba(255,252,235,.4) 70%,transparent 72%);display:flex;align-items:center;justify-content:center;}
-  .fz-note-watermark img{width:86%;opacity:.32;filter:grayscale(1) sepia(.5);}
-  .fz-note-corner{position:absolute;font-family:var(--fz-display);font-weight:900;font-size:clamp(20px,4.2vw,30px);color:#5A4A1A;text-shadow:0 1px 0 rgba(255,255,255,.5);}
-  .fz-note-corner.is-tl{top:14px;left:18px;}
-  .fz-note-corner.is-br{bottom:12px;right:18px;}
-  .fz-note-head{position:absolute;top:14px;right:22px;text-align:right;display:flex;flex-direction:column;line-height:1.15;}
-  .fz-note-head b{font-family:var(--fz-display);font-size:clamp(15px,2.8vw,20px);font-weight:900;color:#3B2F0E;}
-  .fz-note-head small{font-size:9px;letter-spacing:2.5px;color:#6A5A2A;font-weight:700;}
-  .fz-note-amount{position:absolute;top:50%;right:12%;transform:translateY(-46%);text-align:center;display:flex;flex-direction:column;align-items:center;}
-  .fz-note-amount small{font-size:11px;color:#6A5A2A;font-weight:700;}
-  .fz-note-amount b{font-family:var(--fz-display);font-size:clamp(34px,7vw,52px);font-weight:900;line-height:1;color:#7A1048;text-shadow:0 2px 0 rgba(255,255,255,.55);}
-  .fz-note-amount span{font-size:11px;font-weight:800;color:#4A3C12;}
-  .fz-note-foot{position:absolute;bottom:12px;left:42%;right:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#4A3C12;}
-  .fz-note-serial{font-family:"Courier New",monospace;font-weight:900;font-size:12px;color:#B0105A;letter-spacing:1.5px;}
-  .fz-note-foot>span:last-child{display:none;}
-  @media(min-width:520px){.fz-note-foot>span:last-child{display:inline;}}
-  @media(max-width:767px){.fz-note{transform:rotate(-1.5deg);}}
+  .fz-bn{width:100%;max-width:480px;align-self:center;container-type:inline-size;transform:rotate(-3deg);filter:drop-shadow(0 26px 40px rgba(80,60,40,.28));}
+  .fz-bn-inner{position:relative;overflow:hidden;aspect-ratio:2.3/1;border-radius:2.4cqw;direction:ltr;font-family:Clarendon,"Bookman Old Style","Rockwell",Georgia,"Times New Roman",serif;
+    background:radial-gradient(ellipse 30% 55% at 60% 52%,rgba(255,240,150,.55),transparent 70%),linear-gradient(90deg,#E4EBC0 0%,#F4EEDC 30%,#FBEBDD 55%,#F6E8E6 75%,#ECE2F0 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);}
+  .fz-bn-inner::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(150,120,90,.05) 0 2px,transparent 2px 6px);pointer-events:none;}
+  .fz-bn-rosette{position:absolute;left:44%;top:6%;width:42%;height:auto;}
+  .fz-bn-band{position:absolute;left:0;right:0;top:5.5%;height:8%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 1px,transparent 1px 4px),linear-gradient(90deg,#7DA868 0%,#9FB98E 18%,#8B7BB8 40%,#A4C47E 62%,#7E6FB0 100%);opacity:.9;}
+  .fz-bn-figure{position:absolute;left:3%;bottom:7%;height:88%;width:auto;filter:hue-rotate(18deg) saturate(.85) brightness(.92) drop-shadow(0 2px 2px rgba(90,40,20,.35));z-index:2;}
+  .fz-bn-title{position:absolute;top:15.5%;left:41%;right:14%;display:flex;flex-direction:column;align-items:center;line-height:.95;z-index:2;}
+  .fz-bn-title span{font-weight:900;font-size:7.2cqw;letter-spacing:.06em;color:#4E7C55;text-shadow:.15cqw .15cqw 0 rgba(255,255,255,.7),.25cqw .3cqw 0 rgba(60,90,60,.25);}
+  .fz-bn-words{position:absolute;top:47%;left:39%;right:8%;text-align:center;font-weight:900;line-height:1.05;color:#7B4E7E;letter-spacing:.03em;z-index:2;text-shadow:.15cqw .15cqw 0 rgba(255,255,255,.7);}
+  .fz-bn-tr{position:absolute;top:16%;right:2.5%;display:flex;flex-direction:column;align-items:center;font-family:var(--fz-display);direction:rtl;z-index:2;}
+  .fz-bn-tr b{font-size:6cqw;font-weight:900;color:#A0303A;line-height:1;}
+  .fz-bn-tr small{font-size:3cqw;font-weight:800;color:#5E3A3A;}
+  .fz-bn-bl{position:absolute;left:2.2%;bottom:6%;display:flex;flex-direction:column;z-index:3;}
+  .fz-bn-bl small{font-size:2.6cqw;font-weight:900;color:#B0566A;letter-spacing:.05em;}
+  .fz-bn-bl b{font-size:9.5cqw;font-weight:900;line-height:.9;color:#8FB27A;-webkit-text-stroke:.35cqw #4E7C55;paint-order:stroke fill;font-family:Impact,"Arial Black",sans-serif;}
+  .fz-bn-cartouche{position:absolute;left:45%;bottom:16%;width:25%;height:13%;border-radius:2cqw;background:linear-gradient(180deg,#B9CDB5,#9FB89C);box-shadow:inset 0 0 0 .3cqw rgba(60,90,60,.45);display:flex;align-items:center;justify-content:center;padding:0 1.5cqw;z-index:2;}
+  .fz-bn-cartouche svg{width:100%;height:auto;}
+  .fz-bn-box{position:absolute;right:2.2%;bottom:7%;width:22%;min-height:16%;padding:.8cqw 1cqw;border-radius:1.2cqw;background:linear-gradient(180deg,#8FA28C,#6F8A74);color:#F3EEE0;font-family:var(--fz-display);font-weight:900;text-align:center;line-height:1.25;direction:rtl;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:inset 0 0 0 .25cqw rgba(255,255,255,.35);}
+  .fz-bn-lotus{position:absolute;left:30%;right:24%;bottom:2.5%;width:46%;height:9%;}
+  .fz-bn-meta{position:absolute;left:40%;right:26%;bottom:31%;text-align:center;font-family:var(--fz-font);font-size:2.5cqw;font-weight:800;color:#6A4B5E;direction:rtl;z-index:2;}
+  @media(max-width:767px){.fz-bn{transform:rotate(-1.5deg);}}
   @keyframes fzMenuIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
@@ -7597,62 +7598,75 @@ const HomePage = ({
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {(() => {
-            // Banknote-style wallet card (inspired by the EGP 200 note, carrying FIT ZONE data only).
+            // Banknote-style wallet card, laid out like the back of the EGP 200 note.
+            // Every amount on it (numerals and words) follows the member's wallet balance.
             const authed = Boolean(summary?.authenticated);
-            const balance = authed ? Number(summary?.walletBalance ?? 0) : 0;
+            const balance = authed ? Math.max(0, Number(summary?.walletBalance ?? 0)) : 0;
+            const whole = Math.floor(balance);
             const points = authed ? Number(summary?.rewardPoints ?? 0) : 0;
-            const arNum = (n: number) => n.toLocaleString("ar-EG");
-            const enNum = (n: number) => n.toLocaleString("en-US");
-            const serial = `FZ ${String(Math.max(0, Math.round(points))).padStart(7, "0")}`;
-            const tierLabel = authed && summary?.rewardTier ? getTierLabel(summary.rewardTier) : t("عضوية FIT ZONE", "FIT ZONE member");
+            const arDigits = whole.toLocaleString("ar-EG");
+            const enDigits = whole.toLocaleString("en-US");
+            const enWords = englishPounds(whole);
+            const arWords = arabicPounds(whole);
+            const enLen = enWords.length;
             return (
-              <div className="fz-note" aria-label={t(`رصيد المحفظة ${arNum(balance)} جنيه`, `Wallet balance ${enNum(balance)} EGP`)}>
-                <svg className="fz-note-guilloche" viewBox="0 0 440 200" preserveAspectRatio="none" aria-hidden="true">
-                  <defs>
-                    <pattern id="fzNoteWave" width="22" height="12" patternUnits="userSpaceOnUse">
-                      <path d="M0 6 Q5.5 0 11 6 T22 6" fill="none" stroke="rgba(70,82,40,.16)" strokeWidth=".8" />
-                    </pattern>
-                  </defs>
-                  <rect width="440" height="200" fill="url(#fzNoteWave)" />
-                  {Array.from({ length: 9 }).map((_, i) => (
-                    <ellipse key={i} cx="335" cy="100" rx={26 + i * 9} ry={20 + i * 7} fill="none" stroke="rgba(90,70,30,.13)" strokeWidth=".9" />
-                  ))}
-                  {Array.from({ length: 12 }).map((_, i) => (
-                    <ellipse
-                      key={`r${i}`}
-                      cx="335"
-                      cy="100"
-                      rx="58"
-                      ry="16"
-                      fill="none"
-                      stroke="rgba(120,60,40,.12)"
-                      strokeWidth=".8"
-                      transform={`rotate(${i * 15} 335 100)`}
-                    />
-                  ))}
-                </svg>
-                <span className="fz-note-thread" aria-hidden="true" />
-                <div className="fz-note-watermark" aria-hidden="true">
-                  <img src="/brand/logo.png" alt="" />
-                </div>
-                <div className="fz-note-corner is-tl" aria-hidden="true">{arNum(balance)}</div>
-                <div className="fz-note-corner is-br" aria-hidden="true" dir="ltr">{enNum(balance)}</div>
-                <div className="fz-note-head">
-                  <b>محفظة فيت زون</b>
-                  <small dir="ltr">FIT ZONE WALLET</small>
-                </div>
-                <div className="fz-note-amount">
-                  <small>{t("رصيد المحفظة", "Wallet balance")}</small>
-                  <b>{arNum(balance)}</b>
-                  <span>{t("جنيه مصري", "Egyptian pounds")}</span>
-                </div>
-                <div className="fz-note-foot">
-                  <span className="fz-note-serial" dir="ltr">{serial}</span>
-                  <span>
+              <div className="fz-bn" aria-label={`${t("رصيد المحفظة", "Wallet balance")}: ${arWords} — ${enWords}`}>
+                <div className="fz-bn-inner" aria-hidden="true">
+                  <svg className="fz-bn-rosette" viewBox="0 0 200 200">
+                    {Array.from({ length: 24 }).map((_, i) => (
+                      <ellipse key={i} cx="100" cy="100" rx="92" ry="34" fill="none" stroke="rgba(170,175,60,.32)" strokeWidth=".7" transform={`rotate(${i * 7.5} 100 100)`} />
+                    ))}
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <circle key={`c${i}`} cx="100" cy="100" r={18 + i * 10} fill="none" stroke="rgba(120,160,80,.18)" strokeWidth=".6" />
+                    ))}
+                  </svg>
+                  <div className="fz-bn-band" />
+                  <img className="fz-bn-figure" src="/brand/logo-girl-color.png" alt="" draggable={false} />
+                  <div className="fz-bn-title">
+                    <span>FITZONE</span>
+                    <span>WALLET</span>
+                  </div>
+                  <div className="fz-bn-words" style={{ fontSize: enLen > 30 ? "4.1cqw" : enLen > 20 ? "4.8cqw" : "5.6cqw" }}>
+                    {enWords}
+                  </div>
+                  <div className="fz-bn-tr">
+                    <b>{arDigits}</b>
+                    <small>جنيه</small>
+                  </div>
+                  <div className="fz-bn-bl">
+                    <small>POUNDS</small>
+                    <b dir="ltr">{enDigits}</b>
+                  </div>
+                  <div className="fz-bn-cartouche">
+                    <svg viewBox="0 0 120 30">
+                      <g fill="#2f4a33">
+                        <rect x="6" y="13" width="18" height="4" rx="1.5" />
+                        <rect x="3" y="9" width="5" height="12" rx="1.5" />
+                        <rect x="22" y="9" width="5" height="12" rx="1.5" />
+                        <path d="M40 24c-6-4-9-7-9-11a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 4-3 7-9 11z" />
+                        <path d="M62 24c-4-3-6-7-6-11 3 2 5 4 6 7 1-3 3-5 6-7 0 4-2 8-6 11z" />
+                        <circle cx="62" cy="8" r="2.4" />
+                        <path d="M80 24h14l-2-9h-10zM83 15a4 4 0 1 1 8 0" />
+                        <path d="M104 6l3 7 7 .6-5.4 4.6 1.7 7-6.3-3.9-6.3 3.9 1.7-7L94 13.6l7-.6z" />
+                      </g>
+                    </svg>
+                  </div>
+                  <div className="fz-bn-box" style={{ fontSize: arWords.length > 22 ? "2.7cqw" : "3.4cqw" }}>
+                    {arWords}
+                  </div>
+                  <svg className="fz-bn-lotus" viewBox="0 0 400 30" preserveAspectRatio="none">
+                    {Array.from({ length: 20 }).map((_, i) => (
+                      <g key={i} transform={`translate(${i * 20} 0)`}>
+                        <path d="M10 28 C6 18 4 12 10 4 C16 12 14 18 10 28z" fill={i % 2 ? "rgba(120,90,170,.55)" : "rgba(95,150,80,.55)"} />
+                        <path d="M10 28 C4 22 1 18 2 12 C7 15 9 20 10 28zM10 28 C16 22 19 18 18 12 C13 15 11 20 10 28z" fill={i % 2 ? "rgba(150,120,200,.45)" : "rgba(130,180,100,.45)"} />
+                      </g>
+                    ))}
+                  </svg>
+                  <div className="fz-bn-meta">
                     {authed
-                      ? `🏅 ${arNum(points)} ${t("فيتزونة", "FitZonas")} · ${tierLabel}`
+                      ? `🏅 ${points.toLocaleString(lang === "en" ? "en-US" : "ar-EG")} ${t("فيتزونة", "FitZonas")}${summary?.rewardTier ? ` · ${getTierLabel(summary.rewardTier)}` : ""}`
                       : t("سجّلي دخولك وشوفي رصيدك", "Log in to see your balance")}
-                  </span>
+                  </div>
                 </div>
               </div>
             );
