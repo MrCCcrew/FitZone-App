@@ -283,14 +283,14 @@ export default function PushPromptModal() {
                   marginBottom: 14,
                 }}>
                   {t(
-                    "الإشعارات محظورة من إعدادات المتصفح. فعّلي الإذن من إعدادات الموقع ثم ارجعي لتفعيل الإشعارات.",
-                    "Notifications are blocked. Allow them in your browser's site settings, then return to enable notifications."
+                    "الإشعارات مقفولة من المتصفح. دوسي على علامة القفل 🔒 جنب عنوان الموقع فوق ← الأذونات ← الإشعارات ← سماح، وبعدين افتحي الموقع تاني.",
+                    "Notifications are blocked. Tap the lock 🔒 next to the site address → Permissions → Notifications → Allow, then reopen the site."
                   )}
                 </p>
               )}
               <button
-                onClick={enable}
-                disabled={loading || Notification.permission === "denied"}
+                onClick={Notification.permission === "denied" ? dismiss : enable}
+                disabled={loading}
                 style={{
                   width: "100%",
                   padding: "13px",
@@ -308,7 +308,11 @@ export default function PushPromptModal() {
                   transition: "opacity .2s",
                 }}
               >
-                {loading ? t("⏳ جاري التفعيل...", "⏳ Enabling...") : t("🔔 فعّلي الإشعارات", "🔔 Enable Notifications")}
+                {loading
+                  ? t("⏳ جاري التفعيل...", "⏳ Enabling...")
+                  : Notification.permission === "denied"
+                    ? t("تمام، هفعّلها من الإعدادات", "OK, I'll allow them in settings")
+                    : t("🔔 فعّلي الإشعارات", "🔔 Enable Notifications")}
               </button>
 
               <button

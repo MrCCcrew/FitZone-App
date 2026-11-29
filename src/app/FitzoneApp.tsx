@@ -3847,24 +3847,40 @@ function useLinkedTarget(param: string, forPage: string): string | null {
   return value;
 }
 
-/** Scrolls an element into view as soon as it appears on the page. */
+/** Scrolls an element into view as soon as it appears, and again while images above it
+ * load and push it down, until the visitor scrolls by herself. */
 function revealWhenReady(elementId: string, timeoutMs = 7000): () => void {
   if (typeof window === "undefined") return () => {};
-  let frame: number | null = null;
-  const tryReveal = () => {
+  const timers: number[] = [];
+  let userMoved = false;
+  const stopOnUser = () => { userMoved = true; };
+  const userEvents: Array<keyof WindowEventMap> = ["wheel", "touchstart", "keydown", "pointerdown"];
+  userEvents.forEach((name) => window.addEventListener(name, stopOnUser, { passive: true }));
+  const scrollNow = () => {
+    if (userMoved) return;
     const el = document.getElementById(elementId);
-    if (!el) return false;
-    observer.disconnect();
-    frame = requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "center" }));
-    return true;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const centred = rect.top >= 70 && rect.bottom <= window.innerHeight - 20;
+    if (!centred) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  const observer = new MutationObserver(() => { tryReveal(); });
-  if (!tryReveal()) observer.observe(document.body, { childList: true, subtree: true });
-  const timer = window.setTimeout(() => observer.disconnect(), timeoutMs);
+  const start = () => {
+    [60, 500, 1100, 1900, 3000, 4500].forEach((delay) => timers.push(window.setTimeout(scrollNow, delay)));
+  };
+  const observer = new MutationObserver(() => {
+    if (document.getElementById(elementId)) {
+      observer.disconnect();
+      start();
+    }
+  });
+  if (document.getElementById(elementId)) start();
+  else observer.observe(document.body, { childList: true, subtree: true });
+  const stopTimer = window.setTimeout(() => observer.disconnect(), timeoutMs);
   return () => {
     observer.disconnect();
-    window.clearTimeout(timer);
-    if (frame !== null) cancelAnimationFrame(frame);
+    window.clearTimeout(stopTimer);
+    timers.forEach((id) => window.clearTimeout(id));
+    userEvents.forEach((name) => window.removeEventListener(name, stopOnUser));
   };
 }
 
@@ -18635,7 +18651,7 @@ const ClassDetailPage = ({ navigate }: { navigate: (p: string) => void }) => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 360px"),
+            gridTemplateColumns: responsiveColumns("minmax(0, 1fr)", "minmax(0, 1fr)", "minmax(0, 1fr) 360px"),
             gap: 40,
           }}
         >
@@ -22900,7 +22916,7 @@ const CartPage = ({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 360px"),
+            gridTemplateColumns: responsiveColumns("minmax(0, 1fr)", "minmax(0, 1fr)", "minmax(0, 1fr) 360px"),
             gap: 28,
             alignItems: "start",
           }}
