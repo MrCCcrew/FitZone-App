@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Order, Product, ProductCategory } from "../types";
 import { TranslateButton } from "./TranslateButton";
+import { ShareLinkButtons } from "../ShareLinkButtons";
 
 type Supplier = { id: string; name: string; isActive: boolean };
 type ProductImportResults = {
@@ -509,6 +510,7 @@ export default function Products() {
                   </div>
                   <div className="mt-2 text-xs text-gray-500">صور: {product.images?.length ?? 0} | مقاسات: {product.sizes?.length ?? 0} | أولوية: {product.displayPriority ?? 0}</div>
 
+                  {!selectMode && <ShareLinkButtons kind="product" id={product.id} title={product.name} />}
                   {!selectMode && (
                     <div className="mt-3 flex flex-col gap-2">
                       <div className="flex gap-2">

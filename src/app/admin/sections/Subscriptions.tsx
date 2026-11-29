@@ -7,6 +7,7 @@ import { TranslateButton } from "./TranslateButton";
 import { getClassTypeArabicLabel } from "../class-type-labels";
 import { formatTime12Hour } from "@/lib/time-format";
 import { calculateOfferBoxFinalPrice } from "@/lib/payments/offer-box-pricing";
+import { ShareLinkButtons } from "../ShareLinkButtons";
 
 const INPUT =
   "w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-2.5 text-sm text-white outline-none transition-colors focus:border-[#ff4f93]";
@@ -785,6 +786,7 @@ export default function Subscriptions() {
                   ))}
                 </ul>
 
+                <ShareLinkButtons kind="membership" id={plan.id} title={plan.name} />
                 <div className="mt-5 flex gap-2">
                   <button
                     onClick={() => setPlanModal(withDiscountDraft(plan))}
@@ -933,6 +935,7 @@ export default function Subscriptions() {
                     <div className="mt-1 text-xs text-[#d7aabd]">
                       {plan.membersCount.toLocaleString("ar-EG")} مشتركة نشطة
                     </div>
+                    <ShareLinkButtons kind="membership" id={plan.id} title={plan.name} />
                     <div className="mt-4 flex gap-2">
                       <button
                         onClick={() => setPlanModal(withDiscountDraft(plan))}
@@ -1063,7 +1066,8 @@ export default function Subscriptions() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ShareLinkButtons kind="offer" id={offer.id} title={offer.title} compact />
                       <button
                         onClick={() => void toggleOffer(offer.id, offer.active)}
                         className={`relative h-5 w-10 rounded-full transition-colors ${offer.active ? "bg-emerald-500" : "bg-white/15"}`}

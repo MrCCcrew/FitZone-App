@@ -5,6 +5,7 @@ import type { Goal, Plan } from "../types";
 import { AdminCard, AdminEmptyState, AdminSectionShell } from "./shared";
 import { TranslateButton } from "./TranslateButton";
 import { getClassTypeArabicLabel } from "../class-type-labels";
+import { ShareLinkButtons } from "../ShareLinkButtons";
 
 const INPUT =
   "w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-2.5 text-sm text-white outline-none transition-colors focus:border-[#ff4f93]";
@@ -431,6 +432,7 @@ export default function Packages() {
                   ))}
                 </ul>
 
+                <ShareLinkButtons kind="membership" id={plan.id} title={plan.name} />
                 <div className="mt-5 flex gap-2">
                   <button
                     onClick={() => setPlanModal(plan)}

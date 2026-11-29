@@ -428,6 +428,10 @@ const css = `
   .fz-pcard{position:relative;background:#fff;border:1px solid ${C.border};border-radius:32px;padding:12px;display:flex;flex-direction:column;height:100%;box-sizing:border-box;scroll-margin-top:110px;box-shadow:0 14px 40px rgba(122,16,72,.07);}
   .fz-pcard.is-featured{border:2px solid ${C.red};box-shadow:0 22px 50px rgba(224,21,111,.18);}
   .fz-pcard.is-highlight{outline:3px solid ${C.red};outline-offset:2px;}
+  .fz-pcard.is-linked{outline:3px solid ${C.red};outline-offset:3px;animation:fzLinkedPulse 1.4s ease-out 3;}
+  @keyframes fzLinkedPulse{0%{box-shadow:0 0 0 0 rgba(224,21,111,.55)}100%{box-shadow:0 0 0 22px rgba(224,21,111,0)}}
+  .fz-share-notice{position:fixed;inset-inline:16px;top:calc(84px + env(safe-area-inset-top,0px));z-index:120;margin:0 auto;max-width:440px;padding:14px 16px;border-radius:18px;background:#5B1238;color:#fff;font-weight:700;font-size:14px;line-height:1.6;box-shadow:0 18px 40px rgba(91,18,56,.35);display:flex;gap:12px;align-items:center}
+  .fz-share-notice button{margin-inline-start:auto;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;width:32px;height:32px;cursor:pointer;font-size:16px}
   .fz-pcard-media{position:relative;height:200px;border-radius:24px;overflow:hidden;background:${C.blush};flex-shrink:0;}
   .fz-pcard-media img{width:100%;height:100%;object-fit:cover;display:block;}
   .fz-pcard-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,${C.blush},#fff);color:${C.redText};}
@@ -3808,6 +3812,62 @@ function addToCart(item: CartItem) {
   writeCart(current);
 }
 
+// ─── SHARE LINKS: open the exact offer / plan / product from a shared link ───
+const SHARE_PAGES = new Set([
+  "memberships", "offers", "schedule", "shop", "productDetail", "cart", "trainers",
+  "blog", "about", "contact", "classes", "partners",
+]);
+
+// The ?page= of the address the visitor arrived on. Read once, before the app rewrites the URL.
+let arrivalPageParam: string | null | undefined;
+function getArrivalPageParam(): string | null {
+  if (arrivalPageParam === undefined) {
+    arrivalPageParam =
+      typeof window === "undefined" ? null : new URL(window.location.href).searchParams.get("page");
+  }
+  return arrivalPageParam;
+}
+
+/** Reads ?<param>=id once (only on the page the link was made for), removes it from the
+ * address bar, and keeps it for a few seconds. */
+function useLinkedTarget(param: string, forPage: string): string | null {
+  const [value, setValue] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (getArrivalPageParam() !== forPage) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get(param)?.trim();
+    if (!id) return;
+    url.searchParams.delete(param);
+    window.history.replaceState(window.history.state, "", url.toString());
+    setValue(id);
+    const timer = window.setTimeout(() => setValue(null), 9000);
+    return () => window.clearTimeout(timer);
+  }, [param, forPage]);
+  return value;
+}
+
+/** Scrolls an element into view as soon as it appears on the page. */
+function revealWhenReady(elementId: string, timeoutMs = 7000): () => void {
+  if (typeof window === "undefined") return () => {};
+  let frame: number | null = null;
+  const tryReveal = () => {
+    const el = document.getElementById(elementId);
+    if (!el) return false;
+    observer.disconnect();
+    frame = requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+    return true;
+  };
+  const observer = new MutationObserver(() => { tryReveal(); });
+  if (!tryReveal()) observer.observe(document.body, { childList: true, subtree: true });
+  const timer = window.setTimeout(() => observer.disconnect(), timeoutMs);
+  return () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    if (frame !== null) cancelAnimationFrame(frame);
+  };
+}
+
 // ─── 2027 PLAN / PACKAGE CARD (shared by home, memberships & offers pages) ───
 type FZPlanCardProps = {
   id?: string;
@@ -3833,6 +3893,7 @@ type FZPlanCardProps = {
   onCta: () => void;
   ctaDisabled?: boolean;
   highlight?: boolean;
+  linked?: boolean;
   featured?: boolean;
   compact?: boolean;
   children?: ReactNode;
@@ -3844,7 +3905,7 @@ function FZPlanCard(props: FZPlanCardProps) {
       id={props.id}
       ref={props.cardRef}
       data-tour={props.dataTour}
-      className={`fz-pcard card-hover${props.compact ? " fz-pcard--compact" : ""}${props.featured ? " is-featured" : ""}${props.highlight ? " is-highlight" : ""}`}
+      className={`fz-pcard card-hover${props.compact ? " fz-pcard--compact" : ""}${props.featured ? " is-featured" : ""}${props.highlight ? " is-highlight" : ""}${props.linked ? " is-linked" : ""}`}
     >
       <div className="fz-pcard-media">
         {props.image ? (
@@ -10437,6 +10498,25 @@ const MembershipsPage = ({
   >([]);
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [goalViewParentId, setGoalViewParentId] = useState<string | null>(null);
+  // Shared links: /m/<subscription id> → ?plan=<id>. Plans show once a goal is chosen,
+  // so pick the plan's own goal (or the first goal for a plan open to every goal).
+  const linkedPlanId = useLinkedTarget("plan", "memberships");
+  const linkedPlanAppliedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!linkedPlanId || linkedPlanAppliedRef.current === linkedPlanId) return;
+    const plan = plans.find((item) => item.id === linkedPlanId);
+    if (!plan) return;
+    const goalId = plan.goalIds?.[0] ?? goals[0]?.id ?? null;
+    if (!goalId) return;
+    linkedPlanAppliedRef.current = linkedPlanId;
+    setTab("all");
+    setGoalViewParentId(null);
+    setSelectedGoals([goalId]);
+  }, [linkedPlanId, plans, goals]);
+  useEffect(() => {
+    if (!linkedPlanId || !selectedGoals.length) return;
+    return revealWhenReady(`plan-card-${linkedPlanId}`);
+  }, [linkedPlanId, selectedGoals]);
 
   useEffect(() => {
     if (coachState?.actionSource === "ai_coach" && coachState.selectedGoalId) {
@@ -16016,6 +16096,8 @@ const MembershipsPage = ({
                   return (
                     <FZPlanCard
                       key={p.name}
+                      id={p.id ? `plan-card-${p.id}` : undefined}
+                      linked={Boolean(p.id) && linkedPlanId === p.id}
                       cardRef={index === 0 && selectedGoals.length > 0 ? firstMatchingPlanRef : undefined}
                       dataTour={index === 0 ? "first-goal-membership-card" : undefined}
                       compact
@@ -16174,6 +16256,9 @@ const OffersPage = ({
   } = useOfferBoxCheckout(summary);
   const { lang } = useLang();
   const [offers, setOffers] = useState(DEFAULT_OFFERS);
+  // Shared links: /o/<id> → ?offer=<id>, /m/<package or custom id> → ?plan=<id>
+  const linkedOfferId = useLinkedTarget("offer", "offers");
+  const linkedPlanId = useLinkedTarget("plan", "offers");
   useEffect(() => {
     const key = "fitzone_popup_selected_offer_v1";
     let timer: number | null = null;
@@ -16323,6 +16408,15 @@ const OffersPage = ({
   }, [offers]);
   const [packages, setPackages] = useState<PublicMembership[]>([]);
   const [customPlans, setCustomPlans] = useState<PublicMembership[]>([]);
+  useEffect(() => {
+    if (!linkedOfferId || !offers.some((o) => o.id === linkedOfferId)) return;
+    return revealWhenReady(`offer-card-${linkedOfferId}`);
+  }, [linkedOfferId, offers]);
+  useEffect(() => {
+    if (!linkedPlanId) return;
+    if (!packages.some((p) => p.id === linkedPlanId) && !customPlans.some((p) => p.id === linkedPlanId)) return;
+    return revealWhenReady(`plan-card-${linkedPlanId}`);
+  }, [linkedPlanId, packages, customPlans]);
   const [friendOffer, setFriendOffer] = useState<PublicOffer | null>(null);
   const [friendGroup, setFriendGroup] = useState<FriendOfferGroupView | null>(
     null,
@@ -17834,6 +17928,7 @@ ${friendInviteUrl(link.token)}`,
                   key={o.id}
                   id={`offer-card-${o.id}`}
                   highlight={Boolean(coachState?.highlightedItems.offer?.includes(o.id))}
+                  linked={linkedOfferId === o.id}
                   image={o.image}
                   imageAlt={o.title}
                   fallbackIcon={o.type === "special" ? "⏳" : "🎁"}
@@ -17951,6 +18046,8 @@ ${friendInviteUrl(link.token)}`,
                   return (
                     <FZPlanCard
                       key={plan.id}
+                      id={plan.id ? `plan-card-${plan.id}` : undefined}
+                      linked={Boolean(plan.id) && linkedPlanId === plan.id}
                       highlight={Boolean(coachState?.highlightedItems.offer?.includes(plan.id))}
                       image={plan.image}
                       imageAlt={plan.name}
@@ -18013,6 +18110,8 @@ ${friendInviteUrl(link.token)}`,
                 return (
                   <FZPlanCard
                     key={pkg.id}
+                    id={pkg.id ? `plan-card-${pkg.id}` : undefined}
+                    linked={Boolean(pkg.id) && linkedPlanId === pkg.id}
                     highlight={Boolean(coachState?.highlightedItems.membership?.includes(pkg.id))}
                     image={pkg.image}
                     imageAlt={pkg.name}
@@ -27775,6 +27874,58 @@ export default function App({
     return () => window.removeEventListener("resize", syncViewport);
   }, []);
 
+  const tShare = useT();
+  // Shared links (/o, /m, /p) and any ?page= link open the requested page on first load.
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    const requested = getArrivalPageParam()?.trim() ?? "";
+    const gone = url.searchParams.get("gone");
+    const productId = url.searchParams.get("product")?.trim();
+    if (gone) {
+      url.searchParams.delete("gone");
+      window.history.replaceState(window.history.state, "", url.toString());
+      setShareNotice(
+        gone === "product"
+          ? tShare("المنتج ده مش متاح دلوقتي، بس شوفي باقي منتجات المتجر 💗", "This product isn't available right now — have a look at the rest of the shop 💗")
+          : gone === "offer"
+            ? tShare("العرض ده خلص، بس شوفي العروض المتاحة دلوقتي 💗", "This offer has ended — here are the offers running now 💗")
+            : tShare("الاشتراك ده مش متاح دلوقتي، بس شوفي الاشتراكات المتاحة 💗", "This plan isn't available right now — here are the current plans 💗"),
+      );
+    }
+    if (requested === "productDetail") {
+      if (!productId) {
+        if (window.sessionStorage.getItem(PRODUCT_STORAGE_KEY)) setPage("productDetail");
+        else setPage("shop");
+        return;
+      }
+      let cancelled = false;
+      loadPublicApi()
+        .then((d) => {
+          if (cancelled) return;
+          const list = Array.isArray(d.products) ? (d.products as Array<Parameters<typeof mapApiProductToStoreProduct>[0]>) : [];
+          const found = list.find((item) => item.id === productId);
+          if (!found) {
+            setPage("shop");
+            setShareNotice(tShare("المنتج ده مش متاح دلوقتي، بس شوفي باقي منتجات المتجر 💗", "This product isn't available right now — have a look at the rest of the shop 💗"));
+            return;
+          }
+          window.sessionStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(mapApiProductToStoreProduct(found, list.indexOf(found))));
+          setPage("productDetail");
+        })
+        .catch(() => { if (!cancelled) setPage("shop"); });
+      return () => { cancelled = true; };
+    }
+    if (requested && requested !== "home" && SHARE_PAGES.has(requested)) setPage(requested);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!shareNotice) return;
+    const timer = window.setTimeout(() => setShareNotice(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [shareNotice]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     // Capture affiliate referral token and persist across navigation
@@ -27858,6 +28009,16 @@ export default function App({
 
     if (page === "home") url.searchParams.delete("page");
     else url.searchParams.set("page", page);
+    if (page === "productDetail") {
+      try {
+        const stored = JSON.parse(window.sessionStorage.getItem(PRODUCT_STORAGE_KEY) || "null") as { id?: string } | null;
+        if (stored?.id) url.searchParams.set("product", stored.id);
+      } catch {
+        // ignore a broken stored product
+      }
+    } else {
+      url.searchParams.delete("product");
+    }
     if (navigating.current) {
       window.history.pushState({ page }, "", url.toString());
       navigating.current = false;
@@ -28420,6 +28581,12 @@ export default function App({
         </div>
         {page !== "memberships" &&
           (pages[page as keyof typeof pages] || pages.home)}
+        {shareNotice && (
+          <div className="fz-share-notice" role="status">
+            <span>{shareNotice}</span>
+            <button type="button" aria-label={tShare("إغلاق", "Close")} onClick={() => setShareNotice(null)}>×</button>
+          </div>
+        )}
       </main>
       <Footer
         navigate={navigate}
