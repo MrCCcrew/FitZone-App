@@ -6,7 +6,7 @@ type Company = {
   id: string; name: string; type: string; phone: string | null; contactPerson: string | null;
   defaultFee: number; estimatedDays: string | null; supportsCOD: boolean;
   codFeeType: string | null; codFeeValue: number | null; collectsPayment: boolean;
-  isActive: boolean; notes: string | null; ordersCount: number;
+  isActive: boolean; notes: string | null; ordersCount: number; trackingUrlTemplate?: string | null;
   zones: Zone[]; createdAt: string;
 };
 
@@ -47,6 +47,7 @@ function CompanyForm({ company, onSave, onClose }: { company: Company | null; on
   const [collectsPayment, setCollectsPayment] = useState(company?.collectsPayment ?? true);
   const [isActive, setIsActive] = useState(company?.isActive ?? true);
   const [notes, setNotes] = useState(company?.notes ?? "");
+  const [trackingUrlTemplate, setTrackingUrlTemplate] = useState(company?.trackingUrlTemplate ?? "");
   const [zones, setZones] = useState<Zone[]>(company?.zones ?? []);
   const [newGov, setNewGov] = useState("");
   const [newFee, setNewFee] = useState("");
@@ -72,7 +73,7 @@ function CompanyForm({ company, onSave, onClose }: { company: Company | null; on
         contactPerson: contactPerson.trim() || null, defaultFee: parseFloat(defaultFee) || 0,
         estimatedDays: estimatedDays.trim() || null, supportsCOD, collectsPayment,
         codFeeType: codFeeType || null, codFeeValue: codFeeValue ? parseFloat(codFeeValue) : null,
-        isActive, notes: notes.trim() || null, zones,
+        isActive, notes: notes.trim() || null, trackingUrlTemplate: trackingUrlTemplate.trim() || null, zones,
       }),
     });
     const d = await res.json() as { company?: Company; error?: string };
@@ -103,6 +104,10 @@ function CompanyForm({ company, onSave, onClose }: { company: Company | null; on
             <option value="1">نشطة</option>
             <option value="0">غير نشطة</option>
           </select>
+        </div>
+        <div style={{ gridColumn: "1 / -1" }}>
+          <label style={S.label}>رابط تتبع الشحنة (اكتب {"{tracking}"} مكان رقم الشحنة)</label>
+          <input value={trackingUrlTemplate} onChange={(e) => setTrackingUrlTemplate(e.target.value)} style={S.input} placeholder="https://example.com/track?no={tracking}" dir="ltr" />
         </div>
         <div>
           <label style={S.label}>رقم الهاتف</label>

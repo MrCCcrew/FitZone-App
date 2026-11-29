@@ -342,6 +342,14 @@ export async function PATCH(req: Request) {
       }
     }
 
+    if (shouldRestoreReturn) {
+      // Pieces already went back to stock through a return request: a full return here would add them twice.
+      const partlyRestocked = await db.returnItem.count({ where: { restocked: true, returnRequest: { orderId: order.id } } });
+      if (partlyRestocked > 0) {
+        return NextResponse.json({ error: "فيه مرتجع جزئي اترجّع للمخزون للطلب ده. كمّلي المرتجع من شاشة المرتجعات." }, { status: 409 });
+      }
+    }
+
     if (shouldRestore || shouldRestoreReturn) {
       await db.$transaction(async (tx) => {
         const {
@@ -388,6 +396,17 @@ export async function PATCH(req: Request) {
       updateData.cancelledAt = new Date(); // Immutable: set once at cancellation
     }
     if (newStatus === "delivered") updateData.deliveredAt = new Date();
+    if ((newStatus === "shipped_to_courier" || newStatus === "in_transit") && !order.shippedAt) updateData.shippedAt = new Date();
+    // Cash on delivery: once delivered, the cash is with the courier (or already at the club for pickup).
+    if (order.paymentMethod === "cod") {
+      if (newStatus === "delivered" && (!order.codStatus || order.codStatus === "pending")) {
+        updateData.codStatus = order.isClubPickup ? "remitted" : "collected";
+        updateData.codCollectedAmount = order.total;
+        updateData.codCollectedAt = new Date();
+      } else if (newStatus === "cancelled" && order.codStatus === "pending") {
+        updateData.codStatus = "cancelled";
+      }
+    }
 
     // Record status history
     await db.orderStatusHistory.create({
@@ -413,6 +432,12 @@ export async function PATCH(req: Request) {
     data: updateData,
     include: ORDER_INCLUDE,
   });
+
+  if (body.status !== undefined) {
+    const { syncFulfillmentsWithOrderStatus, dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
+    await syncFulfillmentsWithOrderStatus(body.id, body.status).catch((err) => console.error("[SUPPLIER_FULFILLMENT_SYNC]", err));
+    if (["confirmed", "preparing"].includes(body.status)) void dispatchAndRingSuppliers(body.id);
+  }
 
   void logAudit({
     action: "update_order",

@@ -1,5 +1,6 @@
 ﻿import { describe, it, expect } from "vitest";
 import {
+  SUPPLIER_FEATURES,
   isAdminRole,
   normalizeAdminPermissions,
   canAccessAdminFeature,
@@ -291,9 +292,11 @@ describe("getDefaultAdminSection", () => {
 describe("ROLE_FEATURE_TEMPLATES integrity", () => {
   it("every feature in every role template is a valid AdminFeature", () => {
     for (const [role, features] of Object.entries(ROLE_FEATURE_TEMPLATES)) {
+      // Shops hold only their portal, which is deliberately not a staff feature.
+      const valid = role === "supplier" ? SUPPLIER_FEATURES : ADMIN_FEATURES;
       for (const feature of features) {
         expect(
-          ADMIN_FEATURES,
+          valid,
           `role "${role}" has invalid feature: "${feature}"`,
         ).toContain(feature);
       }
@@ -347,5 +350,21 @@ describe("employee granular permissions can open employees section", () => {
         "employees",
       ),
     ).toBe(false);
+  });
+});
+
+describe("supplier (shop) role", () => {
+  it("is locked to its portal whatever is stored on the account", () => {
+    expect(normalizeAdminPermissions("supplier", ["accounting", "settings", "store-ops"])).toEqual(["supplier-portal"]);
+  });
+  it("opens only the shop portal", () => {
+    expect(canAccessAdminSection("supplier", [], "supplier-portal")).toBe(true);
+    for (const section of ["orders", "products", "store-ops", "chat", "accounting", "customers"] as const) {
+      expect(canAccessAdminSection("supplier", ["store-ops"], section)).toBe(false);
+    }
+  });
+  it("is never offered to staff, and admins don't see the shop portal", () => {
+    expect(canAccessAdminSection("admin", undefined, "supplier-portal")).toBe(false);
+    expect(canAccessAdminSection("admin", undefined, "store-ops")).toBe(true);
   });
 });

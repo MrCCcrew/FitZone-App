@@ -650,6 +650,18 @@ export async function POST(req: Request) {
       });
     }
 
+    // Shops that prepare their own products get the order now (cash on delivery and free orders);
+    // online orders reach them once the payment is confirmed.
+    if (total <= 0 || paymentMethod === "cod") {
+      if (paymentMethod === "cod" && total > 0) {
+        await db.order.update({ where: { id: order.id }, data: { codStatus: "pending" } }).catch(() => null);
+      }
+      void (async () => {
+        const { dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
+        await dispatchAndRingSuppliers(order.id);
+      })();
+    }
+
     // Send order confirmation emails (fire-and-forget, non-critical)
     if (currentUser?.email && (total <= 0 || paymentMethod === "cod")) {
       const invoiceNumber = `ORD-${order.id.slice(-8).toUpperCase()}`;

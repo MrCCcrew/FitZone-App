@@ -52,7 +52,7 @@ function note(ctx: AudioContext, freq: number, at: number, length: number, gain 
   }
 }
 /** One ring: a bright rising "Fit-Zo-ne" triplet twice, then a high sparkle. ≈1.3s. */
-function playRingOnce() {
+export function playRingOnce() {
   const ctx = audioCtx();
   if (!ctx || ctx.state !== "running") return false;
   const t0 = ctx.currentTime + 0.02;
@@ -81,13 +81,27 @@ function urlBase64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
 }
 
 // ── Header button: turn ringing on for this device ─────────────────────────────
-export function SupportCallDeviceButton() {
+export function SupportCallDeviceButton({
+  endpoint = "/api/chat/admin/call-device",
+  storageKey = DEVICE_KEY,
+  onLabel = "الرنة شغالة",
+  offLabel = "فعّلي رنة المكالمات",
+  title = "رنّة مكالمات الدعم على الجهاز ده",
+  doneHint = "تمام — الجهاز ده هيرن لما عميلة تطلب موظفة.",
+}: {
+  endpoint?: string;
+  storageKey?: string;
+  onLabel?: string;
+  offLabel?: string;
+  title?: string;
+  doneHint?: string;
+} = {}) {
   const [state, setState] = useState<"off" | "on" | "busy" | "blocked">("off");
   const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(DEVICE_KEY) === "1") setState("on");
+      if (window.localStorage.getItem(storageKey) === "1") setState("on");
     } catch {
       /* storage unavailable */
     }
@@ -103,7 +117,7 @@ export function SupportCallDeviceButton() {
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
         setHint("الجهاز ده هيرن بس والصفحة مفتوحة (المتصفح مش بيدعم الإشعارات).");
         setState("on");
-        window.localStorage.setItem(DEVICE_KEY, "1");
+        window.localStorage.setItem(storageKey, "1");
         return;
       }
       const permission = await Notification.requestPermission();
@@ -120,15 +134,15 @@ export function SupportCallDeviceButton() {
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(keyRes.vapidPublicKey) }));
       const json = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
-      const res = await fetch("/api/chat/admin/call-device", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
       });
       if (!res.ok) throw new Error("save failed");
-      window.localStorage.setItem(DEVICE_KEY, "1");
+      window.localStorage.setItem(storageKey, "1");
       setState("on");
-      setHint("تمام — الجهاز ده هيرن لما عميلة تطلب موظفة.");
+      setHint(doneHint);
     } catch {
       setState("off");
       setHint("ماقدرناش نفعّل الرنة على الجهاز ده، جرّبي تاني.");
@@ -142,11 +156,11 @@ export function SupportCallDeviceButton() {
         onClick={() => void enable()}
         disabled={state === "busy"}
         className={`fz-call-device-btn${state === "on" ? " is-on" : ""}`}
-        title="رنّة مكالمات الدعم على الجهاز ده"
+        title={title}
       >
         <span aria-hidden="true">{state === "on" ? "🔔" : "🔕"}</span>
         <span className="fz-call-device-label">
-          {state === "on" ? "الرنة شغالة" : state === "busy" ? "جارٍ التفعيل…" : "فعّلي رنة المكالمات"}
+          {state === "on" ? onLabel : state === "busy" ? "جارٍ التفعيل…" : offLabel}
         </span>
       </button>
       {hint ? <div className="fz-call-device-note" role="status">{hint}</div> : null}

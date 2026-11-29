@@ -9,7 +9,8 @@ export type AdminRole =
   | "contracts_manager"
   | "agent"
   | "head_coach"
-  | "nutritionist";
+  | "nutritionist"
+  | "supplier";
 
 export type AdminFeature =
   | "settings"
@@ -45,7 +46,9 @@ export type AdminFeature =
   | "store-campaigns"
   | "store-free-gifts"
   | "blog"
-  | "analytics_view";
+  | "analytics_view"
+  | "store-ops"
+  | "supplier-portal";
 
 export const BOOKING_PERMISSIONS = [
   "bookings_view",
@@ -97,6 +100,7 @@ export const ADMIN_FEATURES: AdminFeature[] = [
   "store-free-gifts",
   "blog",
   "analytics_view",
+  "store-ops",
 ];
 
 export const MARKETING_PERMISSIONS = [
@@ -178,6 +182,7 @@ const ACCOUNTANT_FEATURES: AdminFeature[] = [
   "customers",
   "suppliers",
   "delivery-companies",
+  "store-ops",
 ];
 const PARTNER_FEATURES: AdminFeature[] = ["approvals", "partners"];
 const CONTRACTS_MANAGER_FEATURES: AdminFeature[] = ["approvals", "contracts"];
@@ -192,6 +197,8 @@ const HEAD_COACH_FEATURES: AdminFeature[] = [
   "discounts",
 ];
 const NUTRITIONIST_FEATURES: AdminFeature[] = ["approvals", "nutrition"];
+// A shop's login sees its own portal only — never the Action Center or any admin data.
+export const SUPPLIER_FEATURES: AdminFeature[] = ["supplier-portal"];
 
 export const ROLE_FEATURE_TEMPLATES: Record<AdminRole, AdminFeature[]> = {
   admin: ADMIN_FEATURES,
@@ -203,6 +210,7 @@ export const ROLE_FEATURE_TEMPLATES: Record<AdminRole, AdminFeature[]> = {
   agent: AGENT_FEATURES,
   head_coach: HEAD_COACH_FEATURES,
   nutritionist: NUTRITIONIST_FEATURES,
+  supplier: SUPPLIER_FEATURES,
 };
 
 export const SECTION_FEATURE_MAP: Record<Section, AdminFeature> = {
@@ -246,6 +254,8 @@ export const SECTION_FEATURE_MAP: Record<Section, AdminFeature> = {
   "delivery-companies": "delivery-companies",
   "store-campaigns": "store-campaigns",
   "store-free-gifts": "store-free-gifts",
+  "store-ops": "store-ops",
+  "supplier-portal": "supplier-portal",
 };
 
 export function isAdminRole(role?: string): role is AdminRole {
@@ -258,7 +268,8 @@ export function isAdminRole(role?: string): role is AdminRole {
     role === "contracts_manager" ||
     role === "agent" ||
     role === "head_coach" ||
-    role === "nutritionist"
+    role === "nutritionist" ||
+    role === "supplier"
   );
 }
 
@@ -274,6 +285,8 @@ export function normalizeAdminPermissions(
   permissions?: string[] | null,
 ) {
   if (role === "admin") return [...ADMIN_FEATURES];
+  // Shops are locked to their portal whatever permissions are stored on the account.
+  if (role === "supplier") return [...SUPPLIER_FEATURES];
   if (Array.isArray(permissions) && permissions.length > 0) {
     let allowed = permissions.filter((p): p is AdminFeature =>
       ADMIN_FEATURES.includes(p as AdminFeature),
@@ -357,6 +370,7 @@ export function getDefaultAdminSection(
   const allowed = Object.keys(SECTION_FEATURE_MAP).filter((section) =>
     canAccessAdminSection(role, permissions, section as Section),
   ) as Section[];
+  if (role === "supplier") return "supplier-portal";
   if (allowed.includes("overview")) return "overview";
   // Role-specific defaults
   if (role === "contracts_manager" || role === "agent") return "contracts";

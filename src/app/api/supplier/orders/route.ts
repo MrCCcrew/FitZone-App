@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { requireSupplierPortal } from "@/lib/store-cycle/supplier-session";
+import { SHOP_FULFILLMENT_INCLUDE, canShopMove, shopView } from "@/lib/store-cycle/supplier-fulfillment";
+
+export const dynamic = "force-dynamic";
+
+const GROUPS: Record<string, string[]> = {
+  open: ["new", "accepted", "ready"],
+  done: ["handed_over", "delivered"],
+  closed: ["rejected", "cancelled", "returned"],
+};
+
+/** The shop's own orders only. */
+export async function GET(req: Request) {
+  const guard = await requireSupplierPortal();
+  if ("error" in guard) return guard.error;
+  const group = new URL(req.url).searchParams.get("group") ?? "open";
+  const statuses = GROUPS[group];
+
+  const rows = await db.supplierFulfillment.findMany({
+    where: { supplierId: guard.ctx.supplier.id, ...(statuses ? { status: { in: statuses } } : {}) },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: SHOP_FULFILLMENT_INCLUDE,
+  });
+  return NextResponse.json({ orders: rows.map(shopView) });
+}
+
+const ACTION_TO_STATUS: Record<string, string> = {
+  accept: "accepted",
+  reject: "rejected",
+  ready: "ready",
+  handed_over: "handed_over",
+};
+
+/** The shop confirms availability, rejects, marks ready, or hands the parcel to the courier. */
+export async function PATCH(req: Request) {
+  const guard = await requireSupplierPortal();
+  if ("error" in guard) return guard.error;
+  const body = (await req.json().catch(() => null)) as { id?: string; action?: string; reason?: string; note?: string } | null;
+  const target = body?.action ? ACTION_TO_STATUS[body.action] : undefined;
+  if (!body?.id || !target) return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+
+  const row = await db.supplierFulfillment.findFirst({
+    where: { id: body.id, supplierId: guard.ctx.supplier.id },
+    select: { id: true, status: true, mode: true },
+  });
+  if (!row) return NextResponse.json({ error: "الطلب مش موجود" }, { status: 404 });
+  if (!canShopMove(row.status, target)) {
+    return NextResponse.json({ error: "مش ممكن تغيّر حالة الطلب ده دلوقتي" }, { status: 409 });
+  }
+  if (target === "handed_over" && row.mode !== "ship_direct") {
+    return NextResponse.json({ error: "الطلب ده بيتسلّم للنادي، والنادي هو اللي بيسلّمه لشركة الشحن" }, { status: 409 });
+  }
+  const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+  if (target === "rejected" && !reason) return NextResponse.json({ error: "اكتب سبب الرفض" }, { status: 400 });
+
+  const now = new Date();
+  const data: Record<string, unknown> = { status: target, acknowledgedAt: now };
+  if (target === "accepted") data.acceptedAt = now;
+  if (target === "ready") data.readyAt = now;
+  if (target === "handed_over") data.handedOverAt = now;
+  if (target === "rejected") data.rejectReason = reason;
+  if (typeof body.note === "string") data.supplierNote = body.note.trim().slice(0, 1000) || null;
+
+  // Only move it if nobody else moved it first.
+  const updated = await db.supplierFulfillment.updateMany({ where: { id: row.id, status: row.status }, data });
+  if (updated.count !== 1) return NextResponse.json({ error: "الطلب اتغيّر من شوية، حدّث الصفحة" }, { status: 409 });
+
+  const fresh = await db.supplierFulfillment.findUnique({ where: { id: row.id }, include: SHOP_FULFILLMENT_INCLUDE });
+  return NextResponse.json({ order: fresh ? shopView(fresh) : null });
+}

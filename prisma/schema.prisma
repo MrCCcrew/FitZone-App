@@ -119,8 +119,12 @@ model User {
   referralDeviceHash      String?   @db.VarChar(43)
   referralIpHash          String?   @db.VarChar(43)
   referralUserAgentHash   String?   @db.VarChar(43)
+  // Supplier portal: the shop this login belongs to (role "supplier")
+  supplierId              String?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
+
+  supplierPortal Supplier? @relation("SupplierPortalUsers", fields: [supplierId], references: [id], onDelete: SetNull)
 
   // NextAuth relations
   accounts Account[]
@@ -1835,6 +1839,13 @@ model Product {
   vatEnabled       Boolean   @default(false)
   // Supplier (admin-only — never exposed to customers)
   supplierId       String?
+  supplierSku      String?
+  // approved | pending | rejected — products a shop adds from its portal wait for admin approval
+  approvalStatus   String    @default("approved")
+  approvalNote     String?   @db.Text
+  submittedAt      DateTime?
+  // false when the shop marked it out of stock from its portal (the product is also deactivated)
+  supplierAvailable Boolean  @default(true)
   displayPriority  Int       @default(0) // Higher number = appears first
   deletedAt        DateTime? // soft delete
   createdAt        DateTime  @default(now())
@@ -1849,8 +1860,11 @@ model Product {
   purchaseInvoiceItems PurchaseInvoiceItem[]  @relation("PurchaseInvoiceItemProduct")
   consignmentLots      ConsignmentLot[]
   consignmentMovements ConsignmentMovement[]
+  fulfillmentLines     SupplierFulfillmentLine[]
+  priceChanges         SupplierPriceChange[]
 
   @@index([supplierId])
+  @@index([approvalStatus])
   @@index([category, isActive])
   @@index([deletedAt])
   @@index([displayPriority])
@@ -1900,6 +1914,14 @@ model Order {
   confirmedAt           DateTime? // Immutable: set once when sale completed (inventory converted + payment confirmed)
   cancelledAt           DateTime?
   deliveredAt           DateTime?
+  // Cash on delivery follow-up: pending → collected (courier/club got the cash) → remitted (money reached us)
+  codStatus             String?
+  codCollectedAmount    Decimal?  @db.Decimal(18, 2)
+  codCollectedAt        DateTime?
+  // What the courier actually charged for this order (from its statement), for profit reports
+  courierShippingCost   Decimal?  @db.Decimal(18, 2)
+  courierCodFee         Decimal?  @db.Decimal(18, 2)
+  shippedAt             DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @default(now()) @updatedAt
 
@@ -1913,8 +1935,12 @@ model Order {
   storeCampaignClaims  StoreGiftCampaignClaim[]   @relation("OrderGiftClaims")
   freeGiftsSession     StoreFreeGiftsSession?     @relation("OrderFreeGiftsSession")
   inventoryAllocations OrderInventoryAllocation[]
+  supplierFulfillments SupplierFulfillment[]
+  remittanceLines      CourierRemittanceLine[]
+  returnRequests       ReturnRequest[]
 
   @@index([status, createdAt])
+  @@index([codStatus])
   @@index([userId, createdAt])
   @@index([deliveryCompanyId])
   @@index([confirmedAt])
@@ -1932,10 +1958,12 @@ model OrderItem {
   size      String?
   color     String?
 
-  order       Order                      @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product     Product                    @relation(fields: [productId], references: [id])
-  variant     ProductVariant?            @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  allocations OrderInventoryAllocation[]
+  order           Order                      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product                    @relation(fields: [productId], references: [id])
+  variant         ProductVariant?            @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  allocations     OrderInventoryAllocation[]
+  fulfillmentLine SupplierFulfillmentLine?
+  returnItems     ReturnItem[]
 
   @@index([orderId])
   @@index([productId])
@@ -3539,6 +3567,15 @@ model Supplier {
   supportsConsignment  Boolean  @default(false)
   supportsPrivateLabel Boolean  @default(false)
 
+  // Store cycle: how the shop's orders reach the customer and how the shop is paid
+  email                String?
+  pickupAddress        String?  @db.Text
+  fulfillmentMode      String   @default("via_club") // ship_direct | via_club
+  settlementMode       String   @default("cost_price") // cost_price | commission
+  portalEnabled        Boolean  @default(false)
+  portalCanAddProducts Boolean  @default(false)
+  portalCanEditPrices  Boolean  @default(true)
+
   deletedAt DateTime? // soft delete
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -3551,6 +3588,10 @@ model Supplier {
   consignmentLots        ConsignmentLot[]
   consignmentMovements   ConsignmentMovement[]
   consignmentLiabilities ConsignmentSupplierLiability[]
+  portalUsers            User[]                         @relation("SupplierPortalUsers")
+  fulfillments           SupplierFulfillment[]
+  settlements            SupplierSettlement[]
+  priceChanges           SupplierPriceChange[]
 
   @@index([isActive])
   @@index([deletedAt])
@@ -3887,14 +3928,17 @@ model DeliveryCompany {
   codFeeType      String? // percentage | fixed | null (no extra fee)
   codFeeValue     Float?
   collectsPayment Boolean   @default(true) // does company collect cash from customer?
+  // e.g. https://courier.example/track?no={tracking} — shown to the customer in her orders
+  trackingUrlTemplate String?
   isActive        Boolean   @default(true)
   notes           String?   @db.Text
   deletedAt       DateTime? // soft delete
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  zones  DeliveryZone[]
-  orders Order[]        @relation("OrderDeliveryCompany")
+  zones       DeliveryZone[]
+  orders      Order[]             @relation("OrderDeliveryCompany")
+  remittances CourierRemittance[]
 
   @@index([isActive])
 }
@@ -4762,4 +4806,203 @@ model CoachCustomerMemory {
   updatedAt      DateTime @updatedAt
 
   user User @relation("CoachCustomerMemoryOwner", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─── Store cycle: shops (suppliers), courier money, returns ───────────────────
+
+// One per order and shop: the part of an order that a shop prepares.
+model SupplierFulfillment {
+  id              String    @id @default(cuid())
+  orderId         String
+  supplierId      String
+  mode            String // ship_direct | via_club (copied from the shop when the order arrived)
+  settlementMode  String // cost_price | commission (copied from the shop)
+  // new | accepted | rejected | ready | handed_over | delivered | cancelled | returned
+  status          String    @default("new")
+  salesTotal      Decimal   @db.Decimal(18, 2)
+  supplierTotal   Decimal   @db.Decimal(18, 2) // what we owe the shop for these lines
+  commissionTotal Decimal   @default(0) @db.Decimal(18, 2)
+  rejectReason    String?   @db.Text
+  supplierNote    String?   @db.Text
+  acknowledgedAt  DateTime? // the shop answered the ring
+  acceptedAt      DateTime?
+  readyAt         DateTime?
+  handedOverAt    DateTime?
+  deliveredAt     DateTime?
+  cancelledAt     DateTime?
+  settlementId    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  order      Order                     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  supplier   Supplier                  @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  settlement SupplierSettlement?       @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  lines      SupplierFulfillmentLine[]
+
+  @@unique([orderId, supplierId])
+  @@index([supplierId, status, createdAt])
+  @@index([settlementId])
+}
+
+model SupplierFulfillmentLine {
+  id                 String  @id @default(cuid())
+  fulfillmentId      String
+  orderItemId        String  @unique
+  productId          String
+  quantity           Int
+  unitPrice          Decimal @db.Decimal(18, 2) // selling price to the customer
+  unitSupplierAmount Decimal @db.Decimal(18, 2) // what the shop gets per unit
+  returnedQuantity   Int     @default(0)
+
+  fulfillment SupplierFulfillment @relation(fields: [fulfillmentId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem           @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  product     Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([fulfillmentId])
+  @@index([productId])
+}
+
+// Price list history: every change a shop or the admin makes to a shop's supply price.
+model SupplierPriceChange {
+  id              String   @id @default(cuid())
+  supplierId      String
+  productId       String
+  oldCost         Decimal? @db.Decimal(18, 2)
+  newCost         Decimal  @db.Decimal(18, 2)
+  changedByUserId String?
+  source          String   @default("admin") // admin | portal
+  createdAt       DateTime @default(now())
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId, createdAt])
+  @@index([productId, createdAt])
+}
+
+// A statement of what a shop is owed for a period, then paid.
+model SupplierSettlement {
+  id               String    @id @default(cuid())
+  number           String    @unique
+  supplierId       String
+  periodFrom       DateTime
+  periodTo         DateTime
+  salesTotal       Decimal   @db.Decimal(18, 2)
+  supplierDue      Decimal   @db.Decimal(18, 2)
+  commissionTotal  Decimal   @db.Decimal(18, 2)
+  returnsDeduction Decimal   @default(0) @db.Decimal(18, 2)
+  adjustments      Decimal   @default(0) @db.Decimal(18, 2)
+  netPayable       Decimal   @db.Decimal(18, 2)
+  paidAmount       Decimal   @default(0) @db.Decimal(18, 2)
+  status           String    @default("draft") // draft | issued | paid | void
+  paymentReference String?
+  notes            String?   @db.Text
+  issuedAt         DateTime?
+  paidAt           DateTime?
+  createdByUserId  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  supplier     Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  fulfillments SupplierFulfillment[]
+
+  @@index([supplierId, createdAt])
+  @@index([status])
+}
+
+// A courier's money transfer for cash it collected, matched against our orders.
+model CourierRemittance {
+  id                String    @id @default(cuid())
+  number            String    @unique
+  deliveryCompanyId String
+  reference         String? // the courier's statement or bank transfer number
+  statementDate     DateTime
+  transferredAt     DateTime?
+  grossCollected    Decimal   @db.Decimal(18, 2)
+  totalFees         Decimal   @default(0) @db.Decimal(18, 2)
+  netTransferred    Decimal   @db.Decimal(18, 2)
+  status            String    @default("draft") // draft | confirmed
+  notes             String?   @db.Text
+  createdByUserId   String?
+  confirmedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  deliveryCompany DeliveryCompany         @relation(fields: [deliveryCompanyId], references: [id], onDelete: Restrict)
+  lines           CourierRemittanceLine[]
+
+  @@index([deliveryCompanyId, statementDate])
+  @@index([status])
+}
+
+model CourierRemittanceLine {
+  id              String   @id @default(cuid())
+  remittanceId    String
+  orderId         String?
+  reference       String? // what the courier wrote: our order number or its tracking number
+  collectedAmount Decimal  @db.Decimal(18, 2)
+  shippingFee     Decimal  @default(0) @db.Decimal(18, 2)
+  codFee          Decimal  @default(0) @db.Decimal(18, 2)
+  netAmount       Decimal  @db.Decimal(18, 2)
+  expectedAmount  Decimal? @db.Decimal(18, 2)
+  // matched | amount_mismatch | not_found | duplicate | not_cod
+  matchStatus     String
+  note            String?  @db.Text
+
+  remittance CourierRemittance @relation(fields: [remittanceId], references: [id], onDelete: Cascade)
+  order      Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([remittanceId])
+  @@index([orderId])
+}
+
+model ReturnRequest {
+  id             String    @id @default(cuid())
+  number         String    @unique
+  orderId        String
+  userId         String?
+  // requested | approved | rejected | received | refunded | closed
+  status         String    @default("requested")
+  reason         String
+  customerNote   String?   @db.Text
+  adminNote      String?   @db.Text
+  refundMethod   String? // wallet | cash | original | none
+  refundAmount   Decimal   @default(0) @db.Decimal(18, 2)
+  shippingRefund Decimal   @default(0) @db.Decimal(18, 2)
+  restock        Boolean   @default(true)
+  chargeSupplier Boolean   @default(true)
+  // Taken off a shop's next statement when the returned goods were already settled to the shop
+  supplierDeduction       Decimal @default(0) @db.Decimal(18, 2)
+  deductedInSettlementId  String?
+  handledById    String?
+  requestedAt    DateTime  @default(now())
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  receivedAt     DateTime?
+  refundedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  order Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items ReturnItem[]
+
+  @@index([orderId])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([deductedInSettlementId])
+}
+
+model ReturnItem {
+  id          String  @id @default(cuid())
+  returnId    String
+  orderItemId String
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(18, 2)
+  restocked   Boolean @default(false)
+
+  returnRequest ReturnRequest @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem     OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([returnId])
+  @@index([orderItemId])
 }

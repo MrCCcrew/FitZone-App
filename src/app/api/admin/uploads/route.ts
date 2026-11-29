@@ -123,7 +123,15 @@ export async function POST(req: Request) {
 
     const formData = await req.formData();
     const file = formData.get("file");
-    const folder = normalizeFolder(formData.get("folder"));
+    // A shop's portal login may only upload product photos for the products it submits.
+    const isShop = adminSession.role === "supplier";
+    const folder = isShop ? "products" : normalizeFolder(formData.get("folder"));
+    if (isShop && file instanceof File && (!file.type.startsWith("image/") || file.type === "image/gif" || file.size > 8 * 1024 * 1024)) {
+      return NextResponse.json(
+        { error: "ارفع صورة JPG أو PNG أو WEBP أو AVIF بحجم لا يزيد عن 8 ميجابايت." },
+        { status: 400 },
+      );
+    }
 
     if (folder === "popup" && adminSession.role !== "admin") {
       return NextResponse.json(

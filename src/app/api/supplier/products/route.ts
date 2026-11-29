@@ -1,0 +1,170 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { requireSupplierPortal } from "@/lib/store-cycle/supplier-session";
+import { round2 } from "@/lib/store-cycle/money";
+
+export const dynamic = "force-dynamic";
+
+function parseImages(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The shop's own products, with its supply price and availability. */
+export async function GET() {
+  const guard = await requireSupplierPortal();
+  if ("error" in guard) return guard.error;
+  const [rows, categories] = await Promise.all([
+    db.product.findMany({
+      where: { supplierId: guard.ctx.supplier.id, deletedAt: null },
+      orderBy: [{ approvalStatus: "asc" }, { updatedAt: "desc" }],
+      select: {
+        id: true,
+        name: true,
+        images: true,
+        price: true,
+        costPrice: true,
+        category: true,
+        isActive: true,
+        supplierAvailable: true,
+        supplierSku: true,
+        approvalStatus: true,
+        approvalNote: true,
+        trackInventory: true,
+        stock: true,
+        reservedStock: true,
+      },
+    }),
+    db.productCategory.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { key: true, label: true } }),
+  ]);
+  return NextResponse.json({
+    permissions: {
+      canAddProducts: guard.ctx.supplier.portalCanAddProducts,
+      canEditPrices: guard.ctx.supplier.portalCanEditPrices && guard.ctx.supplier.settlementMode === "cost_price",
+      settlementMode: guard.ctx.supplier.settlementMode,
+    },
+    categories,
+    products: rows.map((p: (typeof rows)[number]) => ({
+      id: p.id,
+      name: p.name,
+      image: parseImages(p.images)[0] ?? null,
+      sellingPrice: p.price,
+      supplyPrice: p.costPrice,
+      category: p.category,
+      sku: p.supplierSku,
+      approvalStatus: p.approvalStatus,
+      approvalNote: p.approvalNote,
+      available: p.supplierAvailable,
+      onSale: p.isActive && p.approvalStatus === "approved",
+      stock: p.trackInventory ? Math.max(0, p.stock - p.reservedStock) : null,
+    })),
+  });
+}
+
+/** Availability on/off, and the supply price when the shop is allowed to edit it. */
+export async function PATCH(req: Request) {
+  const guard = await requireSupplierPortal();
+  if ("error" in guard) return guard.error;
+  const { supplier, userId } = guard.ctx;
+  const body = (await req.json().catch(() => null)) as { productId?: string; available?: boolean; supplyPrice?: number } | null;
+  if (!body?.productId) return NextResponse.json({ error: "productId مطلوب" }, { status: 400 });
+
+  const product = await db.product.findFirst({
+    where: { id: body.productId, supplierId: supplier.id, deletedAt: null },
+    select: { id: true, isActive: true, supplierAvailable: true, costPrice: true, approvalStatus: true },
+  });
+  if (!product) return NextResponse.json({ error: "المنتج مش موجود" }, { status: 404 });
+
+  const data: Record<string, unknown> = {};
+  if (typeof body.available === "boolean" && body.available !== product.supplierAvailable) {
+    data.supplierAvailable = body.available;
+    if (product.approvalStatus === "approved") {
+      // Out of stock at the shop hides it from the store; back in stock shows it again only
+      // when it was the shop that hid it.
+      if (!body.available) data.isActive = false;
+      else if (!product.isActive && !product.supplierAvailable) data.isActive = true;
+    }
+  }
+
+  if (body.supplyPrice !== undefined) {
+    const canEdit = supplier.portalCanEditPrices && supplier.settlementMode === "cost_price";
+    if (!canEdit) return NextResponse.json({ error: "تعديل سعر التوريد مقفول لحسابك" }, { status: 403 });
+    const next = round2(Number(body.supplyPrice));
+    if (!Number.isFinite(next) || next < 0 || next > 1_000_000) return NextResponse.json({ error: "سعر غير صالح" }, { status: 400 });
+    if (next !== round2(Number(product.costPrice ?? -1))) {
+      data.costPrice = next;
+      await db.supplierPriceChange.create({
+        data: { supplierId: supplier.id, productId: product.id, oldCost: product.costPrice ?? null, newCost: next, changedByUserId: userId, source: "portal" },
+      });
+    }
+  }
+
+  if (Object.keys(data).length > 0) await db.product.update({ where: { id: product.id }, data });
+  return NextResponse.json({ ok: true });
+}
+
+/** A new product from the shop: saved hidden and pending until the admin approves it. */
+export async function POST(req: Request) {
+  const guard = await requireSupplierPortal();
+  if ("error" in guard) return guard.error;
+  const { supplier, userId } = guard.ctx;
+  if (!supplier.portalCanAddProducts) return NextResponse.json({ error: "إضافة المنتجات مقفولة لحسابك" }, { status: 403 });
+
+  const body = (await req.json().catch(() => null)) as {
+    name?: string;
+    description?: string;
+    category?: string;
+    suggestedPrice?: number;
+    supplyPrice?: number;
+    sku?: string;
+    images?: string[];
+    sizes?: string[];
+    colors?: string[];
+  } | null;
+  const name = String(body?.name ?? "").trim().slice(0, 200);
+  const category = String(body?.category ?? "").trim();
+  const suggested = round2(Number(body?.suggestedPrice ?? 0));
+  const supply = round2(Number(body?.supplyPrice ?? 0));
+  if (!name) return NextResponse.json({ error: "اكتب اسم المنتج" }, { status: 400 });
+  if (!(suggested > 0)) return NextResponse.json({ error: "اكتب سعر البيع المقترح" }, { status: 400 });
+  if (supplier.settlementMode === "cost_price" && !(supply > 0)) return NextResponse.json({ error: "اكتب سعر التوريد" }, { status: 400 });
+  const categoryRow = category ? await db.productCategory.findUnique({ where: { key: category }, select: { key: true } }) : null;
+  if (!categoryRow) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
+
+  const cleanList = (list: unknown, max: number) =>
+    Array.isArray(list) ? list.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim().slice(0, 500)).slice(0, max) : [];
+  const images = cleanList(body?.images, 8).filter((url) => /^https:\/\//.test(url) || url.startsWith("/"));
+  const sizes = cleanList(body?.sizes, 20);
+  const colors = cleanList(body?.colors, 20);
+
+  const product = await db.product.create({
+    data: {
+      name,
+      description: String(body?.description ?? "").trim().slice(0, 5000) || null,
+      category: categoryRow.key,
+      price: suggested,
+      costPrice: supplier.settlementMode === "cost_price" ? supply : null,
+      supplierId: supplier.id,
+      supplierSku: String(body?.sku ?? "").trim().slice(0, 80) || null,
+      images: images.length ? JSON.stringify(images) : null,
+      sizes: sizes.length ? JSON.stringify(sizes) : null,
+      colors: colors.length ? JSON.stringify(colors) : null,
+      isActive: false,
+      approvalStatus: "pending",
+      submittedAt: new Date(),
+      trackInventory: false,
+    },
+    select: { id: true },
+  });
+  if (supplier.settlementMode === "cost_price") {
+    await db.supplierPriceChange.create({
+      data: { supplierId: supplier.id, productId: product.id, oldCost: null, newCost: supply, changedByUserId: userId, source: "portal" },
+    });
+  }
+  return NextResponse.json({ ok: true, id: product.id });
+}

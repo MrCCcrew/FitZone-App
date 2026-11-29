@@ -95,9 +95,13 @@ function AdminLoginForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm text-gray-300">البريد الإلكتروني</label>
+              <label className="mb-1.5 block text-sm text-gray-300">البريد الإلكتروني أو اسم المستخدم</label>
               <input
-                type="email"
+                type="text"
+                inputMode="email"
+                autoCapitalize="none"
+                autoComplete="username"
+                spellCheck={false}
                 required
                 value={form.email}
                 onChange={(e) => setForm((current) => ({ ...current, email: e.target.value }))}

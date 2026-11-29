@@ -5,7 +5,7 @@ import { translateArabicToEnglish } from "@/lib/translation-service";
 export async function POST(req: Request) {
   const session = await getAdminSession();
 
-  if (!session) {
+  if (!session || session.role === "supplier") {
     return NextResponse.json(
       { error: "Unauthorized" },
       { status: 401 },

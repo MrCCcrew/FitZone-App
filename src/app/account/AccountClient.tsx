@@ -1,5 +1,6 @@
 "use client";
 import BodyMeasurementsPanel from "@/components/body-measurements/BodyMeasurementsPanel";
+import OrderTracking from "./OrderTracking";
 import { AccountTabIcon } from "./AccountTabIcon";
 import ProfileJourney from "./ProfileJourney";
 
@@ -163,7 +164,24 @@ interface AccountData {
     paymentStatus: string | null;
     checkoutUrl: string | null;
     createdAt: string;
-    items: { name: string; quantity: number; price: number; size: string }[];
+    deliveredAt?: string | null;
+    shippedAt?: string | null;
+    trackingNumber?: string | null;
+    courierName?: string | null;
+    trackingUrl?: string | null;
+    history?: { status: string; at: string }[];
+    returns?: {
+      id: string;
+      number: string;
+      status: string;
+      reason: string;
+      refundMethod: string | null;
+      refundAmount: number;
+      adminNote: string | null;
+      createdAt: string;
+      items: { orderItemId: string; quantity: number }[];
+    }[];
+    items: { id?: string; name: string; quantity: number; price: number; size: string }[];
   }[];
   privateApplications: {
     id: string;
@@ -4095,37 +4113,11 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#ffbcdb]/10 bg-black/20 p-3 text-sm text-gray-200">
-                <div className="text-xs text-[#d7aabd] mb-2">{t("تتبع الحالة", "Status tracking")}</div>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { key: "pending", label: t("تم إنشاء الطلب", "Order created") },
-                    { key: "confirmed", label: t("تم تأكيد الطلب", "Order confirmed") },
-                    { key: "delivered", label: t("تم التسليم", "Delivered") },
-                  ].map((step) => {
-                    const active =
-                      step.key === "pending" ||
-                      (step.key === "confirmed" && ["confirmed", "delivered"].includes(order.status)) ||
-                      (step.key === "delivered" && order.status === "delivered");
-                    const cancelled = order.status === "cancelled";
-                    return (
-                      <span
-                        key={`${order.id}-${step.key}`}
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${
-                          cancelled
-                            ? "bg-red-500/15 text-red-200"
-                            : active
-                              ? "bg-emerald-500/15 text-emerald-200"
-                              : "bg-white/5 text-[#d7aabd]"
-                        }`}
-                      >
-                        {step.label}
-                      </span>
-                    );
-                  })}
-                  {order.status === "cancelled" ? <span className="rounded-full px-3 py-1 text-xs font-bold bg-red-500/15 text-red-200">{t("تم إلغاء الطلب", "Order cancelled")}</span> : null}
-                </div>
-              </div>
+              <OrderTracking
+                order={order}
+                lang={lang}
+                onChange={(next) => setItems((current) => current.map((item) => (item.id === next.id ? { ...item, ...next } : item)))}
+              />
 
               <div className="flex items-center gap-3 flex-wrap">
                 {order.paymentMethod === "paymob" &&

@@ -143,6 +143,12 @@ async function getAccountData(userId: string) {
               orderBy: { createdAt: "desc" },
               take: 1,
             },
+            statusHistory: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } },
+            deliveryCompany: { select: { name: true, trackingUrlTemplate: true } },
+            returnRequests: {
+              orderBy: { createdAt: "desc" },
+              select: { id: true, number: true, status: true, reason: true, refundMethod: true, refundAmount: true, adminNote: true, createdAt: true, items: { select: { orderItemId: true, quantity: true } } },
+            },
           },
           orderBy: { createdAt: "desc" },
           take: 20,
@@ -538,7 +544,28 @@ async function getAccountData(userId: string) {
         paymentStatus: order.paymentTransactions[0]?.status ?? null,
         checkoutUrl: order.paymentTransactions[0]?.checkoutUrl ?? null,
         createdAt: order.createdAt.toISOString(),
+        deliveredAt: order.deliveredAt ? order.deliveredAt.toISOString() : null,
+        shippedAt: order.shippedAt ? order.shippedAt.toISOString() : null,
+        trackingNumber: order.trackingNumber ?? null,
+        courierName: order.deliveryCompany?.name ?? null,
+        trackingUrl:
+          order.trackingNumber && order.deliveryCompany?.trackingUrlTemplate
+            ? order.deliveryCompany.trackingUrlTemplate.replace("{tracking}", encodeURIComponent(order.trackingNumber))
+            : null,
+        history: order.statusHistory.map((h) => ({ status: h.toStatus, at: h.createdAt.toISOString() })),
+        returns: order.returnRequests.map((r) => ({
+          id: r.id,
+          number: r.number,
+          status: r.status,
+          reason: r.reason,
+          refundMethod: r.refundMethod ?? null,
+          refundAmount: Number(r.refundAmount),
+          adminNote: r.status === "rejected" ? r.adminNote ?? null : null,
+          createdAt: r.createdAt.toISOString(),
+          items: r.items.map((i) => ({ orderItemId: i.orderItemId, quantity: i.quantity })),
+        })),
         items: order.items.map((item) => ({
+          id: item.id,
           name: item.product.name,
           quantity: item.quantity,
           price: item.price,

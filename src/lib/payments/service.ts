@@ -2102,6 +2102,12 @@ async function ensurePaidStoreOrderFinalized(orderId: string) {
         });
       }
 
+  // The order is paid: shops that prepare their own products get it now (idempotent, never throws).
+  if (order) {
+    const { dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
+    void dispatchAndRingSuppliers(orderId);
+  }
+
   return order;
 }
 

@@ -45,6 +45,8 @@ import PushNotifications from "./sections/PushNotifications";
 import Partners from "./sections/Partners";
 import Contracts from "./sections/Contracts";
 import Suppliers from "./sections/Suppliers";
+import StoreOps from "./sections/StoreOps";
+import SupplierPortal from "./sections/SupplierPortal";
 import Orders from "./sections/Orders";
 import DeliveryCompanies from "./sections/DeliveryCompanies";
 import StoreGiftCampaign from "./sections/StoreGiftCampaign";
@@ -60,6 +62,7 @@ const AFFILIATE_MARKETING_SECTIONS: Section[] = [
 const STORE_SECTIONS: Section[] = [
   "products",
   "orders",
+  "store-ops",
   "inventory",
   "suppliers",
   "delivery-companies",
@@ -102,6 +105,8 @@ const NAV: { id: Section; label: string; icon: string }[] = [
   { id: "employees", label: "الموظفون والموارد البشرية", icon: "🧑‍💼" },
   { id: "products", label: "المنتجات", icon: "🛍️" },
   { id: "orders", label: "الطلبات", icon: "📋" },
+  { id: "store-ops", label: "عمليات المتجر", icon: "🧾" },
+  { id: "supplier-portal", label: "بوابة المحل", icon: "🏬" },
   { id: "inventory", label: "المخزون والمشتريات", icon: "📦" },
   { id: "suppliers", label: "الموردين", icon: "🏪" },
   { id: "delivery-companies", label: "شركات التوصيل", icon: "🚚" }, // store group
@@ -207,6 +212,8 @@ const SECTIONS: Record<string, ComponentType> = {
   inventory: Inventory,
   orders: Orders,
   suppliers: Suppliers,
+  "store-ops": StoreOps,
+  "supplier-portal": SupplierPortal,
   "delivery-companies": DeliveryCompanies,
   "store-campaigns": StoreGiftCampaign,
   "store-free-gifts": StoreFreeGiftsGameSection,
@@ -395,7 +402,7 @@ export default function AdminPanel() {
   }, []);
 
   useEffect(() => {
-    if (status !== "authenticated" || !isAdminRole(role)) {
+    if (status !== "authenticated" || !isAdminRole(role) || role === "supplier") {
       setApprovalPendingCount(0);
       return;
     }

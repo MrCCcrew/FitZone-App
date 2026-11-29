@@ -38,6 +38,8 @@ export type Section =
   | "delivery-companies"
   | "store-campaigns"
   | "store-free-gifts"
+  | "store-ops"
+  | "supplier-portal"
   | "pink-friday-popup";
 
 export interface AdminEmployee {

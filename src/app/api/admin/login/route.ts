@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const normalizedPassword = String(password ?? "");
 
     if (!normalizedEmail || !normalizedPassword) {
-      return NextResponse.json({ error: "البريد الإلكتروني وكلمة المرور مطلوبان" }, { status: 400 });
+      return NextResponse.json({ error: "البريد الإلكتروني (أو اسم المستخدم) وكلمة المرور مطلوبان" }, { status: 400 });
     }
 
     const user = await db.user.findUnique({

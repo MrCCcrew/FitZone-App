@@ -1,0 +1,141 @@
+import { NextResponse } from "next/server";
+import bcryptjs from "bcryptjs";
+import { db } from "@/lib/db";
+import { requireAdminFeature } from "@/lib/admin-guard";
+import { logAudit } from "@/lib/audit-context";
+import { toNumber } from "@/lib/store-cycle/money";
+
+export const dynamic = "force-dynamic";
+
+/** Shops (suppliers) with their store-cycle settings and portal logins. */
+export async function GET() {
+  const guard = await requireAdminFeature("store-ops");
+  if ("error" in guard) return guard.error;
+  const rows = await db.supplier.findMany({
+    where: { deletedAt: null },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      isActive: true,
+      pickupAddress: true,
+      fulfillmentMode: true,
+      settlementMode: true,
+      commissionRate: true,
+      commissionType: true,
+      portalEnabled: true,
+      portalCanAddProducts: true,
+      portalCanEditPrices: true,
+      portalUsers: { where: { role: "supplier" }, select: { id: true, name: true, email: true, isActive: true, createdAt: true } },
+      _count: { select: { products: true } },
+    },
+  });
+  const due = await db.supplierFulfillment.groupBy({
+    by: ["supplierId"],
+    where: { status: "delivered", settlementId: null },
+    _sum: { supplierTotal: true },
+  });
+  const open = await db.supplierFulfillment.groupBy({
+    by: ["supplierId"],
+    where: { status: { in: ["new", "accepted", "ready"] } },
+    _count: { _all: true },
+  });
+  return NextResponse.json({
+    shops: rows.map((row: (typeof rows)[number]) => ({
+      ...row,
+      productCount: row._count.products,
+      unsettledDue: toNumber(due.find((d: { supplierId: string }) => d.supplierId === row.id)?._sum.supplierTotal ?? 0),
+      openOrders: open.find((o: { supplierId: string }) => o.supplierId === row.id)?._count._all ?? 0,
+    })),
+  });
+}
+
+/** Store-cycle settings of one shop. */
+export async function PATCH(req: Request) {
+  const guard = await requireAdminFeature("store-ops");
+  if ("error" in guard) return guard.error;
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const id = typeof body?.id === "string" ? body.id : "";
+  if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
+  const data: Record<string, unknown> = {};
+  if (body?.fulfillmentMode === "ship_direct" || body?.fulfillmentMode === "via_club") data.fulfillmentMode = body.fulfillmentMode;
+  if (body?.settlementMode === "cost_price" || body?.settlementMode === "commission") data.settlementMode = body.settlementMode;
+  if (body?.commissionType === "percentage" || body?.commissionType === "fixed") data.commissionType = body.commissionType;
+  if (body?.commissionRate !== undefined) {
+    const rate = Number(body.commissionRate);
+    if (!Number.isFinite(rate) || rate < 0) return NextResponse.json({ error: "العمولة غير صالحة" }, { status: 400 });
+    data.commissionRate = rate;
+  }
+  for (const key of ["portalEnabled", "portalCanAddProducts", "portalCanEditPrices"] as const) {
+    if (typeof body?.[key] === "boolean") data[key] = body[key];
+  }
+  if (typeof body?.email === "string") data.email = body.email.trim().slice(0, 190) || null;
+  if (typeof body?.pickupAddress === "string") data.pickupAddress = body.pickupAddress.trim().slice(0, 1000) || null;
+  if (data.settlementMode === "commission" && data.commissionRate === undefined) {
+    const current = await db.supplier.findUnique({ where: { id }, select: { commissionRate: true } });
+    if (!current?.commissionRate) return NextResponse.json({ error: "اكتبي نسبة العمولة" }, { status: 400 });
+  }
+  await db.supplier.update({ where: { id }, data });
+  void logAudit({ action: "update_supplier_store_cycle", targetType: "Supplier", targetId: id, details: data });
+  return NextResponse.json({ ok: true });
+}
+
+function normalizeLogin(raw: unknown) {
+  return String(raw ?? "").trim().toLowerCase();
+}
+
+/** Creates a portal login (email or username + password) for a shop. */
+export async function POST(req: Request) {
+  const guard = await requireAdminFeature("store-ops");
+  if ("error" in guard) return guard.error;
+  const body = (await req.json().catch(() => null)) as { supplierId?: string; login?: string; name?: string; password?: string } | null;
+  const login = normalizeLogin(body?.login);
+  const password = String(body?.password ?? "");
+  if (!body?.supplierId) return NextResponse.json({ error: "اختاري المحل" }, { status: 400 });
+  if (!/^[a-z0-9._@+-]{3,120}$/.test(login)) {
+    return NextResponse.json({ error: "اسم المستخدم أو الإيميل: حروف إنجليزي وأرقام و . _ - @ بس (3 حروف على الأقل)" }, { status: 400 });
+  }
+  if (password.length < 8) return NextResponse.json({ error: "كلمة المرور 8 حروف على الأقل" }, { status: 400 });
+  const supplier = await db.supplier.findFirst({ where: { id: body.supplierId, deletedAt: null }, select: { id: true, name: true } });
+  if (!supplier) return NextResponse.json({ error: "المحل مش موجود" }, { status: 404 });
+  const taken = await db.user.findUnique({ where: { email: login }, select: { id: true } });
+  if (taken) return NextResponse.json({ error: "الاسم ده مستخدم لحساب تاني" }, { status: 409 });
+
+  const user = await db.user.create({
+    data: {
+      email: login,
+      name: String(body.name ?? "").trim().slice(0, 120) || supplier.name,
+      password: await bcryptjs.hash(password, 12),
+      role: "supplier",
+      adminAccess: true,
+      adminPermissions: JSON.stringify(["supplier-portal"]),
+      supplierId: supplier.id,
+      isActive: true,
+    },
+    select: { id: true, email: true, name: true },
+  });
+  await db.supplier.update({ where: { id: supplier.id }, data: { portalEnabled: true } });
+  void logAudit({ action: "create_supplier_login", targetType: "User", targetId: user.id, details: { supplierId: supplier.id, login } });
+  return NextResponse.json({ ok: true, user });
+}
+
+/** Reset a portal login's password, or turn it off/on. */
+export async function PUT(req: Request) {
+  const guard = await requireAdminFeature("store-ops");
+  if ("error" in guard) return guard.error;
+  const body = (await req.json().catch(() => null)) as { userId?: string; password?: string; isActive?: boolean } | null;
+  if (!body?.userId) return NextResponse.json({ error: "userId مطلوب" }, { status: 400 });
+  const user = await db.user.findFirst({ where: { id: body.userId, role: "supplier" }, select: { id: true } });
+  if (!user) return NextResponse.json({ error: "الحساب مش موجود" }, { status: 404 });
+  const data: Record<string, unknown> = {};
+  if (typeof body.password === "string") {
+    if (body.password.length < 8) return NextResponse.json({ error: "كلمة المرور 8 حروف على الأقل" }, { status: 400 });
+    data.password = await bcryptjs.hash(body.password, 12);
+  }
+  if (typeof body.isActive === "boolean") data.isActive = body.isActive;
+  await db.user.update({ where: { id: user.id }, data });
+  void logAudit({ action: "update_supplier_login", targetType: "User", targetId: user.id, details: { passwordReset: Boolean(data.password), isActive: data.isActive } });
+  return NextResponse.json({ ok: true });
+}

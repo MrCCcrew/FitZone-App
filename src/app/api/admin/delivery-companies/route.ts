@@ -15,6 +15,7 @@ function fmtCompany(c: {
   contactPerson: string | null; defaultFee: number; estimatedDays: string | null;
   supportsCOD: boolean; codFeeType: string | null; codFeeValue: number | null;
   collectsPayment: boolean; isActive: boolean; notes: string | null;
+  trackingUrlTemplate?: string | null;
   deletedAt: Date | null; createdAt: Date; updatedAt: Date;
   zones?: { id: string; governorate: string; fee: number; estimatedDays: string | null; isActive: boolean }[];
   _count?: { orders: number };
@@ -33,6 +34,7 @@ function fmtCompany(c: {
     collectsPayment: c.collectsPayment,
     isActive: c.isActive,
     notes: c.notes,
+    trackingUrlTemplate: c.trackingUrlTemplate ?? null,
     deletedAt: c.deletedAt?.toISOString() ?? null,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
@@ -80,6 +82,7 @@ export async function POST(req: Request) {
     collectsPayment?: boolean;
     isActive?: boolean;
     notes?: string;
+    trackingUrlTemplate?: string | null;
     zones?: { governorate: string; fee: number; estimatedDays?: string; isActive?: boolean }[];
   };
 
@@ -100,6 +103,8 @@ export async function POST(req: Request) {
     collectsPayment: body.collectsPayment ?? true,
     isActive: body.isActive ?? true,
     notes: body.notes?.trim() ?? null,
+    // e.g. https://courier.example/track?no={tracking} — only http(s) links are kept.
+    trackingUrlTemplate: /^https?:\/\//i.test(body.trackingUrlTemplate?.trim() ?? "") ? body.trackingUrlTemplate!.trim().slice(0, 500) : null,
   };
 
   const include = { zones: true, _count: { select: { orders: true } } } as const;

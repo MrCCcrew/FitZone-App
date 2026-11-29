@@ -43,6 +43,31 @@ self.addEventListener("push", (event) => {
     return;
   }
 
+  // A customer ordered from a shop: ring the shop's device until someone opens the portal.
+  if (payload.kind === "supplier_order") {
+    event.waitUntil(
+      Promise.all([
+        self.registration.showNotification(payload.title, {
+          body: payload.body,
+          icon: "/brand/logo.png",
+          badge: "/fitzone-logo.jpeg",
+          data: { url: payload.url || "/admin?section=supplier-portal", kind: "supplier_order" },
+          tag: "fitzone-supplier-order",
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [700, 300, 700, 300, 700, 300, 700],
+          actions: [{ action: "open", title: "📦 افتح الأوردر" }],
+        }),
+        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+          list.forEach(function (client) {
+            client.postMessage({ type: "fitzone-supplier-order" });
+          });
+        }),
+      ])
+    );
+    return;
+  }
+
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,

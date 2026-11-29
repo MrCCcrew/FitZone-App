@@ -1,0 +1,788 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  BadgeCheck,
+  Banknote,
+  ChartNoAxesCombined,
+  ClipboardList,
+  KeyRound,
+  PackageSearch,
+  Receipt,
+  RotateCcw,
+  Store,
+  Truck,
+} from "lucide-react";
+
+/**
+ * Store operations: the whole store cycle in one place —
+ * shop orders, shops & portal logins, product approvals, cash on delivery, courier statements,
+ * shop statements, returns & refunds, and real profit.
+ */
+
+const money = (n: number | null | undefined) => `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(Number(n ?? 0))} ج.م`;
+const day = (at: string | null | undefined) => (at ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(at)) : "—");
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error || "حصل خطأ");
+  return data as T;
+}
+
+const card = "rounded-2xl border border-gray-800 bg-gray-950 p-4";
+const input = "rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-pink-500 focus:outline-none";
+const btn = "rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50";
+
+function ErrorBox({ error }: { error: string | null }) {
+  return error ? <div className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div> : null;
+}
+
+function useLoader<T>(url: string) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      setData(await api<T>(url));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [url]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  return { data, error, setError, load };
+}
+
+// ── 1. Shop orders ─────────────────────────────────────────────────────────────
+const F_STATUS: Record<string, { label: string; cls: string }> = {
+  new: { label: "جديد عند المحل", cls: "bg-pink-500/20 text-pink-200" },
+  accepted: { label: "المحل أكّد", cls: "bg-sky-500/15 text-sky-200" },
+  rejected: { label: "المحل رفض", cls: "bg-red-500/20 text-red-200" },
+  ready: { label: "جاهز", cls: "bg-emerald-500/15 text-emerald-200" },
+  handed_over: { label: "اتسلّم للشحن", cls: "bg-violet-500/15 text-violet-200" },
+  delivered: { label: "وصل", cls: "bg-emerald-600/20 text-emerald-200" },
+  cancelled: { label: "ملغي", cls: "bg-gray-700 text-gray-300" },
+  returned: { label: "مرتجع", cls: "bg-amber-500/15 text-amber-200" },
+};
+
+type Fulfillment = {
+  id: string;
+  orderNumber: string;
+  orderStatus: string;
+  status: string;
+  mode: string;
+  supplierTotal: number;
+  salesTotal: number;
+  rejectReason: string | null;
+  createdAt: string;
+  supplier: { id: string; name: string };
+  delivery: { recipientName: string | null; recipientPhone: string | null; governorate: string | null; address: string | null; collectOnDelivery: number; courier: string | null; trackingNumber: string | null };
+  lines: Array<{ id: string; name: string; quantity: number; size: string | null; color: string | null }>;
+};
+
+function ShopOrders() {
+  const [status, setStatus] = useState("");
+  const { data, error, setError, load } = useLoader<{ fulfillments: Fulfillment[] }>(`/api/admin/store-ops/fulfillments${status ? `?status=${status}` : ""}`);
+  const act = async (id: string, action: string) => {
+    try {
+      await api("/api/admin/store-ops/fulfillments", { method: "PATCH", body: JSON.stringify({ id, action }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const minutes = (at: string) => Math.round((Date.now() - new Date(at).getTime()) / 60000);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {[["", "المفتوحة"], ["new", "مستنية المحل"], ["rejected", "مرفوضة"], ["ready", "جاهزة"], ["delivered", "وصلت"], ["cancelled", "ملغية"]].map(([key, label]) => (
+          <button key={key} type="button" onClick={() => setStatus(key)} className={`${btn} ${status === key ? "bg-pink-600 text-white" : "bg-gray-800 text-gray-300"}`}>{label}</button>
+        ))}
+      </div>
+      <ErrorBox error={error} />
+      {data?.fulfillments.length === 0 ? <div className={card + " text-sm text-gray-400"}>مفيش طلبات محلات هنا.</div> : null}
+      {data?.fulfillments.map((f) => (
+        <div key={f.id} className={card}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <b className="font-mono text-white">{f.orderNumber}</b>
+              <span className="text-sm text-gray-300">{f.supplier.name}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${F_STATUS[f.status]?.cls}`}>{F_STATUS[f.status]?.label ?? f.status}</span>
+              <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-300">{f.mode === "ship_direct" ? "المحل بيشحن" : "عن طريق النادي"}</span>
+              {f.status === "new" && minutes(f.createdAt) > 30 ? <span className="rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200">متأخر {minutes(f.createdAt)} دقيقة</span> : null}
+            </div>
+            <div className="text-sm text-gray-300">بيع {money(f.salesTotal)} · للمحل <b className="text-emerald-300">{money(f.supplierTotal)}</b></div>
+          </div>
+          <div className="mt-2 text-sm text-gray-300">{f.lines.map((l) => `${l.name}${l.size ? ` (${l.size})` : ""} × ${l.quantity}`).join(" · ")}</div>
+          <div className="mt-1 text-xs text-gray-500">
+            {f.delivery.recipientName} · <span dir="ltr">{f.delivery.recipientPhone}</span> · {f.delivery.governorate} {f.delivery.collectOnDelivery > 0 ? `· تحصيل ${money(f.delivery.collectOnDelivery)}` : "· مدفوع"}
+          </div>
+          {f.rejectReason ? <div className="mt-2 rounded-xl bg-red-500/10 p-2 text-sm text-red-200">سبب الرفض: {f.rejectReason}</div> : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {["new", "rejected"].includes(f.status) ? <button type="button" className={`${btn} bg-emerald-600/20 text-emerald-200`} onClick={() => void act(f.id, "accept")}>أكّد نيابة عن المحل</button> : null}
+            {["new", "accepted"].includes(f.status) ? <button type="button" className={`${btn} bg-sky-600/20 text-sky-200`} onClick={() => void act(f.id, "ready")}>جاهز</button> : null}
+            {["accepted", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-violet-600/20 text-violet-200`} onClick={() => void act(f.id, "handed_over")}>اتسلّم للشحن</button> : null}
+            {["rejected", "cancelled"].includes(f.status) ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void act(f.id, "reopen")}>ابعته للمحل تاني</button> : null}
+            {["new", "accepted", "rejected", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { if (confirm("إلغاء نصيب المحل ده من الطلب؟")) void act(f.id, "cancel"); }}>إلغاء</button> : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── 2. Shops & portal logins ───────────────────────────────────────────────────
+type Shop = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  isActive: boolean;
+  pickupAddress: string | null;
+  fulfillmentMode: string;
+  settlementMode: string;
+  commissionRate: number | null;
+  commissionType: string | null;
+  portalEnabled: boolean;
+  portalCanAddProducts: boolean;
+  portalCanEditPrices: boolean;
+  portalUsers: Array<{ id: string; name: string | null; email: string | null; isActive: boolean }>;
+  productCount: number;
+  unsettledDue: number;
+  openOrders: number;
+};
+
+function Shops() {
+  const { data, error, setError, load } = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
+  const [newLogin, setNewLogin] = useState<Record<string, { login: string; password: string }>>({});
+  const save = async (id: string, body: Record<string, unknown>) => {
+    try {
+      await api("/api/admin/store-ops/shops", { method: "PATCH", body: JSON.stringify({ id, ...body }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const createLogin = async (supplierId: string) => {
+    const form = newLogin[supplierId];
+    try {
+      await api("/api/admin/store-ops/shops", { method: "POST", body: JSON.stringify({ supplierId, login: form?.login, password: form?.password }) });
+      setNewLogin((m) => ({ ...m, [supplierId]: { login: "", password: "" } }));
+      await load();
+      alert("اتعمل الحساب. المحل يدخل من صفحة دخول الإدارة بنفس الاسم وكلمة المرور.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const updateLogin = async (userId: string, body: Record<string, unknown>) => {
+    try {
+      await api("/api/admin/store-ops/shops", { method: "PUT", body: JSON.stringify({ userId, ...body }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const toggle = (label: string, on: boolean, onClick: () => void) => (
+    <button type="button" onClick={onClick} className={`${btn} ${on ? "bg-emerald-600/20 text-emerald-200" : "bg-gray-800 text-gray-400"}`}>{on ? "✓ " : "✕ "}{label}</button>
+  );
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-gray-400">المحلات هنا هي الموردين. فعّلي «بوابة المحل» عشان المحل يستلم طلبات منتجاته ويرن عنده الأوردر. المحل يدخل من صفحة دخول الإدارة بالإيميل أو اسم المستخدم.</p>
+      <ErrorBox error={error} />
+      {data?.shops.map((s) => (
+        <div key={s.id} className={card + " space-y-3"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2"><Store size={18} className="text-pink-300" /><b className="text-white">{s.name}</b>{!s.isActive ? <span className="text-xs text-red-300">(موقوف)</span> : null}</div>
+            <div className="text-xs text-gray-400">{s.productCount} منتج · {s.openOrders} طلب مفتوح · مستحق غير متسوّى <b className="text-emerald-300">{money(s.unsettledDue)}</b></div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {toggle("بوابة المحل", s.portalEnabled, () => void save(s.id, { portalEnabled: !s.portalEnabled }))}
+            {toggle("يضيف منتجات (بموافقة)", s.portalCanAddProducts, () => void save(s.id, { portalCanAddProducts: !s.portalCanAddProducts }))}
+            {toggle("يعدّل سعر التوريد", s.portalCanEditPrices, () => void save(s.id, { portalCanEditPrices: !s.portalCanEditPrices }))}
+          </div>
+          <div className="grid gap-2 md:grid-cols-3">
+            <label className="text-xs text-gray-400">طريقة الشحن
+              <select className={input + " mt-1 w-full"} value={s.fulfillmentMode} onChange={(e) => void save(s.id, { fulfillmentMode: e.target.value })}>
+                <option value="via_club">المحل يسلّم للنادي، والنادي يشحن</option>
+                <option value="ship_direct">المحل يشحن للعميلة على طول</option>
+              </select>
+            </label>
+            <label className="text-xs text-gray-400">حساب المحل
+              <select className={input + " mt-1 w-full"} value={s.settlementMode} onChange={(e) => void save(s.id, { settlementMode: e.target.value })}>
+                <option value="cost_price">سعر توريد ثابت لكل منتج</option>
+                <option value="commission">سعر البيع ناقص عمولة</option>
+              </select>
+            </label>
+            {s.settlementMode === "commission" ? (
+              <label className="text-xs text-gray-400">العمولة
+                <div className="mt-1 flex gap-2">
+                  <input className={input + " w-24"} defaultValue={s.commissionRate ?? ""} inputMode="decimal" onBlur={(e) => e.target.value !== String(s.commissionRate ?? "") && void save(s.id, { commissionRate: Number(e.target.value) })} />
+                  <select className={input} value={s.commissionType ?? "percentage"} onChange={(e) => void save(s.id, { commissionType: e.target.value })}>
+                    <option value="percentage">%</option>
+                    <option value="fixed">ج.م للقطعة</option>
+                  </select>
+                </div>
+              </label>
+            ) : null}
+          </div>
+          <div className="space-y-2 rounded-xl bg-gray-900 p-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-gray-300"><KeyRound size={14} /> حسابات الدخول</div>
+            {s.portalUsers.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-mono text-white" dir="ltr">{u.email}</span>
+                <span className={u.isActive ? "text-emerald-300" : "text-red-300"}>{u.isActive ? "شغال" : "موقوف"}</span>
+                <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => { const p = prompt("كلمة المرور الجديدة (8 حروف على الأقل)"); if (p) void updateLogin(u.id, { password: p }); }}>تغيير كلمة المرور</button>
+                <button type="button" className={`${btn} ${u.isActive ? "bg-red-500/10 text-red-300" : "bg-emerald-600/20 text-emerald-200"}`} onClick={() => void updateLogin(u.id, { isActive: !u.isActive })}>{u.isActive ? "إيقاف" : "تشغيل"}</button>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <input className={input} dir="ltr" placeholder="email أو username" value={newLogin[s.id]?.login ?? ""} onChange={(e) => setNewLogin((m) => ({ ...m, [s.id]: { login: e.target.value, password: m[s.id]?.password ?? "" } }))} />
+              <input className={input} dir="ltr" type="password" autoComplete="new-password" placeholder="كلمة مرور" value={newLogin[s.id]?.password ?? ""} onChange={(e) => setNewLogin((m) => ({ ...m, [s.id]: { login: m[s.id]?.login ?? "", password: e.target.value } }))} />
+              <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void createLogin(s.id)}>+ حساب جديد</button>
+            </div>
+          </div>
+        </div>
+      ))}
+      {data?.shops.length === 0 ? <div className={card + " text-sm text-gray-400"}>ضيفي المحلات الأول من قسم «الموردين».</div> : null}
+    </div>
+  );
+}
+
+// ── 3. Product approvals ───────────────────────────────────────────────────────
+type PendingProduct = {
+  id: string;
+  name: string;
+  description: string | null;
+  images: string[];
+  price: number;
+  costPrice: number | null;
+  category: string;
+  sizes: string[];
+  colors: string[];
+  supplierSku: string | null;
+  submittedAt: string | null;
+  supplier: { id: string; name: string; settlementMode: string } | null;
+};
+
+function Approvals() {
+  const { data, error, setError, load } = useLoader<{ products: PendingProduct[] }>("/api/admin/store-ops/product-approvals");
+  const [price, setPrice] = useState<Record<string, string>>({});
+  const decide = async (p: PendingProduct, decision: "approve" | "reject") => {
+    const note = decision === "reject" ? prompt("سبب الرفض (المحل هيشوفه)") : undefined;
+    if (decision === "reject" && !note) return;
+    try {
+      await api("/api/admin/store-ops/product-approvals", {
+        method: "PATCH",
+        body: JSON.stringify({ id: p.id, decision, note, price: price[p.id] ? Number(price[p.id]) : undefined }),
+      });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <ErrorBox error={error} />
+      {data?.products.length === 0 ? <div className={card + " text-sm text-gray-400"}>مفيش منتجات مستنية موافقة.</div> : null}
+      {data?.products.map((p) => (
+        <div key={p.id} className={card + " flex flex-wrap gap-4"}>
+          <div className="flex gap-2">{p.images.slice(0, 3).map((url) => <img key={url} src={url} alt="" className="h-24 w-24 rounded-xl object-cover" />)}</div>
+          <div className="min-w-[220px] flex-1 space-y-1 text-sm text-gray-300">
+            <b className="text-white">{p.name}</b>
+            <div className="text-xs text-gray-400">{p.supplier?.name} · {p.category} {p.supplierSku ? `· كود ${p.supplierSku}` : ""} · {day(p.submittedAt)}</div>
+            {p.description ? <p className="line-clamp-3 text-xs">{p.description}</p> : null}
+            <div className="text-xs">مقاسات: {p.sizes.join("، ") || "—"} · ألوان: {p.colors.join("، ") || "—"}</div>
+            <div>سعر مقترح {money(p.price)} {p.costPrice !== null ? `· توريد ${money(p.costPrice)} · هامش ${money(p.price - p.costPrice)}` : "· بالعمولة"}</div>
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <input className={input + " w-36"} inputMode="decimal" placeholder={`سعر البيع (${p.price})`} value={price[p.id] ?? ""} onChange={(e) => setPrice((m) => ({ ...m, [p.id]: e.target.value }))} />
+              <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void decide(p, "approve")}>موافقة ونشر</button>
+              <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void decide(p, "reject")}>رفض</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── 4. Cash on delivery ────────────────────────────────────────────────────────
+const COD: Record<string, string> = { pending: "لسه ماوصلش", collected: "مع شركة الشحن", remitted: "وصلنا", short: "ناقص", written_off: "اتشطب", cancelled: "ملغي" };
+
+function CashOnDelivery() {
+  const [status, setStatus] = useState("collected");
+  const { data, error, setError, load } = useLoader<{
+    summary: Array<{ status: string; orders: number; expected: number; collected: number }>;
+    orders: Array<{ id: string; orderNumber: string; total: number; status: string; codStatus: string; codCollectedAmount: number | null; deliveredAt: string | null; trackingNumber: string | null; recipientName: string | null; isClubPickup: boolean; deliveryCompany: { name: string } | null }>;
+  }>(`/api/admin/store-ops/cod?status=${status}`);
+  const mark = async (id: string, codStatus: string) => {
+    let amount: number | undefined;
+    if (codStatus === "short") {
+      const v = prompt("المبلغ اللي وصل فعلًا");
+      if (!v) return;
+      amount = Number(v);
+    }
+    try {
+      await api("/api/admin/store-ops/cod", { method: "PATCH", body: JSON.stringify({ id, codStatus, amount }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const sum = (key: string) => data?.summary.find((s) => s.status === key);
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {(["pending", "collected", "remitted", "short"] as const).map((key) => (
+          <button key={key} type="button" onClick={() => setStatus(key)} className={`${card} text-right ${status === key ? "ring-2 ring-pink-500" : ""}`}>
+            <div className="text-xs text-gray-400">{COD[key]}</div>
+            <div className="text-lg font-black text-white">{money(key === "remitted" || key === "short" ? sum(key)?.collected : sum(key)?.expected)}</div>
+            <div className="text-xs text-gray-500">{sum(key)?.orders ?? 0} طلب</div>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-500">«مع شركة الشحن» = الطلب اتسلّم والفلوس لسه عند شركة الشحن. بتتحوّل «وصلنا» لوحدها لما تأكّدي كشف شركة الشحن من التبويب اللي بعده.</p>
+      <ErrorBox error={error} />
+      <div className="overflow-x-auto rounded-2xl border border-gray-800">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="bg-gray-900 text-xs text-gray-400"><tr><th className="p-3 text-right">الطلب</th><th className="p-3 text-right">العميلة</th><th className="p-3 text-right">الشحن</th><th className="p-3 text-right">المطلوب</th><th className="p-3 text-right">اتحصّل</th><th className="p-3" /></tr></thead>
+          <tbody>
+            {data?.orders.map((o) => (
+              <tr key={o.id} className="border-t border-gray-800 text-gray-200">
+                <td className="p-3 font-mono">{o.orderNumber}<div className="text-[11px] text-gray-500">{day(o.deliveredAt)}</div></td>
+                <td className="p-3">{o.recipientName}</td>
+                <td className="p-3">{o.isClubPickup ? "استلام من النادي" : o.deliveryCompany?.name ?? "—"}<div className="font-mono text-[11px] text-gray-500" dir="ltr">{o.trackingNumber}</div></td>
+                <td className="p-3">{money(o.total)}</td>
+                <td className="p-3">{o.codCollectedAmount !== null ? money(o.codCollectedAmount) : "—"}</td>
+                <td className="p-3">
+                  <div className="flex flex-wrap gap-1">
+                    {o.codStatus !== "remitted" ? <button type="button" className={`${btn} bg-emerald-600/20 text-emerald-200`} onClick={() => void mark(o.id, "remitted")}>وصلنا</button> : null}
+                    {o.codStatus !== "short" ? <button type="button" className={`${btn} bg-amber-500/10 text-amber-200`} onClick={() => void mark(o.id, "short")}>ناقص</button> : null}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {data?.orders.length === 0 ? <div className="p-6 text-center text-sm text-gray-500">مفيش طلبات في الحالة دي.</div> : null}
+      </div>
+    </div>
+  );
+}
+
+// ── 5. Courier statements ──────────────────────────────────────────────────────
+type MatchedLine = { reference: string; orderNumber: string | null; collectedAmount: number; shippingFee: number; codFee: number; netAmount: number; expectedAmount: number | null; matchStatus: string };
+type Remittance = { id: string; number: string; reference: string | null; statementDate: string; status: string; grossCollected: number; totalFees: number; netTransferred: number; deliveryCompany: { name: string }; lines: MatchedLine[] };
+const MATCH: Record<string, { label: string; cls: string }> = {
+  matched: { label: "مطابق", cls: "text-emerald-300" },
+  amount_mismatch: { label: "المبلغ مختلف", cls: "text-amber-300" },
+  not_found: { label: "طلب مش معروف", cls: "text-red-300" },
+  duplicate: { label: "متكرر / اتحاسب قبل كده", cls: "text-red-300" },
+  not_cod: { label: "الطلب مدفوع أونلاين", cls: "text-amber-300" },
+};
+
+function parseStatement(text: string) {
+  return text
+    .split(/\r?\n/)
+    .map((row) => row.split(/\t|,|;/).map((c) => c.trim()))
+    .filter((cells) => cells[0] && !/^(ref|رقم|order|الطلب)/i.test(cells[0]))
+    .map((cells) => ({ reference: cells[0], collectedAmount: Number(cells[1] || 0), shippingFee: Number(cells[2] || 0), codFee: Number(cells[3] || 0) }));
+}
+
+function CourierStatements() {
+  const { data, error, setError, load } = useLoader<{ remittances: Remittance[]; companies: Array<{ id: string; name: string }> }>("/api/admin/store-ops/remittances");
+  const [companyId, setCompanyId] = useState("");
+  const [text, setText] = useState("");
+  const [reference, setReference] = useState("");
+  const [transferred, setTransferred] = useState("");
+  const [preview, setPreview] = useState<{ lines: MatchedLine[]; totals: { grossCollected: number; totalFees: number; expectedNet: number } } | null>(null);
+  const lines = useMemo(() => parseStatement(text), [text]);
+
+  const run = async (action: "preview" | "create") => {
+    try {
+      setError(null);
+      const out = await api<{ lines?: MatchedLine[]; totals?: { grossCollected: number; totalFees: number; expectedNet: number } }>("/api/admin/store-ops/remittances", {
+        method: "POST",
+        body: JSON.stringify({ action, deliveryCompanyId: companyId, lines, reference, netTransferred: transferred ? Number(transferred) : undefined }),
+      });
+      if (action === "preview") setPreview({ lines: out.lines ?? [], totals: out.totals! });
+      else {
+        setPreview(null);
+        setText("");
+        setReference("");
+        setTransferred("");
+        await load();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const act = async (id: string, action: "confirm" | "delete") => {
+    if (action === "confirm" && !confirm("تأكيد الكشف؟ الطلبات المطابقة هتتسجّل «وصلنا» والكشف هيتقفل.")) return;
+    try {
+      await api("/api/admin/store-ops/remittances", { method: "POST", body: JSON.stringify({ action, id }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className={card + " space-y-3"}>
+        <b className="text-white">كشف جديد من شركة الشحن</b>
+        <p className="text-xs text-gray-400">انسخي الجدول من ملف الإكسيل بتاع شركة الشحن والصقيه هنا. كل سطر: رقم الطلب (ORD-…) أو رقم الشحنة، المبلغ المحصّل، مصاريف الشحن، رسوم التحصيل.</p>
+        <div className="flex flex-wrap gap-2">
+          <select className={input} value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
+            <option value="">شركة الشحن</option>
+            {data?.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <input className={input} placeholder="رقم الكشف / التحويل" value={reference} onChange={(e) => setReference(e.target.value)} />
+          <input className={input} inputMode="decimal" placeholder="المبلغ اللي اتحوّل فعلًا" value={transferred} onChange={(e) => setTransferred(e.target.value)} />
+        </div>
+        <textarea className={input + " w-full font-mono"} dir="ltr" rows={6} placeholder={"ORD-AB12CD34\t450\t35\t5\nTRK778899\t300\t35\t3"} value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!companyId || lines.length === 0} className={`${btn} bg-gray-800 text-white`} onClick={() => void run("preview")}>طابق مع الطلبات ({lines.length} سطر)</button>
+          {preview ? <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void run("create")}>احفظ كمسودة</button> : null}
+        </div>
+        {preview ? (
+          <div className="space-y-2">
+            <div className="text-sm text-gray-300">
+              إجمالي المحصّل {money(preview.totals.grossCollected)} − مصاريف {money(preview.totals.totalFees)} = المفروض يتحوّل <b className="text-white">{money(preview.totals.expectedNet)}</b>
+              {transferred && Math.abs(Number(transferred) - preview.totals.expectedNet) >= 0.01 ? <span className="mr-2 font-bold text-amber-300">· الفرق {money(Number(transferred) - preview.totals.expectedNet)}</span> : null}
+            </div>
+            <MatchTable lines={preview.lines} />
+          </div>
+        ) : null}
+      </div>
+      <ErrorBox error={error} />
+      {data?.remittances.map((r) => (
+        <details key={r.id} className={card}>
+          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="flex items-center gap-2"><b className="font-mono text-white">{r.number}</b> {r.deliveryCompany.name} {r.reference ? `· ${r.reference}` : ""} · {day(r.statementDate)}</span>
+            <span className="flex items-center gap-2">
+              <span className="text-gray-300">صافي {money(r.netTransferred)}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${r.status === "confirmed" ? "bg-emerald-500/15 text-emerald-200" : "bg-amber-500/15 text-amber-200"}`}>{r.status === "confirmed" ? "مؤكَّد" : "مسودة"}</span>
+            </span>
+          </summary>
+          <div className="mt-3 space-y-2">
+            <MatchTable lines={r.lines} />
+            {r.status === "draft" ? (
+              <div className="flex gap-2">
+                <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void act(r.id, "confirm")}>تأكيد الكشف</button>
+                <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void act(r.id, "delete")}>مسح المسودة</button>
+              </div>
+            ) : null}
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function MatchTable({ lines }: { lines: MatchedLine[] }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-gray-800">
+      <table className="w-full min-w-[620px] text-xs">
+        <thead className="bg-gray-900 text-gray-400"><tr><th className="p-2 text-right">المرجع</th><th className="p-2 text-right">الطلب</th><th className="p-2 text-right">محصّل</th><th className="p-2 text-right">المفروض</th><th className="p-2 text-right">شحن + تحصيل</th><th className="p-2 text-right">النتيجة</th></tr></thead>
+        <tbody>
+          {lines.map((l, i) => (
+            <tr key={i} className="border-t border-gray-800 text-gray-200">
+              <td className="p-2 font-mono" dir="ltr">{l.reference}</td>
+              <td className="p-2 font-mono">{l.orderNumber ?? "—"}</td>
+              <td className="p-2">{money(l.collectedAmount)}</td>
+              <td className="p-2">{l.expectedAmount === null ? "—" : money(l.expectedAmount)}</td>
+              <td className="p-2">{money(l.shippingFee + l.codFee)}</td>
+              <td className={`p-2 font-bold ${MATCH[l.matchStatus]?.cls}`}>{MATCH[l.matchStatus]?.label ?? l.matchStatus}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── 6. Shop statements ─────────────────────────────────────────────────────────
+type Settlement = { id: string; number: string; supplier: { id: string; name: string }; periodFrom: string; periodTo: string; status: string; supplierDue: number; returnsDeduction: number; adjustments: number; netPayable: number; paidAmount: number; orders: number; paymentReference: string | null };
+
+function ShopStatements() {
+  const shops = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
+  const { data, error, setError, load } = useLoader<{ settlements: Settlement[] }>("/api/admin/store-ops/settlements");
+  const [supplierId, setSupplierId] = useState("");
+  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
+  const [to, setTo] = useState(isoDay(new Date()));
+  const [adjust, setAdjust] = useState("");
+  const [preview, setPreview] = useState<null | { salesTotal: number; supplierDue: number; commissionTotal: number; returnsDeduction: number; netPayable: number; orders: Array<{ id: string; orderNumber: string; deliveredAt: string | null; pieces: number; returned: number; supplierAmount: number }> }>(null);
+
+  const post = async (body: Record<string, unknown>) => api<{ preview?: typeof preview }>("/api/admin/store-ops/settlements", { method: "POST", body: JSON.stringify(body) });
+  const doPreview = async () => {
+    try {
+      setError(null);
+      setPreview((await post({ action: "preview", supplierId, from, to })).preview ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const create = async () => {
+    try {
+      await post({ action: "create", supplierId, from, to, adjustments: adjust ? Number(adjust) : 0 });
+      setPreview(null);
+      setAdjust("");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const move = async (id: string, action: "issue" | "pay" | "void", s: Settlement) => {
+    let amount: number | undefined;
+    let reference: string | undefined;
+    if (action === "pay") {
+      const v = prompt("المبلغ المدفوع للمحل", String(s.netPayable));
+      if (!v) return;
+      amount = Number(v);
+      reference = prompt("رقم التحويل أو الإيصال (اختياري)") ?? undefined;
+    }
+    if (action === "void" && !confirm("إلغاء الكشف؟ طلباته هترجع تتسوّى في كشف جديد.")) return;
+    try {
+      await post({ action, id, amount, reference });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <div className={card + " space-y-3"}>
+        <b className="text-white">كشف حساب جديد لمحل</b>
+        <div className="flex flex-wrap gap-2">
+          <select className={input} value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPreview(null); }}>
+            <option value="">المحل</option>
+            {shops.data?.shops.filter((s) => s.portalEnabled).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+          <input type="date" className={input} value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" className={input} value={to} onChange={(e) => setTo(e.target.value)} />
+          <button type="button" disabled={!supplierId} className={`${btn} bg-gray-800 text-white`} onClick={() => void doPreview()}>احسب</button>
+        </div>
+        <p className="text-xs text-gray-500">بيتحسب كل طلب وصل للعميلة ولسه ماتسوّاش لحد آخر الفترة، ناقص القطع المرتجعة، ناقص مرتجعات اتدفعت للمحل في كشف قديم.</p>
+        {preview ? (
+          <div className="space-y-2 text-sm text-gray-300">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+              <div>المبيعات: <b>{money(preview.salesTotal)}</b></div>
+              <div>مستحق المحل: <b>{money(preview.supplierDue)}</b></div>
+              <div>عمولتنا: <b>{money(preview.commissionTotal)}</b></div>
+              <div>خصم مرتجعات: <b>{money(preview.returnsDeduction)}</b></div>
+              <div>الصافي: <b className="text-emerald-300">{money(preview.netPayable + (Number(adjust) || 0))}</b></div>
+            </div>
+            <div className="max-h-48 overflow-y-auto rounded-xl bg-gray-900 p-2 text-xs">
+              {preview.orders.map((o) => <div key={o.id} className="flex justify-between py-0.5"><span className="font-mono">{o.orderNumber}</span><span>{o.pieces} قطعة{o.returned ? ` (رجع ${o.returned})` : ""}</span><span>{money(o.supplierAmount)}</span></div>)}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input className={input + " w-44"} inputMode="decimal" placeholder="تسوية + أو − (اختياري)" value={adjust} onChange={(e) => setAdjust(e.target.value)} />
+              <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void create()}>اعمل الكشف</button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <ErrorBox error={error} />
+      {data?.settlements.map((s) => (
+        <div key={s.id} className={card + " flex flex-wrap items-center justify-between gap-3 text-sm"}>
+          <div>
+            <div className="flex items-center gap-2"><b className="font-mono text-white">{s.number}</b><span className="text-gray-300">{s.supplier.name}</span></div>
+            <div className="text-xs text-gray-500">{day(s.periodFrom)} ← {day(s.periodTo)} · {s.orders} طلب {s.paymentReference ? `· ${s.paymentReference}` : ""}</div>
+          </div>
+          <div className="text-gray-300">صافي <b className="text-white">{money(s.netPayable)}</b>{s.status === "paid" ? ` · اتدفع ${money(s.paidAmount)}` : ""}</div>
+          <div className="flex flex-wrap gap-2">
+            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.status === "paid" ? "bg-emerald-500/15 text-emerald-200" : s.status === "void" ? "bg-gray-700 text-gray-300" : "bg-amber-500/15 text-amber-200"}`}>{{ draft: "مسودة", issued: "اتبعت للمحل", paid: "اتدفع", void: "ملغي" }[s.status] ?? s.status}</span>
+            {s.status === "draft" ? <button type="button" className={`${btn} bg-gray-800 text-white`} onClick={() => void move(s.id, "issue", s)}>ابعته للمحل</button> : null}
+            {s.status === "draft" || s.status === "issued" ? <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void move(s.id, "pay", s)}>اتدفع</button> : null}
+            {s.status === "draft" || s.status === "issued" ? <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void move(s.id, "void", s)}>إلغاء</button> : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── 7. Returns ─────────────────────────────────────────────────────────────────
+type ReturnRow = {
+  id: string;
+  number: string;
+  orderId: string;
+  orderNumber: string;
+  status: string;
+  reason: string;
+  customerNote: string | null;
+  adminNote: string | null;
+  refundAmount: number;
+  supplierDeduction: number;
+  createdAt: string;
+  order: { total: number; paymentMethod: string; recipientName: string | null; recipientPhone: string | null; userId: string | null; user: { name: string | null; phone: string | null } | null };
+  items: Array<{ id: string; quantity: number; unitPrice: number; restocked: boolean; orderItem: { size: string | null; color: string | null; product: { name: string } } }>;
+};
+const R_STATUS: Record<string, string> = { requested: "جديد", approved: "اتوافق — مستني الاستلام", rejected: "مرفوض", received: "اتستلم — مستني الاسترداد", refunded: "اتسترد", closed: "مقفول" };
+const REASON: Record<string, string> = { wrong_size: "المقاس", damaged: "فيه عيب", not_as_described: "مش زي الوصف", wrong_item: "منتج غلط", changed_mind: "غيّرت رأيها", other: "سبب تاني" };
+
+function Returns() {
+  const [status, setStatus] = useState("");
+  const { data, error, setError, load } = useLoader<{ returns: ReturnRow[] }>(`/api/admin/store-ops/returns${status ? `?status=${status}` : ""}`);
+  const post = async (body: Record<string, unknown>) => {
+    try {
+      setError(null);
+      await api("/api/admin/store-ops/returns", { method: "POST", body: JSON.stringify(body) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {[["", "المفتوحة"], ["refunded", "اتستردت"], ["rejected", "مرفوضة"], ["all", "الكل"]].map(([key, label]) => (
+          <button key={key} type="button" onClick={() => setStatus(key)} className={`${btn} ${status === key ? "bg-pink-600 text-white" : "bg-gray-800 text-gray-300"}`}>{label}</button>
+        ))}
+      </div>
+      <ErrorBox error={error} />
+      {data?.returns.length === 0 ? <div className={card + " text-sm text-gray-400"}>مفيش طلبات إرجاع هنا.</div> : null}
+      {data?.returns.map((r) => (
+        <div key={r.id} className={card + " space-y-2 text-sm text-gray-300"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <b className="font-mono text-white">{r.number}</b>
+              <span className="font-mono text-gray-400">{r.orderNumber}</span>
+              <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs">{R_STATUS[r.status] ?? r.status}</span>
+              <span className="text-xs text-gray-500">{day(r.createdAt)}</span>
+            </div>
+            <div>قيمة المرتجع <b className="text-white">{money(r.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0))}</b></div>
+          </div>
+          <div>{r.order.user?.name ?? r.order.recipientName} · <span dir="ltr">{r.order.user?.phone ?? r.order.recipientPhone}</span> · دفع {r.order.paymentMethod === "cod" ? "عند الاستلام" : "أونلاين"}</div>
+          <div>{r.items.map((i) => `${i.orderItem.product.name}${i.orderItem.size ? ` (${i.orderItem.size})` : ""} × ${i.quantity}${i.restocked ? " ✓ رجع المخزون" : ""}`).join(" · ")}</div>
+          <div className="text-xs text-gray-400">السبب: {REASON[r.reason] ?? r.reason}{r.customerNote ? ` — «${r.customerNote}»` : ""}</div>
+          {r.supplierDeduction > 0 ? <div className="text-xs text-amber-300">هيتخصم من المحل في الكشف الجاي: {money(r.supplierDeduction)}</div> : null}
+          {r.adminNote ? <div className="text-xs text-gray-400">ملاحظة: {r.adminNote}</div> : null}
+          <div className="flex flex-wrap gap-2">
+            {r.status === "requested" ? (
+              <>
+                <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void post({ action: "approve", id: r.id })}>موافقة</button>
+                <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { const note = prompt("سبب الرفض (العميلة هتشوفه)"); if (note) void post({ action: "reject", id: r.id, note }); }}>رفض</button>
+              </>
+            ) : null}
+            {r.status === "approved" ? (
+              <>
+                <button type="button" className={`${btn} bg-sky-600 text-white`} onClick={() => void post({ action: "receive", id: r.id, restock: true, chargeSupplier: true })}>استلمنا — رجّعه المخزون</button>
+                <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void post({ action: "receive", id: r.id, restock: false, chargeSupplier: true })}>استلمنا — تالف (من غير مخزون)</button>
+                <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { const note = prompt("سبب الرفض"); if (note) void post({ action: "reject", id: r.id, note }); }}>رفض</button>
+              </>
+            ) : null}
+            {r.status === "received" ? (
+              <>
+                {r.order.userId ? <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void post({ action: "refund", id: r.id, method: "wallet" })}>رجّع الفلوس على المحفظة</button> : null}
+                <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => { const v = prompt("مبلغ الاسترداد كاش", String(r.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0))); if (v) void post({ action: "refund", id: r.id, method: "cash", amount: Number(v) }); }}>استرداد كاش</button>
+                {r.order.paymentMethod !== "cod" ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void post({ action: "refund", id: r.id, method: "original" })}>لنفس طريقة الدفع</button> : null}
+                <button type="button" className={`${btn} bg-gray-800 text-gray-400`} onClick={() => void post({ action: "refund", id: r.id, method: "none" })}>استبدال من غير فلوس</button>
+              </>
+            ) : null}
+            {r.status === "refunded" ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void post({ action: "close", id: r.id })}>قفل</button> : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── 8. Profit ──────────────────────────────────────────────────────────────────
+type ProfitRow = { key: string; label: string; orders: number; pieces: number; revenue: number; cost: number; courier: number; profit: number; margin: number };
+
+function Profit() {
+  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
+  const [to, setTo] = useState(isoDay(new Date()));
+  const [view, setView] = useState<"byProduct" | "bySupplier" | "byOrder">("byProduct");
+  const { data, error } = useLoader<{ totals: ProfitRow & { shippingCharged: number; refunds: number; courierCostMissing: number }; byOrder: ProfitRow[]; byProduct: ProfitRow[]; bySupplier: ProfitRow[] }>(`/api/admin/store-ops/profit?from=${from}&to=${to}`);
+  const rows = data?.[view] ?? [];
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="date" className={input} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input type="date" className={input} value={to} onChange={(e) => setTo(e.target.value)} />
+        <span className="text-xs text-gray-500">حسب تاريخ وصول الطلب</span>
+      </div>
+      <ErrorBox error={error} />
+      {data ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            {[
+              ["الإيراد", data.totals.revenue],
+              ["تكلفة البضاعة", data.totals.cost],
+              ["مصاريف الشحن الفعلية", data.totals.courier],
+              ["صافي الربح", data.totals.profit],
+              ["هامش الربح", null],
+            ].map(([label, value]) => (
+              <div key={String(label)} className={card}>
+                <div className="text-xs text-gray-400">{label}</div>
+                <div className={`text-lg font-black ${label === "صافي الربح" ? (data.totals.profit >= 0 ? "text-emerald-300" : "text-red-300") : "text-white"}`}>{value === null ? `${data.totals.margin}%` : money(value as number)}</div>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500">
+            {data.totals.orders} طلب · {data.totals.pieces} قطعة · شحن محصّل {money(data.totals.shippingCharged)}
+            {data.totals.courierCostMissing > 0 ? ` · ${data.totals.courierCostMissing} طلب لسه مصاريف شحنه الفعلية مش معروفة (بتتسجّل لما تأكّدي كشف شركة الشحن)` : ""}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {([["byProduct", "حسب المنتج"], ["bySupplier", "حسب المحل"], ["byOrder", "حسب الطلب (الأقل ربحًا الأول)"]] as const).map(([key, label]) => (
+              <button key={key} type="button" onClick={() => setView(key)} className={`${btn} ${view === key ? "bg-pink-600 text-white" : "bg-gray-800 text-gray-300"}`}>{label}</button>
+            ))}
+          </div>
+          <div className="overflow-x-auto rounded-2xl border border-gray-800">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="bg-gray-900 text-xs text-gray-400"><tr><th className="p-3 text-right">{view === "byOrder" ? "الطلب" : view === "bySupplier" ? "المحل" : "المنتج"}</th><th className="p-3 text-right">قطع</th><th className="p-3 text-right">الإيراد</th><th className="p-3 text-right">التكلفة</th><th className="p-3 text-right">الشحن</th><th className="p-3 text-right">الربح</th><th className="p-3 text-right">الهامش</th></tr></thead>
+              <tbody>
+                {rows.slice(0, 300).map((r) => (
+                  <tr key={r.key} className="border-t border-gray-800 text-gray-200">
+                    <td className="p-3">{r.label}</td>
+                    <td className="p-3">{r.pieces}</td>
+                    <td className="p-3">{money(r.revenue)}</td>
+                    <td className="p-3">{money(r.cost)}</td>
+                    <td className="p-3">{money(r.courier)}</td>
+                    <td className={`p-3 font-bold ${r.profit >= 0 ? "text-emerald-300" : "text-red-300"}`}>{money(r.profit)}</td>
+                    <td className="p-3">{r.margin}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length === 0 ? <div className="p-6 text-center text-sm text-gray-500">مفيش طلبات واصلة في الفترة دي.</div> : null}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+const TABS = [
+  { key: "orders", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders },
+  { key: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops },
+  { key: "approvals", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals },
+  { key: "cod", label: "التحصيل عند الاستلام", Icon: Banknote, C: CashOnDelivery },
+  { key: "courier", label: "كشوف شركات الشحن", Icon: Truck, C: CourierStatements },
+  { key: "statements", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements },
+  { key: "returns", label: "المرتجعات", Icon: RotateCcw, C: Returns },
+  { key: "profit", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit },
+] as const;
+
+export default function StoreOps() {
+  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("orders");
+  const Active = TABS.find((t) => t.key === tab)!.C;
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-2 text-sm text-gray-400"><PackageSearch size={16} /> دورة المتجر كاملة: من طلب العميلة لحد ما الفلوس توصل والمحل ياخد حقه.</div>
+      <nav className="flex gap-2 overflow-x-auto pb-1">
+        {TABS.map(({ key, label, Icon }) => (
+          <button key={key} type="button" onClick={() => setTab(key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${tab === key ? "bg-white text-gray-900" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}`}>
+            <Icon size={16} /> {label}
+          </button>
+        ))}
+      </nav>
+      <Active />
+    </div>
+  );
+}

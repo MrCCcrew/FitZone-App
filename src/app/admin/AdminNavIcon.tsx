@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Award,
+  ReceiptText,
   BellRing,
   BrainCircuit,
   BriefcaseBusiness,
@@ -66,6 +67,8 @@ const ICONS: Record<string, { Icon: LucideIcon; color: string }> = {
   orders: { Icon: ClipboardList, color: "#fcd34d" },
   inventory: { Icon: Package, color: "#fdba74" },
   suppliers: { Icon: Store, color: "#5eead4" },
+  "store-ops": { Icon: ReceiptText, color: "#fcd34d" },
+  "supplier-portal": { Icon: Store, color: "#f9a8d4" },
   "delivery-companies": { Icon: Truck, color: "#7dd3fc" },
   "store-campaigns": { Icon: Gift, color: "#f9a8d4" },
   "store-free-gifts": { Icon: Dices, color: "#c4b5fd" },
