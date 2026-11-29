@@ -433,3 +433,18 @@
 .fz-avatar-modal-head button { align-self: flex-start; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff0f6; color: #b0105a; cursor: pointer; font-weight: 900; }
 .fz-avatar-modal .text-white { color: #2b0f1e !important; }
 .fz-avatar-modal .text-gray-400 { color: #6e4a5c !important; }
+
+/* status pills and warning cards that were tinted for the old dark page */
+.fz-acct [class*="bg-yellow-900"], .fz-acct [class*="bg-amber-900"] { background: #fff7e0 !important; color: #92400e !important; }
+.fz-acct [class*="bg-green-900"], .fz-acct [class*="bg-emerald-900"] { background: #ecfdf5 !important; color: #047857 !important; }
+.fz-acct [class*="bg-blue-900"], .fz-acct [class*="bg-sky-900"] { background: #eff6ff !important; color: #1d4ed8 !important; }
+.fz-acct [class*="bg-purple-900"], .fz-acct [class*="bg-violet-900"] { background: #f3e8ff !important; color: #6d28d9 !important; }
+.fz-acct .bg-gray-700.text-gray-300 { background: #f3dbe6 !important; color: #5b1238 !important; }
+.fz-acct .from-amber-950\/60 {
+  --tw-gradient-from: #fff7e0 !important;
+  --tw-gradient-to: #ffedd5 !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+  background-image: linear-gradient(135deg, #fff7e0, #ffedd5) !important;
+}
+.fz-acct .from-amber-950\/60 [class*="text-amber-"], .fz-acct .from-amber-950\/60 .text-white { color: #92400e !important; }
+.fz-acct .from-pink-900\/20 { background-image: linear-gradient(135deg, #ffe4ef, #fff) !important; }

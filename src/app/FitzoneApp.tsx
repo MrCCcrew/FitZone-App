@@ -4114,21 +4114,21 @@ const PrivateBookingModal = ({
       color: C.red,
       marginBottom: 12,
       paddingBottom: 6,
-      borderBottom: "1px solid rgba(255,255,255,.08)",
+      borderBottom: `1px solid ${C.border}`,
     } as React.CSSProperties,
     label: {
       display: "block",
       fontWeight: 700,
-      color: "#e0d0d8",
+      color: C.white,
       marginBottom: 5,
       fontSize: 13,
     } as React.CSSProperties,
     input: {
       width: "100%",
       borderRadius: 8,
-      border: "1px solid rgba(255,255,255,.15)",
-      background: "rgba(255,255,255,.06)",
-      color: "#fff",
+      border: `1.5px solid ${C.border}`,
+      background: C.bgCard2,
+      color: C.white,
       padding: "10px 12px",
       fontSize: 16,
       boxSizing: "border-box" as const,
@@ -4137,9 +4137,9 @@ const PrivateBookingModal = ({
     textarea: {
       width: "100%",
       borderRadius: 8,
-      border: "1px solid rgba(255,255,255,.15)",
-      background: "rgba(255,255,255,.06)",
-      color: "#fff",
+      border: `1.5px solid ${C.border}`,
+      background: C.bgCard2,
+      color: C.white,
       padding: "10px 12px",
       fontSize: 16,
       boxSizing: "border-box" as const,
@@ -4149,9 +4149,9 @@ const PrivateBookingModal = ({
     chip: (active: boolean) => ({
       padding: "6px 14px",
       borderRadius: 20,
-      border: `1.5px solid ${active ? C.red : "rgba(255,255,255,.18)"}`,
-      background: active ? "rgba(224,21,111,.22)" : "transparent",
-      color: active ? "#fff" : "#b0a0a8",
+      border: `1.5px solid ${active ? C.red : C.border}`,
+      background: active ? C.red : "#fff",
+      color: active ? "#fff" : C.grayLight,
       fontSize: 13,
       cursor: "pointer",
       fontWeight: active ? 700 : 400,
@@ -4364,7 +4364,7 @@ const PrivateBookingModal = ({
         position: "fixed",
         inset: 0,
         zIndex: 310,
-        background: "rgba(0,0,0,.85)",
+        background: "rgba(43,15,30,.55)",
         backdropFilter: "blur(8px)",
         overflowY: "auto",
         WebkitOverflowScrolling: "touch" as never,
@@ -5101,14 +5101,14 @@ const PrivateBookingModal = ({
           <div
             style={{
               background: msg.ok
-                ? "rgba(74,222,128,.12)"
-                : "rgba(224,21,111,.12)",
-              border: `1px solid ${msg.ok ? "#4ade80" : C.red}`,
+                ? "#ECFDF5"
+                : "#FEF2F2",
+              border: `1px solid ${msg.ok ? "#A7F3D0" : "#FECACA"}`,
               borderRadius: 10,
               padding: "12px 14px",
               marginBottom: 14,
               fontSize: 14,
-              color: msg.ok ? "#4ade80" : "#ffb7d0",
+              color: msg.ok ? "#047857" : "#991B1B",
               lineHeight: 1.6,
             }}
           >
@@ -8771,9 +8771,10 @@ const HomePage = ({
                   <button
                     style={{
                       borderRadius: 12,
-                      border: `1.5px solid #c060e0`,
-                      background: "rgba(160,60,200,0.45)",
-                      color: C.white,
+                      border: "none",
+                      background: "linear-gradient(135deg,#8B5CF6,#6D28D9)",
+                      color: "#fff",
+                      boxShadow: "0 12px 26px rgba(109,40,217,.28)",
                       cursor: "pointer",
                       fontWeight: 700,
                       fontSize: 14,
@@ -25968,9 +25969,10 @@ const TrainersPage = ({
                   <button
                     style={{
                       borderRadius: 12,
-                      border: `1px solid #c060e0`,
-                      background: "rgba(160,60,200,0.45)",
-                      color: C.white,
+                      border: "none",
+                      background: "linear-gradient(135deg,#8B5CF6,#6D28D9)",
+                      color: "#fff",
+                      boxShadow: "0 12px 26px rgba(109,40,217,.28)",
                       cursor: "pointer",
                       fontWeight: 700,
                       fontSize: 14,
