@@ -189,16 +189,16 @@ export default function ProfilePhoneCompletion() {
       {showReminder && (
         <div
           dir="rtl"
-          className="fixed left-1/2 top-1/2 z-[80] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-pink-300/30 bg-[#341627] p-4 text-white shadow-2xl sm:bottom-5 sm:left-auto sm:right-6 sm:top-auto sm:w-[390px] sm:translate-x-0 sm:translate-y-0"
+          className="fixed left-1/2 top-1/2 z-[80] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[#efc2d6] bg-white p-4 text-[#2b0f1e] shadow-[0_24px_60px_rgba(122,16,72,0.25)] sm:bottom-5 sm:left-auto sm:right-6 sm:top-auto sm:w-[390px] sm:translate-x-0 sm:translate-y-0"
           role="status"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pink-500/20 text-2xl">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#ffe4ef] text-2xl">
               ♡
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-bold">خلّي حسابك مكتمل وآمن</p>
-              <p className="mt-1 text-xs leading-6 text-pink-100/80">
+              <p className="mt-1 text-xs leading-6 text-[#6e4a5c]">
                 وثّقي رقم موبايلك بخطوة بسيطة علشان نكمّل بياناتك.
               </p>
               <button
@@ -209,7 +209,7 @@ export default function ProfilePhoneCompletion() {
                   setError("");
                   setOpen(true);
                 }}
-                className="mt-3 rounded-xl bg-pink-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-pink-400"
+                className="mt-3 rounded-full bg-gradient-to-r from-[#e0156f] to-[#ff2d87] px-5 py-2 text-sm font-bold text-white transition hover:opacity-90"
               >
                 توثيق رقم الهاتف
               </button>
@@ -218,7 +218,7 @@ export default function ProfilePhoneCompletion() {
               type="button"
               onClick={() => setDismissed(true)}
               aria-label="إخفاء التذكير مؤقتًا"
-              className="rounded-lg px-2 py-1 text-pink-100/70 hover:text-white"
+              className="rounded-lg px-2 py-1 text-[#a27a8e] hover:text-[#e0156f]"
             >
               ✕
             </button>
@@ -229,13 +229,13 @@ export default function ProfilePhoneCompletion() {
       {open && (
         <div
           dir="rtl"
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#2b0f1e]/55 p-4 backdrop-blur-sm"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="phone-verify-title"
-            className="w-full max-w-md rounded-3xl border border-pink-300/20 bg-[#2b1422] p-6 text-white shadow-2xl sm:p-8"
+            className="w-full max-w-md rounded-[32px] border border-[#efc2d6] bg-white p-6 text-[#2b0f1e] shadow-[0_30px_80px_rgba(43,15,30,0.3)] sm:p-8"
           >
             <div className="mb-5 flex items-center justify-between">
               <span className="text-3xl" aria-hidden="true">
@@ -245,7 +245,7 @@ export default function ProfilePhoneCompletion() {
                 type="button"
                 aria-label="إغلاق نافذة التحقق"
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-1 text-pink-100/70 hover:text-white"
+                className="rounded-lg px-3 py-1 text-[#a27a8e] hover:text-[#e0156f]"
               >
                 ✕
               </button>
@@ -264,7 +264,7 @@ export default function ProfilePhoneCompletion() {
                   : "وثّقي رقم موبايلك"}
             </h2>
 
-            <p className="mb-6 text-sm leading-7 text-pink-100/75">
+            <p className="mb-6 text-sm leading-7 text-[#6e4a5c]">
               {step === "success"
                 ? successComplete
                   ? "كل بيانات ملفك المطلوبة اكتملت. أهلًا بيكي في FitZone!"
@@ -298,13 +298,13 @@ export default function ProfilePhoneCompletion() {
                   onChange={(event) => setPhone(event.target.value)}
                   maxLength={18}
                   required
-                  className="w-full rounded-xl border border-pink-200/25 bg-white/10 px-4 py-3 text-left text-white outline-none focus:border-pink-400"
+                  className="w-full rounded-2xl border-2 border-[#f0c3d6] bg-[#fff7fa] px-4 py-3 text-left text-[#2b0f1e] outline-none focus:border-[#e0156f]"
                   dir="ltr"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-xl bg-pink-500 px-4 py-3 font-bold text-white disabled:opacity-50"
+                  className="w-full rounded-full bg-gradient-to-r from-[#e0156f] to-[#ff2d87] px-4 py-3 font-bold text-white shadow-[0_12px_26px_rgba(224,21,111,0.3)] disabled:opacity-50"
                 >
                   {busy ? "جاري الإرسال..." : "إرسال رمز التحقق"}
                 </button>
@@ -338,13 +338,13 @@ export default function ProfilePhoneCompletion() {
                     setCode(event.target.value.replace(/\D/g, ""))
                   }
                   placeholder="••••••"
-                  className="w-full rounded-xl border border-pink-200/25 bg-white/10 px-4 py-3 text-center text-xl tracking-[0.4em] text-white outline-none focus:border-pink-400"
+                  className="w-full rounded-2xl border-2 border-[#f0c3d6] bg-[#fff7fa] px-4 py-3 text-center text-2xl font-black tracking-[0.5em] text-[#2b0f1e] outline-none focus:border-[#e0156f]"
                   dir="ltr"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-xl bg-pink-500 px-4 py-3 font-bold text-white disabled:opacity-50"
+                  className="w-full rounded-full bg-gradient-to-r from-[#e0156f] to-[#ff2d87] px-4 py-3 font-bold text-white shadow-[0_12px_26px_rgba(224,21,111,0.3)] disabled:opacity-50"
                 >
                   {busy ? "جاري التحقق..." : "تأكيد رقم الهاتف"}
                 </button>
@@ -357,7 +357,7 @@ export default function ProfilePhoneCompletion() {
                     setCode("");
                     setError("");
                   }}
-                  className="w-full py-2 text-sm text-pink-200"
+                  className="w-full py-2 text-sm font-bold text-[#e0156f]"
                 >
                   تعديل الرقم أو إعادة إرسال الرمز
                 </button>
@@ -371,14 +371,14 @@ export default function ProfilePhoneCompletion() {
                   setOpen(false);
                   router.refresh();
                 }}
-                className="w-full rounded-xl bg-pink-500 px-4 py-3 font-bold text-white"
+                className="w-full rounded-full bg-gradient-to-r from-[#e0156f] to-[#ff2d87] px-4 py-3 font-bold text-white shadow-[0_12px_26px_rgba(224,21,111,0.3)]"
               >
                 {successComplete ? "رائع، شكرًا!" : "الذهاب إلى حسابي"}
               </button>
             )}
 
             {error && (
-              <p role="alert" className="mt-4 text-sm text-red-300">
+              <p role="alert" className="mt-4 rounded-xl bg-[#fef2f2] px-3 py-2 text-sm text-[#991b1b]">
                 {error}
               </p>
             )}

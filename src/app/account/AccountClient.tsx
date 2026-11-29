@@ -1,5 +1,6 @@
 "use client";
 import BodyMeasurementsPanel from "@/components/body-measurements/BodyMeasurementsPanel";
+import ProfileJourney from "./ProfileJourney";
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { buildFriendOfferAccountCheckoutPayload } from "@/lib/friend-offer-account-checkout";
@@ -276,23 +277,23 @@ const NOTIF_ICONS: Record<string, string> = {
 };
 
 const TABS = [
-  { id: "profile", label: "Profile", icon: "P" },
-  { id: "trainerProfile", label: "Trainer Profile", icon: "T" },
+  { id: "profile", label: "Profile", icon: "👤" },
+  { id: "trainerProfile", label: "Trainer Profile", icon: "🏋️‍♀️" },
   { id: "nutritionistProfile", label: "Nutrition Profile", icon: "🥗" },
   { id: "trainerDiscountCodes", label: "Trainer Codes", icon: "🎟" },
   { id: "staffDiscountCodes", label: "Staff Codes", icon: "🎟" },
   { id: "agentCommissions", label: "Commissions", icon: "💰" },
   { id: "privateSessions", label: "Private Sessions", icon: "🎯" },
   { id: "myPrivateSessions", label: "My Privates", icon: "📋" },
-  { id: "membership", label: "Membership", icon: "M" },
+  { id: "membership", label: "Membership", icon: "💳" },
   { id: "offerBox", label: "Purchased offers", icon: "🎁" },
-  { id: "bookings", label: "Bookings", icon: "B" },
+  { id: "bookings", label: "Bookings", icon: "📅" },
   { id: "nutrition", label: "Nutrition", icon: "🥗" },
-  { id: "orders", label: "Orders", icon: "O" },
-  { id: "wallet", label: "Wallet", icon: "W" },
-  { id: "reviews", label: "Reviews", icon: "R" },
-  { id: "notifications", label: "Notifications", icon: "N" },
-  { id: "complaints", label: "Complaints", icon: "C" },
+  { id: "orders", label: "Orders", icon: "🛍️" },
+  { id: "wallet", label: "Wallet", icon: "👛" },
+  { id: "reviews", label: "Reviews", icon: "⭐" },
+  { id: "notifications", label: "Notifications", icon: "🔔" },
+  { id: "complaints", label: "Complaints", icon: "💬" },
 ] as const;
 type TabId =
   | "profile"
@@ -1633,7 +1634,7 @@ function MembershipTab({ membership, pendingPayment }: { membership: AccountData
     <div className="space-y-5">
       {pendingBanner}
       {/* Main plan card */}
-      <div className="bg-gradient-to-br from-red-950/40 to-black border border-red-600/40 rounded-2xl p-6">
+      <div className="fz-mem-hero bg-gradient-to-br from-red-950/40 to-black border border-red-600/40 rounded-2xl p-6">
         <div className="flex items-start justify-between mb-4">
           <div>
             <div className="text-gray-400 text-xs mb-1">{t("باقتك الحالية", "Your current plan")}</div>
@@ -1979,7 +1980,7 @@ function AccountMembershipTab({
     <div className="space-y-5">
       {pendingBanner}
       {currentMembership ? (
-        <div className="bg-gradient-to-br from-red-950/40 to-black border border-red-600/40 rounded-2xl p-6">
+        <div className="fz-mem-hero bg-gradient-to-br from-red-950/40 to-black border border-red-600/40 rounded-2xl p-6">
           <div className="flex items-start justify-between gap-4 mb-4 flex-wrap">
             <div>
               <div className="text-gray-400 text-xs mb-1">{t("اشتراكك الحالي", "Your current membership")}</div>
@@ -4308,12 +4309,42 @@ function WalletTab({
     }
   };
 
+  const credits = wallet.transactions.filter((tx) => tx.type === "credit").reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+  const debits = wallet.transactions.filter((tx) => tx.type !== "credit").reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+  const cur = lang === "en" ? "EGP" : "ج.م";
+  const pointsValue = Math.round(rewards.points * pointValueEGP * 100) / 100;
+  const tierProgress = tier.next ? Math.min(100, (rewards.points / tier.next) * 100) : 100;
+
   return (
-    <div className="space-y-5">
-      {/* Toggle */}
-      <div className="flex gap-2">
-        {[["wallet", t("💳 المحفظة", "💳 Wallet")], ["points", t("🏅 الفيتزونات", "🏅 Points")]].map(([v, l]) => (
-          <button key={v} onClick={() => setActiveSection(v as typeof activeSection)} className={`px-5 py-2 rounded-xl text-sm font-bold transition-colors ${activeSection === v ? "bg-red-600 text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"}`}>
+    <div className="fz-wallet space-y-5">
+      {/* Hero: wallet balance + FitZonas side by side */}
+      <div className="fz-wallet-hero">
+        <div className="fz-wallet-card">
+          <div className="fz-wallet-card-top">
+            <span>{t("محفظة FIT ZONE", "FIT ZONE wallet")}</span>
+            <span aria-hidden="true">👛</span>
+          </div>
+          <div className="fz-wallet-balance">
+            <b>{formatMoney(wallet.balance, lang)}</b>
+            <em>{lang === "en" ? "EGP" : "جنيه"}</em>
+          </div>
+          <div className="fz-wallet-card-foot">
+            <span>▲ {t("إيداعات", "In")} {formatMoney(credits, lang)} {cur}</span>
+            <span>▼ {t("مدفوعات", "Out")} {formatMoney(debits, lang)} {cur}</span>
+          </div>
+          <span className="fz-wallet-chip" aria-hidden="true" />
+        </div>
+        <button type="button" className={`fz-points-card${activeSection === "points" ? " is-on" : ""}`} onClick={() => setActiveSection("points")}>
+          <span className="fz-points-top">🏅 {t("فيتزونات الولاء", "FitZonas")}</span>
+          <b>{formatMoney(rewards.points, lang)}</b>
+          <small>{t(`تساوي ${formatMoney(pointsValue, lang)} ج.م`, `≈ ${formatMoney(pointsValue, lang)} EGP`)}</small>
+          <span className="fz-points-tier">{getTierLabel(rewards.tier, lang)}</span>
+        </button>
+      </div>
+
+      <div className="fz-wallet-tabs" role="tablist">
+        {([["wallet", t("💳 المحفظة", "💳 Wallet")], ["points", t("🏅 الفيتزونات", "🏅 FitZonas")]] as const).map(([v, l]) => (
+          <button key={v} role="tab" aria-selected={activeSection === v} onClick={() => setActiveSection(v)} className={activeSection === v ? "is-on" : ""}>
             {l}
           </button>
         ))}
@@ -4321,37 +4352,35 @@ function WalletTab({
 
       {activeSection === "wallet" && (
         <>
-          {/* Balance card */}
-          <div className="bg-gradient-to-br from-blue-950/40 to-black border border-blue-500/30 rounded-2xl p-6 text-center">
-            <div className="text-gray-400 text-sm mb-1">{t("رصيد المحفظة", "Wallet balance")}</div>
-            <div className="text-4xl font-black text-white mb-1">{formatMoney(wallet.balance, lang)}</div>
-            <div className="text-gray-400">{lang === "en" ? "EGP" : "جنيه مصري"}</div>
-          </div>
-
-          <div className={CARD}>
-              <h4 className="text-white font-black mb-3">{t("شحن المحفظة", "Top up wallet")}</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-                {TOPUP_AMOUNTS.map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => {
-                      setSelectedAmount(v);
-                      setCustomAmount("");
-                      setLastTx(null);
-                      setPayError(null);
-                    }}
-                    className={`text-white font-bold py-3 rounded-xl text-sm transition-colors ${selectedAmount === v ? "bg-blue-600" : "bg-gray-800 hover:bg-blue-600"}`}
-                  >
-                    {formatMoney(v, lang)} {lang === "en" ? "EGP" : "ج.م"}
-                  </button>
-                ))}
-              </div>
+          <div className="fz-wallet-panel">
+            <div className="fz-wallet-panel-head">
+              <h4>{t("اشحني محفظتك", "Top up your wallet")}</h4>
+              <span>{t("ادفعي بيها اشتراكاتك ومشترياتك بضغطة", "Pay for memberships and orders in one tap")}</span>
+            </div>
+            <div className="fz-topup-grid">
+              {TOPUP_AMOUNTS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => {
+                    setSelectedAmount(v);
+                    setCustomAmount("");
+                    setLastTx(null);
+                    setPayError(null);
+                  }}
+                  className={`fz-topup${selectedAmount === v && !customAmount ? " is-on" : ""}`}
+                >
+                  <b>{formatMoney(v, lang)}</b>
+                  <small>{cur}</small>
+                </button>
+              ))}
+            </div>
+            <div className="fz-topup-custom">
               <input
                 type="number"
                 min={MIN_WALLET_TOPUP_AMOUNT}
                 step="1"
-                placeholder={t("مبلغ مخصص...", "Custom amount...")}
-                className={`${INPUT} mb-3`}
+                placeholder={t("أو اكتبي مبلغ تاني…", "Or type another amount…")}
                 dir="ltr"
                 value={customAmount}
                 onChange={(e) => {
@@ -4362,43 +4391,51 @@ function WalletTab({
                   setPayError(null);
                 }}
               />
-              <button
-                onClick={() => startTopup()}
-                disabled={paying}
-                className="w-full min-h-[44px] bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-black px-4 py-3 rounded-xl text-sm"
-              >
-                {t("الدفع عبر Paymob", "Pay with Paymob")}
-              </button>
-              {payError && <div className="mt-2 text-xs text-red-400">{payError}</div>}
-              {lastTx?.id && (
-                <div className="mt-2 text-xs text-gray-400">
-                  {t("تم إنشاء معاملة الشحن. يمكنك متابعة التأكيد من هنا:", "Top-up transaction created. You can continue verification here:")}{" "}
-                  <a className="text-pink-300 underline" href={`/payment/verify?transactionId=${lastTx.id}`}>
-                    {t("صفحة التحقق من الدفع", "Payment verification page")}
-                  </a>
-                </div>
-              )}
+              <span>{cur}</span>
+            </div>
+            <button type="button" onClick={() => startTopup()} disabled={paying || effectiveAmount <= 0} className="fz-topup-pay">
+              {paying
+                ? t("جارٍ التحويل للدفع…", "Opening payment…")
+                : effectiveAmount > 0
+                  ? t(`اشحني ${formatMoney(effectiveAmount, lang)} ج.م`, `Top up ${formatMoney(effectiveAmount, lang)} EGP`)
+                  : t("اختاري مبلغ", "Choose an amount")}
+            </button>
+            <p className="fz-topup-note">🔒 {t("الدفع آمن عن طريق Paymob (كارت أو محفظة إلكترونية).", "Secure payment via Paymob (card or e-wallet).")}</p>
+            {payError && <div className="fz-wallet-err">{payError}</div>}
+            {lastTx?.id && (
+              <div className="fz-topup-note">
+                {t("اتعملت عملية الشحن. تقدري تتابعي التأكيد من هنا:", "Top-up created. You can follow the confirmation here:")}{" "}
+                <a className="text-pink-300 underline" href={`/payment/verify?transactionId=${lastTx.id}`}>
+                  {t("صفحة التحقق من الدفع", "Payment verification page")}
+                </a>
+              </div>
+            )}
           </div>
 
-          {/* Transactions */}
-          <div className={CARD}>
-            <h4 className="text-white font-black mb-4">{t("سجل المعاملات", "Transaction history")}</h4>
-            <div className="space-y-3">
+          <div className="fz-wallet-panel">
+            <div className="fz-wallet-panel-head">
+              <h4>{t("سجل المعاملات", "Transaction history")}</h4>
+              <span>{wallet.transactions.length.toLocaleString(lang === "en" ? "en-US" : "ar-EG")} {t("عملية", "items")}</span>
+            </div>
+            <div className="fz-tx-list">
               {wallet.transactions.map((tx) => (
-                <div key={tx.id} className="flex items-center gap-3 py-2 border-b border-gray-800/60 last:border-0">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-black ${tx.type === "credit" ? "bg-green-900/40 text-green-400" : "bg-red-900/40 text-red-400"}`}>
-                    {tx.type === "credit" ? "+" : "-"}
+                <div key={tx.id} className={`fz-tx${tx.type === "credit" ? " is-in" : " is-out"}`}>
+                  <span className="fz-tx-icon" aria-hidden="true">{tx.type === "credit" ? "↓" : "↑"}</span>
+                  <div className="fz-tx-body">
+                    <b>{tx.description}</b>
+                    <small>{format(new Date(tx.createdAt), "d MMM yyyy", { locale: lang === "en" ? enUS : ar })}</small>
                   </div>
-                  <div className="flex-1">
-                    <div className="text-gray-300 text-sm">{tx.description}</div>
-                    <div className="text-gray-600 text-xs">{format(new Date(tx.createdAt), "d MMM yyyy", { locale: lang === "en" ? enUS : ar })}</div>
-                  </div>
-                  <span className={`font-black text-sm ${tx.type === "credit" ? "text-green-400" : "text-red-400"}`}>
-                    {tx.type === "credit" ? "+" : "-"}{formatMoney(Math.abs(tx.amount), lang)} {lang === "en" ? "EGP" : "ج.م"}
+                  <span className="fz-tx-amt" dir="ltr">
+                    {tx.type === "credit" ? "+" : "−"}{formatMoney(Math.abs(tx.amount), lang)} {cur}
                   </span>
                 </div>
               ))}
-              {wallet.transactions.length === 0 && <p className="text-gray-600 text-sm text-center py-4">{t("لا يوجد معاملات", "No transactions")}</p>}
+              {wallet.transactions.length === 0 && (
+                <div className="fz-wallet-empty">
+                  <span aria-hidden="true">🧾</span>
+                  {t("لسه مفيش معاملات. أول ما تشحني أو تدفعي هتظهر هنا.", "No transactions yet. Top-ups and payments will appear here.")}
+                </div>
+              )}
             </div>
           </div>
         </>
@@ -4406,87 +4443,73 @@ function WalletTab({
 
       {activeSection === "points" && (
         <>
-          {/* Points & tier card */}
-          <div className={`${tier.bg} border ${tier.border} rounded-2xl p-6`}>
-            <div className="flex items-center justify-between mb-4">
+          <div className="fz-wallet-panel fz-tier">
+            <div className="fz-tier-head">
               <div>
-                <div className="text-gray-400 text-xs mb-1">{t("مستواك", "Your tier")}</div>
-                <div className={`text-2xl font-black ${tier.color}`}>
+                <small>{t("مستواك", "Your tier")}</small>
+                <b>
                   {getTierLabel(rewards.tier, lang)}
                   {rewards.tier === "platinum" && " 👑"}
-                  {rewards.tier === "gold"     && " 🥇"}
-                  {rewards.tier === "silver"   && " 🥈"}
-                  {rewards.tier === "bronze"   && " 🥉"}
-                </div>
+                  {rewards.tier === "gold" && " 🥇"}
+                  {rewards.tier === "silver" && " 🥈"}
+                  {rewards.tier === "bronze" && " 🥉"}
+                </b>
               </div>
-              <div className="text-center">
-                <div className="text-3xl font-black text-white">{rewards.points.toLocaleString("ar-EG")}</div>
-                <div className="text-gray-400 text-xs">{t("فيتزونة", "FitZonas")}</div>
+              <div className="fz-tier-pts">
+                <b>{formatMoney(rewards.points, lang)}</b>
+                <small>{t("فيتزونة", "FitZonas")}</small>
               </div>
             </div>
-
-            {tier.next && (
+            {tier.next ? (
               <>
-                <div className="flex justify-between text-xs text-gray-400 mb-1">
-                  <span>{t("تقدمك للمستوى التالي", "Progress to next tier")}</span>
-                  <span>{formatMoney(tier.next - rewards.points, lang)} {t("فيتزونة متبقية", "FitZonas left")}</span>
-                </div>
-                <div className="h-2 bg-black/40 rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full ${tier.color.replace("text-", "bg-")}`} style={{ width: `${Math.min(100, (rewards.points / tier.next) * 100)}%` }} />
+                <div className="fz-tier-bar"><span style={{ width: `${tierProgress}%` }} /></div>
+                <div className="fz-tier-meta">
+                  <span>{t("تقدمك للمستوى الجاي", "Progress to next tier")}</span>
+                  <span>{formatMoney(Math.max(0, tier.next - rewards.points), lang)} {t("فيتزونة فاضلين", "FitZonas to go")}</span>
                 </div>
               </>
-            )}
-
-            <div className="mt-4 pt-4 border-t border-white/10 text-center">
-              <div className="text-gray-400 text-xs">{t("قيمة فيتزوناتك", "FitZonas value")}</div>
-              <div className="text-yellow-400 font-black text-xl">{formatMoney(Math.round(rewards.points * pointValueEGP * 100) / 100, lang)} {lang === "en" ? "EGP" : "ج.م"}</div>
+            ) : null}
+            <div className="fz-tier-value">
+              {t("قيمة فيتزوناتك", "Your FitZonas are worth")} <b>{formatMoney(pointsValue, lang)} {cur}</b>
             </div>
           </div>
 
-          {/* Convert points to wallet */}
-          {rewards.points > 0 && (
-            <ConvertPointsCard points={rewards.points} lang={lang} />
-          )}
+          {rewards.points > 0 && <ConvertPointsCard points={rewards.points} lang={lang} />}
 
-          {/* Points history */}
-          <div className={CARD}>
-            <h4 className="text-white font-black mb-4">{t("تاريخ الفيتزونات", "FitZonas history")}</h4>
-            <div className="space-y-3">
+          <div className="fz-wallet-panel">
+            <div className="fz-wallet-panel-head">
+              <h4>{t("تاريخ الفيتزونات", "FitZonas history")}</h4>
+            </div>
+            <div className="fz-tx-list">
               {rewards.history.map((h) => (
-                <div key={h.id} className="flex items-center gap-3 py-2 border-b border-gray-800/60 last:border-0">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${h.points >= 0 ? "bg-yellow-900/40 text-yellow-400" : "bg-gray-800 text-gray-400"}`}>
-                    {h.points >= 0 ? "+" : ""}
+                <div key={h.id} className={`fz-tx${h.points >= 0 ? " is-pts" : " is-out"}`}>
+                  <span className="fz-tx-icon" aria-hidden="true">{h.points >= 0 ? "★" : "−"}</span>
+                  <div className="fz-tx-body">
+                    <b>{REASON_LABELS[h.reason] ?? h.reason}</b>
+                    <small>{format(new Date(h.createdAt), "d MMM yyyy", { locale: lang === "en" ? enUS : ar })}</small>
                   </div>
-                  <div className="flex-1">
-                    <div className="text-gray-300 text-sm">{REASON_LABELS[h.reason] ?? h.reason}</div>
-                    <div className="text-gray-600 text-xs">{format(new Date(h.createdAt), "d MMM yyyy", { locale: lang === "en" ? enUS : ar })}</div>
-                  </div>
-                  <span className={`font-black text-sm ${h.points >= 0 ? "text-yellow-400" : "text-gray-500"}`}>
-                    {h.points >= 0 ? "+" : ""}{h.points}
-                  </span>
+                  <span className="fz-tx-amt" dir="ltr">{h.points >= 0 ? "+" : ""}{h.points}</span>
                 </div>
               ))}
+              {rewards.history.length === 0 && (
+                <div className="fz-wallet-empty">
+                  <span aria-hidden="true">🏅</span>
+                  {t("احضري كلاساتك واشتركي وهتلاقي فيتزوناتك هنا.", "Attend classes and subscribe to collect FitZonas.")}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Referral */}
           {referral && (
-            <div className="bg-yellow-950/20 border border-yellow-500/30 rounded-2xl p-5">
-              <h4 className="text-white font-black mb-2">{t("🎁 كود الإحالة الخاص بك", "🎁 Your referral code")}</h4>
-              <p className="text-gray-400 text-sm mb-4">{t("شارك كودك مع صديقاتك واحصلي على مكافأة مالية عند اشتراك كل عضوة جديدة", "Share your code with friends and earn a cash reward when each new member subscribes")}</p>
-              <div className="flex gap-2 flex-wrap">
-                <div className="flex-1 min-w-[120px] bg-black border border-yellow-500/30 rounded-xl px-4 py-2.5 text-yellow-400 font-black text-center tracking-widest" dir="ltr">
-                  {referral.code}
-                </div>
-                <button onClick={copyCode} className={`px-4 rounded-xl font-bold text-sm transition-colors ${copied ? "bg-green-600 text-white" : "bg-yellow-500 hover:bg-yellow-400 text-black"}`}>
-                  {copied ? t("✅ تم", "✅ Copied") : t("📋 الكود", "📋 Code")}
-                </button>
-                <button onClick={copyLink} className={`px-4 rounded-xl font-bold text-sm transition-colors ${copiedLink ? "bg-green-600 text-white" : "bg-yellow-700/60 hover:bg-yellow-700 text-yellow-200"}`}>
-                  {copiedLink ? t("✅ تم", "✅ Copied") : t("🔗 اللينك", "🔗 Link")}
-                </button>
+            <div className="fz-wallet-panel fz-ref">
+              <div className="fz-wallet-panel-head">
+                <h4>🎁 {t("كود الإحالة بتاعك", "Your referral code")}</h4>
+                <span>{t("إجمالي اللي كسبتيه", "Total earned")}: <b>{formatMoney(referral.totalEarned, lang)} {cur}</b></span>
               </div>
-              <div className="mt-3 text-center text-gray-400 text-xs">
-                {t("إجمالي ما كسبته", "Total earned")}: <span className="text-yellow-400 font-black">{formatMoney(referral.totalEarned, lang)} {lang === "en" ? "EGP" : "ج.م"}</span>
+              <div className="fz-ref-row">
+                <div className="fz-ref-code" dir="ltr">{referral.code}</div>
+                <button type="button" onClick={copyCode} className="fz-ref-btn">{copied ? t("✅ اتنسخ", "✅ Copied") : t("📋 الكود", "📋 Code")}</button>
+                <button type="button" onClick={copyLink} className="fz-ref-btn">{copiedLink ? t("✅ اتنسخ", "✅ Copied") : t("🔗 اللينك", "🔗 Link")}</button>
               </div>
             </div>
           )}
@@ -7866,7 +7889,13 @@ export default function AccountClient({ data }: { data: AccountData }) {
         {friendOffersLoading ? null : null}
 
         {/* Onboarding card — shown above tabs */}
-        <OnboardingCard data={data} onRewardClaimed={setCongratsMsg} />
+        <ProfileJourney
+          lang={lang}
+          user={data.user}
+          onboarding={data.onboarding}
+          referralCode={data.referral?.code ?? null}
+          onRewardClaimed={setCongratsMsg}
+        />
 
         <div className="flex flex-col gap-6 lg:flex-row">
           {/* Sidebar tabs */}
