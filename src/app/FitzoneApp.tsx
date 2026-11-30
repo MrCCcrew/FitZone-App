@@ -12867,7 +12867,7 @@ const MembershipsPage = ({
                   <div
                     key={question.id}
                     className="card"
-                    style={{ padding: 16 }}
+                    style={{ padding: 16, border: "1.5px solid #E28AB2" }}
                   >
                     <div
                       style={{
@@ -12899,7 +12899,7 @@ const MembershipsPage = ({
                           padding: "9px 20px",
                           minHeight: 40,
                           borderRadius: 999,
-                          borderColor: answer === true ? C.red : C.border,
+                          borderColor: answer === true ? C.red : "#E28AB2",
                           color: answer === true ? C.red : C.gray,
                           background:
                             answer === true
@@ -12922,7 +12922,7 @@ const MembershipsPage = ({
                           padding: "9px 20px",
                           minHeight: 40,
                           borderRadius: 999,
-                          borderColor: answer === false ? C.red : C.border,
+                          borderColor: answer === false ? C.red : "#E28AB2",
                           color: answer === false ? C.red : C.gray,
                           background:
                             answer === false
@@ -12955,7 +12955,7 @@ const MembershipsPage = ({
                           style={{
                             width: "100%",
                             borderRadius: 10,
-                            border: `1px solid ${C.border}`,
+                            border: "1px solid #E28AB2",
                             background: C.bgCard2,
                             color: C.white,
                             fontSize: 13,
@@ -12988,6 +12988,7 @@ const MembershipsPage = ({
                   marginTop: 18,
                   padding: 14,
                   background: "rgba(224,21,111,.06)",
+                  border: "1.5px solid #E28AB2",
                 }}
               >
                 <div
