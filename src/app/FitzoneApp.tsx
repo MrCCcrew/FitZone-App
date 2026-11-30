@@ -781,39 +781,39 @@ const css = `
 
   .noise-overlay::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;}
 
-  .schedule-shell{background:#fff;border-radius:32px;padding:30px 26px;border:1px solid ${C.border};position:relative;box-shadow:0 24px 60px rgba(122,16,72,.08);font-family:var(--fz-font);}
+  .schedule-shell{background:#fff;border-radius:32px;padding:30px 26px;border:1px solid #EDB3CC;position:relative;box-shadow:0 24px 60px rgba(122,16,72,.08);font-family:var(--fz-font);}
   .schedule-shell::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 50% 35% at 0% 0%,rgba(224,21,111,.06),transparent),radial-gradient(ellipse 45% 35% at 100% 100%,rgba(176,16,90,.05),transparent);pointer-events:none;z-index:0;}
   .schedule-shell > *{position:relative;z-index:1;}
   .schedule-title{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:24px;text-align:center;}
   .schedule-title h2{font-family:var(--fz-display);font-size:32px;font-weight:900;color:${C.white};line-height:1.3;}
-  .schedule-title span{background:${C.blush};color:${C.redText};border-radius:999px;padding:6px 20px;font-size:14px;font-weight:800;}
+  .schedule-title span{background:#FFD6E8;color:${C.redText};border-radius:999px;padding:6px 20px;font-size:14px;font-weight:800;}
   .schedule-scroll{overflow-x:auto;overflow-y:auto;max-height:min(560px,68dvh);max-width:100%;scrollbar-width:thin;scrollbar-color:${C.red}55 transparent;scroll-padding-inline-start:var(--schedule-day-col,68px);}
   .schedule-scroll::-webkit-scrollbar{height:5px;width:5px;}
   .schedule-scroll::-webkit-scrollbar-track{background:transparent;}
   .schedule-scroll::-webkit-scrollbar-thumb{background:${C.red}55;border-radius:99px;}
-  .schedule-outer{border-radius:20px;overflow:hidden;border:1px solid ${C.border};--schedule-col-min:130px;--schedule-day-col:68px;}
+  .schedule-outer{border-radius:20px;overflow:hidden;border:1px solid #EDB3CC;--schedule-col-min:130px;--schedule-day-col:68px;}
   .schedule-table{border-collapse:collapse;background:#fff;min-width:100%;}
   .schedule-table th,.schedule-table td{display:table-cell;vertical-align:top;}
-  .schedule-cell{border-right:1px solid ${C.border};border-top:1px solid ${C.border};padding:10px 8px;text-align:center;}
-  .schedule-cell.time{background:${C.bgCard2};font-family:var(--fz-display);font-weight:800;font-size:12px;color:${C.white};min-width:var(--schedule-col-min,130px);padding:12px 8px;vertical-align:middle;position:sticky;top:0;z-index:4;}
+  .schedule-cell{border-right:1px solid #EDB3CC;border-top:1px solid #EDB3CC;padding:10px 8px;text-align:center;}
+  .schedule-cell.time{background:#FFDCEB;font-family:var(--fz-display);font-weight:800;font-size:12px;color:${C.white};min-width:var(--schedule-col-min,130px);padding:12px 8px;vertical-align:middle;position:sticky;top:0;z-index:4;}
   .schedule-cell.time span{font-size:11px;color:${C.gray};font-weight:600;display:block;margin-top:2px;font-family:var(--fz-font);}
-  .schedule-cell.day{background:#FFF7FA;color:${C.berryDeep};font-weight:800;font-size:13px;position:sticky;right:0;z-index:3;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1px 0 0 ${C.border};padding:10px 4px;vertical-align:middle;text-align:center;}
+  .schedule-cell.day{background:#FFE6F0;color:${C.berryDeep};font-weight:800;font-size:13px;position:sticky;right:0;z-index:3;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1px 0 0 #EDB3CC;padding:10px 4px;vertical-align:middle;text-align:center;}
   @media(min-width:768px){.schedule-outer{--schedule-day-col:76px;}.schedule-cell.time{font-size:14px;}.schedule-cell.day{font-size:14px;}}
-  .schedule-cell.day-head{background:${C.blush};color:${C.redText};font-weight:800;font-size:12px;position:sticky;top:0;right:0;z-index:7;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1px 0 0 ${C.border};vertical-align:middle;}
+  .schedule-cell.day-head{background:#FFCCE2;color:${C.redText};font-weight:800;font-size:12px;position:sticky;top:0;right:0;z-index:7;width:var(--schedule-day-col,68px);min-width:var(--schedule-day-col,68px);max-width:var(--schedule-day-col,68px);box-shadow:-1px 0 0 #EDB3CC;vertical-align:middle;}
   .schedule-block{margin-top:22px;}
   .schedule-block:first-child{margin-top:0;}
-  .schedule-block-title{display:inline-flex;align-items:center;gap:8px;color:${C.redText};font-family:var(--fz-display);font-weight:800;font-size:16px;margin-bottom:12px;padding:6px 16px;border-radius:999px;background:${C.bgCard2};}
+  .schedule-block-title{display:inline-flex;align-items:center;gap:8px;color:${C.redText};font-family:var(--fz-display);font-weight:800;font-size:16px;margin-bottom:12px;padding:6px 16px;border-radius:999px;background:#FFDCEB;}
   .schedule-slot-box{width:100%;display:flex;flex-direction:column;gap:5px;}
   .schedule-multi-hint{width:100%;height:3px;border-radius:2px;background:${C.red}88;margin-bottom:3px;}
-  .schedule-slot-item{width:100%;border-radius:14px;padding:10px 8px;border:1px solid ${C.border};background:#FFF7FA;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;justify-content:center;font-family:var(--fz-font);}
-  .schedule-slot-item:hover:not(.disabled){background:${C.blush};border-color:${C.red}66;box-shadow:0 6px 16px rgba(224,21,111,.12);transform:translateY(-1px);}
+  .schedule-slot-item{width:100%;border-radius:14px;padding:10px 8px;border:1px solid #EDB3CC;background:#FFEAF3;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;justify-content:center;font-family:var(--fz-font);}
+  .schedule-slot-item:hover:not(.disabled){background:#FFD6E8;border-color:${C.red}66;box-shadow:0 6px 16px rgba(224,21,111,.12);transform:translateY(-1px);}
   .schedule-slot-item.selected{border-color:${C.red};background:${C.red};box-shadow:0 8px 20px rgba(224,21,111,.28);}
   .schedule-slot-item.disabled{cursor:not-allowed;opacity:.45;background:#F7F1F4;border-color:transparent;}
   .schedule-item-title{color:${C.white};font-weight:800;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
   .schedule-slot-item.selected .schedule-item-title{color:#fff;}
-  .schedule-item-tag{display:block;background:#fff;color:${C.redText};font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid ${C.border};word-break:break-word;max-width:100%;line-height:1.4;}
+  .schedule-item-tag{display:block;background:#fff;color:${C.redText};font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid #EDB3CC;word-break:break-word;max-width:100%;line-height:1.4;}
   .schedule-slot-item.selected .schedule-item-tag{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35);}
-  .schedule-empty{color:${C.border};font-size:18px;font-weight:300;text-align:center;}
+  .schedule-empty{color:#EDB3CC;font-size:18px;font-weight:300;text-align:center;}
   .today-classes-carousel{position:relative;overflow:hidden;padding:6px 0;direction:ltr;}
   .today-classes-carousel::before,.today-classes-carousel::after{content:'';position:absolute;top:0;bottom:0;width:72px;z-index:2;pointer-events:none;}
   .today-classes-carousel::before{left:0;background:linear-gradient(to right,${C.bg},rgba(255,245,248,0));}
@@ -13039,7 +13039,7 @@ const MembershipsPage = ({
               maxWidth: 1060,
               width: "100%",
               boxShadow: "0 24px 60px rgba(0,0,0,.45)",
-              border: `1px solid ${C.border}`,
+              border: `1px solid #EDB3CC`,
               marginTop: "auto",
               marginBottom: "auto",
             }}
@@ -13128,8 +13128,8 @@ const MembershipsPage = ({
                     display: "flex",
                     alignItems: "flex-start",
                     gap: 8,
-                    background: C.blush,
-                    border: `1px solid ${C.border}`,
+                    background: "#FFD6E8",
+                    border: `1px solid #EDB3CC`,
                     borderRadius: 10,
                     padding: "10px 14px",
                     marginBottom: 16,
@@ -13372,7 +13372,7 @@ const MembershipsPage = ({
                       <div
                         style={{
                           background: C.bgCard2,
-                          border: `1px solid ${C.border}`,
+                          border: `1px solid #EDB3CC`,
                           borderRadius: 14,
                           padding: 18,
                           color: C.gray,
@@ -13399,7 +13399,7 @@ const MembershipsPage = ({
                           style={{
                             padding: "10px 20px",
                             borderRadius: 10,
-                            border: `1px solid ${C.border}`,
+                            border: `1px solid #EDB3CC`,
                             background: "transparent",
                             color: C.gray,
                             cursor: "pointer",
@@ -13473,7 +13473,7 @@ const MembershipsPage = ({
                             style={{
                               padding: "18px 12px",
                               borderRadius: 14,
-                              border: `2px solid ${daysPerWeek === n ? C.red : C.border}`,
+                              border: `2px solid ${daysPerWeek === n ? C.red : "#EDB3CC"}`,
                               background:
                                 daysPerWeek === n
                                   ? "rgba(224,21,111,.10)"
@@ -13501,7 +13501,7 @@ const MembershipsPage = ({
                                 background:
                                   daysPerWeek === n
                                     ? "linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%)"
-                                    : C.blush,
+                                    : "#FFD6E8",
                               }}
                             >
                               {n}
@@ -13524,8 +13524,8 @@ const MembershipsPage = ({
                     {daysPerWeek && (
                       <div
                         style={{
-                          background: C.blush,
-                          border: `1px solid ${C.border}`,
+                          background: "#FFD6E8",
+                          border: `1px solid #EDB3CC`,
                           borderRadius: 10,
                           padding: 12,
                           color: C.redText,
@@ -13551,7 +13551,7 @@ const MembershipsPage = ({
                         style={{
                           padding: "10px 20px",
                           borderRadius: 10,
-                          border: `1px solid ${C.border}`,
+                          border: `1px solid #EDB3CC`,
                           background: "transparent",
                           color: C.gray,
                           cursor: "pointer",
@@ -13575,7 +13575,7 @@ const MembershipsPage = ({
                           border: "none",
                           background: daysPerWeek
                             ? C.red
-                            : C.blush,
+                            : "#FFD6E8",
                           color: daysPerWeek ? "#fff" : C.redText,
                           cursor: daysPerWeek ? "pointer" : "not-allowed",
                           fontWeight: 700,
@@ -13642,7 +13642,7 @@ const MembershipsPage = ({
                         ← تغيير الأيام
                       </button>
                     )}
-                    <div style={{ color: C.redText, background: C.blush, borderRadius: 999, padding: "4px 12px", fontSize: 12, fontWeight: 800 }}>
+                    <div style={{ color: C.redText, background: "#FFD6E8", borderRadius: 999, padding: "4px 12px", fontSize: 12, fontWeight: 800 }}>
                       تم اختيار {scheduleSelections.length}
                     </div>
                   </div>
