@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { canAccessAdminFeature } from "@/lib/admin-permissions";
+import { formatTime12Hour } from "@/lib/time-format";
 
 export const dynamic = "force-dynamic";
 
@@ -120,11 +121,11 @@ export async function GET() {
             : "طلب تغيير موعد حجز",
         description:
           request.requestType === "past_absence_makeup"
-            ? `${request.booking.schedule.class.name}: تعويض حصة سابقة → ${request.targetSchedule.time}. ` +
+            ? `${request.booking.schedule.class.name}: تعويض حصة سابقة → ${formatTime12Hour(request.targetSchedule.time)}. ` +
               `السبب: ${request.absenceReason || "-"}`
             : `${request.booking.schedule.class.name}: ` +
-              `${request.booking.schedule.time} → ` +
-              `${request.targetSchedule.time}`,
+              `${formatTime12Hour(request.booking.schedule.time)} → ` +
+              `${formatTime12Hour(request.targetSchedule.time)}`,
         createdAt: request.requestedAt.toISOString(),
         priority: "normal",
         actionSection: "bookings",

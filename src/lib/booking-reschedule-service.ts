@@ -19,6 +19,7 @@ import {
   getFrozenMaxSessionsPerDay,
   getFrozenRequireDistinctClassesPerDay,
 } from "@/lib/booking/booking-policy";
+import { formatTime12Hour } from "@/lib/time-format";
 
 export type BookingRescheduleRequestType =
   | "upcoming_change"
@@ -701,10 +702,10 @@ export async function createBookingRescheduleRequest(input: {
               isPastAbsence
                 ? `${member?.name ?? "عضو"} طلب تعويض حصة سابقة "${booking.schedule.class.name}". ` +
                   `سبب عدم الحضور: ${input.absenceReason?.trim() || "-"}. ` +
-                  `الموعد المطلوب ${targetSchedule.time} بتاريخ ${targetSchedule.date.toLocaleDateString("ar-EG")}.`
+                  `الموعد المطلوب ${formatTime12Hour(targetSchedule.time)} بتاريخ ${targetSchedule.date.toLocaleDateString("ar-EG")}.`
                 : `${member?.name ?? "عضو"} طلب تغيير موعد ` +
                   `"${booking.schedule.class.name}" ` +
-                  `إلى ${targetSchedule.time} بتاريخ ` +
+                  `إلى ${formatTime12Hour(targetSchedule.time)} بتاريخ ` +
                   `${targetSchedule.date.toLocaleDateString("ar-EG")}.`,
             type: "warning",
           },
@@ -723,10 +724,10 @@ export async function createBookingRescheduleRequest(input: {
       body:
         isPastAbsence
           ? `تم إرسال طلب تعويض الحصة السابقة إلى الإدارة للمراجعة. ` +
-            `الموعد المطلوب ${targetSchedule.time} بتاريخ ${targetSchedule.date.toLocaleDateString("ar-EG")}. ` +
+            `الموعد المطلوب ${formatTime12Hour(targetSchedule.time)} بتاريخ ${targetSchedule.date.toLocaleDateString("ar-EG")}. ` +
             `إرسال الطلب لا يعني الموافقة عليه.`
           : `تم إرسال طلب تغيير الموعد إلى ` +
-            `${targetSchedule.time} بتاريخ ` +
+            `${formatTime12Hour(targetSchedule.time)} بتاريخ ` +
             `${targetSchedule.date.toLocaleDateString("ar-EG")} ` +
             `وسيتم تطبيقه بعد موافقة الإدارة.`,
       type: "info",
@@ -1475,10 +1476,10 @@ export async function reviewBookingRescheduleRequest(input: {
         body:
           isPastAbsenceMakeup
             ? `تمت الموافقة على طلب تعويض الحصة السابقة، وتم تحديد الموعد الجديد ` +
-              `${request.targetSchedule.time} بتاريخ ` +
+              `${formatTime12Hour(request.targetSchedule.time)} بتاريخ ` +
               `${request.targetSchedule.date.toLocaleDateString("ar-EG")}.`
             : `تم تغيير موعد الحجز إلى ` +
-              `${request.targetSchedule.time} بتاريخ ` +
+              `${formatTime12Hour(request.targetSchedule.time)} بتاريخ ` +
               `${request.targetSchedule.date.toLocaleDateString("ar-EG")}.`,
         type: "success",
       },
@@ -1714,7 +1715,7 @@ export async function applyIndependentOfferAdminBookingAction(
           : `تم تغيير موعد ${target.class.name}`,
         body: restore
           ? "تمت إعادة تفعيل الحجز من حقوق العرض المستقل."
-          : `تم تعديل موعد حجز العرض إلى ${target.time} بتاريخ ${target.date.toLocaleDateString("ar-EG")}.`,
+          : `تم تعديل موعد حجز العرض إلى ${formatTime12Hour(target.time)} بتاريخ ${target.date.toLocaleDateString("ar-EG")}.`,
         type: "success",
       },
     });

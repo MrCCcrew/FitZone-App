@@ -1,4 +1,5 @@
 import { assertExternalSideEffectsAllowed } from "@/lib/staging-safety";
+import { formatTime12Hour } from "@/lib/time-format";
 
 // SMS / WhatsApp reminders via Twilio REST API (no SDK needed)
 // Required env vars:
@@ -78,7 +79,7 @@ export function buildReminderMessage(opts: {
     `مرحباً ${opts.name} 👋\n` +
     `تذكير بموعدك القادم في FitZone:\n` +
     `📌 ${opts.className} مع ${opts.trainerName}\n` +
-    `📅 ${opts.dayLabel} الساعة ${opts.time}\n` +
+    `📅 ${opts.dayLabel} الساعة ${formatTime12Hour(opts.time)}\n` +
     `نراكِ قريباً! 💪`
   );
 }

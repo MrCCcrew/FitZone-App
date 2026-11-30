@@ -13,6 +13,7 @@ import {
 } from "@/lib/booking-reschedule-service";
 import { scheduleSlotInstant } from "@/lib/fitzone-time";
 import { getAdminSession } from "@/lib/admin-session";
+import { formatTime12Hour } from "@/lib/time-format";
 
 async function checkAdmin() {
   const session = await getAdminSession();
@@ -305,7 +306,7 @@ export async function POST(req: Request) {
             title:
               `تم حجز ${schedule.class.name}`,
             body:
-              `تم إضافة حجز مستقل بواسطة الإدارة لميعاد ${schedule.time} بتاريخ ${schedule.date.toLocaleDateString("ar-EG")}.`,
+              `تم إضافة حجز مستقل بواسطة الإدارة لميعاد ${formatTime12Hour(schedule.time)} بتاريخ ${schedule.date.toLocaleDateString("ar-EG")}.`,
             type: "success",
           },
         });
@@ -836,7 +837,7 @@ if (booking.status !== "confirmed" || !isBookingOperational(booking)) {
           data: {
             userId: booking.userId,
             title: `تم تعديل ميعاد ${newSchedule.class.name}`,
-            body: `تم تعديل الموعد إلى ${newSchedule.time} بتاريخ ${newSchedule.date.toLocaleDateString("ar-EG")}.`,
+            body: `تم تعديل الموعد إلى ${formatTime12Hour(newSchedule.time)} بتاريخ ${newSchedule.date.toLocaleDateString("ar-EG")}.`,
             type: "info",
           },
         });
@@ -1044,7 +1045,7 @@ export async function DELETE(req: Request) {
         data: {
           userId: booking.userId,
           title: `تم إلغاء حجز ${booking.schedule.class.name}`,
-          body: `تم إلغاء حجزك في ${booking.schedule.class.name} بتاريخ ${booking.schedule.date.toLocaleDateString("ar-EG")} الساعة ${booking.schedule.time} من قِبل الإدارة.`,
+          body: `تم إلغاء حجزك في ${booking.schedule.class.name} بتاريخ ${booking.schedule.date.toLocaleDateString("ar-EG")} الساعة ${formatTime12Hour(booking.schedule.time)} من قِبل الإدارة.`,
           type: "warning",
         },
       });

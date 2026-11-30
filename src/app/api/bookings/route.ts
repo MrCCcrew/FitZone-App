@@ -23,6 +23,7 @@ import {
 import { sumMembershipBookingUnits } from "@/lib/membership-session-units";
 import { reverseMembershipClassExchange } from "@/lib/membership-class-exchange";
 import { bookIndependentFriendOfferClass } from "@/lib/payments/friend-offer-independent-booking";
+import { formatTime12Hour } from "@/lib/time-format";
 
 async function bookIndependentOfferClass(
   userId: string,
@@ -775,7 +776,7 @@ export async function POST(req: Request) {
             title:
               `تم حجز ${schedule.class.name}`,
             body:
-              `تم حجز موعد ${schedule.time} بتاريخ ` +
+              `تم حجز موعد ${formatTime12Hour(schedule.time)} بتاريخ ` +
               `${schedule.date.toLocaleDateString("ar-EG")} بنجاح.`,
             type: "success",
           },

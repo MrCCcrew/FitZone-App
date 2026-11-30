@@ -3,6 +3,7 @@ import { assertExternalSideEffectsAllowed } from "@/lib/staging-safety";
 import type { MembershipInvoiceDetails } from "@/lib/membership-invoice";
 import type { MembershipCardAttachment } from "@/lib/membership-card";
 import type { StoreOrderInvoiceDetails } from "@/lib/store-order-invoice";
+import { formatTime12Hour } from "@/lib/time-format";
 
 function getTransporter() {
   assertExternalSideEffectsAllowed("email/SMTP");
@@ -168,7 +169,7 @@ export async function sendSubscriptionEmail(
                       <tr style="border-bottom: 1px solid #2a2a2a;">
                         <td style="padding: 8px 4px; color: #fff; font-weight: 700; font-size: 13px;">${row.className}</td>
                         <td style="padding: 8px 4px; color: #9ca3af; font-size: 12px;">${row.trainerName}</td>
-                        <td style="padding: 8px 4px; color: #9ca3af; font-size: 12px; text-align: left;">${dateStr} - ${row.time}</td>
+                        <td style="padding: 8px 4px; color: #9ca3af; font-size: 12px; text-align: left;">${dateStr} - ${formatTime12Hour(row.time)}</td>
                       </tr>
                       `;
                     })

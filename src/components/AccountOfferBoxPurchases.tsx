@@ -1160,7 +1160,7 @@ export default function AccountOfferBoxPurchases() {
                               lang === "ar" ? "ar-EG" : "en-US",
                               { timeZone: "Africa/Cairo" },
                             )}{" "}
-                          — {booking.time}
+                          — {formatTime12Hour(booking.time, { meridiem: lang === "ar" ? "ar" : "en" })}
                         </div>
 
                         <small>

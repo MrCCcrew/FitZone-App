@@ -7040,7 +7040,7 @@ const HomePage = ({
                 return (
                   <button type="button" className="fz-hero-next" onClick={() => navigate("schedule")}>
                     <span className="fz-hero-next-k">
-                      {t("الكلاس الجاي", "Next class")} · {next.time}
+                      {t("الكلاس الجاي", "Next class")} · {formatTime12Hour(next.time, { meridiem: lang === "en" ? "en" : "ar" })}
                     </span>
                     <span className="fz-hero-next-n">
                       {next.name}
@@ -8470,7 +8470,7 @@ const HomePage = ({
                 {nutritionist.slots.length > 0 && (
                   <div className="fz-nutri-slots">
                     {nutritionist.slots.slice(0, 4).map((slot, i) => (
-                      <span key={`${slot.day}-${slot.time}-${i}`}>{slot.label || `${slot.day} ${slot.time}`}</span>
+                      <span key={`${slot.day}-${slot.time}-${i}`}>{slot.label || `${slot.day} ${formatTime12Hour(slot.time)}`}</span>
                     ))}
                   </div>
                 )}

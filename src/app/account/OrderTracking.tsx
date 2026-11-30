@@ -58,7 +58,7 @@ const RETURN_STATUS: Record<string, { ar: string; en: string; tone: string }> = 
 
 function fmt(at: string | null | undefined, lang: "ar" | "en") {
   if (!at) return "";
-  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(at));
+  return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(at));
 }
 
 export default function OrderTracking({ order, lang, onChange }: { order: Order; lang: "ar" | "en"; onChange: (order: Order) => void }) {

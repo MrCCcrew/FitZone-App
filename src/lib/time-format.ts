@@ -36,6 +36,9 @@ export function formatTime12Hour(
 
   const { locale = "ar-EG", showSeconds = false, meridiem } = options;
 
+  // Already 12-hour (e.g. "08:00 م" / "8:00 PM"): leave it as it is.
+  if (/[صم]|am|pm/i.test(value)) return value;
+
   try {
     // Parse HH:mm or HH:mm:ss format
     const parts = value.split(":");

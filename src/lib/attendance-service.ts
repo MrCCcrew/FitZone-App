@@ -10,6 +10,7 @@ import {
 import { isBookingOperational } from "@/lib/booking-operational";
 import { cairoCalendarDateKey, scheduleSlotInstant } from "@/lib/fitzone-time";
 import { getBookingEntitlementUnits } from "@/lib/membership-session-units";
+import { formatTime12Hour } from "@/lib/time-format";
 
 export type AttendanceSource = "manual" | "qr";
 
@@ -311,8 +312,8 @@ export async function markClassAttendance(input: {
       input.source === "manual"
         ? "تم تسجيل حضورك بواسطة الإدارة."
         : membershipExpired
-          ? `تم تسجيل حضورك في ${booking.schedule.class.name} الساعة ${booking.schedule.time}. لقد استهلكتِ جميع حصصك — انتهى اشتراكك.`
-          : `تم تسجيل حضورك في ${booking.schedule.class.name} الساعة ${booking.schedule.time}.`;
+          ? `تم تسجيل حضورك في ${booking.schedule.class.name} الساعة ${formatTime12Hour(booking.schedule.time)}. لقد استهلكتِ جميع حصصك — انتهى اشتراكك.`
+          : `تم تسجيل حضورك في ${booking.schedule.class.name} الساعة ${formatTime12Hour(booking.schedule.time)}.`;
 
     await tx.notification.create({
       data: {
