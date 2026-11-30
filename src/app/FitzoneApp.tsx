@@ -3431,7 +3431,7 @@ const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
                     <div
                       style={{
                         fontSize: 12,
-                        color: C.goldText,
+                        color: "#FFC6DE",
                         letterSpacing: 2,
                       }}
                     >
@@ -3454,7 +3454,7 @@ const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
               </div>
 
               <div style={{ marginTop: 28 }}>
-                <h2 className="fz-pagehead-title">
+                <h2 className="fz-pagehead-title" style={{ color: "#fff" }}>
                   {t("احنا مين؟", "Who are we?")}
                 </h2>
                 <p
@@ -3484,7 +3484,7 @@ const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
                   style={{
                     fontSize: 18,
                     fontWeight: 900,
-                    color: C.goldText,
+                    color: "#FFC6DE",
                     marginBottom: 12,
                     textAlign: "center",
                   }}
@@ -3532,7 +3532,7 @@ const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
                         alignItems: "flex-start",
                       }}
                     >
-                      <span style={{ color: C.goldText, fontWeight: 900 }}>
+                      <span style={{ color: "#FFC6DE", fontWeight: 900 }}>
                         •
                       </span>
                       <span>{item}</span>
@@ -3558,7 +3558,7 @@ const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
                     justifyContent: "center",
                     flexWrap: "wrap",
                     gap: 12,
-                    color: C.goldText,
+                    color: "#FFC6DE",
                     fontWeight: 800,
                   }}
                 >
