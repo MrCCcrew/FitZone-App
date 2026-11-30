@@ -229,6 +229,25 @@ const css = `
     .hide-desktop{display:none!important;}
   }
 
+  /* 2027 desktop navigation: one soft capsule, the current page as a filled pill. */
+  .fz-topnav{display:flex;align-items:center;gap:2px;flex:0 1 auto;min-width:0;margin-inline:auto;padding:5px;border-radius:999px;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px #F5D0E0,0 8px 24px -16px rgba(122,16,72,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow-x:auto;scrollbar-width:none;}
+  .fz-topnav::-webkit-scrollbar{display:none;}
+  .fz-topnav-link{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:#6E4A5C;font:600 14px var(--fz-font);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s;}
+  .fz-topnav-link:hover{background:#FFF0F6;color:#2B0F1E;}
+  .fz-topnav-link:focus{outline:none;}
+  .fz-topnav-link:focus-visible{outline:2px solid #E0156F;outline-offset:2px;}
+  .fz-topnav-link.is-on{background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);color:#fff;font-weight:700;box-shadow:0 8px 18px -8px rgba(224,21,111,.7);}
+  .fz-topnav-new{font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:4px 7px;border-radius:999px;background:#FFE1EE;color:#E0156F;}
+  .fz-topnav-link.is-on .fz-topnav-new{background:rgba(255,255,255,.24);color:#fff;}
+  @media(min-width:769px) and (max-width:1240px){
+    .fz-topnav-link{height:36px;padding:0 10px;font-size:13px;}
+  }
+  @media(min-width:769px) and (max-width:1020px){
+    .fz-topnav{gap:0;padding:4px;}
+    .fz-topnav-link{height:34px;padding:0 7px;font-size:12px;}
+    .fz-topnav-new{display:none;}
+  }
+
   .glow-red{box-shadow:0 0 30px rgba(224,21,111,.2);}
   .glow-gold{box-shadow:0 0 30px rgba(200,162,0,.2);}
 
@@ -2241,23 +2260,6 @@ const Header = ({
       document.body.style.overflow = previous;
     };
   }, [mobileOpen]);
-  const newBadge = (
-    <span
-      style={{
-        display: "inline-block",
-        marginInlineStart: 6,
-        padding: "2px 7px",
-        borderRadius: 999,
-        background: C.blush,
-        color: C.red,
-        fontSize: 10,
-        fontWeight: 800,
-        verticalAlign: 2,
-      }}
-    >
-      {t("جديد", "New")}
-    </span>
-  );
   const iconButton: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
@@ -2372,32 +2374,21 @@ const Header = ({
             diagnosticMounted,
             headerConditionals,
           )}
-          className="hide-mobile"
-          style={{ display: "flex", gap: 2, flex: 1, justifyContent: "center", flexWrap: "wrap" }}
+          className="hide-mobile fz-topnav"
+          aria-label={t("أقسام الموقع", "Site sections")}
         >
           {navItems.map((item) => {
             const active = currentPage === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => navigate(item.id)}
                 aria-current={active ? "page" : undefined}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: "10px 11px",
-                  fontSize: 14,
-                  fontWeight: active ? 800 : 600,
-                  cursor: "pointer",
-                  color: active ? C.white : C.gray,
-                  fontFamily: "var(--fz-font)",
-                  transition: "color .2s, border-color .2s",
-                  borderBottom: `2px solid ${active ? C.red : "transparent"}`,
-                  whiteSpace: "nowrap",
-                }}
+                className={`fz-topnav-link${active ? " is-on" : ""}`}
               >
                 {item.label}
-                {item.id === "shop" && newBadge}
+                {item.id === "shop" && <em className="fz-topnav-new">{t("جديد", "New")}</em>}
               </button>
             );
           })}
