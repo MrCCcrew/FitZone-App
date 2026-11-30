@@ -500,6 +500,31 @@ const css = `
     .fz-pcard--compact .fz-pcard-now{font-size:22px;}
     .fz-pcard--compact .fz-pcard-cta{padding:10px 12px;font-size:13px;}
   }
+  .fz-vhero-wrap{padding-top:22px;}
+  .fz-vhero{position:relative;isolation:isolate;overflow:hidden;border-radius:34px;min-height:clamp(440px,64vh,640px);display:flex;align-items:flex-end;background:radial-gradient(ellipse 70% 90% at 85% 10%,rgba(255,45,135,.55),transparent 60%),radial-gradient(ellipse 60% 70% at 10% 100%,rgba(200,162,0,.25),transparent 60%),linear-gradient(135deg,#5B1238 0%,#2B0F1E 100%);box-shadow:0 30px 70px -30px rgba(122,16,72,.55);}
+  .fz-vhero-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;}
+  .fz-vhero-video{opacity:0;transition:opacity .8s ease;}
+  .fz-vhero.is-ready .fz-vhero-video{opacity:1;}
+  .fz-vhero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(43,15,30,.88) 0%,rgba(43,15,30,.45) 42%,rgba(43,15,30,.08) 75%),linear-gradient(to left,rgba(91,18,56,.55),transparent 60%);}
+  [dir="ltr"] .fz-vhero-shade{background:linear-gradient(to top,rgba(43,15,30,.88) 0%,rgba(43,15,30,.45) 42%,rgba(43,15,30,.08) 75%),linear-gradient(to right,rgba(91,18,56,.55),transparent 60%);}
+  .fz-vhero-body{position:relative;max-width:640px;padding:clamp(26px,4.5vw,56px);color:#fff;}
+  .fz-vhero-kicker{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12px;font-weight:700;letter-spacing:.06em;}
+  .fz-vhero-dot{width:8px;height:8px;border-radius:50%;background:#FF2D87;box-shadow:0 0 0 4px rgba(255,45,135,.3);}
+  .fz-vhero-title{font-family:var(--fz-display);font-size:clamp(34px,5.4vw,68px);font-weight:900;line-height:1.2;margin:18px 0 12px;text-wrap:balance;text-shadow:0 4px 30px rgba(0,0,0,.25);}
+  .fz-vhero-sub{font-size:clamp(14px,1.4vw,17px);line-height:1.9;color:#FFE1EE;margin:0;max-width:560px;}
+  .fz-vhero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;}
+  .fz-vhero-btn{height:50px;padding:0 24px;border-radius:999px;border:0;cursor:pointer;font:700 15px var(--fz-font);color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .15s,background .2s;}
+  .fz-vhero-btn:hover{background:rgba(255,255,255,.24);}
+  .fz-vhero-btn.is-main{background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);box-shadow:0 12px 26px -10px rgba(255,45,135,.8);}
+  .fz-vhero-btn:active{transform:scale(.97);}
+  .fz-vhero-btn:focus-visible,.fz-vhero-play:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+  .fz-vhero-play{position:absolute;top:18px;inset-inline-end:18px;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+  @media(max-width:767px){
+    .fz-vhero-wrap{padding-top:14px;}
+    .fz-vhero{border-radius:28px;min-height:min(560px,calc(100svh - 150px));}
+    .fz-vhero-actions{display:grid;grid-template-columns:1fr 1fr;}
+    .fz-vhero-btn{padding:0 12px;}
+  }
   .fz-pagehead{position:relative;overflow:hidden;padding:56px 0 44px;background:radial-gradient(ellipse 60% 90% at 100% 0%,${C.blush},transparent 70%),radial-gradient(ellipse 50% 80% at 0% 100%,#FFE9F2,transparent 70%),${C.bg};}
   .fz-pagehead::after{content:attr(data-ghost);position:absolute;inset-inline-end:-0.04em;bottom:-0.22em;font-family:var(--fz-display);font-weight:900;font-size:clamp(80px,13vw,200px);line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.14);pointer-events:none;white-space:nowrap;direction:ltr;}
   .fz-pagehead>.container{position:relative;z-index:1;}
@@ -931,6 +956,8 @@ const I = ({
     user: "M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M12 11a4 4 0 100-8 4 4 0 000 8z",
     search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
     sliders: "M4 7h16 M4 17h16 M8 4v6 M16 14v6",
+    play: "M7 4.5v15l12-7.5z",
+    pause: "M8 5v14 M16 5v14",
     star: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
     check: "M20 6L9 17l-5-5",
     clock: "M12 22a10 10 0 100-20 10 10 0 000 20z M12 6v6l4 2",
@@ -3148,6 +3175,120 @@ type AboutContent = {
   descriptionEn?: string;
   vision: string;
   visionEn?: string;
+  /** Video hero at the top of the About page (admin: Pages content → About). */
+  heroVideoUrl?: string;
+  heroVideoMobileUrl?: string;
+  heroPosterUrl?: string;
+  heroTitle?: string;
+  heroTitleEn?: string;
+};
+
+/** A looping, muted background video in a rounded hero box; falls back to the poster or the brand gradient. */
+const AboutVideoHero = ({ about, navigate }: { about: AboutContent; navigate: (p: string) => void }) => {
+  const t = useT();
+  const { lang } = useLang();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const boxRef = useRef<HTMLElement | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setIsMobile(mq.matches);
+      setReduceMotion(rm.matches);
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    rm.addEventListener("change", sync);
+    return () => {
+      mq.removeEventListener("change", sync);
+      rm.removeEventListener("change", sync);
+    };
+  }, []);
+
+  const src = (isMobile && about.heroVideoMobileUrl) || about.heroVideoUrl || "";
+  const showVideo = Boolean(src) && !reduceMotion;
+
+  // Play only while the box is on screen, to save the visitor's data and battery.
+  useEffect(() => {
+    const video = videoRef.current;
+    const box = boxRef.current;
+    if (!video || !box || !showVideo) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !paused) void video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(box);
+    return () => io.disconnect();
+  }, [showVideo, paused, src]);
+
+  const toggle = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      setPaused(false);
+      void video.play().catch(() => {});
+    } else {
+      setPaused(true);
+      video.pause();
+    }
+  };
+
+  const title =
+    (lang === "en" ? about.heroTitleEn || "" : about.heroTitle || "") ||
+    t("لياقتك ليها عنوان جديد", "Your fitness has a new home");
+  const sub = lang === "en" ? (about.descriptionEn ?? about.description) : about.description;
+  const place = lang === "en" ? (about.cityEn ?? about.city) : about.city;
+
+  return (
+    <section ref={boxRef} className={`fz-vhero${ready || !showVideo ? " is-ready" : ""}`} aria-label={t("فيديو النادي", "Club video")}>
+      {about.heroPosterUrl ? <img className="fz-vhero-media" src={about.heroPosterUrl} alt="" aria-hidden="true" /> : null}
+      {showVideo ? (
+        <video
+          key={src}
+          ref={videoRef}
+          className="fz-vhero-media fz-vhero-video"
+          src={src}
+          poster={about.heroPosterUrl || undefined}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          onPlaying={() => setReady(true)}
+        />
+      ) : null}
+      <div className="fz-vhero-shade" />
+      <div className="fz-vhero-body">
+        <span className="fz-vhero-kicker">
+          <span className="fz-vhero-dot" /> FIT ZONE{place ? ` · ${place}` : ""}
+        </span>
+        <h1 className="fz-vhero-title">{title}</h1>
+        {sub ? <p className="fz-vhero-sub">{sub}</p> : null}
+        <div className="fz-vhero-actions">
+          <button type="button" className="fz-vhero-btn is-main" onClick={() => navigate("memberships")}>
+            {t("اشتركي الآن", "Join now")}
+          </button>
+          <button type="button" className="fz-vhero-btn" onClick={() => navigate("contact")}>
+            {t("احجزي زيارة", "Book a visit")}
+          </button>
+        </div>
+      </div>
+      {showVideo ? (
+        <button type="button" className="fz-vhero-play" onClick={toggle} aria-label={paused ? t("تشغيل الفيديو", "Play video") : t("إيقاف الفيديو", "Pause video")}>
+          <I n={paused ? "play" : "pause"} s={16} c="#fff" />
+        </button>
+      ) : null}
+    </section>
+  );
 };
 
 const DEFAULT_ABOUT: AboutContent = {
@@ -3166,7 +3307,7 @@ const DEFAULT_ABOUT: AboutContent = {
     "Our goal is to help you reach your best self through a program that fits your needs, with continuous follow‑up and smart training plans.",
 };
 
-const AboutPage = () => {
+const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
   const [about, setAbout] = useState<AboutContent>(DEFAULT_ABOUT);
   const [contactInfo, setContactInfo] =
     useState<PublicContact>(DEFAULT_CONTACT);
@@ -3214,6 +3355,9 @@ const AboutPage = () => {
 
   return (
     <div>
+      <div className="container fz-vhero-wrap">
+        <AboutVideoHero about={about} navigate={navigate} />
+      </div>
       <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
           <div
@@ -3281,14 +3425,9 @@ const AboutPage = () => {
               </div>
 
               <div style={{ marginTop: 28 }}>
-                <h1 className="fz-pagehead-title">
+                <h2 className="fz-pagehead-title">
                   {t("احنا مين؟", "Who are we?")}
-                </h1>
-                <p className="fz-pagehead-sub">
-                  {lang === "en"
-                    ? (about.descriptionEn ?? about.description)
-                    : about.description}
-                </p>
+                </h2>
                 <p
                   style={{
                     color: "#f4dbe5",
@@ -28477,7 +28616,7 @@ export default function App({
         />
       </>
     ),
-    about: <AboutPage />,
+    about: <AboutPage navigate={navigate} />,
     classes: <ClassesPage navigate={navigate} />,
     classDetail: <ClassDetailPage navigate={navigate} />,
     schedule: <SchedulePage />,

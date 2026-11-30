@@ -74,7 +74,52 @@ type AboutData = {
   founded: string;
   description: string;
   vision: string;
+  heroVideoUrl?: string;
+  heroVideoMobileUrl?: string;
+  heroPosterUrl?: string;
+  heroTitle?: string;
+  heroTitleEn?: string;
 };
+
+/** Upload one file to the pages folder and hand back its public URL. */
+function MediaUploadField({ label, hint, value, accept, onChange }: { label: string; hint?: string; value: string; accept: string; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const upload = async (file: File) => {
+    setBusy(true);
+    setError("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "pages");
+      const response = await fetch("/api/admin/uploads", { method: "POST", body: formData });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.url) throw new Error(payload.error ?? "تعذر رفع الملف.");
+      onChange(payload.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر رفع الملف الآن.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const isVideo = accept.startsWith("video");
+  return (
+    <Field label={label} hint={hint}>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={`cursor-pointer rounded-xl px-4 py-2 text-sm font-bold ${busy ? "bg-gray-700 text-gray-400" : "bg-pink-600 text-white hover:bg-pink-500"}`}>
+            {busy ? "جاري الرفع..." : value ? "تغيير الملف" : "رفع ملف"}
+            <input type="file" accept={accept} className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
+          </label>
+          {value ? <button type="button" className="rounded-xl bg-gray-800 px-3 py-2 text-sm text-red-300" onClick={() => onChange("")}>شيل</button> : null}
+          <TInput className="min-w-[220px] flex-1" value={value} onChange={onChange} placeholder="https://..." />
+        </div>
+        {error ? <p className="text-xs text-red-300">{error}</p> : null}
+        {value ? (isVideo ? <video src={value} muted loop autoPlay playsInline className="max-h-48 rounded-xl" /> : <img src={value} alt="" className="max-h-48 rounded-xl" />) : null}
+      </div>
+    </Field>
+  );
+}
 type BlogPost = {
   id: string;
   title: string;
@@ -708,6 +753,30 @@ function AboutTab({ data, onChange }: { data: AboutData; onChange: (d: AboutData
       <Field label="الرؤية">
         <TTextarea value={data.vision} onChange={(v) => update("vision", v)} rows={3} />
       </Field>
+
+      <div className="space-y-4 rounded-2xl border border-gray-800 bg-gray-950 p-4">
+        <div>
+          <h3 className="font-bold text-white">🎬 فيديو أعلى صفحة «عن النادي»</h3>
+          <p className="mt-1 text-xs text-gray-400">
+            الفيديو بيشتغل لوحده من غير صوت ويعيد نفسه، والعنوان والزراير فوقه. لازم يكون فيه ستات بس.
+            الأفضل: MP4 من 15 لـ 40 ثانية، أقل من 15 ميجا، من غير صوت. لو مفيش فيديو، بتظهر صورة الغلاف أو خلفية وردي.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="العنوان على الفيديو">
+            <TInput value={data.heroTitle ?? ""} onChange={(v) => update("heroTitle", v)} placeholder="لياقتك ليها عنوان جديد" />
+          </Field>
+          <Field label="Title on the video (EN)">
+            <div className="flex gap-2">
+              <TInput className="flex-1" value={data.heroTitleEn ?? ""} onChange={(v) => update("heroTitleEn", v)} placeholder="Your fitness has a new home" />
+              <TranslateButton from={data.heroTitle ?? ""} onTranslated={(v) => update("heroTitleEn", v)} />
+            </div>
+          </Field>
+        </div>
+        <MediaUploadField label="الفيديو (للكمبيوتر — عرضي 16:9)" accept="video/mp4,video/webm" value={data.heroVideoUrl ?? ""} onChange={(v) => update("heroVideoUrl", v)} />
+        <MediaUploadField label="فيديو للموبايل (اختياري — طولي 9:16)" hint="لو سبته فاضي، الموبايل هيعرض نفس فيديو الكمبيوتر متقصوص من النص." accept="video/mp4,video/webm" value={data.heroVideoMobileUrl ?? ""} onChange={(v) => update("heroVideoMobileUrl", v)} />
+        <MediaUploadField label="صورة الغلاف" hint="بتظهر لحد ما الفيديو يحمّل، ولو الزائرة قافلة الحركة في جهازها." accept="image/jpeg,image/png,image/webp" value={data.heroPosterUrl ?? ""} onChange={(v) => update("heroPosterUrl", v)} />
+      </div>
     </div>
   );
 }
