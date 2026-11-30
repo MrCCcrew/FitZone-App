@@ -239,12 +239,13 @@ const css = `
   .fz-topnav-link.is-on{background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);color:#fff;font-weight:700;box-shadow:0 8px 18px -8px rgba(224,21,111,.7);}
   .fz-topnav-new{font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:4px 7px;border-radius:999px;background:#FFE1EE;color:#E0156F;}
   .fz-topnav-link.is-on .fz-topnav-new{background:rgba(255,255,255,.24);color:#fff;}
-  /* Laptops and tablets: the nav gets its own centered row so the account and subscribe buttons keep their full labels. */
-  @media(min-width:769px) and (max-width:1360px){
-    .fz-head-row{flex-wrap:wrap;height:auto!important;padding-block:10px;row-gap:8px;}
-    .fz-head-row::after{content:"";order:2;flex-basis:100%;height:0;}
-    .fz-head-row > .fz-topnav{order:3;}
-    .fz-head-row > .fz-head-actions{order:1;}
+  .fz-head-row{max-width:1640px;}
+  /* When the logo, nav and buttons don't fit on one row, the nav gets its own centered row (set from the header's measurement). */
+  @media(min-width:769px){
+    .fz-head-row.is-stacked{flex-wrap:wrap;height:auto!important;padding-block:10px;row-gap:8px;}
+    .fz-head-row.is-stacked::after{content:"";order:2;flex-basis:100%;height:0;}
+    .fz-head-row.is-stacked > .fz-topnav{order:3;}
+    .fz-head-row.is-stacked > .fz-head-actions{order:1;}
   }
   @media(min-width:769px) and (max-width:860px){
     .fz-topnav{gap:0;padding:4px;}
@@ -2291,6 +2292,33 @@ const Header = ({
       document.body.style.overflow = previous;
     };
   }, [mobileOpen]);
+  // Keep the nav on the same row as the logo and buttons only when everything fits;
+  // otherwise it moves to its own centered row (labels never get cut).
+  const headRowRef = useRef<HTMLDivElement | null>(null);
+  const [headStacked, setHeadStacked] = useState(false);
+  useEffect(() => {
+    const row = headRowRef.current;
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const nav = row.querySelector<HTMLElement>(".fz-topnav");
+      const actions = row.querySelector<HTMLElement>(".fz-head-actions");
+      const logo = row.firstElementChild as HTMLElement | null;
+      if (!nav || !actions || !logo || window.innerWidth <= 768) {
+        setHeadStacked(false);
+        return;
+      }
+      const style = getComputedStyle(row);
+      const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const need = logo.offsetWidth + nav.scrollWidth + actions.offsetWidth + 2 * 16 + 4;
+      setHeadStacked(need > room);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    row.querySelectorAll(".fz-head-actions, .fz-topnav").forEach((el) => ro.observe(el));
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [lang]);
   const iconButton: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
@@ -2360,7 +2388,8 @@ const Header = ({
         </div>
       )}
       <div
-        className="container fz-head-row"
+        ref={headRowRef}
+        className={`container fz-head-row${headStacked ? " is-stacked" : ""}`}
         style={{
           display: "flex",
           alignItems: "center",
