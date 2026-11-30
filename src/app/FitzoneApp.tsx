@@ -786,30 +786,36 @@ const css = `
   .fz-ptn-steps small{font-size:12px;color:${C.gray};}
   .fz-ptn-chips{justify-content:center;margin-bottom:22px;}
   .fz-ptn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;}
-  .fz-ptn-card{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:28px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border},0 18px 40px -26px rgba(122,16,72,.4);transition:transform .2s,box-shadow .2s;}
-  .fz-ptn-card:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px #F08CB8,0 24px 46px -24px rgba(122,16,72,.45);}
-  .fz-ptn-head{display:flex;align-items:center;gap:12px;}
-  .fz-ptn-logo{flex:0 0 64px;width:64px;height:64px;border-radius:20px;overflow:hidden;display:grid;place-items:center;background:${C.bgCard2};box-shadow:inset 0 0 0 1px ${C.border};}
-  .fz-ptn-logo img{width:100%;height:100%;object-fit:contain;padding:6px;background:#fff;}
-  .fz-ptn-logo span{width:100%;height:100%;display:grid;place-items:center;font-size:28px;font-weight:900;color:#fff;background:linear-gradient(135deg,${C.berry},${C.berryDeep});}
-  .fz-ptn-name{min-width:0;}
-  .fz-ptn-name b{display:block;font-family:var(--fz-display);font-size:17px;font-weight:800;color:${C.white};line-height:1.35;}
-  .fz-ptn-name small{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;background:${C.blush};color:${C.redText};font-size:11px;font-weight:800;}
-  .fz-ptn-deal{border-radius:20px;padding:12px 14px;background:linear-gradient(135deg,${C.berry} 0%,${C.berryDeep} 100%);color:#fff;}
-  .fz-ptn-deal small{display:block;font-size:11px;color:#FFC6DE;font-weight:700;}
-  .fz-ptn-deal b{display:block;font-family:var(--fz-display);font-size:24px;font-weight:900;line-height:1.3;}
+  .fz-ptn-card{position:relative;display:flex;flex-direction:column;border-radius:30px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border},0 18px 40px -26px rgba(122,16,72,.45);transition:transform .25s,box-shadow .25s;overflow:hidden;}
+  .fz-ptn-card:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px #F08CB8,0 28px 50px -26px rgba(122,16,72,.55);}
+  .fz-ptn-top{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 18px 18px;text-align:center;background:radial-gradient(ellipse 90% 80% at 50% 0%,#FFD6E8 0%,#FFF0F6 55%,#fff 100%);}
+  .fz-ptn-cat{position:absolute;top:14px;inset-inline-start:14px;padding:4px 11px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border};color:${C.redText};font-size:11px;font-weight:800;}
+  .fz-ptn-logo{width:92px;height:92px;margin-top:10px;border-radius:28px;overflow:hidden;display:grid;place-items:center;background:#fff;box-shadow:0 14px 28px -14px rgba(122,16,72,.5),inset 0 0 0 1px ${C.border};transition:transform .25s;}
+  .fz-ptn-card:hover .fz-ptn-logo{transform:scale(1.05) rotate(-2deg);}
+  .fz-ptn-logo img{width:100%;height:100%;object-fit:contain;padding:10px;}
+  .fz-ptn-logo span{width:100%;height:100%;display:grid;place-items:center;font-size:36px;font-weight:900;color:#fff;background:linear-gradient(135deg,${C.berry},${C.berryDeep});}
+  .fz-ptn-title{font-family:var(--fz-display);font-size:18px;font-weight:800;color:${C.white};line-height:1.4;min-height:2.8em;display:flex;align-items:center;justify-content:center;}
+  .fz-ptn-cut{position:relative;height:0;border-top:2px dashed #EDB3CC;margin:0 22px;}
+  .fz-ptn-cut::before,.fz-ptn-cut::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:${C.bg};box-shadow:inset 0 0 0 1px ${C.border};}
+  .fz-ptn-cut::before{left:-34px;}
+  .fz-ptn-cut::after{right:-34px;}
+  .fz-ptn-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px 18px 18px;}
+  .fz-ptn-deal{text-align:center;}
+  .fz-ptn-deal small{display:block;font-size:12px;color:${C.gray};font-weight:700;}
+  .fz-ptn-deal b{display:block;font-family:var(--fz-display);font-size:34px;font-weight:900;line-height:1.25;background:linear-gradient(135deg,#FF2D87 0%,#E0156F 45%,#7A1048 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .fz-ptn-code{display:flex;flex-direction:column;gap:6px;}
-  .fz-ptn-code-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:16px;border:1.5px dashed #E28AB2;background:${C.bgCard2};}
-  [dir="rtl"] .fz-ptn-code-box{padding:6px 12px 6px 6px;}
-  .fz-ptn-code-box span{font-family:monospace;font-size:17px;font-weight:900;letter-spacing:3px;color:${C.redText};}
-  .fz-ptn-code-box button{flex-shrink:0;border:0;border-radius:12px;padding:8px 14px;font:800 13px var(--fz-font);color:#fff;background:${C.red};cursor:pointer;transition:background .2s;}
+  .fz-ptn-code-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px;border-radius:18px;border:1.5px dashed #E28AB2;background:${C.bgCard2};}
+  [dir="rtl"] .fz-ptn-code-box{padding:6px 14px 6px 6px;}
+  .fz-ptn-code-box span{font-family:monospace;font-size:18px;font-weight:900;letter-spacing:3px;color:${C.redText};}
+  .fz-ptn-code-box button{flex-shrink:0;border:0;border-radius:14px;padding:9px 16px;font:800 13px var(--fz-font);color:#fff;background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);cursor:pointer;}
   .fz-ptn-code-box button.is-done{background:${C.success};}
-  .fz-ptn-code small{font-size:11px;color:${C.gray};line-height:1.6;}
-  .fz-ptn-lock{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:16px;border:1.5px dashed #E28AB2;background:${C.bgCard2};color:${C.redText};font:700 13px var(--fz-font);cursor:pointer;}
-  .fz-ptn-lock:hover{background:${C.blush};}
-  .fz-ptn-links{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;}
-  .fz-ptn-links a{flex:1 1 auto;text-align:center;padding:8px 10px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border};font-size:12px;font-weight:700;color:${C.grayLight};text-decoration:none;}
-  .fz-ptn-links a:hover{box-shadow:inset 0 0 0 1px ${C.red};color:${C.redText};}
+  .fz-ptn-code small{font-size:11px;color:${C.gray};line-height:1.6;text-align:center;}
+  .fz-ptn-lock{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;border:0;border-radius:999px;background:linear-gradient(135deg,${C.berry} 0%,${C.berryDeep} 100%);color:#fff;font:800 13px var(--fz-font);cursor:pointer;box-shadow:0 12px 22px -12px rgba(91,18,56,.8);transition:transform .15s,filter .2s;}
+  .fz-ptn-lock:hover{filter:brightness(1.12);}
+  .fz-ptn-lock:active{transform:scale(.98);}
+  .fz-ptn-links{margin-top:auto;display:flex;gap:8px;}
+  .fz-ptn-links a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 10px;border-radius:999px;background:${C.bgCard2};font-size:12.5px;font-weight:700;color:${C.redText};text-decoration:none;transition:background .2s;}
+  .fz-ptn-links a:hover{background:${C.blush};}
   .fz-ptn-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:48px 20px;border-radius:32px;background:#fff;border:1px dashed #E28AB2;}
   .fz-ptn-empty b{font-family:var(--fz-display);font-size:18px;color:${C.white};}
   .fz-ptn-empty small{color:${C.gray};}
@@ -1093,6 +1099,8 @@ const I = ({
     search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
     sliders: "M4 7h16 M4 17h16 M8 4v6 M16 14v6",
     play: "M7 4.5v15l12-7.5z",
+    lock: "M6 11h12v10H6z M8.5 11V7.5a3.5 3.5 0 017 0V11",
+    globe: "M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9 M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9",
     pause: "M8 5v14 M16 5v14",
     star: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
     check: "M20 6L9 17l-5-5",
@@ -26702,7 +26710,8 @@ const PartnersPage = ({
                     : partner.name;
                 return (
                   <article key={partner.id} className="fz-ptn-card">
-                    <div className="fz-ptn-head">
+                    <div className="fz-ptn-top">
+                      {catLabel ? <span className="fz-ptn-cat">{catLabel}</span> : null}
                       <div className="fz-ptn-logo">
                         {partner.logoUrl ? (
                           <img src={partner.logoUrl} alt={displayName} loading="lazy" />
@@ -26710,59 +26719,60 @@ const PartnersPage = ({
                           <span>{displayName.charAt(0)}</span>
                         )}
                       </div>
-                      <div className="fz-ptn-name">
-                        <b>{displayName}</b>
-                        {catLabel ? <small>{catLabel}</small> : null}
-                      </div>
+                      <b className="fz-ptn-title">{displayName}</b>
                     </div>
 
-                    {discount && (
-                      <div className="fz-ptn-deal">
-                        <small>{t("خصم حصري لعضوات فيت زون", "Exclusive member discount")}</small>
-                        <b>{discount}</b>
-                      </div>
-                    )}
+                    <div className="fz-ptn-cut" aria-hidden="true" />
 
-                    {partner.code &&
-                      (hasActiveMembership ? (
-                        <div className="fz-ptn-code">
-                          <div className="fz-ptn-code-box">
-                            <span dir="ltr">{partner.code.code}</span>
-                            <button type="button" onClick={() => copyCode(partner.id, partner.code!.code)} className={copiedId === partner.id ? "is-done" : ""}>
-                              {copiedId === partner.id ? t("اتنسخ ✓", "Copied ✓") : t("نسخ", "Copy")}
-                            </button>
-                          </div>
-                          <small>{t("قدّمي الكود عند زيارة الشريك — لا يُستخدم داخل FitZone", "Show this code at the partner — not valid inside FitZone")}</small>
+                    <div className="fz-ptn-body">
+                      {discount && (
+                        <div className="fz-ptn-deal">
+                          <small>{t("خصم حصري لعضوات فيت زون", "Exclusive member discount")}</small>
+                          <b>{discount}</b>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="fz-ptn-lock"
-                          onClick={() => (summary?.authenticated ? navigate("memberships") : navigate("account"))}
-                        >
-                          <span aria-hidden="true">🔒</span>
-                          {!summary?.authenticated
-                            ? t("سجلي دخولك للحصول على الكود", "Log in to get the code")
-                            : summary.membership
-                              ? t("اشتراكك انتهى — جددي للحصول على الكود", "Subscription expired — renew to get the code")
-                              : t("اشتركي للحصول على الكود", "Subscribe to get the code")}
-                        </button>
-                      ))}
+                      )}
 
-                    {(partner.websiteUrl || partner.contactPhone) && (
-                      <div className="fz-ptn-links">
-                        {partner.websiteUrl && (
-                          <a href={partner.websiteUrl} target="_blank" rel="noopener noreferrer">
-                            🔗 {t("زيارة الموقع", "Visit website")}
-                          </a>
-                        )}
-                        {partner.contactPhone && (
-                          <a href={`tel:${partner.contactPhone}`} dir="ltr">
-                            📞 {partner.contactPhone}
-                          </a>
-                        )}
-                      </div>
-                    )}
+                      {partner.code &&
+                        (hasActiveMembership ? (
+                          <div className="fz-ptn-code">
+                            <div className="fz-ptn-code-box">
+                              <span dir="ltr">{partner.code.code}</span>
+                              <button type="button" onClick={() => copyCode(partner.id, partner.code!.code)} className={copiedId === partner.id ? "is-done" : ""}>
+                                {copiedId === partner.id ? t("اتنسخ ✓", "Copied ✓") : t("نسخ", "Copy")}
+                              </button>
+                            </div>
+                            <small>{t("قدّمي الكود عند زيارة الشريك — لا يُستخدم داخل FitZone", "Show this code at the partner — not valid inside FitZone")}</small>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="fz-ptn-lock"
+                            onClick={() => (summary?.authenticated ? navigate("memberships") : navigate("account"))}
+                          >
+                            <I n="lock" s={15} c="#fff" />
+                            {!summary?.authenticated
+                              ? t("سجلي دخولك واكشفي الكود", "Log in to reveal the code")
+                              : summary.membership
+                                ? t("جددي اشتراكك واكشفي الكود", "Renew to reveal the code")
+                                : t("اشتركي واكشفي الكود", "Subscribe to reveal the code")}
+                          </button>
+                        ))}
+
+                      {(partner.websiteUrl || partner.contactPhone) && (
+                        <div className="fz-ptn-links">
+                          {partner.websiteUrl && (
+                            <a href={partner.websiteUrl} target="_blank" rel="noopener noreferrer">
+                              <I n="globe" s={15} c={C.redText} /> {t("الموقع", "Website")}
+                            </a>
+                          )}
+                          {partner.contactPhone && (
+                            <a href={`tel:${partner.contactPhone}`}>
+                              <I n="phone" s={15} c={C.redText} /> <span dir="ltr">{partner.contactPhone}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </article>
                 );
               })}
