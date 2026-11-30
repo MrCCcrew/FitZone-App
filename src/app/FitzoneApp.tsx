@@ -239,12 +239,16 @@ const css = `
   .fz-topnav-link.is-on{background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);color:#fff;font-weight:700;box-shadow:0 8px 18px -8px rgba(224,21,111,.7);}
   .fz-topnav-new{font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:4px 7px;border-radius:999px;background:#FFE1EE;color:#E0156F;}
   .fz-topnav-link.is-on .fz-topnav-new{background:rgba(255,255,255,.24);color:#fff;}
-  @media(min-width:769px) and (max-width:1240px){
-    .fz-topnav-link{height:36px;padding:0 10px;font-size:13px;}
+  /* Laptops and tablets: the nav gets its own centered row so the account and subscribe buttons keep their full labels. */
+  @media(min-width:769px) and (max-width:1360px){
+    .fz-head-row{flex-wrap:wrap;height:auto!important;padding-block:10px;row-gap:8px;}
+    .fz-head-row::after{content:"";order:2;flex-basis:100%;height:0;}
+    .fz-head-row > .fz-topnav{order:3;}
+    .fz-head-row > .fz-head-actions{order:1;}
   }
-  @media(min-width:769px) and (max-width:1020px){
+  @media(min-width:769px) and (max-width:860px){
     .fz-topnav{gap:0;padding:4px;}
-    .fz-topnav-link{height:34px;padding:0 7px;font-size:12px;}
+    .fz-topnav-link{height:34px;padding:0 8px;font-size:12.5px;}
     .fz-topnav-new{display:none;}
   }
 
@@ -2275,6 +2279,8 @@ const Header = ({
     color: C.white,
     fontSize: 13,
     fontWeight: 700,
+    whiteSpace: "nowrap",
+    flexShrink: 0,
     fontFamily: "var(--fz-font)",
   };
   return (
@@ -2327,7 +2333,7 @@ const Header = ({
         </div>
       )}
       <div
-        className="container"
+        className="container fz-head-row"
         style={{
           display: "flex",
           alignItems: "center",
@@ -2393,7 +2399,7 @@ const Header = ({
             );
           })}
         </nav>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="fz-head-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <button
             onClick={toggleLang}
             title={lang === "ar" ? "English" : "العربية"}
@@ -2469,16 +2475,16 @@ const Header = ({
             }}
           >
             <I n="user" s={18} c={summary?.authenticated ? C.red : C.gray} />
-            <span className="hide-mobile" style={{ maxWidth: 120, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span className="hide-mobile" style={{ maxWidth: 120, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0 }}>
               {summary?.authenticated
                 ? summary.user?.name || t("حسابي", "My account")
                 : t("دخول", "Login")}
             </span>
           </button>
           <button
-            className="btn-primary hide-mobile"
+            className="btn-primary hide-mobile fz-head-cta"
             onClick={() => navigate("memberships")}
-            style={{ padding: "11px 20px", fontSize: 14 }}
+            style={{ padding: "11px 20px", fontSize: 14, whiteSpace: "nowrap", flexShrink: 0 }}
           >
             {t("اشتركي الآن", "Subscribe now")}
           </button>
