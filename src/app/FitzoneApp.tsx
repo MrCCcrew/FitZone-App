@@ -320,16 +320,17 @@ const css = `
   .fz-opentime::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from var(--fz-ot-a,0deg),#FFD36E,#FF2D87,#7A1048,#FFD36E);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:fzOtSpin 6s linear infinite;pointer-events:none;z-index:2;}
   @property --fz-ot-a{syntax:"<angle>";inherits:false;initial-value:0deg;}
   @keyframes fzOtSpin{to{--fz-ot-a:360deg;}}
-  .fz-opentime-ribbon{position:absolute;top:30px;inset-inline-start:-54px;z-index:3;width:210px;padding:7px 0;text-align:center;transform:rotate(38deg);background:linear-gradient(135deg,#FFD36E,#F0A92E);color:#3A1206;font-weight:900;font-size:13px;letter-spacing:.02em;box-shadow:0 8px 18px rgba(0,0,0,.25);}
+  .fz-opentime-ribbon{position:absolute;top:22px;inset-inline-start:-64px;z-index:3;width:210px;padding:7px 0;text-align:center;transform:rotate(38deg);background:linear-gradient(135deg,#FFD36E,#F0A92E);color:#3A1206;font-weight:900;font-size:12px;letter-spacing:.02em;box-shadow:0 8px 18px rgba(0,0,0,.25);}
   [dir="ltr"] .fz-opentime-ribbon{transform:rotate(-38deg);}
+  .fz-opentime .fz-featured-copy{padding-top:14px;}
   .fz-opentime .fz-featured-badge{background:linear-gradient(135deg,#FFD36E,#F0A92E);color:#3A1206;}
   .fz-opentime .fz-featured-now{background:linear-gradient(135deg,#FFE9A8,#FFC94D);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;}
   .fz-opentime .fz-featured-price{border-color:rgba(255,201,77,.45);background:rgba(255,201,77,.08);}
   .fz-opentime .fz-featured-list li span{color:#FFC94D;}
-  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(420px,70%);aspect-ratio:480/355;top:50%;inset-inline-start:50%;transform:translate(50%,-50%) rotate(-8deg);background:linear-gradient(135deg,#FFE9A8 0%,#F6C453 40%,#C9921E 70%,#FFE9A8 100%);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat;opacity:.17;filter:drop-shadow(0 0 18px rgba(246,196,83,.35));}
+  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(420px,70%);aspect-ratio:480/355;top:50%;inset-inline-start:50%;transform:translate(50%,-50%) rotate(-8deg);background:linear-gradient(135deg,#FFF1C2 0%,#FFD66B 35%,#F2B33D 65%,#FFF1C2 100%);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat;opacity:.5;mix-blend-mode:normal;filter:drop-shadow(0 0 22px rgba(255,214,107,.35));}
   [dir="ltr"] .fz-opentime-mark{transform:translate(-50%,-50%) rotate(8deg);}
   .fz-opentime>*:not([aria-hidden="true"]){position:relative;z-index:1;}
-  @media(max-width:767px){.fz-opentime-mark{width:86%;opacity:.13;}}
+  @media(max-width:767px){.fz-opentime-mark{width:86%;opacity:.32;}}
   .fz-opentime-cta{animation:fzOtPulse 2.2s ease-in-out infinite;font-weight:900 !important;}
   @keyframes fzOtPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,77,.55)}50%{box-shadow:0 0 0 12px rgba(255,201,77,0)}}
   @media(prefers-reduced-motion:reduce){.fz-opentime::before,.fz-opentime-cta{animation:none;}}
