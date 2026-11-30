@@ -13057,7 +13057,7 @@ const MembershipsPage = ({
                   style={{
                     fontWeight: 900,
                     fontSize: 20,
-                    color: scheduleStep === "view-only" ? "#f5c542" : "#fff",
+                    color: scheduleStep === "view-only" ? C.redText : C.white,
                   }}
                 >
                   {schedulePlan?.isTrial
@@ -13071,7 +13071,7 @@ const MembershipsPage = ({
                         ? "كثافة الحضور الأسبوعية"
                         : "اختاري مواعيدك المناسبة"}
                 </h2>
-                <p style={{ color: "#c9b9c1", fontSize: 13, marginTop: 4 }}>
+                <p style={{ color: C.gray, fontSize: 13, marginTop: 4 }}>
                   {schedulePlan?.isTrial
                     ? t(
                         "اختاري يوماً وحصة واحدة فقط.",
@@ -13097,7 +13097,7 @@ const MembershipsPage = ({
                   background: "none",
                   fontSize: 22,
                   cursor: "pointer",
-                  color: "#c9b9c1",
+                  color: C.gray,
                 }}
               >
                 ×
@@ -13128,13 +13128,13 @@ const MembershipsPage = ({
                     display: "flex",
                     alignItems: "flex-start",
                     gap: 8,
-                    background: "rgba(245,197,66,.08)",
-                    border: "1px solid rgba(245,197,66,.3)",
+                    background: C.blush,
+                    border: `1px solid ${C.border}`,
                     borderRadius: 10,
                     padding: "10px 14px",
                     marginBottom: 16,
                     fontSize: 13,
-                    color: "#f5c542",
+                    color: C.redText,
                     fontWeight: 700,
                     lineHeight: 1.6,
                   }}
@@ -13150,7 +13150,7 @@ const MembershipsPage = ({
                     style={{
                       textAlign: "center",
                       padding: "40px 0",
-                      color: "#c9b9c1",
+                      color: C.gray,
                     }}
                   >
                     لا توجد مواعيد معروضة حاليًا، تواصل مع الإدارة لمعرفة
@@ -13348,8 +13348,8 @@ const MembershipsPage = ({
                     className="btn-primary"
                     style={{
                       minHeight: 44,
-                      background: "#c9a227",
-                      borderColor: "#c9a227",
+                      background: C.berry,
+                      borderColor: C.berry,
                     }}
                     onClick={() => {
                       const plan = schedulePlan;
@@ -13375,7 +13375,7 @@ const MembershipsPage = ({
                           border: `1px solid ${C.border}`,
                           borderRadius: 14,
                           padding: 18,
-                          color: "#c9b9c1",
+                          color: C.gray,
                           fontSize: 14,
                           lineHeight: 1.8,
                           marginBottom: 24,
@@ -13401,7 +13401,7 @@ const MembershipsPage = ({
                             borderRadius: 10,
                             border: `1px solid ${C.border}`,
                             background: "transparent",
-                            color: "#c9b9c1",
+                            color: C.gray,
                             cursor: "pointer",
                             fontSize: 14,
                           }}
@@ -13476,9 +13476,10 @@ const MembershipsPage = ({
                               border: `2px solid ${daysPerWeek === n ? C.red : C.border}`,
                               background:
                                 daysPerWeek === n
-                                  ? "rgba(224,21,111,.18)"
-                                  : C.bgCard2,
-                              color: daysPerWeek === n ? "#fff" : "#c9b9c1",
+                                  ? "rgba(224,21,111,.10)"
+                                  : "#fff",
+                              color: daysPerWeek === n ? C.redText : C.white,
+                              boxShadow: daysPerWeek === n ? "0 10px 24px -12px rgba(224,21,111,.55)" : "none",
                               fontWeight: daysPerWeek === n ? 800 : 500,
                               fontSize: 15,
                               cursor: "pointer",
@@ -13486,15 +13487,31 @@ const MembershipsPage = ({
                               transition: "all .18s",
                             }}
                           >
-                            <div style={{ fontSize: 28, marginBottom: 6 }}>
-                              {["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"][n - 1]}
+                            <div
+                              style={{
+                                width: 40,
+                                height: 40,
+                                margin: "0 auto 10px",
+                                borderRadius: 14,
+                                display: "grid",
+                                placeItems: "center",
+                                fontSize: 19,
+                                fontWeight: 900,
+                                color: daysPerWeek === n ? "#fff" : C.red,
+                                background:
+                                  daysPerWeek === n
+                                    ? "linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%)"
+                                    : C.blush,
+                              }}
+                            >
+                              {n}
                             </div>
                             {dayLabels[n]}
                             <div
                               style={{
                                 fontSize: 11,
                                 color:
-                                  daysPerWeek === n ? "#ffb7d0" : "#9a8a90",
+                                  daysPerWeek === n ? C.red : C.gray,
                                 marginTop: 4,
                               }}
                             >
@@ -13507,11 +13524,11 @@ const MembershipsPage = ({
                     {daysPerWeek && (
                       <div
                         style={{
-                          background: "rgba(245,197,66,.08)",
-                          border: "1px solid rgba(245,197,66,.25)",
+                          background: C.blush,
+                          border: `1px solid ${C.border}`,
                           borderRadius: 10,
                           padding: 12,
-                          color: "#f5c542",
+                          color: C.redText,
                           fontSize: 13,
                           marginBottom: 20,
                         }}
@@ -13536,7 +13553,7 @@ const MembershipsPage = ({
                           borderRadius: 10,
                           border: `1px solid ${C.border}`,
                           background: "transparent",
-                          color: "#c9b9c1",
+                          color: C.gray,
                           cursor: "pointer",
                           fontSize: 14,
                         }}
@@ -13559,7 +13576,7 @@ const MembershipsPage = ({
                           background: daysPerWeek
                             ? C.red
                             : C.blush,
-                          color: daysPerWeek ? "#fff" : "#666",
+                          color: daysPerWeek ? "#fff" : C.redText,
                           cursor: daysPerWeek ? "pointer" : "not-allowed",
                           fontWeight: 700,
                           fontSize: 14,
@@ -13584,7 +13601,7 @@ const MembershipsPage = ({
                   }}
                 >
                   <div
-                    style={{ color: "#f5c542", fontWeight: 800, fontSize: 13 }}
+                    style={{ color: C.redText, fontWeight: 800, fontSize: 13 }}
                   >
                     {schedulePlan.isTrial ? (
                       t(
@@ -13594,7 +13611,7 @@ const MembershipsPage = ({
                     ) : daysPerWeek ? (
                       <>
                         {daysPerWeek} أيام / أسبوع ·{" "}
-                        <span style={{ color: "#c9b9c1", fontWeight: 400 }}>
+                        <span style={{ color: C.gray, fontWeight: 400 }}>
                           حصتان كحد أقصى في اليوم · إجمالي {daysPerWeek * 2} حصة
                         </span>
                       </>
@@ -13614,7 +13631,8 @@ const MembershipsPage = ({
                         }}
                         style={{
                           fontSize: 12,
-                          color: "#c9b9c1",
+                          color: C.red,
+                          fontWeight: 700,
                           background: "none",
                           border: "none",
                           cursor: "pointer",
@@ -13624,7 +13642,7 @@ const MembershipsPage = ({
                         ← تغيير الأيام
                       </button>
                     )}
-                    <div style={{ color: C.white, fontSize: 12 }}>
+                    <div style={{ color: C.redText, background: C.blush, borderRadius: 999, padding: "4px 12px", fontSize: 12, fontWeight: 800 }}>
                       تم اختيار {scheduleSelections.length}
                     </div>
                   </div>
@@ -13643,7 +13661,7 @@ const MembershipsPage = ({
                       padding: "10px 14px",
                       marginBottom: 14,
                       fontSize: 13,
-                      color: "#c9aaff",
+                      color: "#6B3FA0",
                       lineHeight: 1.7,
                     }}
                   >
@@ -13662,7 +13680,7 @@ const MembershipsPage = ({
                     style={{
                       textAlign: "center",
                       padding: "40px 0",
-                      color: "#c9b9c1",
+                      color: C.gray,
                     }}
                   >
                     لا توجد مواعيد متاحة حاليًا، يمكنك المتابعة وسيتم التنسيق
@@ -13682,7 +13700,7 @@ const MembershipsPage = ({
                           padding: "10px 14px",
                           marginBottom: 16,
                           fontSize: 13,
-                          color: "#4ade80",
+                          color: C.successText,
                           fontWeight: 700,
                           lineHeight: 1.6,
                         }}
@@ -13807,8 +13825,8 @@ const MembershipsPage = ({
                                                           fontWeight: 800,
                                                           color:
                                                             trialPrice > 50
-                                                              ? "#9B59B6"
-                                                              : "#4ade80",
+                                                              ? "#7E3FA8"
+                                                              : C.successText,
                                                           marginTop: 2,
                                                         }}
                                                       >
@@ -13944,8 +13962,8 @@ const MembershipsPage = ({
                                                           fontWeight: 800,
                                                           color:
                                                             trialPrice > 50
-                                                              ? "#9B59B6"
-                                                              : "#4ade80",
+                                                              ? "#7E3FA8"
+                                                              : C.successText,
                                                           marginTop: 2,
                                                         }}
                                                       >
@@ -13976,7 +13994,7 @@ const MembershipsPage = ({
                   <div
                     style={{
                       marginTop: 12,
-                      color: "#ff9aa5",
+                      color: "#C81E1E",
                       fontSize: 12,
                       fontWeight: 700,
                     }}
