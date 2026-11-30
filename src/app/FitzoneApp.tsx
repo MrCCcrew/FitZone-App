@@ -327,8 +327,15 @@ const css = `
   .fz-opentime .fz-featured-now{background:linear-gradient(135deg,#FFE9A8,#FFC94D);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;}
   .fz-opentime .fz-featured-price{border-color:rgba(255,201,77,.45);background:rgba(255,201,77,.08);}
   .fz-opentime .fz-featured-list li span{color:#FFC94D;}
-  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(420px,70%);aspect-ratio:480/355;top:50%;inset-inline-start:50%;transform:translate(50%,-50%) rotate(-8deg);background:linear-gradient(135deg,#FFF1C2 0%,#FFD66B 35%,#F2B33D 65%,#FFF1C2 100%);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat;opacity:.5;mix-blend-mode:normal;filter:drop-shadow(0 0 22px rgba(255,214,107,.35));}
-  [dir="ltr"] .fz-opentime-mark{transform:translate(-50%,-50%) rotate(8deg);}
+  /* Gold logo watermark: on laptops it sits in the gap between the price box and the text; on phones behind the price box. */
+  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(340px,30%);aspect-ratio:480/355;top:50%;inset-inline-end:max(300px,24%);transform:translateY(-50%) rotate(-8deg);background:linear-gradient(135deg,#FFF1C2 0%,#FFD66B 35%,#F2B33D 65%,#FFF1C2 100%);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat;opacity:.42;filter:drop-shadow(0 0 22px rgba(255,214,107,.35));}
+  [dir="ltr"] .fz-opentime-mark{transform:translateY(-50%) rotate(8deg);}
+  @media(max-width:1100px){.fz-opentime-mark{width:min(300px,34%);inset-inline-end:max(290px,26%);opacity:.32;}}
+  @media(max-width:767px){.fz-opentime-mark{width:78%;top:auto;bottom:18px;inset-inline-end:auto;inset-inline-start:50%;transform:translateX(50%) rotate(-6deg);opacity:.2;}[dir="ltr"] .fz-opentime-mark{transform:translateX(-50%) rotate(6deg);}}
+  /* White text stays readable even where it passes over the watermark */
+  .fz-opentime .fz-featured-title,.fz-opentime h3{text-shadow:0 2px 14px rgba(43,15,30,.85),0 0 2px rgba(43,15,30,.6);}
+  .fz-opentime .fz-featured-sub,.fz-opentime p{text-shadow:0 1px 10px rgba(43,15,30,.9);}
+  .fz-opentime .fz-featured-list li{background:rgba(43,15,30,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,201,77,.22);}
   .fz-opentime>*:not([aria-hidden="true"]){position:relative;z-index:1;}
   @media(max-width:767px){.fz-opentime-mark{width:86%;opacity:.32;}}
   .fz-opentime-cta{animation:fzOtPulse 2.2s ease-in-out infinite;font-weight:900 !important;}
