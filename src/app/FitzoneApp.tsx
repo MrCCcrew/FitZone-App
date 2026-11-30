@@ -765,6 +765,15 @@ const css = `
   .fz-wa-chan:hover .fz-wa-chan-cta{background:#0E7A6D;}
   @media(max-width:520px){.fz-wa-chan{gap:12px;padding:12px;border-radius:22px}.fz-wa-chan-ico{flex-basis:48px;width:48px;height:48px;border-radius:16px}.fz-wa-chan-text b{font-size:15px}.fz-wa-chan-text small{font-size:12px}.fz-wa-chan-cta{height:40px;padding:0 12px;font-size:13px}}
   @media(prefers-reduced-motion:reduce){.fz-wa-chan-live i{animation:none}}
+  .fz-ptn-ribbon{margin-top:-14px;margin-bottom:6px;padding:12px 0;}
+  .fz-ptn-ribbon:hover .fz-ptn-marq{animation-play-state:paused;}
+  .fz-ptn-marq{animation-duration:40s;font-size:clamp(16px,1.8vw,22px);align-items:center;}
+  .fz-ptn-marq-item{display:inline-flex;align-items:center;gap:10px;padding:0 0 0 22px !important;direction:rtl;}
+  [dir="ltr"] .fz-ptn-marq-item{direction:ltr;}
+  .fz-ptn-marq-item i{flex:0 0 38px;width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:900;background:#fff;color:${C.red};box-shadow:0 0 0 2px rgba(255,255,255,.5);}
+  .fz-ptn-marq-item i img{width:100%;height:100%;object-fit:contain;padding:3px;background:#fff;}
+  .fz-ptn-marq-item em{font-style:normal;font-family:var(--fz-font);font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);}
+  .fz-ptn-marq-item b{margin-inline-start:12px;opacity:.8;}
   .fz-ptn-kicker{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border};font-size:13px;font-weight:700;color:${C.redText};margin-bottom:12px;}
   .fz-ptn-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;}
   .fz-ptn-stats>div{min-width:104px;padding:12px 16px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border},0 10px 24px -16px rgba(122,16,72,.35);}
@@ -26619,6 +26628,29 @@ const PartnersPage = ({
           )}
         </div>
       </section>
+
+      {!loading && partners.length > 0 && (
+        <div className="fz-ribbon fz-ptn-ribbon" aria-label={t("شركاء التعاقدات", "Partners")}>
+          <div className="fz-marq fz-ptn-marq">
+            {(() => {
+              // Repeat short lists so the strip always fills the screen, then double it for the seamless loop.
+              const base = Array.from({ length: Math.max(1, Math.ceil(8 / partners.length)) }, () => partners).flat();
+              return [...base, ...base].map((p, i) => {
+                const name = lang === "en" && p.nameEn ? p.nameEn : p.name;
+                const deal = formatDiscount(p);
+                return (
+                  <span key={`${p.id}-${i}`} className="fz-ptn-marq-item" aria-hidden={i >= base.length}>
+                    <i>{p.logoUrl ? <img src={p.logoUrl} alt="" loading="lazy" /> : name.charAt(0)}</i>
+                    {name}
+                    {deal ? <em>{deal}</em> : null}
+                    <b aria-hidden="true">✦</b>
+                  </span>
+                );
+              });
+            })()}
+          </div>
+        </div>
+      )}
 
       <div className="section" style={{ paddingTop: 28 }}>
         <div className="container">
