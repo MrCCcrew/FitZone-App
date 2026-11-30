@@ -177,7 +177,7 @@ export default function Goals() {
   return (
     <AdminSectionShell
       title="الأهداف"
-      subtitle="حددي أهداف العميل الرئيسية والفرعية (مثل الألعاب للكبار أو الأطفال) مع صور توضيحية."
+      subtitle="حدد أهداف العميل الرئيسية والفرعية (مثل الألعاب للكبار أو الأطفال) مع صور توضيحية."
       actions={
         <button
           onClick={() => setGoalModal({ ...EMPTY_GOAL })}

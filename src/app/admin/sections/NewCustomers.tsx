@@ -131,7 +131,7 @@ export default function NewCustomers() {
             {sound ? <Bell size={16} /> : <BellOff size={16} />} {sound ? "التنبيه الصوتي شغال" : "التنبيه الصوتي مقفول"}
           </button>
           <button type="button" onClick={() => { unlockSupportCallAudio(); window.setTimeout(() => playNewCustomerChime("subscription"), 80); }} className="inline-flex items-center gap-2 rounded-xl bg-gray-800 px-3 py-2 text-sm text-gray-200">
-            <Volume2 size={16} /> جربي الصوت
+            <Volume2 size={16} /> جرب الصوت
           </button>
           <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl bg-gray-800 px-3 py-2 text-sm text-gray-200"><RefreshCw size={16} /> تحديث</button>
         </div>

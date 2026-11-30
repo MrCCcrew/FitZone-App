@@ -438,7 +438,7 @@ function HeroTab({ data, onChange }: { data: HeroData; onChange: (d: HeroData) =
           <div>
             <div className="font-bold text-white">سلايدر الصور الرئيسي</div>
             <div className="mt-1 text-xs leading-6 text-gray-400">
-              ارفعي 5 صور أو أكثر لتتحرك داخل الهيرو بشكل تلقائي وانسيابي.
+              ارفع 5 صور أو أكثر لتتحرك داخل الهيرو بشكل تلقائي وانسيابي.
             </div>
           </div>
           <div className="text-xs text-emerald-300">عدد الصور: {data.slides.length}</div>
@@ -803,7 +803,7 @@ function LegalTab({ data, onChange }: { data: LegalData; onChange: (d: LegalData
           <TInput value={data.updatedAtEn ?? ""} onChange={(v) => update("updatedAtEn", v)} />
         </Field>
       </div>
-      <Field label="المحتوى" hint="اكتبي النص الكامل، ويمكن استخدام سطور جديدة للتقسيم.">
+      <Field label="المحتوى" hint="اكتب النص الكامل، ويمكن استخدام سطور جديدة للتقسيم.">
         <TTextarea value={data.content} onChange={(v) => update("content", v)} rows={10} />
       </Field>
       <Field label="Content (EN)" hint="Use the English version of the same legal page here.">
@@ -1003,7 +1003,7 @@ function BlogTabFixed({ data, onChange, userFeatures }: { data: BlogData; onChan
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-base font-bold text-white">محتوى المدونة</div>
-            <div className="text-xs text-gray-400">أضيفي المقالات أو الفيديوهات التي ستظهر للعميل.</div>
+            <div className="text-xs text-gray-400">أضف المقالات أو الفيديوهات التي ستظهر للعميل.</div>
           </div>
           <button
             type="button"
@@ -1140,7 +1140,7 @@ function BlogTabFixed({ data, onChange, userFeatures }: { data: BlogData; onChan
         <div className="grid gap-4">
           {data.posts.length === 0 ? (
             <div className="rounded-2xl border border-gray-800 bg-black/20 px-4 py-8 text-center text-sm text-gray-400">
-              لا يوجد محتوى بعد. أضيفي أول فيديو أو مقال للمدونة.
+              لا يوجد محتوى بعد. أضف أول فيديو أو مقال للمدونة.
             </div>
           ) : (
             data.posts.map((post) => (

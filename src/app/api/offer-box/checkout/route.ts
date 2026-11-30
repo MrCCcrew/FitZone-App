@@ -349,7 +349,7 @@ export async function POST(req: Request) {
           )
         ) {
           throw new OfferBoxCheckoutError(
-            "??? ????? ??????? ??? ????.",
+            "سعر العرض الخاص غير صالح.",
             409,
             "OFFER_BOX_STANDALONE_PRICE_INVALID",
           );

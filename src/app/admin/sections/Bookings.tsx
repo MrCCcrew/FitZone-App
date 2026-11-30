@@ -1693,7 +1693,7 @@ export default function Bookings() {
                 )}
               </div>
               <div className="mt-2 text-xs text-violet-200">
-                اختاري حصتين مستقبليتين بالضبط من نفس الاشتراك. لن يتم تنفيذ أي تغيير إلا عند الضغط على اعتماد الاستبدال.
+                اختار حصتين مستقبليتين بالضبط من نفس الاشتراك. لن يتم تنفيذ أي تغيير إلا عند الضغط على اعتماد الاستبدال.
               </div>
             </div>
 
@@ -1769,7 +1769,7 @@ export default function Bookings() {
                   {targetDayBookings.length >= 2 ? (
                     <div className="mt-2 text-xs font-bold">
                       إذا كانت العميلة تريد هذا الموعد،
-                      اختاري الحصتين الموجودتين في نفس
+                      اختار الحصتين الموجودتين في نفس
                       اليوم كمصدر للاستبدال.
                     </div>
                   ) : null}
@@ -2817,7 +2817,7 @@ export default function Bookings() {
                 className={INPUT}
               >
                 <option value="">
-                  {customers.length === 0 ? "لا يوجد عملاء" : "اختاري عميلة"}
+                  {customers.length === 0 ? "لا يوجد عملاء" : "اختار عميلة"}
                 </option>
                 {customers
                   .filter((c) => {
@@ -2839,7 +2839,7 @@ export default function Bookings() {
                 onChange={(event) => setSelectedSchedule(event.target.value)}
                 className={INPUT}
               >
-                <option value="">اختاري الموعد</option>
+                <option value="">اختار الموعد</option>
                 {scheduleOptions.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label} • {item.availableSpots} مقاعد متاحة
@@ -2875,7 +2875,7 @@ export default function Bookings() {
                 onChange={(event) => setSelectedSchedule(event.target.value)}
                 className={INPUT}
               >
-                <option value="">اختاري الموعد</option>
+                <option value="">اختار الموعد</option>
                 {scheduleOptions.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label} • {item.availableSpots} مقاعد متاحة
@@ -2924,7 +2924,7 @@ export default function Bookings() {
                 className={INPUT}
               >
                 <option value="">
-                  {customers.length === 0 ? "لا يوجد عملاء" : "اختاري العميلة"}
+                  {customers.length === 0 ? "لا يوجد عملاء" : "اختار العميلة"}
                 </option>
                 {customers
                   .filter((c) => {
@@ -2946,7 +2946,7 @@ export default function Bookings() {
                 onChange={(e) => setGiftSchedule(e.target.value)}
                 className={INPUT}
               >
-                <option value="">اختاري الموعد</option>
+                <option value="">اختار الموعد</option>
                 {scheduleOptions.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label} • {item.availableSpots} مقاعد

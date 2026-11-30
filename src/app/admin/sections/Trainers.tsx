@@ -1634,7 +1634,7 @@ export default function Trainers() {
             >
               <div className="space-y-4">
                 <div className="rounded-2xl border border-gray-800 bg-black/20 p-4 text-xs leading-7 text-gray-400">
-                  أدخلي البيانات كما ستظهر للعميلة داخل صفحة المدربات والصفحة
+                  أدخل البيانات كما ستظهر للعميلة داخل صفحة المدربات والصفحة
                   الرئيسية. يفضل أن تكون الصورة شخصية أو نصفية، وأن تكتب
                   الشهادات كل شهادة في سطر مستقل لتظهر بشكل مرتب.
                 </div>
@@ -1643,7 +1643,7 @@ export default function Trainers() {
                   {!isTrainerRole && (
                     <FieldHint
                       title="ربط الحساب"
-                      hint="اختاري حساب المدربة حتى تتمكن من تعديل ملفها من داخل حسابها."
+                      hint="اختار حساب المدربة حتى تتمكن من تعديل ملفها من داخل حسابها."
                     >
                       <select
                         value={modal.userId ?? ""}
@@ -1865,7 +1865,7 @@ export default function Trainers() {
 
                 <FieldHint
                   title="الشهادات والاعتمادات"
-                  hint="اكتبي كل شهادة في سطر منفصل، وستظهر على شكل شارات داخل صفحة المدربات."
+                  hint="اكتب كل شهادة في سطر منفصل، وستظهر على شكل شارات داخل صفحة المدربات."
                 >
                   <textarea
                     value={modal.certificationsText}
@@ -1963,7 +1963,7 @@ export default function Trainers() {
                 <div className="space-y-3">
                   <FieldHint
                     title="صور الشهادات"
-                    hint="ارفعي صور الشهادات واحدة تلو الأخرى، ويمكن تعديل اسم كل شهادة بعد الرفع."
+                    hint="ارفع صور الشهادات واحدة تلو الأخرى، ويمكن تعديل اسم كل شهادة بعد الرفع."
                   >
                     <input
                       type="file"

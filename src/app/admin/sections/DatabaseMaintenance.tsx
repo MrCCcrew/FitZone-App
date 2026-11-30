@@ -165,7 +165,7 @@ export default function DatabaseMaintenance() {
   const runAction = async (action: "backup" | "reset") => {
     setMessage(null);
     if (!masterPassword.trim()) {
-      setMessage({ ok: false, message: "أدخلي كلمة المرور الرئيسية أولًا." });
+      setMessage({ ok: false, message: "أدخل كلمة المرور الرئيسية أولًا." });
       return;
     }
     if (action === "reset") {
@@ -227,7 +227,7 @@ export default function DatabaseMaintenance() {
 
   const updateRecordStatus = async (type: RecordsTab, id: string, status: string) => {
     if (!masterPassword.trim()) {
-      setMessage({ ok: false, message: "أدخلي كلمة المرور الرئيسية أولًا." });
+      setMessage({ ok: false, message: "أدخل كلمة المرور الرئيسية أولًا." });
       return;
     }
     setRecordsLoading(true);
@@ -248,7 +248,7 @@ export default function DatabaseMaintenance() {
 
   const deleteRecord = async (type: RecordsTab, id: string) => {
     if (!masterPassword.trim()) {
-      setMessage({ ok: false, message: "أدخلي كلمة المرور الرئيسية أولًا." });
+      setMessage({ ok: false, message: "أدخل كلمة المرور الرئيسية أولًا." });
       return;
     }
     const sure = window.confirm("هل تريدين حذف السجل نهائيًا؟ لا يمكن التراجع.");
@@ -302,7 +302,7 @@ export default function DatabaseMaintenance() {
               type="password"
               value={masterPassword}
               onChange={(e) => setMasterPassword(e.target.value)}
-              placeholder="أدخلي كلمة المرور الرئيسية"
+              placeholder="أدخل كلمة المرور الرئيسية"
               className="w-full rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-red-600 focus:outline-none"
             />
           </div>
@@ -379,7 +379,7 @@ export default function DatabaseMaintenance() {
         <div className="rounded-3xl border border-blue-500/30 bg-blue-950/20 p-6">
           <div className="mb-1 text-lg font-bold text-white">🔄 استرجاع المنتجات من نسخة احتياطية</div>
           <p className="mb-4 text-sm text-blue-200/70">
-            اختاري نسخة احتياطية لاسترجاع جدول المنتجات منها. سيتم استبدال المنتجات الحالية بالمنتجات المحفوظة في النسخة المختارة.
+            اختار نسخة احتياطية لاسترجاع جدول المنتجات منها. سيتم استبدال المنتجات الحالية بالمنتجات المحفوظة في النسخة المختارة.
           </p>
 
           <div className="mb-4 grid gap-4 sm:grid-cols-2">

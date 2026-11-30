@@ -3007,7 +3007,7 @@ export default function Customers() {
                                     <div className="mt-2 rounded-lg border border-amber-400/20 bg-amber-500/10 p-2 text-xs font-bold leading-5 text-amber-200">
                                       هذا اليوم فيه حصتان بالفعل.
                                       إذا أرادت العميلة هذا الكلاس،
-                                      اختاري الحصتين الموجودتين في
+                                      اختار الحصتين الموجودتين في
                                       نفس اليوم من القائمة بالأعلى.
                                     </div>
                                   ) : null}

@@ -17,6 +17,18 @@ const contentSecurityPolicy = [
   "frame-ancestors 'self'",
 ].join("; ");
 
+// Only our own storage hosts may feed the image optimizer (no wildcard *.r2.dev).
+const r2PublicHost = (() => {
+  try {
+    return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).hostname : "";
+  } catch {
+    return "";
+  }
+})();
+const imageHosts = Array.from(
+  new Set(["pub-0379158b967c4c599f9d754b82418d72.r2.dev", "fitzoneland.com", r2PublicHost].filter(Boolean)),
+);
+
 const nextConfig: NextConfig = {
   // This intentionally exposes only a boolean build flag. It is used by the
   // client-side hydration diagnostic and never contains session data.
@@ -34,11 +46,7 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "200mb",
   },
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "pub-0379158b967c4c599f9d754b82418d72.r2.dev" },
-      { protocol: "https", hostname: "*.r2.dev" },
-      { protocol: "https", hostname: "fitzoneland.com" },
-    ],
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
   },

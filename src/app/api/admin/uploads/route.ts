@@ -69,6 +69,30 @@ function getExtension(fileName: string, mimeType: string) {
   return "";
 }
 
+// Checks the file's first bytes, so a renamed SVG/HTML/script can't pass as an image or video.
+function contentMatchesType(buf: Buffer, mimeType: string) {
+  const at = (offset: number, bytes: number[]) => bytes.every((b, i) => buf[offset + i] === b);
+  const ascii = (offset: number, text: string) => buf.length >= offset + text.length && buf.toString("latin1", offset, offset + text.length) === text;
+  switch (mimeType) {
+    case "image/jpeg":
+      return at(0, [0xff, 0xd8, 0xff]);
+    case "image/png":
+      return at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case "image/gif":
+      return ascii(0, "GIF87a") || ascii(0, "GIF89a");
+    case "image/webp":
+      return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "video/webm":
+      return at(0, [0x1a, 0x45, 0xdf, 0xa3]);
+    case "image/avif":
+    case "video/mp4":
+    case "video/quicktime":
+      return ascii(4, "ftyp") || ascii(4, "moov") || ascii(4, "mdat") || ascii(4, "wide") || ascii(4, "free");
+    default:
+      return false;
+  }
+}
+
 function normalizeFolder(raw: FormDataEntryValue | null) {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   return ALLOWED_FOLDERS.has(value) ? value : "general";
@@ -151,7 +175,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "نوع الملف غير مدعوم. ارفعي JPG أو PNG أو WEBP أو AVIF أو GIF أو MP4 أو WEBM أو MOV.",
+            "نوع الملف غير مدعوم. ارفع JPG أو PNG أو WEBP أو AVIF أو GIF أو MP4 أو WEBM أو MOV.",
         },
         { status: 400 },
       );
@@ -197,6 +221,12 @@ if (folder === "popup") {
     const fileName = `${Date.now()}-${randomUUID()}${extension}`;
     const key = `${folder}/${fileName}`;
     const buffer = Buffer.from(await file.arrayBuffer());
+    if (!contentMatchesType(buffer, file.type)) {
+      return NextResponse.json(
+        { error: "محتوى الملف لا يطابق نوعه. ارفع صورة أو فيديو حقيقي." },
+        { status: 400 },
+      );
+    }
 
     await getR2Client().send(
       new PutObjectCommand({
@@ -221,7 +251,7 @@ if (folder === "popup") {
     return NextResponse.json(
       {
         error:
-          "تعذر رفع الملف الآن. تأكدي من إعدادات التخزين أو حجم الملف ثم حاولي مرة أخرى.",
+          "تعذر رفع الملف الآن. تأكد من إعدادات التخزين أو حجم الملف ثم حاول مرة أخرى.",
       },
       { status: 500 },
     );

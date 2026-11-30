@@ -207,7 +207,7 @@ function ManagerDashboard() {
     if (!allowedTypes.includes(file.type) ||
         file.size === 0 ||
         file.size > 5 * 1024 * 1024) {
-      setPartnerLogoUploadError("اختاري صورة صالحة بحجم لا يتجاوز 5 ميجابايت.");
+      setPartnerLogoUploadError("اختار صورة صالحة بحجم لا يتجاوز 5 ميجابايت.");
       return;
     }
 
@@ -662,7 +662,7 @@ function ManagerDashboard() {
               <button
                 onClick={async () => {
                   if (!partnerForm.name.trim() || !partnerForm.email.trim() || !partnerForm.category.trim()) { setPartnerError("الاسم والبريد والفئة مطلوبة."); return; }
-                  if (uploadingPartnerLogo) { setPartnerError("انتظري اكتمال رفع الشعار."); return; }
+                  if (uploadingPartnerLogo) { setPartnerError("انتظر اكتمال رفع الشعار."); return; }
                    setCreatingPartner(true); setPartnerError("");
                   try {
                     const res = await fetch("/api/admin/contracts", {

@@ -160,7 +160,7 @@ export function SupportCallDeviceButton({
       setHint(doneHint);
     } catch {
       setState("off");
-      setHint("ماقدرناش نفعّل الرنة على الجهاز ده، جرّبي تاني.");
+      setHint("ماقدرناش نفعّل الرنة على الجهاز ده، جرّب تاني.");
     }
   };
 
@@ -308,7 +308,7 @@ export default function SupportCallRinger({ onAccept }: { onAccept: (sessionId: 
         {call.lastMessage ? <blockquote className="fz-call-msg">“{call.lastMessage}”</blockquote> : null}
         {needsTap ? (
           <button type="button" className="fz-call-sound" onClick={() => { unlockSupportCallAudio(); window.setTimeout(() => playRingOnce(), 60); }}>
-            🔊 اضغطي لتشغيل صوت الرنة
+            🔊 اضغط لتشغيل صوت الرنة
           </button>
         ) : null}
         <div className="fz-call-actions">

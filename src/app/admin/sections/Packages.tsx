@@ -538,7 +538,7 @@ export default function Packages() {
                 </Field>
               </div>
 
-              <Field label="الأهداف المرتبطة" hint="اختاري الأهداف التي يظهر معها هذه الباقة في رحلة الاختيار.">
+              <Field label="الأهداف المرتبطة" hint="اختار الأهداف التي يظهر معها هذه الباقة في رحلة الاختيار.">
                 <div className="grid gap-2 sm:grid-cols-2">
                 {goals.map((goal) => {
                   const active = planModal.goalIds?.includes(goal.id);
@@ -563,7 +563,7 @@ export default function Packages() {
 
               <Field
                 label="تخصيص حصص لكلاسات محددة"
-                hint="اختاري الكلاس وحددي عدد الحصص المسموح بها ضمن هذه الباقة."
+                hint="اختار الكلاس وحدد عدد الحصص المسموح بها ضمن هذه الباقة."
               >
                 <div className="flex flex-wrap gap-2">
                   <select
@@ -581,7 +581,7 @@ export default function Packages() {
                     }}
                     className={INPUT}
                   >
-                    <option value="">اختاري نوع الكلاس</option>
+                    <option value="">اختار نوع الكلاس</option>
                     {classes.map((item) => (
                       <option
                         key={item.classTypeId}
@@ -648,7 +648,7 @@ export default function Packages() {
 
               <Field
                 label="منتجات مميزة داخل الباقة"
-                hint="اختاري منتج من المتجر وحددي الكمية التي تُخصم من المخزون بعد شراء الباقة."
+                hint="اختار منتج من المتجر وحدد الكمية التي تُخصم من المخزون بعد شراء الباقة."
               >
                 <div className="flex flex-wrap gap-2">
                   <select
@@ -658,7 +658,7 @@ export default function Packages() {
                     }
                     className={INPUT}
                   >
-                    <option value="">اختاري المنتج</option>
+                    <option value="">اختار المنتج</option>
                     {products.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}

@@ -212,7 +212,7 @@ function ProfileForm({ profile, staffUsers, onSave, onClose }: {
           value={image}
           onChange={(e) => setImage(e.target.value)}
           style={{ ...inputSt }}
-          placeholder="أو أدخلي رابط الصورة مباشرة"
+          placeholder="أو أدخل رابط الصورة مباشرة"
           dir="ltr"
         />
         {uploading && <div style={{ fontSize: 12, color: "#f59e0b" }}>جارٍ رفع الصورة...</div>}

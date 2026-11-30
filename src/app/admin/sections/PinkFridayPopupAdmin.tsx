@@ -152,7 +152,7 @@ export default function PinkFridayPopupAdmin() {
     setMessage("");
 
     if (items.some((item) => !item.offerId)) {
-      setError("اختاري عرضًا لكل كارت");
+      setError("اختار عرضًا لكل كارت");
       return;
     }
 
@@ -186,7 +186,7 @@ export default function PinkFridayPopupAdmin() {
       if (response.status === 409) {
         // Preserve the current draft: never replace it automatically.
         setError(
-          "تم تعديل الحملة من جلسة أخرى. احتفظي بتعديلاتك وراجعي أحدث نسخة قبل إعادة الحفظ.",
+          "تم تعديل الحملة من جلسة أخرى. احتفظ بتعديلاتك وراجعي أحدث نسخة قبل إعادة الحفظ.",
         );
         return;
       }
@@ -405,7 +405,7 @@ export default function PinkFridayPopupAdmin() {
             </div>
 
             <label className="block space-y-2">
-              <span className="block text-sm">اختاري العرض الموجود بالموقع</span>
+              <span className="block text-sm">اختار العرض الموجود بالموقع</span>
               <select
                 className={inputClass}
                 value={item.offerId}
@@ -413,7 +413,7 @@ export default function PinkFridayPopupAdmin() {
                   changeItem(index, { offerId: event.target.value })
                 }
               >
-                <option value="">اختاري عرضًا</option>
+                <option value="">اختار عرضًا</option>
                 {offers.map((offer) => (
                   <option key={offer.id} value={offer.id}>
                     {offer.title}

@@ -126,7 +126,7 @@ export default function NewCustomerAlert() {
           </span>
           <button type="button" onClick={open} className="min-w-0 flex-1 text-right">
             <b className="block truncate text-sm">{toast.name}</b>
-            <span className="block truncate text-xs text-white/75">{toast.detail} — اضغطي للعرض</span>
+            <span className="block truncate text-xs text-white/75">{toast.detail} — اضغط للعرض</span>
           </button>
           <button type="button" aria-label="إغلاق" className="rounded-lg p-1 text-white/60 hover:text-white" onClick={() => setToasts((cur) => cur.filter((t) => t.key !== toast.key))}>
             <X size={16} />

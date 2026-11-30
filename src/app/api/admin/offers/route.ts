@@ -323,7 +323,7 @@ export async function POST(req: Request) {
       offerDiscount <= 0 ||
       (type === "percentage" && offerDiscount >= 100)
     )) {
-      return NextResponse.json({ error: "لتفعيل الخصم الإضافي اختاري عرض نسبة أو مبلغ صالحًا مرتبطًا باشتراك داخل Offer Box." }, { status: 400 });
+      return NextResponse.json({ error: "لتفعيل الخصم الإضافي اختار عرض نسبة أو مبلغ صالحًا مرتبطًا باشتراك داخل Offer Box." }, { status: 400 });
     }
 
     if (friendOfferEnabled && type !== "special") {
@@ -355,7 +355,7 @@ export async function POST(req: Request) {
     }
 
     if (type === "special" && (body.specialPrice == null || Number(body.specialPrice) <= 0)) {
-      return NextResponse.json({ error: "أدخلي قيمة الاشتراك الخاصة بالعرض." }, { status: 400 });
+      return NextResponse.json({ error: "أدخل قيمة الاشتراك الخاصة بالعرض." }, { status: 400 });
     }
 
     const ageRule = resolveOfferAgeRule(body);

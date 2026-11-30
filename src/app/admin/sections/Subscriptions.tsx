@@ -1285,7 +1285,7 @@ export default function Subscriptions() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
                     label="نوع الخصم"
-                    hint="اختاري نسبة مئوية أو مبلغ ثابت."
+                    hint="اختار نسبة مئوية أو مبلغ ثابت."
                   >
                     <select
                       value={planModal.discountType ?? "percentage"}
@@ -1418,7 +1418,7 @@ export default function Subscriptions() {
 
             <Field
               label="الكلاسات المسموحة"
-              hint="اختاري الكلاسات المحددة التي يشملها الاشتراك أو الباقة. نوع الكلاس للتصنيف فقط ولا يفتح كلاسات أخرى من نفس النوع."
+              hint="اختار الكلاسات المحددة التي يشملها الاشتراك أو الباقة. نوع الكلاس للتصنيف فقط ولا يفتح كلاسات أخرى من نفس النوع."
             >
               {gymClasses.length === 0 ? (
                 <div className="text-xs text-[#d7aabd]">
@@ -1561,7 +1561,7 @@ export default function Subscriptions() {
 
             <Field
               label="الأهداف المرتبطة"
-              hint="اختاري الأهداف التي يظهر معها هذا الاشتراك في رحلة الاختيار."
+              hint="اختار الأهداف التي يظهر معها هذا الاشتراك في رحلة الاختيار."
             >
               <div className="grid gap-2 sm:grid-cols-2">
                 {goals.map((goal) => {
@@ -1711,7 +1711,7 @@ export default function Subscriptions() {
 
             <Field
               label="منتجات مميزة داخل الاشتراك"
-              hint="اختاري منتج من المتجر وحددي الكمية التي تخصم من المخزون بعد شراء الاشتراك."
+              hint="اختار منتج من المتجر وحدد الكمية التي تخصم من المخزون بعد شراء الاشتراك."
             >
               <div className="flex flex-wrap gap-2">
                 <select
@@ -1724,7 +1724,7 @@ export default function Subscriptions() {
                   }
                   className={INPUT}
                 >
-                  <option value="">اختاري المنتج</option>
+                  <option value="">اختار المنتج</option>
                   {products.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
@@ -2072,7 +2072,7 @@ export default function Subscriptions() {
                     تقييد العرض حسب العمر
                   </div>
                   <div className="mt-1 text-xs leading-6 text-[#d7aabd]">
-                    عند تفعيل الخيار يتحقق السيرفر من العمر. لعرض الطلبة يمكنكِ اختيار الرقم القومي بدل تاريخ الميلاد المسجل بالحساب.
+                    عند تفعيل الخيار يتحقق السيرفر من العمر. لعرض الطلبة يمكنك اختيار الرقم القومي بدل تاريخ الميلاد المسجل بالحساب.
                   </div>
                 </div>
               </label>
@@ -2333,7 +2333,7 @@ export default function Subscriptions() {
                 </div>
                 <Field
                   label="الكلاسات المتاحة"
-                  hint="اختاري الكلاسات المحددة التي يتمكن العميل من حجزها ضمن هذا العرض. النوع للتصنيف فقط ولا يمنح صلاحية لكلاسات أخرى."
+                  hint="اختار الكلاسات المحددة التي يتمكن العميل من حجزها ضمن هذا العرض. النوع للتصنيف فقط ولا يمنح صلاحية لكلاسات أخرى."
                 >
                   {gymClasses.length === 0 ? (
                     <div className="text-xs text-[#d7aabd]">
