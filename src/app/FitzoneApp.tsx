@@ -805,13 +805,13 @@ const css = `
   .schedule-block-title{display:inline-flex;align-items:center;gap:8px;color:${C.redText};font-family:var(--fz-display);font-weight:800;font-size:16px;margin-bottom:12px;padding:6px 16px;border-radius:999px;background:#FFDCEB;}
   .schedule-slot-box{width:100%;display:flex;flex-direction:column;gap:5px;}
   .schedule-multi-hint{width:100%;height:3px;border-radius:2px;background:${C.red}88;margin-bottom:3px;}
-  .schedule-slot-item{width:100%;border-radius:14px;padding:10px 8px;border:1px solid #EDB3CC;background:#FFEAF3;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;justify-content:center;font-family:var(--fz-font);}
-  .schedule-slot-item:hover:not(.disabled){background:#FFD6E8;border-color:${C.red}66;box-shadow:0 6px 16px rgba(224,21,111,.12);transform:translateY(-1px);}
-  .schedule-slot-item.selected{border-color:${C.red};background:${C.red};box-shadow:0 8px 20px rgba(224,21,111,.28);}
+  .schedule-slot-item{width:100%;border-radius:14px;padding:10px 8px;border:1px solid var(--tone-bd,#EDB3CC);background:var(--tone-bg,#FFEAF3);cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;justify-content:center;font-family:var(--fz-font);}
+  .schedule-slot-item:hover:not(.disabled){background:var(--tone-bg,#FFD6E8);border-color:var(--tone-ink,${C.red});box-shadow:0 6px 16px rgba(224,21,111,.12);transform:translateY(-1px);}
+  .schedule-slot-item.selected{border-color:var(--tone-ink,${C.red});background:var(--tone-ink,${C.red});box-shadow:0 8px 20px rgba(224,21,111,.28);}
   .schedule-slot-item.disabled{cursor:not-allowed;opacity:.45;background:#F7F1F4;border-color:transparent;}
   .schedule-item-title{color:${C.white};font-weight:800;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
   .schedule-slot-item.selected .schedule-item-title{color:#fff;}
-  .schedule-item-tag{display:block;background:#fff;color:${C.redText};font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid #EDB3CC;word-break:break-word;max-width:100%;line-height:1.4;}
+  .schedule-item-tag{display:block;background:#fff;color:var(--tone-ink,${C.redText});font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--tone-bd,#EDB3CC);word-break:break-word;max-width:100%;line-height:1.4;}
   .schedule-slot-item.selected .schedule-item-tag{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35);}
   .schedule-empty{color:#EDB3CC;font-size:18px;font-weight:300;text-align:center;}
   .today-classes-carousel{position:relative;overflow:hidden;padding:6px 0;direction:ltr;}
@@ -3318,6 +3318,30 @@ const AboutVideoHero = ({ about, navigate }: { about: AboutContent; navigate: (p
       ) : null}
     </section>
   );
+};
+
+/** Each class gets its own brand-family tone (same class → same color everywhere in the schedule). */
+const CLASS_TONES: Array<[bg: string, border: string, ink: string]> = [
+  ["#FFE3EF", "#F59AC2", "#B0105A"], // pink
+  ["#F6DDEA", "#C9739F", "#7A1048"], // berry
+  ["#EFE2F7", "#B98AD6", "#6B2C91"], // plum
+  ["#FFE4E0", "#F2A097", "#B23A2E"], // coral rose
+  ["#F9DFF5", "#DB8ACF", "#93237F"], // orchid
+  ["#FFEEDC", "#EDB57A", "#9A5410"], // warm peach
+  ["#FFDDE6", "#F08AA6", "#A3123E"], // raspberry
+  ["#F1E4EA", "#C49AAE", "#6E3651"], // mauve
+];
+// Classes take the next tone the first time they appear, so the first eight never share a color.
+const classToneIndex = new Map<string, number>();
+const classToneStyle = (name: string | null | undefined): React.CSSProperties => {
+  const key = String(name ?? "").trim().replace(/\s+/g, " ");
+  let index = classToneIndex.get(key);
+  if (index === undefined) {
+    index = classToneIndex.size % CLASS_TONES.length;
+    classToneIndex.set(key, index);
+  }
+  const [bg, bd, ink] = CLASS_TONES[index];
+  return { ["--tone-bg" as string]: bg, ["--tone-bd" as string]: bd, ["--tone-ink" as string]: ink } as React.CSSProperties;
 };
 
 const DEFAULT_ABOUT: AboutContent = {
@@ -13210,8 +13234,8 @@ const MembershipsPage = ({
                                                   key={entry.id}
                                                   className="schedule-slot-item"
                                                   style={{
+                                                    ...classToneStyle(entry.className),
                                                     cursor: "default",
-                                                    opacity: 0.85,
                                                   }}
                                                 >
                                                   <div className="schedule-item-title">
@@ -13292,8 +13316,8 @@ const MembershipsPage = ({
                                                   key={entry.id}
                                                   className="schedule-slot-item"
                                                   style={{
+                                                    ...classToneStyle(entry.className),
                                                     cursor: "default",
-                                                    opacity: 0.85,
                                                   }}
                                                 >
                                                   <div className="schedule-item-title">
@@ -13806,6 +13830,7 @@ const MembershipsPage = ({
                                                         ? " disabled"
                                                         : ""
                                                     }`}
+                                                    style={classToneStyle(entry.className)}
                                                   >
                                                     <div className="schedule-item-title">
                                                       {entry.className}
@@ -13943,6 +13968,7 @@ const MembershipsPage = ({
                                                         ? " disabled"
                                                         : ""
                                                     }`}
+                                                    style={classToneStyle(entry.className)}
                                                   >
                                                     <div className="schedule-item-title">
                                                       {entry.className}
