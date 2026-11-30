@@ -6392,6 +6392,7 @@ const HomePage = ({
     features: string[];
     durationDays: number;
   } | null>(null);
+  const [nextClass, setNextClass] = useState<{ time: string; name: string; trainer: string; dayOffset: number; dateStr: string } | null>(null);
   const [todayClasses, setTodayClasses] = useState<
     Array<{
       id: string;
@@ -6601,6 +6602,23 @@ const HomePage = ({
             .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
           setTodayClasses(todayEntries);
           setTodayIndex(0);
+          // Next class from now (Cairo time, the club's clock): today if any are left, otherwise the next day that has one.
+          {
+            const cairoDay = (value: Date | string) => new Date(value).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+            const cairoNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
+            const today = cairoDay(new Date());
+            const nowMin = cairoNow.getHours() * 60 + cairoNow.getMinutes();
+            const upcoming = (d.classes as PublicClass[])
+              .flatMap((cls) => cls.schedules.map((schedule) => ({ time: schedule.time, name: cls.name, trainer: cls.trainer, dateStr: cairoDay(schedule.date) })))
+              .filter((e) => e.dateStr > today || (e.dateStr === today && timeToMinutes(e.time) >= nowMin))
+              .sort((a, b) => (a.dateStr === b.dateStr ? timeToMinutes(a.time) - timeToMinutes(b.time) : a.dateStr < b.dateStr ? -1 : 1));
+            const first = upcoming[0];
+            setNextClass(
+              first
+                ? { ...first, dayOffset: Math.round((Date.parse(first.dateStr) - Date.parse(today)) / 86_400_000) }
+                : null,
+            );
+          }
           setHeroClassNames(
             Array.from(
               new Set((d.classes as PublicClass[]).map((cls) => cls.name).filter(Boolean)),
@@ -7111,16 +7129,18 @@ const HomePage = ({
                     </div>
               </div>
               {(() => {
-                const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
-                const next = todayClasses.find((c) => {
-                  const [h, m] = c.time.split(":").map(Number);
-                  return (h || 0) * 60 + (m || 0) >= nowMinutes;
-                });
+                const next = nextClass;
                 if (!next) return null;
+                const dayLabel =
+                  next.dayOffset <= 0
+                    ? t("النهارده", "Today")
+                    : next.dayOffset === 1
+                      ? t("بكرة", "Tomorrow")
+                      : new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ar-EG", { weekday: "long", timeZone: "UTC" }).format(new Date(`${next.dateStr}T12:00:00Z`));
                 return (
                   <button type="button" className="fz-hero-next" onClick={() => navigate("schedule")}>
                     <span className="fz-hero-next-k">
-                      {t("الكلاس الجاي", "Next class")} · {formatTime12Hour(next.time, { meridiem: lang === "en" ? "en" : "ar" })}
+                      {t("الكلاس الجاي", "Next class")} · {dayLabel} {formatTime12Hour(next.time, { meridiem: lang === "en" ? "en" : "ar" })}
                     </span>
                     <span className="fz-hero-next-n">
                       {next.name}
