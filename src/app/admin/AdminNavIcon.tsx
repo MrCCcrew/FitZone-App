@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Award,
   ReceiptText,
+  UserPlus,
   BellRing,
   BrainCircuit,
   BriefcaseBusiness,
@@ -76,6 +77,7 @@ const ICONS: Record<string, { Icon: LucideIcon; color: string }> = {
   balance: { Icon: Coins, color: "#fcd34d" },
   chat: { Icon: MessagesSquare, color: "#f472b6" },
   customers: { Icon: UsersRound, color: "#6ee7b7" },
+  "new-customers": { Icon: UserPlus, color: "#f9a8d4" },
   complaints: { Icon: MessageSquareWarning, color: "#fda4af" },
   discounts: { Icon: TicketPercent, color: "#bef264" },
   rewards: { Icon: Award, color: "#fcd34d" },

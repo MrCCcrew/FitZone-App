@@ -63,6 +63,21 @@ export function playRingOnce() {
   return true;
 }
 
+/** Short alert for the front desk: a soft "ding-dong" for a new signup, a bright fanfare for a new subscription. */
+export function playNewCustomerChime(kind: "signup" | "subscription") {
+  const ctx = audioCtx();
+  if (!ctx || ctx.state !== "running") return false;
+  const t0 = ctx.currentTime + 0.02;
+  if (kind === "signup") {
+    note(ctx, 880, t0, 0.35, 0.28); // A5
+    note(ctx, 659.25, t0 + 0.26, 0.55, 0.28); // E5
+  } else {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(ctx, f, t0 + i * 0.1, 0.3, 0.26)); // C E G C
+    note(ctx, 1318.51, t0 + 0.48, 0.6, 0.22); // E6 sparkle
+  }
+  return true;
+}
+
 function readDismissed(): string[] {
   try {
     const parsed = JSON.parse(window.sessionStorage.getItem(DISMISSED_KEY) || "[]");

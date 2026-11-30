@@ -239,6 +239,7 @@ export const SECTION_FEATURE_MAP: Record<Section, AdminFeature> = {
   balance: "balance",
   bookings: "bookings",
   customers: "customers",
+  "new-customers": "customers",
   chat: "chat",
   complaints: "complaints",
   discounts: "discounts",

@@ -46,6 +46,8 @@ import Partners from "./sections/Partners";
 import Contracts from "./sections/Contracts";
 import Suppliers from "./sections/Suppliers";
 import StoreOps from "./sections/StoreOps";
+import NewCustomers from "./sections/NewCustomers";
+import NewCustomerAlert from "./NewCustomerAlert";
 import SupplierPortal from "./sections/SupplierPortal";
 import Orders from "./sections/Orders";
 import DeliveryCompanies from "./sections/DeliveryCompanies";
@@ -115,6 +117,7 @@ const NAV: { id: Section; label: string; icon: string }[] = [
   { id: "reviews", label: "آراء العملاء", icon: "⭐" },
   { id: "balance", label: "الرصيد والفيتزونات", icon: "💰" },
   { id: "chat", label: "الدردشة المباشرة", icon: "💬" },
+  { id: "new-customers", label: "العميلات الجدد", icon: "🆕" },
   { id: "customers", label: "العملاء", icon: "👥" },
   { id: "complaints", label: "الشكاوى", icon: "📝" },
   { id: "discounts", label: "أكواد الخصم", icon: "🏷️" },
@@ -213,6 +216,7 @@ const SECTIONS: Record<string, ComponentType> = {
   orders: Orders,
   suppliers: Suppliers,
   "store-ops": StoreOps,
+  "new-customers": NewCustomers,
   "supplier-portal": SupplierPortal,
   "delivery-companies": DeliveryCompanies,
   "store-campaigns": StoreGiftCampaign,
@@ -1036,6 +1040,7 @@ export default function AdminPanel() {
       </div>
 
       {canAnswerChat ? <SupportCallRinger onAccept={openChatSession} /> : null}
+      {role !== "supplier" && canAccessAdminSection(role, permissions, "new-customers") ? <NewCustomerAlert /> : null}
 
       {paletteOpen && (
         <div className="fz-admin-palette-backdrop" onClick={() => setPaletteOpen(false)}>

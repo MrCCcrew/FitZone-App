@@ -26,6 +26,7 @@ export type Section =
   | "balance"
   | "bookings"
   | "customers"
+  | "new-customers"
   | "chat"
   | "complaints"
   | "discounts"
