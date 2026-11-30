@@ -4113,6 +4113,8 @@ type FZPlanCardProps = {
   ctaLabel: string;
   onCta: () => void;
   ctaDisabled?: boolean;
+  /** Extra data-* attributes for the main button (the offers popup finds its button by these). */
+  ctaAttrs?: Record<string, string>;
   highlight?: boolean;
   linked?: boolean;
   featured?: boolean;
@@ -4175,6 +4177,7 @@ function FZPlanCard(props: FZPlanCardProps) {
           <button
             type="button"
             className="fz-pcard-cta"
+            {...props.ctaAttrs}
             onClick={props.onCta}
             disabled={props.ctaDisabled}
           >
@@ -7175,6 +7178,7 @@ const HomePage = ({
                               ? t("انتهى", "Ended")
                               : `${String(cd.days).padStart(2, "0")} : ${String(cd.hours).padStart(2, "0")} : ${String(cd.minutes).padStart(2, "0")} : ${String(cd.seconds).padStart(2, "0")}`}
                           </span>
+                          {/* CTA */}
                           <button
                             type="button"
                             className="fz-offer-card-cta"
@@ -7191,21 +7195,8 @@ const HomePage = ({
                                 navigate("offers");
                                 return;
                               }
-
-
-                if (offer.offerBoxEnabled) {
-
-
-                  void purchaseOfferBox(offer);
-
-
-                  return;
-
-
-                }
-
-
-                startMembershipFlow(
+                              // The main button always subscribes normally; the Offer Box has its own button below.
+                              startMembershipFlow(
                   offer.membershipId,
                   "offer",
                   offer.id,
@@ -7214,7 +7205,7 @@ const HomePage = ({
                             }}
                             disabled={cd.expired}
                           >
-                            {cd.expired ? t("انتهى العرض", "Ended") : t("احجزي العرض", "Book this offer")}
+                            {cd.expired ? t("انتهى العرض", "Ended") : t("اشتركي الآن", "Join now")}
                           </button>
                         </div>
                         {offer.offerBoxEnabled && !offer.friendOfferEnabled && (
@@ -18186,17 +18177,15 @@ ${friendInviteUrl(link.token)}`,
                   unit={o.type === "special" ? t("ج.م", "EGP") : o.type === "percentage" ? t("خصم", "off") : t("ج.م خصم", "EGP off")}
                   oldPrice={o.type === "special" && o.priceBefore != null && o.priceBefore > 0 ? formatCurrency(o.priceBefore) : null}
                   ctaLabel={offerUnavailable ? t("العرض غير متاح", "Offer unavailable") : t("اشتركي الآن", "Subscribe now")}
-                  ctaDisabled={offerUnavailable || (o.offerBoxEnabled && offerBoxBusyId !== null)}
+                  ctaDisabled={offerUnavailable}
+                  ctaAttrs={{ "data-popup-original-offer-id": o.id }}
                   onCta={() => {
                     trackBusinessView("offer_viewed", o.id);
                     if (o.friendOfferEnabled) {
                       openFriendOffer(o);
                       return;
                     }
-                    if (o.offerBoxEnabled) {
-                      void purchaseOfferBox(o);
-                      return;
-                    }
+                    // Separate systems: this button subscribes; "احفظيه في صندوق العروض" buys the Offer Box.
                     openSubscribeModal(o.membershipId, o.id, o.specialPrice ?? null);
                   }}
                 >
