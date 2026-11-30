@@ -749,6 +749,12 @@ const css = `
   .fz-wk-pill{background:#42112C !important;color:#F0C420 !important;box-shadow:0 1px 0 rgba(255,255,255,.04);}
   .fz-wk-pill small{color:#D7C9CF;opacity:1;}
   .fz-wk-pill:hover{background:#4E1636 !important;box-shadow:0 8px 18px rgba(0,0,0,.4);}
+  /* Time column glows softly so visitors notice the class times */
+  @keyframes fzTimeGlow{0%,100%{text-shadow:0 0 0 rgba(240,196,32,0);opacity:.85}50%{text-shadow:0 0 10px rgba(240,196,32,.95),0 0 22px rgba(240,196,32,.45);opacity:1}}
+  @keyframes fzTimeBox{0%,100%{box-shadow:0 0 0 0 rgba(240,196,32,0);border-color:rgba(201,162,39,.18)}50%{box-shadow:0 0 18px -2px rgba(240,196,32,.45);border-color:rgba(240,196,32,.6)}}
+  .fz-wk-time,.fz-sch-time{animation:fzTimeBox 2.4s ease-in-out infinite;}
+  .fz-wk-time b,.fz-sch-time b{animation:fzTimeGlow 2.4s ease-in-out infinite;}
+  @media(prefers-reduced-motion:reduce){.fz-wk-time,.fz-sch-time,.fz-wk-time b,.fz-sch-time b{animation:none;}}
   /* Mobile list: the same black & gold */
   .fz-sch-timeline{background:linear-gradient(160deg,#330A20 0%,#22061A 100%);border-radius:28px;padding:14px;border:1px solid rgba(201,162,39,.28);}
   .fz-sch-time{background:#380E26;border-color:rgba(201,162,39,.25);}
