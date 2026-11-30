@@ -315,6 +315,24 @@ const css = `
     .fz-hero-stats{gap:22px;margin-top:26px;}
   }
   @media(prefers-reduced-motion:reduce){.fz-marq,.fz-spin,.fz-pulse-dot{animation:none;}}
+  /* Open Time plan: the one that must catch the eye — animated gold ring, ribbon, glowing price */
+  .fz-opentime{isolation:isolate;box-shadow:0 30px 70px rgba(91,18,56,.35),0 0 0 1px rgba(255,201,77,.35) !important;}
+  .fz-opentime::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from var(--fz-ot-a,0deg),#FFD36E,#FF2D87,#7A1048,#FFD36E);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:fzOtSpin 6s linear infinite;pointer-events:none;z-index:2;}
+  @property --fz-ot-a{syntax:"<angle>";inherits:false;initial-value:0deg;}
+  @keyframes fzOtSpin{to{--fz-ot-a:360deg;}}
+  .fz-opentime-ribbon{position:absolute;top:30px;inset-inline-start:-54px;z-index:3;width:210px;padding:7px 0;text-align:center;transform:rotate(38deg);background:linear-gradient(135deg,#FFD36E,#F0A92E);color:#3A1206;font-weight:900;font-size:13px;letter-spacing:.02em;box-shadow:0 8px 18px rgba(0,0,0,.25);}
+  [dir="ltr"] .fz-opentime-ribbon{transform:rotate(-38deg);}
+  .fz-opentime .fz-featured-badge{background:linear-gradient(135deg,#FFD36E,#F0A92E);color:#3A1206;}
+  .fz-opentime .fz-featured-now{background:linear-gradient(135deg,#FFE9A8,#FFC94D);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;}
+  .fz-opentime .fz-featured-price{border-color:rgba(255,201,77,.45);background:rgba(255,201,77,.08);}
+  .fz-opentime .fz-featured-list li span{color:#FFC94D;}
+  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(420px,70%);aspect-ratio:480/355;top:50%;inset-inline-start:50%;transform:translate(50%,-50%) rotate(-8deg);background:linear-gradient(135deg,#FFE9A8 0%,#F6C453 40%,#C9921E 70%,#FFE9A8 100%);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat;opacity:.17;filter:drop-shadow(0 0 18px rgba(246,196,83,.35));}
+  [dir="ltr"] .fz-opentime-mark{transform:translate(-50%,-50%) rotate(8deg);}
+  .fz-opentime>*:not([aria-hidden="true"]){position:relative;z-index:1;}
+  @media(max-width:767px){.fz-opentime-mark{width:86%;opacity:.13;}}
+  .fz-opentime-cta{animation:fzOtPulse 2.2s ease-in-out infinite;font-weight:900 !important;}
+  @keyframes fzOtPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,77,.55)}50%{box-shadow:0 0 0 12px rgba(255,201,77,0)}}
+  @media(prefers-reduced-motion:reduce){.fz-opentime::before,.fz-opentime-cta{animation:none;}}
   .fz-featured{position:relative;overflow:hidden;border-radius:40px;background:${C.berryDeep};color:#fff;padding:40px 44px;display:flex;gap:34px;align-items:center;flex-wrap:wrap;box-shadow:0 30px 70px rgba(91,18,56,.25);}
   .fz-featured-glow{position:absolute;width:340px;height:340px;border-radius:50%;background:${C.hot};opacity:.32;filter:blur(80px);inset-inline-end:-80px;top:-120px;pointer-events:none;}
   .fz-featured-copy{position:relative;flex:1 1 420px;min-width:0;}
@@ -931,6 +949,20 @@ const css = `
   .schedule-item-tag{display:block;background:rgba(255,255,255,.18);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.4);word-break:break-word;max-width:100%;line-height:1.4;}
   .schedule-slot-item.selected .schedule-item-tag{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35);}
   .schedule-empty{color:#EDB3CC;font-size:18px;font-weight:300;text-align:center;}
+  .fz-nutri-verify{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding:14px;border-radius:18px;background:#FFF0F6;border:1.5px dashed #E28AB2;}
+  .fz-nutri-verify b{font-size:15px;color:#2B0F1E;}
+  .fz-nutri-verify small{font-size:12px;color:#6E4A5C;line-height:1.6;}
+  .fz-nutri-verify-row{display:flex;gap:8px;align-items:center;}
+  .fz-nutri-verify-ok{padding:10px 12px;border-radius:12px;background:#DCFCE7;color:#166534;font-weight:800;font-size:13px;}
+  .fz-picked-class{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#FFF3C4,#FFE29A);border:1px solid #F0C420;color:#3A1206;}
+  .fz-picked-class>span{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#C9A227;color:#fff;font-weight:900;}
+  .fz-picked-class b{display:block;font-size:15px;font-weight:900;line-height:1.5;}
+  .fz-picked-class small{display:block;font-size:12px;color:#6B4A12;}
+  .fz-picked-class.is-missing{background:#FFF1F2;border-color:#FDA4AF;color:#881337;}
+  .fz-picked-class.is-missing>span{background:#E11D48;}
+  .fz-picked-class.is-missing small{color:#9F1239;}
+  .schedule-slot-item.is-focus{animation:fzSlotFocus 1s ease-in-out 3;}
+  @keyframes fzSlotFocus{0%,100%{transform:scale(1)}50%{transform:scale(1.08);box-shadow:0 0 0 4px #F0C420,0 14px 30px rgba(0,0,0,.4)}}
   /* Booking table (subscribe / trial picker): black & gold, each class keeps its color as a side stripe */
   .schedule-outer{background:#2A0819;border-color:rgba(201,162,39,.3);}
   .schedule-table{background:#2A0819;}
@@ -6335,6 +6367,8 @@ const HomePage = ({
   );
   const [nutritionSlot, setNutritionSlot] = useState<string | null>(null);
   const [nutritionSubmitting, setNutritionSubmitting] = useState(false);
+  // Visitors who aren't signed in confirm their phone by code before paying for a nutrition session.
+  const [nutriGuest, setNutriGuest] = useState<{ sent: boolean; code: string; verified: boolean; busy: boolean; phone: string }>({ sent: false, code: "", verified: false, busy: false, phone: "" });
   const [nutritionMsg, setNutritionMsg] = useState<{
     ok: boolean;
     text: string;
@@ -7446,10 +7480,12 @@ const HomePage = ({
         homeFeaturedPlan && (
           <section className="section" style={{ paddingTop: 30, paddingBottom: 30 }}>
             <div className="container">
-              <div className="fz-featured">
+              <div className="fz-featured fz-opentime">
+                <span className="fz-opentime-ribbon" aria-hidden="true">∞ {t("حضور مفتوح", "Open time")}</span>
+                <span className="fz-opentime-mark" aria-hidden="true" />
                 <div className="fz-featured-glow" aria-hidden="true" />
                 <div className="fz-featured-copy">
-                  <span className="fz-featured-badge">{t("اشتراك مميز", "Featured plan")}</span>
+                  <span className="fz-featured-badge">⭐ {t("الاشتراك الأكتر حرية", "Most freedom")}</span>
                   <h3 className="fz-featured-title">{homeFeaturedPlan.name}</h3>
                   <p className="fz-featured-sub">
                     {homeFeaturedPlan.subtitle ??
@@ -7483,8 +7519,8 @@ const HomePage = ({
                     {t("جنيه", "EGP")} / {homeFeaturedPlan.durationDays} {t("يوم", "days")}
                   </div>
                   <button
-                    className="btn-primary"
-                    style={{ background: C.hot, width: "100%", marginTop: 14 }}
+                    className="btn-primary fz-opentime-cta"
+                    style={{ background: "linear-gradient(135deg,#FFD36E,#F0A92E)", color: "#3A1206", width: "100%", marginTop: 14 }}
                     onClick={() => {
                       navigate("memberships");
                       setTimeout(
@@ -8578,10 +8614,7 @@ const HomePage = ({
                   className="btn-primary"
                   style={{ alignSelf: "flex-start", touchAction: "manipulation" }}
                     onClick={() => {
-                    if (!summary?.authenticated) {
-                      navigate("login");
-                      return;
-                    }
+                    setNutriGuest({ sent: false, code: "", verified: false, busy: false, phone: "" });
                     setNutritionStep(0);
                     setNutritionType("consultation");
                     setNutritionForm({});
@@ -9325,7 +9358,81 @@ const HomePage = ({
             setNutritionMsg(null);
           };
 
+          const isGuest = !summary?.authenticated;
+          const guestPhoneInput = String(nutritionForm.phone ?? "").trim();
+          const otpError = (code?: string) =>
+            ({
+              INVALID_EGYPTIAN_MOBILE_NUMBER: t("اكتبي رقم موبايل مصري صحيح (01xxxxxxxxx)", "Enter a valid Egyptian mobile number (01xxxxxxxxx)"),
+              OTP_RATE_LIMITED: t("طلبتي الكود كذا مرة — استني شوية وجربي تاني", "Too many attempts — please wait a bit"),
+              OTP_NOT_APPROVED: t("الكود غلط أو انتهى، جربي تاني", "Wrong or expired code, try again"),
+            })[code ?? ""] ?? t("تعذر التحقق دلوقتي، جربي بعد شوية", "Couldn't verify right now, try again shortly");
+          const sendGuestCode = async () => {
+            setNutriGuest((g) => ({ ...g, busy: true }));
+            setNutritionMsg(null);
+            try {
+              const res = await fetch("/api/store/guest-otp/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: guestPhoneInput }) });
+              const data = (await res.json().catch(() => ({}))) as { error?: string };
+              if (!res.ok) throw new Error(data.error);
+              setNutriGuest((g) => ({ ...g, sent: true, verified: false, code: "", phone: guestPhoneInput }));
+            } catch (e) {
+              setNutritionMsg({ ok: false, text: otpError(e instanceof Error ? e.message : undefined) });
+            } finally {
+              setNutriGuest((g) => ({ ...g, busy: false }));
+            }
+          };
+          const checkGuestCode = async () => {
+            setNutriGuest((g) => ({ ...g, busy: true }));
+            setNutritionMsg(null);
+            try {
+              const res = await fetch("/api/store/guest-otp/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: nutriGuest.phone, code: nutriGuest.code }) });
+              const data = (await res.json().catch(() => ({}))) as { error?: string };
+              if (!res.ok) throw new Error(data.error);
+              setNutriGuest((g) => ({ ...g, verified: true }));
+            } catch (e) {
+              setNutritionMsg({ ok: false, text: otpError(e instanceof Error ? e.message : undefined) });
+            } finally {
+              setNutriGuest((g) => ({ ...g, busy: false }));
+            }
+          };
+          const guestBooking = async () => {
+            setNutritionSubmitting(true);
+            setNutritionMsg(null);
+            try {
+              const res = await fetch("/api/nutrition/guest-booking", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  nutritionistId: nutritionist.id,
+                  type: nutritionType,
+                  formData: nutritionForm,
+                  selectedSlot: nutritionSlot ?? undefined,
+                  name: nutritionForm.fullName,
+                  phone: nutriGuest.phone,
+                  returnUrl: `${window.location.origin}/?nutrition_booking=paid`,
+                  cancelUrl: window.location.href,
+                }),
+              });
+              const data = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string }; checkoutUrl?: string; paymentError?: string; error?: string; code?: string };
+              if (!res.ok || !data.session) {
+                if (data.code === "PHONE_NOT_VERIFIED" || data.code === "PROOF_USED") setNutriGuest((g) => ({ ...g, verified: false, sent: false, code: "" }));
+                setNutritionMsg({ ok: false, text: data.error ?? t("حدث خطأ", "Something went wrong") });
+                return;
+              }
+              if (data.checkoutUrl) {
+                window.location.href = data.checkoutUrl;
+                return;
+              }
+              if (data.paymentError) setNutritionMsg({ ok: false, text: data.paymentError });
+              setNutritionDone({ sessionId: data.session.id, status: data.session.status === "approved" ? "guest_saved" : data.session.status });
+            } catch {
+              setNutritionMsg({ ok: false, text: t("تعذر إرسال الطلب", "Couldn't send the request") });
+            } finally {
+              setNutritionSubmitting(false);
+            }
+          };
+
           const submitBooking = async () => {
+            if (isGuest) return guestBooking();
             setNutritionSubmitting(true);
             setNutritionMsg(null);
             try {
@@ -9390,6 +9497,7 @@ const HomePage = ({
           };
 
           const submitAndPay = async () => {
+            if (isGuest) return guestBooking();
             setNutritionSubmitting(true);
             setNutritionMsg(null);
             try {
@@ -10605,6 +10713,33 @@ const HomePage = ({
                         </div>
                       )}
 
+                      {isGuest && nutritionStep === totalSteps ? (
+                        <div className="fz-nutri-verify">
+                          <b>📱 {t("أكدي رقم موبايلك", "Confirm your mobile number")}</b>
+                          <small>{t("مش لازم يكون عندك حساب — هنبعتلك كود على رقمك وبعدها تكملي الحجز.", "No account needed — we'll text you a code, then you can finish booking.")}</small>
+                          {nutriGuest.verified && nutriGuest.phone === guestPhoneInput ? (
+                            <div className="fz-nutri-verify-ok">✓ {t("الرقم اتأكد", "Number confirmed")}: <span dir="ltr">{nutriGuest.phone}</span></div>
+                          ) : (
+                            <>
+                              <div className="fz-nutri-verify-row">
+                                <input dir="ltr" inputMode="tel" value={guestPhoneInput} placeholder="01xxxxxxxxx" onChange={(e) => { nf("phone", e.target.value); setNutriGuest((g) => ({ ...g, verified: false })); }} style={mdInputSt} />
+                                <button type="button" className="btn-primary" disabled={nutriGuest.busy || !guestPhoneInput} onClick={() => void sendGuestCode()} style={{ padding: "10px 16px", whiteSpace: "nowrap" }}>
+                                  {nutriGuest.sent && nutriGuest.phone === guestPhoneInput ? t("ابعتي تاني", "Resend") : t("ابعتي الكود", "Send code")}
+                                </button>
+                              </div>
+                              {nutriGuest.sent && nutriGuest.phone === guestPhoneInput ? (
+                                <div className="fz-nutri-verify-row">
+                                  <input dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={nutriGuest.code} placeholder={t("الكود", "Code")} onChange={(e) => setNutriGuest((g) => ({ ...g, code: e.target.value.replace(/\D/g, "") }))} style={mdInputSt} />
+                                  <button type="button" className="btn-primary" disabled={nutriGuest.busy || nutriGuest.code.length < 4} onClick={() => void checkGuestCode()} style={{ padding: "10px 16px", whiteSpace: "nowrap", background: "linear-gradient(135deg,#16a34a,#15803d)" }}>
+                                    {t("تأكيد", "Confirm")}
+                                  </button>
+                                </div>
+                              ) : null}
+                            </>
+                          )}
+                        </div>
+                      ) : null}
+
                       {/* Navigation */}
                       <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
                         {nutritionStep > 0 && (
@@ -10688,7 +10823,7 @@ const HomePage = ({
                           /* Slot selected → direct to payment */
                           <button
                             onClick={() => void submitAndPay()}
-                            disabled={nutritionSubmitting}
+                            disabled={nutritionSubmitting || (isGuest && !(nutriGuest.verified && nutriGuest.phone === guestPhoneInput))}
                             className="btn-primary"
                             style={{
                               flex: 1,
@@ -10712,7 +10847,7 @@ const HomePage = ({
                           /* No slot → send request */
                           <button
                             onClick={() => void submitBooking()}
-                            disabled={nutritionSubmitting}
+                            disabled={nutritionSubmitting || (isGuest && !(nutriGuest.verified && nutriGuest.phone === guestPhoneInput))}
                             className="btn-primary"
                             style={{
                               flex: 1,
@@ -10996,6 +11131,8 @@ const MembershipsPage = ({
   const [surveyError, setSurveyError] = useState<string | null>(null);
   const [schedulePlan, setSchedulePlan] = useState<PlanItem | null>(null);
   const [scheduleSelections, setScheduleSelections] = useState<string[]>([]);
+  // The class the visitor tapped on the home page: shown at the top of the picker and scrolled into view.
+  const [scheduleFocusId, setScheduleFocusId] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [daysPerWeek, setDaysPerWeek] = useState<number | null>(null);
   const [scheduleStep, setScheduleStep] = useState<
@@ -11357,6 +11494,7 @@ const MembershipsPage = ({
           setScheduleStep("slots");
           setSchedulePlan(trialPlan);
           setScheduleSelections(scheduleId ? [scheduleId] : []);
+          setScheduleFocusId(scheduleId ?? null);
         })
         .catch(() => {});
     };
@@ -11727,6 +11865,18 @@ const MembershipsPage = ({
     schedulePlan,
     trialClassesConfig,
   ]);
+
+  useEffect(() => {
+    if (!scheduleFocusId || scheduleStep !== "slots" || !schedulePlan) return;
+    const timer = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-slot-id="${scheduleFocusId}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      el.classList.add("is-focus");
+      window.setTimeout(() => el.classList.remove("is-focus"), 3200);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [scheduleFocusId, scheduleStep, schedulePlan, scheduleChoices]);
 
   const parseScheduleTime = (value: string) => {
     const [h, m] = value.split(":").map((n) => Number(n));
@@ -12655,6 +12805,7 @@ const MembershipsPage = ({
       plan = { ...plan, price };
     }
     setSchedulePlan(null);
+    setScheduleFocusId(null);
     setScheduleError(null);
     setScheduleSelections([]);
     setDaysPerWeek(null);
@@ -13267,6 +13418,7 @@ const MembershipsPage = ({
                 onClick={() => {
                   clearOfferCaches();
                   setSchedulePlan(null);
+    setScheduleFocusId(null);
                   setDaysPerWeek(null);
                   setScheduleStep("frequency");
                 }}
@@ -13516,6 +13668,7 @@ const MembershipsPage = ({
                   <button
                     onClick={() => {
                       setSchedulePlan(null);
+    setScheduleFocusId(null);
                       setScheduleStep("frequency");
                     }}
                     className="btn-outline"
@@ -13534,6 +13687,7 @@ const MembershipsPage = ({
                       const plan = schedulePlan;
                       if (!plan) return;
                       setSchedulePlan(null);
+    setScheduleFocusId(null);
                       setScheduleSelections([]);
                       setScheduleStep("frequency");
                       openCheckoutPreview(plan, []);
@@ -13592,6 +13746,7 @@ const MembershipsPage = ({
                             const plan = schedulePlan;
                             if (!plan) return;
                             setSchedulePlan(null);
+    setScheduleFocusId(null);
                             setScheduleSelections([]);
                             setScheduleError(null);
                             setDaysPerWeek(null);
@@ -13867,6 +14022,31 @@ const MembershipsPage = ({
                   </div>
                 ) : (
                   <>
+                    {scheduleFocusId
+                      ? (() => {
+                          const picked = scheduleChoices.find((c) => c.id === scheduleFocusId);
+                          return (
+                            <div className={`fz-picked-class${picked ? "" : " is-missing"}`}>
+                              <span aria-hidden="true">{picked ? "✓" : "!"}</span>
+                              {picked ? (
+                                <div>
+                                  <small>{t("الكلاس اللي اخترتيه", "The class you picked")}</small>
+                                  <b>
+                                    {picked.className} · {picked.day} {formatTime12Hour(picked.time)}
+                                    {picked.showTrainerName && picked.trainer ? ` · ${t("مع", "with")} ${picked.trainer}` : ""}
+                                  </b>
+                                  <small>{t("متعلّم عليه في الجدول تحت — تقدري تغيّريه أو تضيفي غيره.", "It's marked in the table below — you can change it or add more.")}</small>
+                                </div>
+                              ) : (
+                                <div>
+                                  <b>{t("الكلاس اللي اخترتيه مش متاح للحجز دلوقتي", "That class can't be booked right now")}</b>
+                                  <small>{t("ممكن يكون بدأ أو اتملى أو مش متاح كتجربة — اختاري موعد تاني من الجدول.", "It may have started, be full, or not offered as a trial — pick another time below.")}</small>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()
+                      : null}
                     {!schedulePlan.isTrial && (
                       <div
                         style={{
@@ -13986,6 +14166,7 @@ const MembershipsPage = ({
                                                         : ""
                                                     }`}
                                                     style={classToneStyle(entry.className)}
+                                                    data-slot-id={entry.id}
                                                   >
                                                     <div className="schedule-item-title">
                                                       {entry.className}
@@ -14124,6 +14305,7 @@ const MembershipsPage = ({
                                                         : ""
                                                     }`}
                                                     style={classToneStyle(entry.className)}
+                                                    data-slot-id={entry.id}
                                                   >
                                                     <div className="schedule-item-title">
                                                       {entry.className}
@@ -16120,6 +16302,7 @@ const MembershipsPage = ({
                 return (
                   <div
                     ref={featuredCardRef}
+                    className="fz-opentime"
                     style={{
                       marginBottom: 32,
                       borderRadius: 40,
@@ -16130,6 +16313,8 @@ const MembershipsPage = ({
                       position: "relative",
                     }}
                   >
+                    <span className="fz-opentime-ribbon" aria-hidden="true">∞ {t("حضور مفتوح", "Open time")}</span>
+                <span className="fz-opentime-mark" aria-hidden="true" />
                     {/* Accent shimmer top border */}
                     <div
                       aria-hidden="true"
@@ -16165,8 +16350,8 @@ const MembershipsPage = ({
                             display: "inline-flex",
                             alignItems: "center",
                             gap: 6,
-                            background: "rgba(199,0,114,0.15)",
-                            border: "1px solid rgba(199,0,114,0.4)",
+                            background: "rgba(255,201,77,.16)",
+                            border: "1px solid rgba(255,201,77,.5)",
                             borderRadius: 999,
                             padding: "4px 14px",
                             marginBottom: 14,
@@ -16177,7 +16362,7 @@ const MembershipsPage = ({
                             style={{
                               fontSize: 11,
                               fontWeight: 800,
-                              color: "#c70072",
+                              color: "#FFC94D",
                               letterSpacing: 1,
                             }}
                           >
@@ -16189,7 +16374,7 @@ const MembershipsPage = ({
                           style={{
                             fontSize: 30,
                             fontWeight: 900,
-                            color: "#c70072",
+                            color: "#fff",
                             marginBottom: 6,
                             lineHeight: 1.2,
                           }}
@@ -16222,7 +16407,7 @@ const MembershipsPage = ({
                             style={{
                               fontSize: 44,
                               fontWeight: 900,
-                              color: "#c70072",
+                              color: "#FFC94D",
                               lineHeight: 1,
                             }}
                           >
@@ -16235,7 +16420,7 @@ const MembershipsPage = ({
                             <span
                               style={{
                                 fontSize: 16,
-                                color: "#b06080",
+                                color: "#E9A9C6",
                                 textDecoration: "line-through",
                               }}
                             >
@@ -16248,7 +16433,7 @@ const MembershipsPage = ({
                             style={{
                               marginBottom: 16,
                               fontSize: 12,
-                              color: "#c70072",
+                              color: "#FFC94D",
                               fontWeight: 700,
                             }}
                           >
@@ -16280,7 +16465,7 @@ const MembershipsPage = ({
                             >
                               <span
                                 style={{
-                                  color: "#c70072",
+                                  color: "#FFC94D",
                                   fontWeight: 900,
                                   fontSize: 15,
                                   flexShrink: 0,
@@ -16310,7 +16495,7 @@ const MembershipsPage = ({
                         <div
                           style={{
                             background: "rgba(255,255,255,0.04)",
-                            border: "1px solid rgba(199,0,114,0.25)",
+                            border: "1px solid rgba(255,201,77,.3)",
                             borderRadius: 10,
                             padding: "16px 16px 14px",
                           }}
@@ -16321,7 +16506,7 @@ const MembershipsPage = ({
                               display: "block",
                               fontSize: 12,
                               fontWeight: 700,
-                              color: "#c70072",
+                              color: "#FFC94D",
                               marginBottom: 10,
                             }}
                           >
@@ -16346,7 +16531,7 @@ const MembershipsPage = ({
                               width: "100%",
                               boxSizing: "border-box",
                               background: "rgba(255,255,255,0.06)",
-                              border: "1px solid rgba(199,0,114,0.35)",
+                              border: "1px solid rgba(255,201,77,.4)",
                               borderRadius: 10,
                               padding: "6px 0px",
                               color: "#fff0f8",
@@ -16363,10 +16548,10 @@ const MembershipsPage = ({
                               style={{
                                 marginTop: 10,
                                 padding: "8px 12px",
-                                background: "rgba(199,0,114,0.1)",
+                                background: "rgba(255,201,77,.14)",
                                 borderRadius: 8,
                                 fontSize: 12,
-                                color: "#c70072",
+                                color: "#FFC94D",
                                 fontWeight: 700,
                               }}
                             >
@@ -16378,7 +16563,7 @@ const MembershipsPage = ({
                               style={{
                                 marginTop: 8,
                                 fontSize: 11,
-                                color: "#906070",
+                                color: "#E2BFD0",
                               }}
                             >
                               {t(
@@ -16414,7 +16599,7 @@ const MembershipsPage = ({
                             background: featuredStartDate
                               ? "linear-gradient(135deg, #c70072, #8c004f)"
                               : "rgba(199,0,114,0.2)",
-                            color: featuredStartDate ? "#fff" : "#906070",
+                            color: featuredStartDate ? "#fff" : "#E2BFD0",
                             fontWeight: 900,
                             fontSize: 15,
                             cursor: featuredStartDate
@@ -16422,7 +16607,7 @@ const MembershipsPage = ({
                               : "not-allowed",
                             fontFamily: "var(--fz-font)",
                             boxShadow: featuredStartDate
-                              ? "0 8px 24px rgba(199,0,114,0.35)"
+                              ? "0 8px 24px rgba(255,201,77,.4)"
                               : "none",
                             transition: "all .2s",
                           }}
@@ -28029,6 +28214,12 @@ export default function App({
     const requested = getArrivalPageParam()?.trim() ?? "";
     const gone = url.searchParams.get("gone");
     const productId = url.searchParams.get("product")?.trim();
+    const nutritionBooking = url.searchParams.get("nutrition_booking");
+    if (nutritionBooking) {
+      url.searchParams.delete("nutrition_booking");
+      window.history.replaceState(window.history.state, "", url.toString());
+      setShareNotice(tShare("تم استلام حجزك مع دكتورة التغذية 💗 هنتواصل معاكي على رقمك لتأكيد التفاصيل.", "Your nutrition booking is in 💗 We'll contact you on your phone to confirm the details."));
+    }
     if (gone) {
       url.searchParams.delete("gone");
       window.history.replaceState(window.history.state, "", url.toString());

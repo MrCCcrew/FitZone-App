@@ -184,6 +184,72 @@ const money = (n: number) => `${Math.round(n).toLocaleString("ar-EG")} ج.م`;
 const shortDate = (d: string) => { const [, m, day] = d.split("-"); return `${Number(day)}/${Number(m)}`; };
 const deviceLabel = (name: string) => ({ mobile: "موبايل", desktop: "كمبيوتر", tablet: "تابلت", Unknown: "غير معروف", unknown: "غير معروف" }[name] ?? name);
 
+
+const PAGE_NAMES: Record<string, string> = {
+  home: "الرئيسية", memberships: "الاشتراكات", schedule: "الجدول", shop: "المتجر", productDetail: "صفحة منتج", cart: "السلة",
+  checkout: "الدفع", trainers: "المدربات", blog: "المدونة", about: "عن النادي", contact: "تواصل معانا", classes: "الكلاسات",
+  partners: "شركاء التعاقدات", offers: "العروض", nutrition: "التغذية", gallery: "المعرض", faq: "الأسئلة الشائعة",
+};
+const ACCOUNT_TABS: Record<string, string> = {
+  profile: "الملف الشخصي", membership: "اشتراكي", bookings: "حجوزاتي", nutrition: "التغذية", orders: "طلباتي", wallet: "المحفظة",
+  reviews: "تقييماتي", notifications: "الإشعارات", complaints: "الشكاوى", referral: "دعوة صاحبة",
+};
+/** Turns a tracked address ("/?page=shop", "/login?callbackUrl=...") into the page's name. */
+function pageName(raw: string) {
+  let url: URL;
+  try {
+    url = new URL(raw, "https://x.local");
+  } catch {
+    return raw;
+  }
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const q = url.searchParams;
+  if (path === "/") {
+    const page = q.get("page");
+    if (!page) return "الرئيسية";
+    if (page === "blog" && q.get("article")) return "مقال في المدونة";
+    return PAGE_NAMES[page] ?? page;
+  }
+  if (path === "/login") return "تسجيل الدخول";
+  if (path === "/register" || path === "/signup") return "إنشاء حساب";
+  if (path.startsWith("/account")) {
+    const tab = q.get("tab");
+    return tab ? `حسابي · ${ACCOUNT_TABS[tab] ?? tab}` : "حسابي";
+  }
+  if (path.startsWith("/admin")) return "لوحة الإدارة";
+  if (path.startsWith("/o/")) return "لينك عرض متشارك";
+  if (path.startsWith("/m/")) return "لينك اشتراك متشارك";
+  if (path.startsWith("/p/")) return "لينك منتج متشارك";
+  if (path.startsWith("/blog/")) return "مقال في المدونة";
+  if (path.startsWith("/payment") || path.startsWith("/checkout")) return "صفحة الدفع";
+  if (path.startsWith("/reset") || path.startsWith("/forgot")) return "استرجاع كلمة المرور";
+  const seg = path.split("/").filter(Boolean)[0] ?? "";
+  return PAGE_NAMES[seg] ?? seg;
+}
+/** Same page under different addresses (e.g. login with different return links) becomes one row. */
+function byPageName<T>(rows: T[], path: (row: T) => string, merge: (a: T, b: T) => T): (T & { name: string })[] {
+  const map = new Map<string, T & { name: string }>();
+  for (const row of rows) {
+    const name = pageName(path(row));
+    const cur = map.get(name);
+    map.set(name, cur ? { ...merge(cur, row), name } : { ...row, name });
+  }
+  return [...map.values()];
+}
+const referrerName = (ref: string) => {
+  try {
+    const host = new URL(ref.startsWith("http") ? ref : `https://${ref}`).hostname.replace(/^www\./, "");
+    if (/facebook|fb\./.test(host)) return "فيسبوك";
+    if (/instagram/.test(host)) return "إنستجرام";
+    if (/google/.test(host)) return "جوجل";
+    if (/whatsapp|wa\.me/.test(host)) return "واتساب";
+    if (/tiktok/.test(host)) return "تيك توك";
+    if (/youtube|youtu\.be/.test(host)) return "يوتيوب";
+    return host;
+  } catch {
+    return ref;
+  }
+};
 const tooltipStyle = { contentStyle: { background: "#1b0b13", border: "1px solid rgba(255,79,147,.35)", borderRadius: 12, color: "#fff4f8", direction: "rtl" as const }, labelStyle: { color: "#ffb2d0", fontWeight: 800 } };
 
 function Delta({ value }: { value: number | null | undefined }) {
@@ -404,6 +470,17 @@ export default function Analytics() {
   const dailyBiz = insights?.daily ?? [];
   const funnel = useMemo(() => conversions ? [{ name: "شافوا اشتراك أو عرض", count: conversions.membershipFunnel.views }, { name: "بدأوا الدفع", count: conversions.membershipFunnel.checkoutStarted }, { name: "دفعوا بنجاح", count: conversions.membershipFunnel.paymentSucceeded }, { name: "اتفعلت عضويتهم", count: conversions.membershipFunnel.membershipActivated }] : [], [conversions]);
   const channels = (insights?.channels ?? []).filter((c) => c.channel !== "internal");
+  const topPagesByName = useMemo(
+    () =>
+      byPageName(traffic?.topPages ?? [], (p) => p.path, (a, b) => ({
+        ...a,
+        averageDuration: a.views + b.views ? Math.round((a.averageDuration * a.views + b.averageDuration * b.views) / (a.views + b.views)) : 0,
+        views: a.views + b.views,
+        uniqueVisitors: a.uniqueVisitors + b.uniqueVisitors,
+        exits: a.exits + b.exits,
+      })).sort((a, b) => b.views - a.views),
+    [traffic],
+  );
   const exportDaily = () => {
     const byDate = new Map<string, Record<string, number | string>>();
     for (const d of dailyTraffic) byDate.set(d.date, { date: d.date, visitors: d.visitors, sessions: d.sessions, pageViews: d.pageViews, bounceRate: d.bounceRate });
@@ -423,7 +500,7 @@ export default function Analytics() {
           <div><div className="text-2xl font-black text-white">{count(live.visitors)}</div><div className="text-xs text-emerald-200">زائرة على الموقع دلوقتي</div></div>
         </div>
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
-          {live.pages.length ? live.pages.map((p) => <span key={p.path} className="rounded-full bg-white/10 px-3 py-1 text-xs text-[#fff4f8]" dir="ltr">{p.path} · {p.visitors}</span>) : <span className="text-xs text-[#d7aabd]">مفيش حد بيتصفح في آخر 5 دقايق.</span>}
+          {live.pages.length ? byPageName(live.pages, (p) => p.path, (a, b) => ({ ...a, visitors: a.visitors + b.visitors })).map((p) => <span key={p.name} className="rounded-full bg-white/10 px-3 py-1 text-xs text-[#fff4f8]">{p.name} · {count(p.visitors)}</span>) : <span className="text-xs text-[#d7aabd]">مفيش حد بيتصفح في آخر 5 دقايق.</span>}
         </div>
         <div className="flex items-center gap-1 text-[11px] text-[#d7aabd]"><Radio size={13} /> بيتحدث كل 30 ثانية</div>
       </div>
@@ -482,8 +559,8 @@ export default function Analytics() {
       </> : null}
 
       {tab === "content" ? <>
-        {traffic ? <Panel title="أكتر الصفحات زيارة" icon={<Globe2 size={18} className="text-[#ff97bf]" />}><BarList rows={traffic.topPages.slice(0, 12).map((p) => ({ label: p.path, value: p.views, extra: `${count(p.uniqueVisitors)} زائرة · ${duration(p.averageDuration)}` }))} /></Panel> : null}
-        {traffic ? <div className="grid gap-4 xl:grid-cols-2"><SimpleTable title="صفحات الدخول" columns={["المسار","العدد"]} rows={traffic.landingPages.map((entry) => [entry.path, count(entry.count)])} /><SimpleTable title="صفحات الخروج" columns={["المسار","العدد"]} rows={traffic.exitPages.map((entry) => [entry.path, count(entry.count)])} /><SimpleTable title="أهم المراجع" columns={["المرجع","العدد"]} rows={traffic.topReferrers.map((entry) => [entry.referrer, count(entry.count)])} /><SimpleTable title="كل الصفحات" columns={["المسار","المشاهدات","زوار فريدون","متوسط المدة","الخروج"]} rows={traffic.topPages.map((entry) => [entry.path, count(entry.views), count(entry.uniqueVisitors), duration(entry.averageDuration), count(entry.exits)])} /></div> : null}
+        {traffic ? <Panel title="أكتر الصفحات زيارة" icon={<Globe2 size={18} className="text-[#ff97bf]" />}><BarList rows={topPagesByName.slice(0, 12).map((p) => ({ label: p.name, value: p.views, extra: `${count(p.uniqueVisitors)} زائرة · ${duration(p.averageDuration)}` }))} /></Panel> : null}
+        {traffic ? <div className="grid gap-4 xl:grid-cols-2"><SimpleTable title="أول صفحة بيدخلوا عليها" columns={["الصفحة","العدد"]} rows={byPageName(traffic.landingPages, (e) => e.path, (a, b) => ({ ...a, count: a.count + b.count })).sort((a, b) => b.count - a.count).map((entry) => [entry.name, count(entry.count)])} /><SimpleTable title="آخر صفحة قبل ما يخرجوا" columns={["الصفحة","العدد"]} rows={byPageName(traffic.exitPages, (e) => e.path, (a, b) => ({ ...a, count: a.count + b.count })).sort((a, b) => b.count - a.count).map((entry) => [entry.name, count(entry.count)])} /><SimpleTable title="جايين من مواقع إيه" columns={["الموقع","العدد"]} rows={Object.entries(traffic.topReferrers.reduce<Record<string, number>>((acc, e) => { const k = referrerName(e.referrer); acc[k] = (acc[k] ?? 0) + e.count; return acc; }, {})).sort((a, b) => b[1] - a[1]).map(([name, n]) => [name, count(n)])} /><SimpleTable title="كل الصفحات" columns={["الصفحة","المشاهدات","زوار فريدون","متوسط المدة","الخروج"]} rows={topPagesByName.map((entry) => [entry.name, count(entry.views), count(entry.uniqueVisitors), duration(entry.averageDuration), count(entry.exits)])} /></div> : null}
       </> : null}
 
       {tab === "sales" ? <>
