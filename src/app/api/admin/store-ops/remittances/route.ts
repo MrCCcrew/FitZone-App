@@ -26,7 +26,7 @@ function serialize(row: Record<string, unknown> & { lines?: Array<Record<string,
 }
 
 export async function GET() {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const rows = await db.courierRemittance.findMany({
     orderBy: { statementDate: "desc" },
@@ -51,7 +51,7 @@ type Body = {
 
 /** preview: match a pasted statement without saving · create: save as draft · confirm: lock and apply · delete: drop a draft. */
 export async function POST(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as Body | null;
   try {

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 const MAX_DAYS = 90;
 
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("customers");
+  const guard = await requireAdminFeature("new-customers");
   if ("error" in guard) return guard.error;
 
   const params = new URL(req.url).searchParams;

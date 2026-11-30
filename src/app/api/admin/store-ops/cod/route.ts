@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * or short (courier paid less than the order).
  */
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const params = new URL(req.url).searchParams;
   const status = params.get("status") ?? "collected";
@@ -65,7 +65,7 @@ export async function GET(req: Request) {
 
 /** Manual follow-up for one order, e.g. cash handed in at the club or a courier settling by hand. */
 export async function PATCH(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { id?: string; codStatus?: string; amount?: number } | null;
   const allowed = ["pending", "collected", "remitted", "short", "written_off"];

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** Products shops submitted from their portal, waiting for review. */
 export async function GET() {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
   const rows = await db.product.findMany({
     where: { approvalStatus: "pending", deletedAt: null },
@@ -42,7 +42,7 @@ export async function GET() {
 
 /** Approve (optionally with the final selling price) or reject with a note the shop sees. */
 export async function PATCH(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { id?: string; decision?: "approve" | "reject"; note?: string; price?: number; trackInventory?: boolean } | null;
   if (!body?.id || (body.decision !== "approve" && body.decision !== "reject")) return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });

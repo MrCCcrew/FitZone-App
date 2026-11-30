@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { normalizeAdminPermissions } from "@/lib/admin-permissions";
 import {
   BadgeCheck,
   Banknote,
@@ -508,8 +509,7 @@ function MatchTable({ lines }: { lines: MatchedLine[] }) {
 type Settlement = { id: string; number: string; supplier: { id: string; name: string }; periodFrom: string; periodTo: string; status: string; supplierDue: number; returnsDeduction: number; adjustments: number; netPayable: number; paidAmount: number; orders: number; paymentReference: string | null };
 
 function ShopStatements() {
-  const shops = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
-  const { data, error, setError, load } = useLoader<{ settlements: Settlement[] }>("/api/admin/store-ops/settlements");
+  const { data, error, setError, load } = useLoader<{ settlements: Settlement[]; shops: Array<{ id: string; name: string }> }>("/api/admin/store-ops/settlements");
   const [supplierId, setSupplierId] = useState("");
   const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
   const [to, setTo] = useState(isoDay(new Date()));
@@ -559,7 +559,7 @@ function ShopStatements() {
         <div className="flex flex-wrap gap-2">
           <select className={input} value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPreview(null); }}>
             <option value="">المحل</option>
-            {shops.data?.shops.filter((s) => s.portalEnabled).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {data?.shops?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
           <input type="date" className={input} value={from} onChange={(e) => setFrom(e.target.value)} />
           <input type="date" className={input} value={to} onChange={(e) => setTo(e.target.value)} />
@@ -759,25 +759,40 @@ function Profit() {
 }
 
 const TABS = [
-  { key: "orders", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders },
-  { key: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops },
-  { key: "approvals", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals },
-  { key: "cod", label: "التحصيل عند الاستلام", Icon: Banknote, C: CashOnDelivery },
-  { key: "courier", label: "كشوف شركات الشحن", Icon: Truck, C: CourierStatements },
-  { key: "statements", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements },
-  { key: "returns", label: "المرتجعات", Icon: RotateCcw, C: Returns },
-  { key: "profit", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit },
+  { key: "orders", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders, feature: "store-ops" },
+  { key: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops, feature: "store-ops-shops" },
+  { key: "approvals", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals, feature: "store-ops-shops" },
+  { key: "cod", label: "التحصيل عند الاستلام", Icon: Banknote, C: CashOnDelivery, feature: "store-ops-finance" },
+  { key: "courier", label: "كشوف شركات الشحن", Icon: Truck, C: CourierStatements, feature: "store-ops-finance" },
+  { key: "statements", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements, feature: "store-ops-finance" },
+  { key: "returns", label: "المرتجعات", Icon: RotateCcw, C: Returns, feature: "store-ops-returns" },
+  { key: "profit", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit, feature: "store-ops-finance" },
 ] as const;
 
 export default function StoreOps() {
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("orders");
-  const Active = TABS.find((t) => t.key === tab)!.C;
+  const [allowed, setAllowed] = useState<string[] | null>(null);
+  const [tab, setTab] = useState<(typeof TABS)[number]["key"] | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const res = await fetch("/api/admin/session", { cache: "no-store" });
+      const data = (await res.json().catch(() => ({}))) as { user?: { role?: string; permissions?: string[] } };
+      const role = data.user?.role;
+      const perms = Array.isArray(data.user?.permissions) ? data.user.permissions : [];
+      // Same rules as the server: role templates apply when nothing is stored on the account.
+      setAllowed(normalizeAdminPermissions(role, perms));
+    })();
+  }, []);
+  const tabs = useMemo(() => (allowed ? TABS.filter((t) => allowed.includes(t.feature)) : []), [allowed]);
+  const current = tabs.find((t) => t.key === tab) ?? tabs[0];
+  if (!allowed) return <div className="text-sm text-gray-400">جاري التحميل...</div>;
+  if (!current) return <div className={card + " text-sm text-gray-400"}>مفيش صلاحيات على أي جزء من عمليات المتجر.</div>;
+  const Active = current.C;
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2 text-sm text-gray-400"><PackageSearch size={16} /> دورة المتجر كاملة: من طلب العميلة لحد ما الفلوس توصل والمحل ياخد حقه.</div>
       <nav className="flex gap-2 overflow-x-auto pb-1">
-        {TABS.map(({ key, label, Icon }) => (
-          <button key={key} type="button" onClick={() => setTab(key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${tab === key ? "bg-white text-gray-900" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}`}>
+        {tabs.map(({ key, label, Icon }) => (
+          <button key={key} type="button" onClick={() => setTab(key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${current.key === key ? "bg-white text-gray-900" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}`}>
             <Icon size={16} /> {label}
           </button>
         ))}

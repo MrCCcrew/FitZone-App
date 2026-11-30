@@ -9,16 +9,21 @@ export const dynamic = "force-dynamic";
 const MONEY = ["salesTotal", "supplierDue", "commissionTotal", "returnsDeduction", "adjustments", "netPayable", "paidAmount"] as const;
 
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const supplierId = new URL(req.url).searchParams.get("supplierId");
-  const rows = await db.supplierSettlement.findMany({
-    where: supplierId ? { supplierId } : {},
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    include: { supplier: { select: { id: true, name: true } }, _count: { select: { fulfillments: true } } },
-  });
+  const [rows, shops] = await Promise.all([
+    db.supplierSettlement.findMany({
+      where: supplierId ? { supplierId } : {},
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { supplier: { select: { id: true, name: true } }, _count: { select: { fulfillments: true } } },
+    }),
+    // Shop names for the "new statement" picker (finance staff may not hold the shops permission).
+    db.supplier.findMany({ where: { portalEnabled: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+  ]);
   return NextResponse.json({
+    shops,
     settlements: rows.map((row: (typeof rows)[number]) => {
       const out: Record<string, unknown> = { ...row, orders: row._count.fulfillments };
       for (const key of MONEY) out[key] = toNumber(row[key]);
@@ -37,7 +42,7 @@ function day(value: unknown, endOfDay = false) {
 
 /** action preview | create | issue | pay | void */
 export async function POST(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as {
     action?: string;

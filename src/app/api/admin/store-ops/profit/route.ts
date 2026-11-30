@@ -5,7 +5,7 @@ import { buildProfitReport } from "@/lib/store-cycle/profit";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-finance");
   if ("error" in guard) return guard.error;
   const params = new URL(req.url).searchParams;
   const to = params.get("to") ? new Date(String(params.get("to"))) : new Date();

@@ -368,3 +368,20 @@ describe("supplier (shop) role", () => {
     expect(canAccessAdminSection("admin", undefined, "store-ops")).toBe(true);
   });
 });
+
+describe("store operations and new customers permissions", () => {
+  it("opens store operations with any one of its parts, and only that part's API", () => {
+    expect(canAccessAdminSection("staff", ["store-ops-returns"], "store-ops")).toBe(true);
+    expect(canAccessAdminFeature("staff", ["store-ops-returns"], "store-ops-returns")).toBe(true);
+    expect(canAccessAdminFeature("staff", ["store-ops-returns"], "store-ops-finance")).toBe(false);
+    expect(canAccessAdminSection("staff", ["customers"], "store-ops")).toBe(false);
+  });
+  it("new customers is its own permission, held by admins, front desk and accountants by default", () => {
+    expect(canAccessAdminSection("staff", ["customers"], "new-customers")).toBe(false);
+    expect(canAccessAdminSection("staff", ["new-customers"], "new-customers")).toBe(true);
+    expect(canAccessAdminSection("admin", undefined, "new-customers")).toBe(true);
+    expect(canAccessAdminSection("staff", undefined, "new-customers")).toBe(true);
+    expect(canAccessAdminSection("accountant", undefined, "store-ops")).toBe(true);
+    expect(canAccessAdminFeature("accountant", undefined, "store-ops-shops")).toBe(false);
+  });
+});

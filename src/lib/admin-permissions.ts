@@ -48,6 +48,10 @@ export type AdminFeature =
   | "blog"
   | "analytics_view"
   | "store-ops"
+  | "store-ops-shops"
+  | "store-ops-finance"
+  | "store-ops-returns"
+  | "new-customers"
   | "supplier-portal";
 
 export const BOOKING_PERMISSIONS = [
@@ -101,7 +105,14 @@ export const ADMIN_FEATURES: AdminFeature[] = [
   "blog",
   "analytics_view",
   "store-ops",
+  "store-ops-shops",
+  "store-ops-finance",
+  "store-ops-returns",
+  "new-customers",
 ];
+
+/** Any of these opens the Store Operations section; each one unlocks its own tabs. */
+export const STORE_OPS_FEATURES: AdminFeature[] = ["store-ops", "store-ops-shops", "store-ops-finance", "store-ops-returns"];
 
 export const MARKETING_PERMISSIONS = [
   "marketing_conversions_manage",
@@ -164,6 +175,7 @@ const STAFF_FEATURES: AdminFeature[] = [
   "chat",
   "complaints",
   "referrals",
+  "new-customers",
 ];
 
 const TRAINER_FEATURES: AdminFeature[] = [
@@ -183,6 +195,9 @@ const ACCOUNTANT_FEATURES: AdminFeature[] = [
   "suppliers",
   "delivery-companies",
   "store-ops",
+  "store-ops-finance",
+  "store-ops-returns",
+  "new-customers",
 ];
 const PARTNER_FEATURES: AdminFeature[] = ["approvals", "partners"];
 const CONTRACTS_MANAGER_FEATURES: AdminFeature[] = ["approvals", "contracts"];
@@ -239,7 +254,7 @@ export const SECTION_FEATURE_MAP: Record<Section, AdminFeature> = {
   balance: "balance",
   bookings: "bookings",
   customers: "customers",
-  "new-customers": "customers",
+  "new-customers": "new-customers",
   chat: "chat",
   complaints: "complaints",
   discounts: "discounts",
@@ -359,6 +374,10 @@ export function canAccessAdminSection(
       canAccessAdminFeature(role, permissions, "employees") ||
       hasExplicitEmployeePermission
     );
+  }
+
+  if (section === "store-ops") {
+    return STORE_OPS_FEATURES.some((feature) => canAccessAdminFeature(role, permissions, feature));
   }
 
   return canAccessAdminFeature(role, permissions, SECTION_FEATURE_MAP[section]);

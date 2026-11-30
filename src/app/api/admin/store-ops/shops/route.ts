@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Shops (suppliers) with their store-cycle settings and portal logins. */
 export async function GET() {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
   const rows = await db.supplier.findMany({
     where: { deletedAt: null },
@@ -54,7 +54,7 @@ export async function GET() {
 
 /** Store-cycle settings of one shop. */
 export async function PATCH(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const id = typeof body?.id === "string" ? body.id : "";
@@ -88,7 +88,7 @@ function normalizeLogin(raw: unknown) {
 
 /** Creates a portal login (email or username + password) for a shop. */
 export async function POST(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { supplierId?: string; login?: string; name?: string; password?: string } | null;
   const login = normalizeLogin(body?.login);
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
 
 /** Reset a portal login's password, or turn it off/on. */
 export async function PUT(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { userId?: string; password?: string; isActive?: boolean } | null;
   if (!body?.userId) return NextResponse.json({ error: "userId مطلوب" }, { status: 400 });

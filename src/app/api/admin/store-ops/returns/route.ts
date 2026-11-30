@@ -7,7 +7,7 @@ import { ReturnError, approveReturn, closeReturn, createReturnRequest, receiveRe
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-returns");
   if ("error" in guard) return guard.error;
   const status = new URL(req.url).searchParams.get("status");
   const rows = await db.returnRequest.findMany({
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
 
 /** action create | approve | reject | receive | refund | close */
 export async function POST(req: Request) {
-  const guard = await requireAdminFeature("store-ops");
+  const guard = await requireAdminFeature("store-ops-returns");
   if ("error" in guard) return guard.error;
   const userId = guard.session.user.id;
   const body = (await req.json().catch(() => null)) as {
