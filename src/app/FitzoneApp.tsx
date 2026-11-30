@@ -765,6 +765,47 @@ const css = `
   .fz-wa-chan:hover .fz-wa-chan-cta{background:#0E7A6D;}
   @media(max-width:520px){.fz-wa-chan{gap:12px;padding:12px;border-radius:22px}.fz-wa-chan-ico{flex-basis:48px;width:48px;height:48px;border-radius:16px}.fz-wa-chan-text b{font-size:15px}.fz-wa-chan-text small{font-size:12px}.fz-wa-chan-cta{height:40px;padding:0 12px;font-size:13px}}
   @media(prefers-reduced-motion:reduce){.fz-wa-chan-live i{animation:none}}
+  .fz-ptn-kicker{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border};font-size:13px;font-weight:700;color:${C.redText};margin-bottom:12px;}
+  .fz-ptn-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;}
+  .fz-ptn-stats>div{min-width:104px;padding:12px 16px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border},0 10px 24px -16px rgba(122,16,72,.35);}
+  .fz-ptn-stats b{display:block;font-family:var(--fz-display);font-size:26px;font-weight:900;color:${C.red};line-height:1.15;}
+  .fz-ptn-stats span{font-size:12px;color:${C.gray};font-weight:700;}
+  .fz-ptn-steps{list-style:none;margin:0 0 26px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .fz-ptn-steps li{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border};}
+  .fz-ptn-steps li>span{flex:0 0 38px;height:38px;border-radius:14px;display:grid;place-items:center;font-weight:900;color:#fff;background:linear-gradient(135deg,#FF2D87 0%,#E0156F 60%,#B0125F 100%);}
+  .fz-ptn-steps b{display:block;font-size:14px;color:${C.white};}
+  .fz-ptn-steps small{font-size:12px;color:${C.gray};}
+  .fz-ptn-chips{justify-content:center;margin-bottom:22px;}
+  .fz-ptn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;}
+  .fz-ptn-card{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:28px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border},0 18px 40px -26px rgba(122,16,72,.4);transition:transform .2s,box-shadow .2s;}
+  .fz-ptn-card:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px #F08CB8,0 24px 46px -24px rgba(122,16,72,.45);}
+  .fz-ptn-head{display:flex;align-items:center;gap:12px;}
+  .fz-ptn-logo{flex:0 0 64px;width:64px;height:64px;border-radius:20px;overflow:hidden;display:grid;place-items:center;background:${C.bgCard2};box-shadow:inset 0 0 0 1px ${C.border};}
+  .fz-ptn-logo img{width:100%;height:100%;object-fit:contain;padding:6px;background:#fff;}
+  .fz-ptn-logo span{width:100%;height:100%;display:grid;place-items:center;font-size:28px;font-weight:900;color:#fff;background:linear-gradient(135deg,${C.berry},${C.berryDeep});}
+  .fz-ptn-name{min-width:0;}
+  .fz-ptn-name b{display:block;font-family:var(--fz-display);font-size:17px;font-weight:800;color:${C.white};line-height:1.35;}
+  .fz-ptn-name small{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;background:${C.blush};color:${C.redText};font-size:11px;font-weight:800;}
+  .fz-ptn-deal{border-radius:20px;padding:12px 14px;background:linear-gradient(135deg,${C.berry} 0%,${C.berryDeep} 100%);color:#fff;}
+  .fz-ptn-deal small{display:block;font-size:11px;color:#FFC6DE;font-weight:700;}
+  .fz-ptn-deal b{display:block;font-family:var(--fz-display);font-size:24px;font-weight:900;line-height:1.3;}
+  .fz-ptn-code{display:flex;flex-direction:column;gap:6px;}
+  .fz-ptn-code-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:16px;border:1.5px dashed #E28AB2;background:${C.bgCard2};}
+  [dir="rtl"] .fz-ptn-code-box{padding:6px 12px 6px 6px;}
+  .fz-ptn-code-box span{font-family:monospace;font-size:17px;font-weight:900;letter-spacing:3px;color:${C.redText};}
+  .fz-ptn-code-box button{flex-shrink:0;border:0;border-radius:12px;padding:8px 14px;font:800 13px var(--fz-font);color:#fff;background:${C.red};cursor:pointer;transition:background .2s;}
+  .fz-ptn-code-box button.is-done{background:${C.success};}
+  .fz-ptn-code small{font-size:11px;color:${C.gray};line-height:1.6;}
+  .fz-ptn-lock{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:16px;border:1.5px dashed #E28AB2;background:${C.bgCard2};color:${C.redText};font:700 13px var(--fz-font);cursor:pointer;}
+  .fz-ptn-lock:hover{background:${C.blush};}
+  .fz-ptn-links{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;}
+  .fz-ptn-links a{flex:1 1 auto;text-align:center;padding:8px 10px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px ${C.border};font-size:12px;font-weight:700;color:${C.grayLight};text-decoration:none;}
+  .fz-ptn-links a:hover{box-shadow:inset 0 0 0 1px ${C.red};color:${C.redText};}
+  .fz-ptn-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:48px 20px;border-radius:32px;background:#fff;border:1px dashed #E28AB2;}
+  .fz-ptn-empty b{font-family:var(--fz-display);font-size:18px;color:${C.white};}
+  .fz-ptn-empty small{color:${C.gray};}
+  .fz-ptn-skel{height:240px;border-radius:28px;background:linear-gradient(90deg,${C.bgCard2},#fff,${C.bgCard2});background-size:200% 100%;animation:fzSkel 1.2s linear infinite;}
+  @media(max-width:767px){.fz-ptn-steps{grid-template-columns:1fr;gap:8px}.fz-ptn-steps li{padding:10px 12px}.fz-ptn-chips{justify-content:flex-start}.fz-ptn-stats>div{flex:1;min-width:0}}
   /* Time column glows softly so visitors notice the class times */
   @keyframes fzTimeGlow{0%,100%{text-shadow:0 0 0 rgba(240,196,32,0);opacity:.85}50%{text-shadow:0 0 10px rgba(240,196,32,.95),0 0 22px rgba(240,196,32,.45);opacity:1}}
   @keyframes fzTimeBox{0%,100%{box-shadow:0 0 0 0 rgba(240,196,32,0);border-color:rgba(201,162,39,.18)}50%{box-shadow:0 0 18px -2px rgba(240,196,32,.45);border-color:rgba(240,196,32,.6)}}
@@ -26546,58 +26587,49 @@ const PartnersPage = ({
     return `${p.code.discountValue}% ${t("خصم", "off")}`;
   };
 
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyCode = (id: string, code: string) => {
+    void navigator.clipboard?.writeText(code).then(() => {
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
+    }).catch(() => {});
+  };
+  const withCodes = partners.filter((p) => p.code).length;
+
   return (
     <div>
-      {/* Hero */}
-      <div
-        style={{
-          background: `linear-gradient(135deg, ${C.redDark} 0%, #8B0034 100%)`,
-          padding: "64px 0 56px",
-          textAlign: "center",
-        }}
-      >
+      <section className="fz-pagehead" data-ghost="PARTNERS">
         <div className="container">
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🤝</div>
-          <h1
-            style={{
-              fontSize: 36,
-              fontWeight: 900,
-              color: "#fff",
-              margin: "0 0 12px",
-            }}
-          >
-            {t("شركاؤنا المميزون", "Our Featured Partners")}
+          <span className="fz-ptn-kicker"><I n="handshake" s={14} c={C.red} /> {t("مزايا أعضاء فيت زون", "FitZone member perks")}</span>
+          <h1 className="fz-pagehead-title">
+            {t("شركاء", "Our")} <span style={{ color: C.red }}>{t("التعاقدات", "Partners")}</span>
           </h1>
-          <p
-            style={{
-              fontSize: 16,
-              color: "rgba(255,255,255,.8)",
-              maxWidth: 520,
-              margin: "0 auto",
-              lineHeight: 1.8,
-            }}
-          >
+          <p className="fz-pagehead-sub">
             {t(
-              "استمتعي بخصومات حصرية لدى شركائنا عند الاشتراك في فيت زون — استخدمي الكود الخاص عند الزيارة",
-              "Enjoy exclusive discounts at our partners when you join Fit Zone — use the special code on your next visit",
+              "خصومات حصرية لعضوات فيت زون عند شركائنا — اعرضي الكود الخاص بيكي وقت الزيارة.",
+              "Exclusive discounts for FitZone members at our partners — show your code when you visit.",
             )}
           </p>
+          {!loading && partners.length > 0 && (
+            <div className="fz-ptn-stats">
+              <div><b>{partners.length.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b><span>{t("شريك", "partners")}</span></div>
+              <div><b>{withCodes.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b><span>{t("كود خصم", "discount codes")}</span></div>
+              <div><b>{(categories.length - 1).toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b><span>{t("مجال", "categories")}</span></div>
+            </div>
+          )}
         </div>
-      </div>
+      </section>
 
-      <div className="section" style={{ paddingTop: 48 }}>
+      <div className="section" style={{ paddingTop: 28 }}>
         <div className="container">
-          {/* Category filter */}
+          <ol className="fz-ptn-steps">
+            <li><span>1</span><div><b>{t("اشتركي في فيت زون", "Join FitZone")}</b><small>{t("أي اشتراك شغال بيفتحلك الأكواد", "Any active plan unlocks the codes")}</small></div></li>
+            <li><span>2</span><div><b>{t("انسخي كود الشريك", "Copy the partner code")}</b><small>{t("من الكارت بتاع الشريك هنا", "From the partner card below")}</small></div></li>
+            <li><span>3</span><div><b>{t("اعرضيه وقت الزيارة", "Show it when you visit")}</b><small>{t("الخصم عند الشريك، مش جوه النادي", "Valid at the partner, not inside the club")}</small></div></li>
+          </ol>
+
           {categories.length > 2 && (
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 8,
-                marginBottom: 36,
-                justifyContent: "center",
-              }}
-            >
+            <div className="fz-sch-chips fz-ptn-chips">
               {categories.map((cat) => {
                 const label =
                   cat === "all"
@@ -26606,11 +26638,7 @@ const PartnersPage = ({
                         ? PARTNER_CATEGORY_LABELS[cat]?.ar
                         : PARTNER_CATEGORY_LABELS[cat]?.en) ?? cat);
                 return (
-                  <button
-                    key={cat}
-                    onClick={() => setActiveCategory(cat)}
-                    className={`tab${activeCategory === cat ? " active" : ""}`}
-                  >
+                  <button key={cat} type="button" onClick={() => setActiveCategory(cat)} className={activeCategory === cat ? "is-on" : ""}>
                     {label}
                   </button>
                 );
@@ -26619,25 +26647,17 @@ const PartnersPage = ({
           )}
 
           {loading ? (
-            <div
-              style={{ textAlign: "center", padding: "60px 0", color: C.gray }}
-            >
-              {t("جارٍ التحميل...", "Loading...")}
+            <div className="fz-ptn-grid">
+              {[0, 1, 2, 3].map((i) => <div key={i} className="fz-ptn-skel" />)}
             </div>
           ) : filtered.length === 0 ? (
-            <div
-              style={{ textAlign: "center", padding: "60px 0", color: C.gray }}
-            >
-              {t("لا يوجد شركاء حالياً", "No partners available yet")}
+            <div className="fz-ptn-empty">
+              <I n="handshake" s={34} c={C.red} />
+              <b>{t("لا يوجد شركاء حالياً", "No partners available yet")}</b>
+              <small>{t("قريب هنضيف شركاء جداد بخصومات لعضوات النادي", "New partners with member discounts are coming soon")}</small>
             </div>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-                gap: 20,
-              }}
-            >
+            <div className="fz-ptn-grid">
               {filtered.map((partner) => {
                 const discount = formatDiscount(partner);
                 const catLabel =
@@ -26649,266 +26669,69 @@ const PartnersPage = ({
                     ? partner.nameEn
                     : partner.name;
                 return (
-                  <div
-                    key={partner.id}
-                    className="card card-hover"
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {/* Logo area */}
-                    <div
-                      style={{
-                        background: "#fff",
-                        padding: "28px 24px 20px",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        gap: 12,
-                        borderBottom: `1px solid ${C.border}`,
-                      }}
-                    >
-                      {partner.logoUrl ? (
-                        <img
-                          src={partner.logoUrl}
-                          alt={displayName}
-                          style={{
-                            width: 88,
-                            height: 88,
-                            objectFit: "contain",
-                          }}
-                        />
-                      ) : (
-                        <div
-                          style={{
-                            width: 88,
-                            height: 88,
-                            borderRadius: 16,
-                            background: `linear-gradient(135deg, ${C.redDark}, #8B0034)`,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: 36,
-                            color: "#fff",
-                            fontWeight: 900,
-                          }}
-                        >
-                          {displayName.charAt(0)}
-                        </div>
-                      )}
-                      <div style={{ textAlign: "center" }}>
-                        <div
-                          style={{
-                            fontWeight: 800,
-                            fontSize: 15,
-                            color: C.white,
-                          }}
-                        >
-                          {displayName}
-                        </div>
-                        {catLabel && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: C.gray,
-                              marginTop: 3,
-                            }}
-                          >
-                            {catLabel}
-                          </div>
+                  <article key={partner.id} className="fz-ptn-card">
+                    <div className="fz-ptn-head">
+                      <div className="fz-ptn-logo">
+                        {partner.logoUrl ? (
+                          <img src={partner.logoUrl} alt={displayName} loading="lazy" />
+                        ) : (
+                          <span>{displayName.charAt(0)}</span>
                         )}
+                      </div>
+                      <div className="fz-ptn-name">
+                        <b>{displayName}</b>
+                        {catLabel ? <small>{catLabel}</small> : null}
                       </div>
                     </div>
 
-                    {/* Discount + Code */}
-                    <div
-                      style={{
-                        padding: "16px 18px",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 10,
-                        flex: 1,
-                      }}
-                    >
-                      {/* Discount — visible to all */}
-                      {discount && (
-                        <div
-                          style={{
-                            textAlign: "center",
-                            background: "rgba(194,24,91,.07)",
-                            borderRadius: 8,
-                            padding: "8px 12px",
-                          }}
-                        >
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: C.gray,
-                              marginBottom: 2,
-                            }}
-                          >
-                            {t(
-                              "خصم حصري لأعضاء فيت زون",
-                              "Exclusive member discount",
-                            )}
-                          </div>
-                          <div
-                            style={{
-                              fontSize: 22,
-                              fontWeight: 900,
-                              color: C.redDark,
-                              lineHeight: 1.2,
-                            }}
-                          >
-                            {discount}
-                          </div>
-                        </div>
-                      )}
+                    {discount && (
+                      <div className="fz-ptn-deal">
+                        <small>{t("خصم حصري لعضوات فيت زون", "Exclusive member discount")}</small>
+                        <b>{discount}</b>
+                      </div>
+                    )}
 
-                      {/* Code — members only */}
-                      {partner.code &&
-                        (hasActiveMembership ? (
-                          <div
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: 6,
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                background: C.bgCard2,
-                                border: `1.5px dashed ${C.border}`,
-                                borderRadius: 8,
-                                padding: "8px 12px",
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontFamily: "monospace",
-                                  fontSize: 17,
-                                  fontWeight: 900,
-                                  color: C.redDark,
-                                  letterSpacing: 3,
-                                }}
-                              >
-                                {partner.code.code}
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                color: C.gray,
-                                textAlign: "center",
-                                lineHeight: 1.5,
-                              }}
-                            >
-                              {t(
-                                "قدّمي هذا الكود عند زيارة الشريك — لا يُستخدم داخل FitZone",
-                                "Show this code at the partner's location — not valid inside FitZone",
-                              )}
-                            </div>
-                            <button
-                              onClick={() =>
-                                void navigator.clipboard.writeText(
-                                  partner.code!.code,
-                                )
-                              }
-                              className="btn-primary"
-                              style={{
-                                width: "100%",
-                                justifyContent: "center",
-                                fontSize: 13,
-                                padding: "10px",
-                              }}
-                            >
-                              {t("📋 نسخ الكود", "📋 Copy code")}
+                    {partner.code &&
+                      (hasActiveMembership ? (
+                        <div className="fz-ptn-code">
+                          <div className="fz-ptn-code-box">
+                            <span dir="ltr">{partner.code.code}</span>
+                            <button type="button" onClick={() => copyCode(partner.id, partner.code!.code)} className={copiedId === partner.id ? "is-done" : ""}>
+                              {copiedId === partner.id ? t("اتنسخ ✓", "Copied ✓") : t("نسخ", "Copy")}
                             </button>
                           </div>
-                        ) : (
-                          <button
-                            onClick={() =>
-                              summary?.authenticated
-                                ? navigate("memberships")
-                                : navigate("account")
-                            }
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 6,
-                              background: "rgba(194,24,91,.06)",
-                              border: `1.5px dashed ${C.border}`,
-                              borderRadius: 8,
-                              padding: "10px 12px",
-                              cursor: "pointer",
-                              width: "100%",
-                              fontFamily: "var(--fz-font)",
-                            }}
-                          >
-                            <span style={{ fontSize: 14 }}>🔒</span>
-                            <span
-                              style={{
-                                fontSize: 12,
-                                fontWeight: 700,
-                                color: C.gray,
-                              }}
-                            >
-                              {!summary?.authenticated
-                                ? t(
-                                    "سجلي دخولك للحصول على الكود",
-                                    "Login to get the code",
-                                  )
-                                : summary.membership
-                                  ? t(
-                                      "اشتراكك انتهى — جددي للحصول على الكود",
-                                      "Subscription expired — renew to get the code",
-                                    )
-                                  : t(
-                                      "اشتركي للحصول على الكود",
-                                      "Subscribe to get the code",
-                                    )}
-                            </span>
-                          </button>
-                        ))}
+                          <small>{t("قدّمي الكود عند زيارة الشريك — لا يُستخدم داخل FitZone", "Show this code at the partner — not valid inside FitZone")}</small>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="fz-ptn-lock"
+                          onClick={() => (summary?.authenticated ? navigate("memberships") : navigate("account"))}
+                        >
+                          <span aria-hidden="true">🔒</span>
+                          {!summary?.authenticated
+                            ? t("سجلي دخولك للحصول على الكود", "Log in to get the code")
+                            : summary.membership
+                              ? t("اشتراكك انتهى — جددي للحصول على الكود", "Subscription expired — renew to get the code")
+                              : t("اشتركي للحصول على الكود", "Subscribe to get the code")}
+                        </button>
+                      ))}
 
-                      {/* Website */}
-                      {partner.websiteUrl && (
-                        <a
-                          href={partner.websiteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            textAlign: "center",
-                            fontSize: 12,
-                            color: C.grayLight,
-                            textDecoration: "none",
-                          }}
-                        >
-                          🔗 {t("زيارة الموقع", "Visit website")}
-                        </a>
-                      )}
-                      {/* Phone */}
-                      {partner.contactPhone && (
-                        <a
-                          href={`tel:${partner.contactPhone}`}
-                          style={{
-                            textAlign: "center",
-                            fontSize: 12,
-                            color: C.grayLight,
-                            textDecoration: "none",
-                          }}
-                        >
-                          📞 {partner.contactPhone}
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                    {(partner.websiteUrl || partner.contactPhone) && (
+                      <div className="fz-ptn-links">
+                        {partner.websiteUrl && (
+                          <a href={partner.websiteUrl} target="_blank" rel="noopener noreferrer">
+                            🔗 {t("زيارة الموقع", "Visit website")}
+                          </a>
+                        )}
+                        {partner.contactPhone && (
+                          <a href={`tel:${partner.contactPhone}`} dir="ltr">
+                            📞 {partner.contactPhone}
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </article>
                 );
               })}
             </div>
