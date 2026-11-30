@@ -185,8 +185,9 @@ export const realtimeMicrophoneConstraints: MediaTrackConstraints = {
 export function buildAiCoachShellStyle(isMobile: boolean): CSSProperties {
   return {
     position: "fixed",
-    top: isMobile ? 0 : undefined,
-    bottom: isMobile ? 0 : 20,
+    // Mobile: follow the visible area, so the keyboard never pushes the chat off the top of the screen.
+    top: isMobile ? "var(--ai-chat-viewport-top, 0px)" : undefined,
+    bottom: isMobile ? undefined : 20,
     insetInlineStart: isMobile ? 0 : undefined,
     insetInlineEnd: isMobile ? 0 : 20,
     zIndex: 1000,
@@ -414,6 +415,9 @@ export default function LiveChatWidget() {
   const activeTtsMessageIdRef = useRef<string | null>(null);
   const messagesAreaRef = useRef<HTMLDivElement | null>(null);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  const loadingRef = useRef(false);
+  const [unreadSupport, setUnreadSupport] = useState(0);
   const retryAudioRef = useRef<{ blob: Blob; durationMs: number } | null>(null);
   const realtimePeerRef = useRef<RTCPeerConnection | null>(null);
   const activePeerConnectionRef = useRef<RTCPeerConnection | null>(null);
@@ -492,13 +496,18 @@ export default function LiveChatWidget() {
     if (!open || !isMobile) return;
     document.body.classList.add("fitzone-ai-coach-mobile-open");
     const viewport = window.visualViewport;
-    const updateViewportHeight = () => document.documentElement.style.setProperty("--ai-chat-viewport-height", `${Math.round(viewport?.height ?? window.innerHeight)}px`);
+    const updateViewportHeight = () => {
+      const root = document.documentElement.style;
+      root.setProperty("--ai-chat-viewport-height", `${Math.round(viewport?.height ?? window.innerHeight)}px`);
+      root.setProperty("--ai-chat-viewport-top", `${Math.max(0, Math.round(viewport?.offsetTop ?? 0))}px`);
+    };
     updateViewportHeight();
     viewport?.addEventListener("resize", updateViewportHeight);
     viewport?.addEventListener("scroll", updateViewportHeight);
     return () => {
       document.body.classList.remove("fitzone-ai-coach-mobile-open");
       document.documentElement.style.removeProperty("--ai-chat-viewport-height");
+      document.documentElement.style.removeProperty("--ai-chat-viewport-top");
       viewport?.removeEventListener("resize", updateViewportHeight);
       viewport?.removeEventListener("scroll", updateViewportHeight);
     };
@@ -725,7 +734,60 @@ export default function LiveChatWidget() {
     const action = latest?.metadata?.structured?.actions?.[0];
     if (latest?.metadata?.structured?.intent === "site_navigation" && action) openSafePage(action.url);
   }, [messages]);
-  useEffect(() => { messageEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages, transcribing, error, realtimeState]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+  useEffect(() => { loadingRef.current = loading; }, [loading]);
+  useEffect(() => { if (open) setUnreadSupport(0); }, [open]);
+
+  // Replies from the support team: check for new messages while the chat is open
+  // (and, more slowly, while it is closed during a live chat) so they show up without the customer typing.
+  useEffect(() => {
+    if (!sessionId || status === "resolved") return;
+    if (!open && status !== "live") return;
+    let stopped = false;
+    let timer = 0;
+    const delay = open ? 4000 : 15000;
+    const tick = async () => {
+      if (stopped) return;
+      if (!document.hidden && !loadingRef.current) {
+        try {
+          const res = await fetch(`/api/chat/session?sessionId=${encodeURIComponent(sessionId)}&lang=${lang}`, { cache: "no-store" });
+          const data = res.ok ? ((await res.json().catch(() => null)) as ChatSessionPayload | null) : null;
+          if (!stopped && !loadingRef.current && data?.id === sessionId && Array.isArray(data.messages)) {
+            const prev = messagesRef.current;
+            const next = data.messages;
+            const changed = prev.length !== next.length || prev[prev.length - 1]?.id !== next[next.length - 1]?.id;
+            if (changed) {
+              if (!open) {
+                const known = new Set(prev.map((m) => m.id));
+                const fresh = next.filter((m) => !known.has(m.id) && (m.senderType === "admin" || m.senderType === "staff")).length;
+                if (fresh) setUnreadSupport((n) => n + fresh);
+              }
+              setMessages(next);
+            }
+            if (data.status && data.status !== status) {
+              if (data.status === "resolved") applyPayload(data);
+              else setStatus(data.status);
+            }
+          }
+        } catch {
+          // Network hiccup: try again on the next tick.
+        }
+      }
+      if (!stopped) timer = window.setTimeout(tick, delay);
+    };
+    timer = window.setTimeout(tick, delay);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, sessionId, status, lang]);
+
+  // Scroll only the messages box: scrollIntoView also moves the page behind it on phones.
+  useEffect(() => {
+    const area = messagesAreaRef.current;
+    if (area) area.scrollTo({ top: area.scrollHeight, behavior: "smooth" });
+  }, [messages, transcribing, error, realtimeState]);
 
   const openSafePage = (url: CoachAction["url"]) => {
     const page = findCoachPageByRoute(url);
@@ -1231,9 +1293,10 @@ export default function LiveChatWidget() {
       >
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 1 3 6.2L4 20l1-3.3A7.9 7.9 0 0 1 4 12Z" /><path d="M9 11h.01M12 11h.01M15 11h.01" strokeLinecap="round" strokeWidth="2.6" /></svg>
         <span className="fz-coach-fab-tag">AI</span>
+        {unreadSupport > 0 && <span aria-label={t("رسائل جديدة من الدعم", "New support messages")} style={{ position: "absolute", top: -4, insetInlineEnd: -4, minWidth: 22, height: 22, padding: "0 6px", borderRadius: 999, background: "#22C55E", color: "#fff", border: "2px solid #fff", font: "900 12px/18px sans-serif" }}>{unreadSupport}</span>}
       </button>}
 
-      <style>{`.fz-coach-fab{animation:fzCoachPulse 2.4s ease-out infinite}.fz-coach-fab-tag{position:absolute;top:-6px;inset-inline-start:-6px;min-width:26px;height:22px;padding:0 6px;border-radius:999px;background:#5B1238;color:#fff;border:2px solid #fff;font:900 11px/18px var(--fz-display, Alexandria, sans-serif);letter-spacing:.04em}@keyframes fzCoachPulse{0%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 0 rgba(255,45,135,.45)}70%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 16px rgba(255,45,135,0)}100%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 0 rgba(255,45,135,0)}}@media (prefers-reduced-motion: reduce){.fz-coach-fab{animation:none}} @media (max-width: 768px) { .fitzone-ai-coach-mobile-open .mobile-bottom-nav { display: none !important; } .ai-coach-quick-actions { scrollbar-width: none; -ms-overflow-style: none; } .ai-coach-quick-actions::-webkit-scrollbar { display: none; } }`}</style>
+      <style>{`.fz-coach-fab{animation:fzCoachPulse 2.4s ease-out infinite}.fz-coach-fab-tag{position:absolute;top:-6px;inset-inline-start:-6px;min-width:26px;height:22px;padding:0 6px;border-radius:999px;background:#5B1238;color:#fff;border:2px solid #fff;font:900 11px/18px var(--fz-display, Alexandria, sans-serif);letter-spacing:.04em}@keyframes fzCoachPulse{0%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 0 rgba(255,45,135,.45)}70%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 16px rgba(255,45,135,0)}100%{box-shadow:0 12px 30px rgba(224,21,111,.38),0 0 0 0 rgba(255,45,135,0)}}@media (prefers-reduced-motion: reduce){.fz-coach-fab{animation:none}} @media (max-width: 768px) { html:has(body.fitzone-ai-coach-mobile-open), body.fitzone-ai-coach-mobile-open { overflow: hidden; overscroll-behavior: none; } .fitzone-ai-coach-mobile-open .mobile-bottom-nav { display: none !important; } .ai-coach-quick-actions { scrollbar-width: none; -ms-overflow-style: none; } .ai-coach-quick-actions::-webkit-scrollbar { display: none; } }`}</style>
 
       {open && (
         <div

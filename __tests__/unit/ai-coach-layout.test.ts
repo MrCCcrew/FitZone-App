@@ -21,8 +21,7 @@ describe("AI Coach responsive shell layout", () => {
     const style = buildAiCoachShellStyle(true);
     expect(style).toMatchObject({
       position: "fixed",
-      top: 0,
-      bottom: 0,
+      top: "var(--ai-chat-viewport-top, 0px)",
       insetInlineStart: 0,
       insetInlineEnd: 0,
       zIndex: 1000,
@@ -31,5 +30,6 @@ describe("AI Coach responsive shell layout", () => {
       maxHeight: "none",
       borderRadius: 0,
     });
+    expect(style.bottom).toBeUndefined();
   });
 });
