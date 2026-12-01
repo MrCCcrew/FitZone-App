@@ -30,5 +30,11 @@ describe("AI Coach schedule answers", () => {
     }
     expect(extractCatalogSearchQuery("class", "مواعيد اليوجا").searchTerm).toBe("اليوجا");
     expect(extractCatalogSearchQuery("membership", "رشحي لي باقة مناسبة").isListAll).toBe(true);
+    expect(extractCatalogSearchQuery("membership", "وايه الاشتراكات").isListAll).toBe(true);
+    expect(extractCatalogSearchQuery("membership", "عايزة أعرف أسعار الاشتراكات").isListAll).toBe(true);
+    expect(extractCatalogSearchQuery("class", "طيب الجدول").isListAll).toBe(true);
+    expect(extractCatalogSearchQuery("class", "ايه افضل كلاس للنحافة").searchTerm).toBe("تخسيس");
+    expect(extractCatalogSearchQuery("product", "في منتجات عندكم تفيدني").isListAll).toBe(true);
+    expect(extractCatalogSearchQuery("product", "ملابس بنات").searchTerm).toBe("ملابس بنات");
   });
 });

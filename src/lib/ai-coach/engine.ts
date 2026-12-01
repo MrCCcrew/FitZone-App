@@ -356,6 +356,31 @@ async function buildDeterministicReply(args: {
   if (understanding?.intent === "forbidden_write_action") {
     return { intent: "privacy_guard", text: lang === "en" ? "I can’t make changes to balances, memberships, prices, schedules, or permissions. I can help you find the right page or contact support." : "مقدرش أعدّل رصيد أو نقاط أو اشتراك أو سعر أو جدول أو صلاحيات. أقدر أساعدك توصلي للصفحة المناسبة أو الدعم.", facts: [], quickActions: [], sourceType: "policy_guard", confidence: 1, metadata: { fallbackUsed: false, understanding } };
   }
+  // Greetings and "where are you / your number / your hours" get a real answer instead of "do you mean...?".
+  const plainQuestion = normalizeCatalogText(userMessage);
+  const isGreeting = /^(?:اهلا|اهلين|السلام|سلام|مرحبا|هاي|هالو|ازيك|ازيكم|صباح|مساء|hi|hello|hey)\b/.test(plainQuestion) && plainQuestion.split(" ").length <= 5;
+  const asksContact = /(?:عنوان|مكانكم|مكانه|فين النادي|فين الجيم|انتو فين|انتم فين|لوكيشن|location|address|الخريطه|ازاي اوصل|بتفتحوا|بتقفلوا|مواعيد العمل|ساعات العمل|رقمكم|رقم التليفون|تليفون|واتساب|واتس|اتصل|phone|hours)/.test(plainQuestion) && !/(?:كلاس|حصص|الجدول)/.test(plainQuestion);
+  if (asksContact) {
+    const contactRow = await db.siteContent.findFirst({ where: { section: "contact" }, select: { content: true } }).catch(() => null);
+    let contact: Record<string, unknown> = {};
+    try { contact = contactRow?.content ? JSON.parse(contactRow.content) as Record<string, unknown> : {}; } catch { contact = {}; }
+    const pick = (...keys: string[]) => { for (const key of keys) { const value = contact[key]; if (typeof value === "string" && value.trim()) return value.trim(); } return ""; };
+    const address = lang === "en" ? pick("addressEn", "address") : pick("address");
+    const hours = lang === "en" ? pick("hoursEn", "hours") : pick("hours");
+    const phone = pick("phone", "whatsapp", "mobile");
+    const lines = [
+      address && (lang === "en" ? `Address: ${address}` : `العنوان: ${address}`),
+      hours && (lang === "en" ? `Opening hours: ${hours}` : `مواعيد العمل: ${hours}`),
+      phone && (lang === "en" ? `Phone / WhatsApp: ${phone}` : `التليفون / واتساب: ${phone}`),
+    ].filter(Boolean);
+    const text = lines.length
+      ? (lang === "en" ? "Here are our details:\n" : "دي بياناتنا:\n") + lines.join("\n")
+      : (lang === "en" ? "Our contact details are on the contact section of the site, or I can connect you to the team." : "بيانات التواصل موجودة في قسم تواصل معانا في الموقع، ولو تحبي أوصلك بفريق الدعم.");
+    return { intent: "faq", text, facts: [], quickActions: [], sourceType: "live_site_data", confidence: lines.length ? 0.95 : 0.6 };
+  }
+  if (isGreeting && (understanding?.intent === "clarification_required" || understanding?.intent === "general_fitness" || understanding?.intent === "out_of_scope")) {
+    return { intent: "greeting", text: lang === "en" ? "Hi! How can I help you today? I can show you offers, memberships, today's classes, or help you pick what suits your goal." : "أهلًا بيكي! أقدر أساعدك إزاي النهارده؟ أوريكي العروض، أو الاشتراكات، أو مواعيد الكلاسات النهارده، أو أساعدك تختاري الأنسب لهدفك.", facts: [], quickActions: [], sourceType: "safe_fallback", confidence: 0.9 };
+  }
   if (understanding?.intent === "clarification_required") {
     return { intent: "unknown", text: lang === "en" ? "Do you mean memberships, products, classes, or offers?" : "تقصدِي الاشتراكات، المنتجات، الكلاسات، ولا العروض؟", facts: [], quickActions: [], sourceType: "safe_fallback", confidence: understanding.confidence, metadata: { fallbackUsed: false, clarificationQuestion: true, understanding } };
   }
