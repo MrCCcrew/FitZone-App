@@ -1,8 +1,8 @@
+import { sendPhoneOtp } from "@/lib/phone-otp";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
-  callTwilioGuestVerify,
   normalizeGuestPhone,
 } from "@/lib/store-guest-verify";
 
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await callTwilioGuestVerify("send", phone);
+    await sendPhoneOtp(phone);
 
     return NextResponse.json(
       { ok: true },

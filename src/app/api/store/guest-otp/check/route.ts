@@ -1,9 +1,9 @@
+import { checkPhoneOtp } from "@/lib/phone-otp";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
-  callTwilioGuestVerify,
   createGuestPhoneGrant,
   readGuestPhoneGrant,
   GUEST_OTP_COOKIE,
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const status = await callTwilioGuestVerify("check", phone, code);
+    const status = await checkPhoneOtp(phone, code);
 
     if (status !== "approved") {
       return NextResponse.json(

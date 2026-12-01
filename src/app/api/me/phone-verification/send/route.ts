@@ -1,10 +1,10 @@
+import { sendPhoneOtp } from "@/lib/phone-otp";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
-  callTwilioGuestVerify,
   normalizeGuestPhone,
 } from "@/lib/store-guest-verify";
 import { isVerifiedProfilePhone } from "@/lib/profile-phone-verification";
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
 
     // Generate the signed account+phone challenge before the provider side effect.
     const challenge = createProfilePhoneChallenge(session.id, phone);
-    const sent = await callTwilioGuestVerify("send", phone);
+    const sent = await sendPhoneOtp(phone);
     if (sent !== "pending") {
       return NextResponse.json(
         { error: "OTP_SEND_NOT_PENDING" },

@@ -1,3 +1,4 @@
+import { checkPhoneOtp } from "@/lib/phone-otp";
 import { createHash } from "node:crypto";
 import { readProfilePhoneChallenge, PROFILE_PHONE_CHALLENGE_TTL_MS } from "@/lib/profile-phone-challenge";
 import { NextResponse } from "next/server";
@@ -5,7 +6,6 @@ import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
-  callTwilioGuestVerify,
   normalizeGuestPhone,
 } from "@/lib/store-guest-verify";
 import {
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await callTwilioGuestVerify("check", phone, code);
+    const result = await checkPhoneOtp(phone, code);
 
     if (result !== "approved") {
       return NextResponse.json(
