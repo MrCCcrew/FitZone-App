@@ -216,7 +216,8 @@ export function buildAiCoachShellStyle(isMobile: boolean): CSSProperties {
 
 export const realtimeTurnDetection = {
   type: "server_vad",
-  threshold: 0.25,
+  // 0.5 (OpenAI's default) so steady room noise (fan, TV, street) is not taken as endless speech.
+  threshold: 0.5,
   prefix_padding_ms: 500,
   silence_duration_ms: 900,
   create_response: false,
@@ -440,6 +441,7 @@ export default function LiveChatWidget() {
   const realtimeResponseActiveRef = useRef(false);
   const responseHadToolCallRef = useRef(false);
   const vadFallbackTimerRef = useRef<number | null>(null);
+  const turnEndTimerRef = useRef<number | null>(null);
   const assistantAudioCooldownTimerRef = useRef<number | null>(null);
   const remoteAudioPlayAttemptRef = useRef(false);
   const realtimeEventSequenceRef = useRef<string[]>([]);
@@ -877,6 +879,7 @@ export default function LiveChatWidget() {
     sessionLimitTimerRef.current = null;
   };
   const endRealtime = (reason: "user_ended" | "failed" | "limit_reached" = "user_ended") => {
+    if (turnEndTimerRef.current) { window.clearTimeout(turnEndTimerRef.current); turnEndTimerRef.current = null; }
     const peer = activePeerConnectionRef.current ?? realtimePeerRef.current;
     if (!peer && !realtimeStreamRef.current && !realtimeChannelRef.current && !realtimeVoiceSessionIdRef.current) return;
     recordVoiceDiagnostic("cleanupCount");
@@ -1094,9 +1097,21 @@ export default function LiveChatWidget() {
           speechStartedRef.current = true;
           speechStartedAtRef.current = Date.now();
           if (vadFallbackTimerRef.current) window.clearTimeout(vadFallbackTimerRef.current);
+          // Safety net: if the end of her sentence is never detected (noisy room), answer anyway after 8 seconds.
+          if (turnEndTimerRef.current) window.clearTimeout(turnEndTimerRef.current);
+          turnEndTimerRef.current = window.setTimeout(() => {
+            turnEndTimerRef.current = null;
+            if (!speechStartedRef.current || realtimeResponseActiveRef.current || channel.readyState !== "open") return;
+            speechStartedRef.current = false;
+            speechStartedAtRef.current = 0;
+            setRealtimeState("thinking");
+            channel.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
+            channel.send(JSON.stringify({ type: "response.create" }));
+          }, 8_000);
           setManualVoiceFallback(false);
           if (realtimeSessionReadyRef.current) setRealtimeState("listening");
         }
+        if (data.type === "input_audio_buffer.speech_stopped" && turnEndTimerRef.current) { window.clearTimeout(turnEndTimerRef.current); turnEndTimerRef.current = null; }
         if (data.type === "input_audio_buffer.speech_stopped" && realtimeSessionReadyRef.current) {
           const shouldRespond = shouldCreateRealtimeResponseForSpeech({
             speechStartedAt: speechStartedAtRef.current,
