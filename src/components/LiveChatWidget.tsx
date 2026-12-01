@@ -48,7 +48,15 @@ const VISITOR_KEY = "fitzone-live-chat-visitor";
 export const recorderMimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"] as const;
 
 export function isClientVoiceDebugEnabled(value = process.env.NEXT_PUBLIC_AI_COACH_VOICE_DEBUG_ENABLED) {
-  return value === "true";
+  if (value === "true") return true;
+  // Opening the site once with ?voicedebug=1 shows the voice diagnostics panel in that tab (for testing on a real phone).
+  if (typeof window === "undefined") return false;
+  try {
+    if (new URLSearchParams(window.location.search).get("voicedebug") === "1") window.sessionStorage.setItem("fz-voice-debug", "1");
+    return window.sessionStorage.getItem("fz-voice-debug") === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function logClientVoiceDebug(enabled: boolean, level: "info" | "error", event: string, details?: unknown) {
@@ -402,7 +410,8 @@ export default function LiveChatWidget() {
   const [manualVoiceFallback, setManualVoiceFallback] = useState(false);
   const [voiceDebug, setVoiceDebug] = useState({ platform: "", pcState: "new", iceState: "new", dataChannelState: "closed", trackState: "none", trackMuted: false, remoteTrackReceived: false, remoteStreamTracksCount: 0, audioPaused: true, playResult: "", audioEvents: "", lastRealtimeEvent: "", lastErrorCode: "", lastErrorType: "" });
   const realtimeVoice = "marin" as const;
-  const voiceDebugEnabled = isClientVoiceDebugEnabled();
+  const [voiceDebugEnabled, setVoiceDebugEnabled] = useState(() => process.env.NEXT_PUBLIC_AI_COACH_VOICE_DEBUG_ENABLED === "true");
+  useEffect(() => { if (isClientVoiceDebugEnabled()) setVoiceDebugEnabled(true); }, []);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -1235,7 +1244,12 @@ export default function LiveChatWidget() {
           if (remaining === 0) { setError(t("وقت المحادثة الصوتية المتاح خلص دلوقتي، تقدري تكملي بالكتابة أو التسجيل.", "Your voice session has ended. You can continue by text or recording.")); endRealtime("limit_reached"); }
         }, 1_000);
       }
-      if (platform.isIOS) vadFallbackTimerRef.current = window.setTimeout(() => { if (microphoneTrack.readyState === "live" && !speechStartedRef.current) setManualVoiceFallback(true); }, 5_000);
+      // iPhone sometimes starts the call with a muted microphone. Instead of asking her to press "start talking",
+      // switch the microphone back on by itself (twice, 4 and 9 seconds in) if no speech was heard yet.
+      if (platform.isIOS) {
+        const wakeMicrophone = () => { if (microphoneTrack.readyState === "live" && !speechStartedRef.current && !assistantAudioStartedRef.current && realtimeSessionReadyRef.current) { microphoneTrack.enabled = false; microphoneTrack.enabled = true; } };
+        vadFallbackTimerRef.current = window.setTimeout(() => { wakeMicrophone(); vadFallbackTimerRef.current = window.setTimeout(wakeMicrophone, 5_000); }, 4_000);
+      }
     } catch (cause) {
       const failure = describeRealtimeFailure(
         cause instanceof Error ? cause.message : "",
