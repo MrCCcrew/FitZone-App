@@ -134,7 +134,8 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       showMaxSubscribers: offer.showMaxSubscribers,
       showCurrentSubscribers: offer.showCurrentSubscribers,
       maxSubscribers: offer.maxSubscribers ?? null,
-      currentSubscribers: offer.currentSubscribers,
+      // Seats held by unfinished/box purchases are taken too, so the card never says seats are left when checkout says sold out.
+      currentSubscribers: offer.currentSubscribers + (offer.offerBoxReservedCount ?? 0),
       expiresAt: offer.expiresAt.toISOString(),
       durationDays: offer.durationDays ?? null,
       sessionsCount: offer.sessionsCount ?? null,

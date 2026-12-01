@@ -1,3 +1,4 @@
+import { expireAbandonedOfferBoxCheckouts } from "@/lib/offer-box/expire-abandoned-checkouts";
 import { reconcileDueDirectCommercialHolds } from "@/lib/offer-box/reconcile-direct-commercial-hold";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -56,6 +57,10 @@ export async function GET(req: Request) {
   const directCommercial =
     await reconcileDueDirectCommercialHolds(now);
 
+  // Seats held by offer-box checkouts the customer abandoned on Paymob.
+  const abandonedOfferBox =
+    await expireAbandonedOfferBoxCheckouts(now);
+
   /*
    * First materialize/reconcile entitlement.
    *
@@ -92,6 +97,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true,
       directCommercial,
+      abandonedOfferBox,
       found: 0,
       cancelled: 0,
       expiredMemberships: expiration.expired,
@@ -230,6 +236,7 @@ export async function GET(req: Request) {
       scheduleMaintenance.reconciliationFailures === 0 &&
       directCommercial.failedPurchaseIds.length === 0,
     directCommercial,
+    abandonedOfferBox,
     found: pending.length,
     cancelled,
     paidRecovered,
