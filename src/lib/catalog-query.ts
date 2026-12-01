@@ -31,7 +31,7 @@ export function extractCatalogSearchQuery(kind: CatalogSearchKind, question: str
     .map((term) => term === "الكيك" ? "كيك" : term.startsWith("لل") && term.length > 3 ? term.slice(2) : term)
     .map((term) => term.startsWith("و") && term.length > 2 && (COMMON_WORDS.has(term.slice(1)) || CHAT_FILLER.has(term.slice(1)) || KIND_WORDS[kind].has(term.slice(1))) ? term.slice(1) : term)
     // Goal words point to the matching class/package: نحافة/تنحيف -> تخسيس.
-    .map((term) => kind !== "product" && /^(?:ال)?(?:نحافه|تنحيف|رجيم|الرجيم|خساره|تخسيس)$/.test(term) ? "تخسيس" : term)
+    .map((term) => kind !== "product" && /^(?:ال)?(?:نحافه|تنحيف|رجيم|خساره)$/.test(term) ? "تخسيس" : term)
     .filter((term) => term.length > 1 && !COMMON_WORDS.has(term) && !KIND_WORDS[kind].has(term) && !(CHAT_FILLER.has(term) && !(kind === "product" && PRODUCT_KEEP.has(term))));
   return { searchTerm: terms.join(" "), isListAll: terms.length === 0 };
 }
