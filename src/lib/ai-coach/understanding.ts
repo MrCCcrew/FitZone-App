@@ -4,7 +4,8 @@ import { findCoachPage } from "@/lib/ai-coach/page-registry";
 import { detectCoachIntent, detectExplicitNavigationTarget } from "@/lib/ai-coach/intents";
 import { isSiteTourRequest } from "@/lib/ai-coach/site-tour";
 import { extractMembershipGoal, goalSearchTerms } from "@/lib/ai-coach/membership-goals";
-import { classifyCoachIntent } from "@/lib/ai-coach/llm";
+import { classifyCoachIntent, readCoachRequest, type CoachRequestReading } from "@/lib/ai-coach/llm";
+import { getCoachCatalogVocabulary } from "@/lib/ai-coach/catalog-tools";
 import { classifyCatalogDomain, requestedOfferSubtype } from "@/lib/ai-coach/site-taxonomy";
 import type { CoachIntent, CoachLang } from "@/lib/ai-coach/types";
 
@@ -73,6 +74,17 @@ export async function understandCoachMessage(message: string, _lang: CoachLang, 
       );
     }
   }
+
+  // AI reading first (when enabled): understands free wording and maps it to the club's real names.
+  // Safety, privacy and urgent-health checks above always run before it. If it is unavailable or unsure,
+  // the rule-based reading below is used exactly as before.
+  const reading = await readCoachRequest({
+    message,
+    previous: context ? { intent: context.lastIntent ?? null, domain: context.lastDomain ?? null, entities: context.lastEntities ?? null } : null,
+    vocabulary: await getCoachCatalogVocabulary().catch(() => ({ classes: [], offers: [], memberships: [], packages: [], productCategories: [], goals: [] })),
+  }).catch(() => null);
+  const fromReading = reading && reading.confidence >= 0.6 ? understandingFromReading(reading, text) : null;
+  if (fromReading) return fromReading;
 
   if (isSiteTourRequest(message)) return result("site_tour", .99, text);
   // Service/catalog entities must be classified before generic nutrition or fitness advice.
@@ -177,4 +189,30 @@ export async function understandCoachMessage(message: string, _lang: CoachLang, 
   if (semantic) return result(semantic.intent, semantic.confidence, text, semantic.entities, semantic.listAll);
   const legacy = detectCoachIntent(message);
   return legacy === "unknown" ? result("clarification_required", .35, text) : result("general_fitness", .6, text, { legacyIntent: legacy });
+}
+
+function understandingFromReading(reading: CoachRequestReading, text: string): CoachUnderstanding | null {
+  const term = reading.searchTerm;
+  const temporalFilter: ScheduleTemporalFilter = reading.day === "today" || reading.day === "tomorrow" ? { date: reading.day } : reading.day ? { weekday: reading.day } : {};
+  const extra = { aiReading: true } as const;
+  switch (reading.intent) {
+    case "greeting": return result("club_information", reading.confidence, text, { ...extra, greeting: true });
+    case "contact": return result("club_information", reading.confidence, text, { ...extra, contact: true });
+    case "offers": return result("offer_lookup", reading.confidence, text, term ? { ...extra, searchTerm: term } : { ...extra }, !term);
+    case "memberships": return result("membership_lookup", reading.confidence, text, term ? { ...extra, catalogType: "membership", searchTerm: term } : { ...extra, catalogType: "membership" }, !term);
+    case "packages": return result("membership_lookup", reading.confidence, text, term ? { ...extra, catalogType: "package", searchTerm: term } : { ...extra, catalogType: "package" }, !term);
+    case "recommend_plan": return result("membership_lookup", reading.confidence, text, { ...extra, recommend: true, ...(reading.goal ? { goal: reading.goal } : {}) }, true);
+    case "products": return result("product_lookup", reading.confidence, text, term ? { ...extra, searchTerm: term } : { ...extra }, !term);
+    case "classes": return result("class_schedule", reading.confidence, text, term ? { ...extra, className: term } : { ...extra }, !term, { temporalFilter });
+    case "trainers": return result("trainer_lookup", reading.confidence, text, term ? { ...extra, searchTerm: term } : { ...extra }, !term);
+    case "nutritionist": return result("nutritionist_service", reading.confidence, text, { ...extra });
+    case "goals": return result("goals_list", reading.confidence, text, { ...extra }, true);
+    case "support": return result("support_request", reading.confidence, text, { ...extra });
+    case "my_account": return result("account_summary", reading.confidence, text, { ...extra });
+    case "my_membership": return result("account_membership", reading.confidence, text, { ...extra });
+    case "my_bookings": return result("account_bookings", reading.confidence, text, { ...extra });
+    case "general_fitness": return result("general_fitness", reading.confidence, text, { ...extra });
+    case "nutrition_advice": return result("nutrition_general", reading.confidence, text, { ...extra });
+    default: return null;
+  }
 }

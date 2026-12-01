@@ -272,3 +272,28 @@ export async function getCustomerBookingEligibility(userId: string | null, class
 }
 
 export async function comparePlans(names: string[]) { return Promise.all(names.slice(0, 2).map(async (name) => (await getOfferDetails(name)) ?? (await getMembershipDetails(name)))); }
+
+let vocabularyCache: { at: number; value: { classes: string[]; offers: string[]; memberships: string[]; packages: string[]; productCategories: string[]; goals: string[] } } | null = null;
+
+/** Names of what the club actually has, so the AI reader can map "نحافة" to the real "التخسيس" class. Cached 5 minutes. */
+export async function getCoachCatalogVocabulary() {
+  if (vocabularyCache && Date.now() - vocabularyCache.at < 5 * 60_000) return vocabularyCache.value;
+  const uniq = (values: Array<string | null | undefined>) => [...new Set(values.map((value) => (value ?? "").trim()).filter(Boolean))].slice(0, 40);
+  const [classes, offers, memberships, categories, goals] = await Promise.all([
+    db.class.findMany({ where: { isActive: true }, select: { name: true, type: true }, take: 300 }).catch(() => []),
+    db.offer.findMany({ where: { isActive: true, expiresAt: { gt: new Date() } }, select: { title: true }, take: 40 }).catch(() => []),
+    db.membership.findMany({ where: { isActive: true }, select: { name: true, kind: true }, take: 80 }).catch(() => []),
+    db.productCategory.findMany({ where: { isActive: true }, select: { label: true }, take: 40 }).catch(() => []),
+    db.clubGoal.findMany({ where: { isActive: true }, select: { name: true }, take: 40 }).catch(() => []),
+  ]);
+  const value = {
+    classes: uniq(classes.flatMap((row) => [row.name, row.type])),
+    offers: uniq(offers.map((row) => row.title)),
+    memberships: uniq(memberships.filter((row) => row.kind !== "package").map((row) => row.name)),
+    packages: uniq(memberships.filter((row) => row.kind === "package").map((row) => row.name)),
+    productCategories: uniq(categories.map((row) => row.label)),
+    goals: uniq(goals.map((row) => row.name)),
+  };
+  vocabularyCache = { at: Date.now(), value };
+  return value;
+}

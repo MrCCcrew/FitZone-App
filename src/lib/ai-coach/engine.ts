@@ -358,8 +358,9 @@ async function buildDeterministicReply(args: {
   }
   // Greetings and "where are you / your number / your hours" get a real answer instead of "do you mean...?".
   const plainQuestion = normalizeCatalogText(userMessage);
-  const isGreeting = /^(?:اهلا|اهلين|السلام|سلام|مرحبا|هاي|هالو|ازيك|ازيكم|صباح|مساء|hi|hello|hey)\b/.test(plainQuestion) && plainQuestion.split(" ").length <= 5;
-  const asksContact = /(?:عنوان|مكانكم|مكانه|فين النادي|فين الجيم|انتو فين|انتم فين|لوكيشن|location|address|الخريطه|ازاي اوصل|بتفتحوا|بتقفلوا|مواعيد العمل|ساعات العمل|رقمكم|رقم التليفون|تليفون|واتساب|واتس|اتصل|phone|hours)/.test(plainQuestion) && !/(?:كلاس|حصص|الجدول)/.test(plainQuestion);
+  const aiReading = understanding?.extractedEntities.aiReading === true;
+  const isGreeting = understanding?.extractedEntities.greeting === true || /^(?:اهلا|اهلين|السلام|سلام|مرحبا|هاي|هالو|ازيك|ازيكم|صباح|مساء|hi|hello|hey)\b/.test(plainQuestion) && plainQuestion.split(" ").length <= 5;
+  const asksContact = understanding?.extractedEntities.contact === true || !aiReading && /(?:عنوان|مكانكم|مكانه|فين النادي|فين الجيم|انتو فين|انتم فين|لوكيشن|location|address|الخريطه|ازاي اوصل|بتفتحوا|بتقفلوا|مواعيد العمل|ساعات العمل|رقمكم|رقم التليفون|تليفون|واتساب|واتس|اتصل|phone|hours)/.test(plainQuestion) && !/(?:كلاس|حصص|الجدول)/.test(plainQuestion);
   if (asksContact) {
     const contactRow = await db.siteContent.findFirst({ where: { section: "contact" }, select: { content: true } }).catch(() => null);
     let contact: Record<string, unknown> = {};
@@ -378,7 +379,7 @@ async function buildDeterministicReply(args: {
       : (lang === "en" ? "Our contact details are on the contact section of the site, or I can connect you to the team." : "بيانات التواصل موجودة في قسم تواصل معانا في الموقع، ولو تحبي أوصلك بفريق الدعم.");
     return { intent: "faq", text, facts: [], quickActions: [], sourceType: "live_site_data", confidence: lines.length ? 0.95 : 0.6 };
   }
-  if (isGreeting && (understanding?.intent === "clarification_required" || understanding?.intent === "general_fitness" || understanding?.intent === "out_of_scope")) {
+  if (isGreeting && (understanding?.extractedEntities.greeting === true || understanding?.intent === "clarification_required" || understanding?.intent === "general_fitness" || understanding?.intent === "out_of_scope")) {
     return { intent: "greeting", text: lang === "en" ? "Hi! How can I help you today? I can show you offers, memberships, today's classes, or help you pick what suits your goal." : "أهلًا بيكي! أقدر أساعدك إزاي النهارده؟ أوريكي العروض، أو الاشتراكات، أو مواعيد الكلاسات النهارده، أو أساعدك تختاري الأنسب لهدفك.", facts: [], quickActions: [], sourceType: "safe_fallback", confidence: 0.9 };
   }
   if (understanding?.intent === "clarification_required") {
@@ -543,12 +544,15 @@ async function buildDeterministicReply(args: {
   // Do this before any optional LLM phrasing so stale prompt data cannot win.
   const normalizedQuestion = userMessage.toLowerCase();
   const asksOwnMembership = /اشتراكي|باقي لي|ينتهي امتي|عضويتي|my membership|remaining sessions/i.test(normalizedQuestion);
-  const asksOffer = shouldUseCoachOfferReply(intent, normalizedQuestion);
+  // When the AI reader understood the message, its reading decides the topic; keyword guesses are only the fallback.
+  const aiRead = understanding?.extractedEntities.aiReading === true;
+  const asksOffer = aiRead ? intent === "offer_lookup" : shouldUseCoachOfferReply(intent, normalizedQuestion);
   // Arabic-normalized copy (ة→ه, أ→ا, ى→ي) so "باقة" and "باقه" match the same way.
   const arabicQuestion = normalizeCatalogText(userMessage);
-  const asksSchedule = /مواعيد|ميعاد|بعد الساعه|schedule|today/i.test(normalizedQuestion) || intent === "schedule_lookup";
-  const asksRecommendation = /رشح|ترشيح|انسب|مناسب|مميز|اعرض.*(?:اشتراك|باقه)|(?:اشتراك|باقه).*هدف|recommend|best|suitable/i.test(arabicQuestion);
-  const wantsWeightLoss = /تخسيس|اخس|خساره الوزن|حرق دهون|weight loss/i.test(normalizedQuestion) || baseContext.lastTopic === "weight_loss";
+  const asksSchedule = aiRead ? intent === "schedule_lookup" : /مواعيد|ميعاد|بعد الساعه|schedule|today/i.test(normalizedQuestion) || intent === "schedule_lookup";
+  const asksRecommendation = aiRead ? understanding?.extractedEntities.recommend === true : /رشح|ترشيح|انسب|مناسب|مميز|اعرض.*(?:اشتراك|باقه)|(?:اشتراك|باقه).*هدف|recommend|best|suitable/i.test(arabicQuestion);
+  const statedGoal = typeof understanding?.extractedEntities.goal === "string" ? understanding.extractedEntities.goal : "";
+  const wantsWeightLoss = /تخسيس|اخس|خساره الوزن|حرق دهون|weight loss/i.test(normalizedQuestion) || /خس|نحاف|تنحيف|رشاق|weight loss/i.test(statedGoal) || baseContext.lastTopic === "weight_loss";
   if (!toolContext.toolsEnabled && (intent === "product_recommendation" || intent === "product_discount" || asksOwnMembership || asksRecommendation || asksOffer || asksSchedule || intent === "pricing")) {
     return { intent, text: lang === "en" ? "Live FitZone data is unavailable right now, but I can still help with general fitness guidance or a published policy." : "بيانات FitZone المباشرة مش متاحة دلوقتي، لكن أقدر أساعدك بنصيحة رياضية عامة أو بمعلومة منشورة.", facts: [], quickActions: buildActions(snapshot, intent, baseContext), sourceType: "safe_fallback", confidence: 0.6, metadata: { usedTools: toolContext.usedTools, fallbackUsed: true } };
   }
@@ -666,9 +670,14 @@ async function buildDeterministicReply(args: {
     await updateContext(sessionId, baseContext, "account_summary");
     return { intent: "account_summary", text, facts: [], quickActions: buildActions(snapshot, "account_summary", baseContext) };
   }
-  if (asksRecommendation && (intent === "membership_recommendation" || asksOffer || /اشتراك|باقه|باقات|عضويه|membership|package/i.test(arabicQuestion))) {
-    // Check if we have a selected goal from previous context
-    const selectedGoalId = baseContext.selectedGoal ?? null;
+  if (asksRecommendation && (intent === "membership_recommendation" || understanding?.extractedEntities.recommend === true || asksOffer || /اشتراك|باقه|باقات|عضويه|membership|package/i.test(arabicQuestion))) {
+    // Goal from earlier in the chat, or the goal she just said if it matches one of the club's goals.
+    let selectedGoalId = baseContext.selectedGoal ?? null;
+    if (!selectedGoalId && statedGoal) {
+      const goals = await db.clubGoal.findMany({ where: { isActive: true }, select: { id: true, name: true } }).catch(() => []);
+      const wanted = normalizeCatalogText(statedGoal);
+      selectedGoalId = goals.find((goal) => { const name = normalizeCatalogText(goal.name); return name.includes(wanted) || wanted.split(" ").some((word) => word.length > 2 && name.includes(word)); })?.id ?? null;
+    }
     const budgetMax = typeof understanding?.extractedEntities.budgetMax === "number" ? understanding.extractedEntities.budgetMax : baseContext.questionnaire.answers.budget;
 
     // If we have a selected goal, filter memberships by MembershipGoal relation
