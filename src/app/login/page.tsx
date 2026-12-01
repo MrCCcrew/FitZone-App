@@ -123,7 +123,7 @@ function LoginForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify(form),
+        body: JSON.stringify({ identifier: form.email, password: form.password }),
       });
 
       const contentType = res.headers.get("content-type") ?? "";
@@ -135,7 +135,7 @@ function LoginForm() {
           return;
         }
 
-        setError(data?.error || t("البريد الإلكتروني أو كلمة المرور غير صحيحة.", "Incorrect email or password."));
+        setError(data?.error || t("البيانات أو كلمة المرور غير صحيحة.", "Incorrect login details or password."));
         return;
       }
 
@@ -193,13 +193,15 @@ function LoginForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm text-gray-300">{t("البريد الإلكتروني", "Email")}</label>
+              <label className="mb-1.5 block text-sm text-gray-300">{t("البريد الإلكتروني أو رقم الموبايل", "Email or mobile number")}</label>
               <input
-                type="email"
+                type="text"
                 required
+                autoComplete="username"
+                dir="ltr"
                 value={form.email}
                 onChange={(e) => setForm((current) => ({ ...current, email: e.target.value }))}
-                placeholder="example@email.com"
+                placeholder={t("example@email.com أو 01xxxxxxxxx", "example@email.com or 01xxxxxxxxx")}
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-gray-500 transition-colors focus:border-pink-400 focus:outline-none"
               />
             </div>

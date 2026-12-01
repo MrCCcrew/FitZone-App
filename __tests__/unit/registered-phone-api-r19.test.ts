@@ -9,6 +9,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(async () => null),
       update: vi.fn(),
     },
   },

@@ -1,3 +1,4 @@
+import { isPhoneVerifiedByAnotherAccount } from "@/lib/phone-identity";
 import { sendPhoneOtp } from "@/lib/phone-otp";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -59,6 +60,13 @@ export async function POST(request: Request) {
       normalizeGuestPhone(user.phone) === phone
     ) {
       return NextResponse.json({ alreadyVerified: true });
+    }
+
+    if (await isPhoneVerifiedByAnotherAccount(phone, session.id)) {
+      return NextResponse.json(
+        { error: "PHONE_IN_USE" },
+        { status: 409 },
+      );
     }
 
     const phoneHash = createHash("sha256")

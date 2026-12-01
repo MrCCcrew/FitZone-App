@@ -52,6 +52,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: {
       findUnique: m.userFindUnique,
+      findFirst: async () => null,
     },
     verificationToken: {
       deleteMany: m.tokenDeleteMany,
@@ -186,7 +187,7 @@ describe("auth email verification contract", () => {
       request("/api/auth/register", {
         name: "Test User Name",
         email: "new-user@test.local",
-        phone: "",
+        phone: "01012345678",
         password: "StrongPass123!",
       }),
     );
@@ -205,6 +206,22 @@ describe("auth email verification contract", () => {
     expect(m.sendVerificationEmail).toHaveBeenCalledTimes(1);
   });
 
+  it("new registration without a valid mobile number is rejected before any account is created", async () => {
+    m.userFindUnique.mockResolvedValue(null);
+    for (const phone of ["", "12345", "0201234567"]) {
+      const response = await registerPost(
+        request("/api/auth/register", {
+          name: "Test User Name",
+          email: "no-phone@test.local",
+          phone,
+          password: "StrongPass123!",
+        }),
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(m.txUserCreate).not.toHaveBeenCalled();
+  });
+
   it("existing unverified account reports emailSent=false when automatic resend fails", async () => {
     m.userFindUnique.mockResolvedValue({
       id: "existing-user",
@@ -219,6 +236,7 @@ describe("auth email verification contract", () => {
       request("/api/auth/register", {
         name: "Existing User Name",
         email: "existing@test.local",
+        phone: "01012345678",
         password: "StrongPass123!",
       }),
     );

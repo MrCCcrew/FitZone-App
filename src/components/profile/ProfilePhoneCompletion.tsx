@@ -8,6 +8,9 @@ type ProfileStatus = {
   profileComplete: boolean;
   hasPhone: boolean;
   eligible?: boolean;
+  /** New account: the site stays locked until the mobile is verified. */
+  required?: boolean;
+  phone?: string | null;
 };
 
 type Step = "phone" | "code" | "success";
@@ -25,6 +28,8 @@ function messageForError(error: unknown): string {
       return "انتهت محاولة التحقق. أرسلي رمزًا جديدًا.";
     case "OTP_RATE_LIMIT_UNAVAILABLE":
       return "خدمة التحقق غير متاحة مؤقتًا.";
+    case "PHONE_IN_USE":
+      return "الرقم ده متسجل على حساب تاني. استخدمي رقم تاني أو سجّلي دخول بالحساب التاني.";
     default:
       return "تعذر إتمام العملية الآن. حاولي مرة أخرى.";
   }
@@ -35,7 +40,8 @@ export default function ProfilePhoneCompletion() {
   const router = useRouter();
 
   const [status, setStatus] = useState<ProfileStatus | null>(null);
-  const [open, setOpen] = useState(false);
+  const [userOpen, setOpen] = useState(false);
+  const [phoneEdited, setPhoneEdited] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
@@ -66,18 +72,25 @@ export default function ProfilePhoneCompletion() {
 
   useEffect(() => {
     void loadStatus();
-  }, [loadStatus]);
+  }, [loadStatus, pathname]);
+
+  const mustVerify = status?.eligible === true && status.required === true && !status.phoneVerified;
+  // A new account is locked behind the activation box on every customer page.
+  const open = userOpen || (mustVerify && !pathname?.startsWith("/admin"));
+
+  const signupPhone = status?.phone ?? "";
+  const phoneValue = phoneEdited ? phone : phone || signupPhone;
 
   useEffect(() => {
     if (!open) return;
 
     function onEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape" && !mustVerify) setOpen(false);
     }
 
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [open]);
+  }, [open, mustVerify]);
 
   useEffect(() => {
     const openFromProfile = () => {
@@ -109,7 +122,7 @@ export default function ProfilePhoneCompletion() {
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            endpoint === "send" ? { phone } : { phone, code, challenge }
+            endpoint === "send" ? { phone: phoneValue } : { phone: phoneValue, code, challenge }
           ),
         }
       );
@@ -183,6 +196,7 @@ export default function ProfilePhoneCompletion() {
   if (status.phoneVerified && !open) return null;
   // The account page has its own phone step in the profile journey; staff screens need no reminder.
   if ((pathname?.startsWith("/account") || pathname?.startsWith("/admin")) && !open) return null;
+  if (pathname?.startsWith("/admin")) return null;
 
   const showReminder =
     !status.phoneVerified && !dismissed && !open;
@@ -244,14 +258,27 @@ export default function ProfilePhoneCompletion() {
               <span className="text-3xl" aria-hidden="true">
                 {step === "success" ? "🎉" : "🛡️"}
               </span>
-              <button
-                type="button"
-                aria-label="إغلاق نافذة التحقق"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-1 text-[#a27a8e] hover:text-[#e0156f]"
-              >
-                ✕
-              </button>
+              {mustVerify && step !== "success" ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => null);
+                    window.location.href = "/";
+                  }}
+                  className="rounded-lg px-3 py-1 text-xs font-bold text-[#a27a8e] hover:text-[#e0156f]"
+                >
+                  تسجيل الخروج
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="إغلاق نافذة التحقق"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-1 text-[#a27a8e] hover:text-[#e0156f]"
+                >
+                  ✕
+                </button>
+              )}
             </div>
 
             <h2
@@ -264,7 +291,9 @@ export default function ProfilePhoneCompletion() {
                   : "تم توثيق رقمك بنجاح!"
                 : step === "code"
                   ? "أدخلي رمز التحقق"
-                  : "وثّقي رقم موبايلك"}
+                  : mustVerify
+                    ? "فعّلي حسابك برقم موبايلك"
+                    : "وثّقي رقم موبايلك"}
             </h2>
 
             <p className="mb-6 text-sm leading-7 text-[#6e4a5c]">
@@ -274,7 +303,9 @@ export default function ProfilePhoneCompletion() {
                   : "رقمك أصبح موثّقًا. تقدري تكمّلي بياناتك من صفحة حسابك."
                 : step === "code"
                   ? "اكتبي الرمز اللي وصلك في رسالة SMS."
-                  : "هتوصلك رسالة فيها رمز لتأكيد ملكيتك لرقم الموبايل."}
+                  : mustVerify
+                    ? "خطوة أخيرة لتفعيل حسابك: اكتبي رقم موبايلك وهيوصلك كود تأكيد. الحساب مش هيتفعّل غير بعد تأكيد الرقم."
+                    : "هتوصلك رسالة فيها رمز لتأكيد ملكيتك لرقم الموبايل."}
             </p>
 
             {step === "phone" && (
@@ -297,8 +328,8 @@ export default function ProfilePhoneCompletion() {
                   autoComplete="tel"
                   inputMode="tel"
                   placeholder="01XXXXXXXXX"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  value={phoneValue}
+                  onChange={(event) => { setPhoneEdited(true); setPhone(event.target.value); }}
                   maxLength={18}
                   required
                   className="w-full rounded-2xl border-2 border-[#f0c3d6] bg-[#fff7fa] px-4 py-3 text-left text-[#2b0f1e] outline-none focus:border-[#e0156f]"

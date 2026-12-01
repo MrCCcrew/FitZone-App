@@ -243,6 +243,15 @@ function RegisterForm() {
       return;
     }
 
+    const phoneDigits = form.phone.replace(/[\s()-]/g, "");
+    if (!/^(\+20|0)1[0125]\d{8}$/.test(phoneDigits)) {
+      setError(t(
+        "اكتبي رقم موبايل مصري صحيح (مثال 01xxxxxxxxx). هيوصلك عليه كود تأكيد لتفعيل الحساب.",
+        "Enter a valid Egyptian mobile number (e.g. 01xxxxxxxxx). A confirmation code will be sent to it.",
+      ));
+      return;
+    }
+
     if (form.password !== form.confirm) {
       setError(t("كلمتا المرور غير متطابقتين.", "Passwords do not match."));
       return;
@@ -392,8 +401,8 @@ function RegisterForm() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm text-gray-300">{t("رقم الهاتف", "Phone number")}</label>
-              <input type="tel" value={form.phone} onChange={set("phone")}
+              <label className="mb-1.5 block text-sm text-gray-300">{t("رقم الموبايل (مطلوب للتفعيل)", "Mobile number (required)")}</label>
+              <input type="tel" required inputMode="tel" autoComplete="tel" value={form.phone} onChange={set("phone")}
                 placeholder="01xxxxxxxxx"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-gray-500 transition-colors focus:border-pink-400 focus:outline-none"
               />

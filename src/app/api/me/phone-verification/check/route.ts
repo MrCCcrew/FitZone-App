@@ -1,3 +1,4 @@
+import { isPhoneVerifiedByAnotherAccount } from "@/lib/phone-identity";
 import { checkPhoneOtp } from "@/lib/phone-otp";
 import { createHash } from "node:crypto";
 import { readProfilePhoneChallenge, PROFILE_PHONE_CHALLENGE_TTL_MS } from "@/lib/profile-phone-challenge";
@@ -97,6 +98,13 @@ export async function POST(request: Request) {
       normalizeGuestPhone(existing.phone) === phone
     ) {
       return NextResponse.json({ alreadyVerified: true });
+    }
+
+    if (await isPhoneVerifiedByAnotherAccount(phone, session.id)) {
+      return NextResponse.json(
+        { error: "PHONE_IN_USE" },
+        { status: 409 },
+      );
     }
 
     // The caller must present a recent signed challenge created by this account's send route.

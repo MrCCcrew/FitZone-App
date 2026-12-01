@@ -5,6 +5,8 @@ import { sendVerificationEmail } from "@/lib/email";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import { buildReferralIdentityHashes } from "@/lib/referral-identity";
 import { evaluateReferralAntiAbuse } from "@/lib/referral-anti-abuse";
+import { normalizeGuestPhone } from "@/lib/store-guest-verify";
+import { isPhoneVerifiedByAnotherAccount } from "@/lib/phone-identity";
 
 type TurnstileSiteverifyResponse = {
   success: boolean;
@@ -86,6 +88,15 @@ export async function POST(req: Request) {
       );
     }
 
+    // A mobile number is mandatory for new accounts; it is confirmed by OTP after the first login.
+    const registrationPhone = normalizeGuestPhone(normalizedPhone);
+    if (!registrationPhone) {
+      return NextResponse.json(
+        { error: "اكتبي رقم موبايل مصري صحيح (مثال 01xxxxxxxxx). هيوصلك عليه كود تأكيد لتفعيل الحساب." },
+        { status: 400 },
+      );
+    }
+
     if (normalizedName.split(/\s+/).length < 3) {
       return NextResponse.json(
         { error: "يجب إدخال ثلاثة أسماء على الأقل (الاسم الأول والأوسط والأخير)." },
@@ -119,6 +130,13 @@ export async function POST(req: Request) {
             "تعذر إتمام التحقق الأمني. يرجى المحاولة مرة أخرى.",
         },
         { status: 403 },
+      );
+    }
+
+    if (await isPhoneVerifiedByAnotherAccount(registrationPhone, null)) {
+      return NextResponse.json(
+        { error: "رقم الموبايل ده متسجل على حساب تاني. سجّلي دخول بيه أو استخدمي رقم تاني." },
+        { status: 409 },
       );
     }
 
@@ -254,7 +272,7 @@ export async function POST(req: Request) {
         data: {
           name: normalizedName,
           email: normalizedEmail,
-          phone: normalizedPhone || null,
+          phone: registrationPhone,
           password: hashedPassword,
           role: "member",
           referralDeviceHash: registrationIdentity.deviceHash,

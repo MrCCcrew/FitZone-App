@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import {
   isCompletedVerifiedProfile,
   isVerifiedProfilePhone,
+  requiresPhoneVerification,
 } from "@/lib/profile-phone-verification";
 
 export async function GET() {
@@ -26,6 +27,7 @@ export async function GET() {
       gender: true,
       birthDate: true,
       governorate: true,
+      createdAt: true,
     },
   });
 
@@ -52,6 +54,10 @@ export async function GET() {
     phoneVerified: isVerifiedProfilePhone(user),
     profileComplete: isCompletedVerifiedProfile(user),
     hasPhone: Boolean(user.phone),
+    // New accounts cannot be used until the mobile is verified.
+    required: requiresPhoneVerification(user),
+    // The customer's own number from sign-up, so the activation box is pre-filled.
+    phone: user.phone ? user.phone.replace(/^\+2/, "") : null,
   }, {
     headers: { "Cache-Control": "no-store" },
   });

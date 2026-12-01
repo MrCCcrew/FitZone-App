@@ -59,6 +59,7 @@ import type {
 } from "@/lib/payments/types";
 
 import { normalizeGuestPhone } from "@/lib/store-guest-verify";
+import { requiresPhoneVerification } from "@/lib/profile-phone-verification";
 
 type CreatePaymentTransactionInput = {
   userId: string | null;
@@ -1201,6 +1202,16 @@ export async function createPaymentTransaction(
   const amount = Number(input.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error("قيمة الدفع غير صحيحة.");
+  }
+
+  if (input.userId) {
+    const payer = await db.user.findUnique({
+      where: { id: input.userId },
+      select: { role: true, createdAt: true, phone: true, verifiedPhone: true, phoneVerifiedAt: true },
+    });
+    if (payer && requiresPhoneVerification(payer)) {
+      throw new Error("لازم توثّقي رقم موبايلك الأول علشان تكملي الدفع.");
+    }
   }
 
   if (input.userId === null) {
