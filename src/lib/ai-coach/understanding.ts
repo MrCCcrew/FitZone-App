@@ -4,8 +4,7 @@ import { findCoachPage } from "@/lib/ai-coach/page-registry";
 import { detectCoachIntent, detectExplicitNavigationTarget } from "@/lib/ai-coach/intents";
 import { isSiteTourRequest } from "@/lib/ai-coach/site-tour";
 import { extractMembershipGoal, goalSearchTerms } from "@/lib/ai-coach/membership-goals";
-import { classifyCoachIntent, readCoachRequest, type CoachRequestReading } from "@/lib/ai-coach/llm";
-import { getCoachCatalogVocabulary } from "@/lib/ai-coach/catalog-tools";
+import { classifyCoachIntent, type CoachRequestReading } from "@/lib/ai-coach/llm";
 import { classifyCatalogDomain, requestedOfferSubtype } from "@/lib/ai-coach/site-taxonomy";
 import type { CoachIntent, CoachLang } from "@/lib/ai-coach/types";
 
@@ -78,11 +77,7 @@ export async function understandCoachMessage(message: string, _lang: CoachLang, 
   // AI reading first (when enabled): understands free wording and maps it to the club's real names.
   // Safety, privacy and urgent-health checks above always run before it. If it is unavailable or unsure,
   // the rule-based reading below is used exactly as before.
-  const reading = await readCoachRequest({
-    message,
-    previous: context ? { intent: context.lastIntent ?? null, domain: context.lastDomain ?? null, entities: context.lastEntities ?? null } : null,
-    vocabulary: await getCoachCatalogVocabulary().catch(() => ({ classes: [], offers: [], memberships: [], packages: [], productCategories: [], goals: [] })),
-  }).catch(() => null);
+  const reading = await readWithAi(message, context);
   const fromReading = reading && reading.confidence >= 0.6 ? understandingFromReading(reading, text) : null;
   if (fromReading) return fromReading;
 
@@ -214,5 +209,25 @@ function understandingFromReading(reading: CoachRequestReading, text: string): C
     case "general_fitness": return result("general_fitness", reading.confidence, text, { ...extra });
     case "nutrition_advice": return result("nutrition_general", reading.confidence, text, { ...extra });
     default: return null;
+  }
+}
+
+// Loaded lazily so the rule-based reading keeps working even where these modules are unavailable (tests, outages).
+async function readWithAi(message: string, context?: { lastIntent?: CoachIntent; lastDomain?: CoachDomain; lastEntities?: Record<string, string | number | boolean> }): Promise<CoachRequestReading | null> {
+  try {
+    const llm = await import("@/lib/ai-coach/llm");
+    if (typeof llm.readCoachRequest !== "function") return null;
+    let vocabulary = { classes: [] as string[], offers: [] as string[], memberships: [] as string[], packages: [] as string[], productCategories: [] as string[], goals: [] as string[] };
+    try {
+      const tools = await import("@/lib/ai-coach/catalog-tools");
+      if (typeof tools.getCoachCatalogVocabulary === "function") vocabulary = await tools.getCoachCatalogVocabulary();
+    } catch { /* names are a hint only */ }
+    return await llm.readCoachRequest({
+      message,
+      previous: context ? { intent: context.lastIntent ?? null, domain: context.lastDomain ?? null, entities: context.lastEntities ?? null } : null,
+      vocabulary,
+    });
+  } catch {
+    return null;
   }
 }
