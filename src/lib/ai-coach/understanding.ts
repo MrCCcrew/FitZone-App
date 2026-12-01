@@ -236,6 +236,11 @@ async function readWithAi(message: string, context?: { lastIntent?: CoachIntent;
       const wanted = normalizeCatalogText(reading.searchTerm);
       const known = names.some((name) => { const n = normalizeCatalogText(name); return n.includes(wanted) || wanted.includes(n); });
       if (!known && reading.intent !== "products") reading.searchTerm = "";
+      // The named item must come from her words (or the item she was just talking about). A name she never said
+      // (e.g. "اشتراك شهري" for "وايه الاشتراكات") would silently hide most results.
+      const said = normalizeCatalogText(`${message} ${Object.values(context?.lastEntities ?? {}).filter((v) => typeof v === "string").join(" ")}`);
+      const ownWords = normalizeCatalogText(reading.searchTerm).split(" ").filter((word) => word.length > 2 && !["اشتراك", "اشتراكات", "الاشتراك", "باقه", "الباقه", "عرض", "العرض"].includes(word));
+      if (reading.searchTerm && ownWords.length && !ownWords.some((word) => said.includes(word))) reading.searchTerm = "";
     }
     // "Which class is best for weight loss" asks for classes, not a plan.
     if (reading.intent === "recommend_plan" && /(?:كلاس|حصه|حصص|class)/.test(normalizeCatalogText(message))) {
