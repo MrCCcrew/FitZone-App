@@ -19,6 +19,7 @@ interface OverviewData {
     storeRevenue: number;
     offerBoxRevenue?: number;
     offerBoxCollected?: number;
+    friendOfferRevenue?: number;
   };
   monthlyData: { month: string; revenue: number }[];
   planDistribution: { name: string; count: number }[];
@@ -103,7 +104,7 @@ export default function Overview() {
       {
         label: "الإيراد التشغيلي هذا الشهر",
         value: `${data.monthlyRevenue.toLocaleString("ar-EG")} ج.م`,
-        sub: `النادي ${data.revenueBreakdown.clubRevenue.toLocaleString("ar-EG")} ج.م · المتجر ${data.revenueBreakdown.storeRevenue.toLocaleString("ar-EG")} ج.م · بوكس العروض (تحصيل مؤكد): ${(data.revenueBreakdown.offerBoxCollected ?? 0).toLocaleString("ar-EG")} ج.م · بوكس العروض (إيراد معترف به): ${(data.revenueBreakdown.offerBoxRevenue ?? 0).toLocaleString("ar-EG")} ج.م`,
+        sub: `النادي ${data.revenueBreakdown.clubRevenue.toLocaleString("ar-EG")} ج.م · المتجر ${data.revenueBreakdown.storeRevenue.toLocaleString("ar-EG")} ج.م · بوكس العروض (تحصيل مؤكد): ${(data.revenueBreakdown.offerBoxCollected ?? 0).toLocaleString("ar-EG")} ج.م · بوكس العروض (إيراد معترف به): ${(data.revenueBreakdown.offerBoxRevenue ?? 0).toLocaleString("ar-EG")} ج.م · عروض الصحاب: ${(data.revenueBreakdown.friendOfferRevenue ?? 0).toLocaleString("ar-EG")} ج.م`,
         accent: "text-[#4ade80]",
         icon: <WalletCards size={23} strokeWidth={2} className="text-emerald-400" />,
       },
@@ -181,14 +182,20 @@ export default function Overview() {
               const height = `${Math.max((item.revenue / maxRevenue) * 100, item.revenue > 0 ? 8 : 0)}%`;
 
               return (
-                <div key={`${item.month}-${index}`} className="flex flex-1 flex-col items-center gap-2">
-                  <div
-                    className={`w-full rounded-t-2xl transition-all ${
-                      isCurrent ? "bg-[#ff4f93]" : "bg-white/15 hover:bg-[#ff97bf]/60"
-                    }`}
-                    style={{ height }}
-                    title={`${item.month}: ${item.revenue.toLocaleString("ar-EG")} ج.م`}
-                  />
+                <div key={`${item.month}-${index}`} className="flex h-full flex-1 flex-col items-center gap-1">
+                  <span className="text-[10px] font-bold text-[#fff4f8]">
+                    {item.revenue > 0 ? Math.round(item.revenue).toLocaleString("ar-EG") : ""}
+                  </span>
+                  {/* The bar needs a parent with a real height, otherwise a % height is 0 and nothing shows. */}
+                  <div className="relative w-full flex-1">
+                    <div
+                      className={`absolute inset-x-0 bottom-0 rounded-t-2xl transition-all ${
+                        isCurrent ? "bg-[#ff4f93]" : "bg-white/15 hover:bg-[#ff97bf]/60"
+                      }`}
+                      style={{ height }}
+                      title={`${item.month}: ${item.revenue.toLocaleString("ar-EG")} ج.م`}
+                    />
+                  </div>
                   <span className="text-[10px] text-[#d7aabd]">{item.month.slice(0, 3)}</span>
                 </div>
               );

@@ -215,6 +215,7 @@ describe("admin overview route", () => {
     expect(payload.revenueBreakdown).toEqual({
       offerBoxRevenue: 0,
       offerBoxCollected: 0,
+      friendOfferRevenue: 0,
       storeRevenue: 900,
       membershipRevenue: 0,
       bookingRevenue: 200,

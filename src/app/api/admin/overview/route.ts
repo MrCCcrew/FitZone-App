@@ -225,6 +225,36 @@ async function getVerifiedMembershipPeriod(period: RevenuePeriod) {
   // Duplicate or conflicting payments are excluded pending review.
   return verifiedMembershipRevenue(memberships, payments).revenue;
 }
+/**
+ * Friend-offer shares where each friend pays herself (independent groups).
+ * They have no UserMembership, so the membership revenue above never sees them.
+ * Counted only once the group settled (posted FriendOfferPayment journal), by payment date.
+ */
+async function getVerifiedFriendOfferPeriod(period: RevenuePeriod) {
+  const payments = await db.paymentTransaction.findMany({
+    where: {
+      purpose: "membership",
+      status: "paid",
+      membershipId: null,
+      paidAt: { gte: period.from, lt: period.to },
+      independentFriendEntitlement: { isNot: null },
+    },
+    select: { id: true, amount: true },
+  });
+  if (payments.length === 0) return 0;
+  const journals = await db.journal.findMany({
+    where: {
+      referenceType: "FriendOfferPayment",
+      status: "posted",
+      referenceId: { in: payments.map((p) => p.id) },
+    },
+    select: { referenceId: true },
+  });
+  const settled = new Set(journals.map((j) => j.referenceId));
+  const total = payments.filter((p) => settled.has(p.id)).reduce((sum, p) => sum + p.amount, 0);
+  return Math.round(total * 100) / 100;
+}
+
 async function getOperationalRevenue(period: RevenuePeriod) {
   const [
     storeSales,
@@ -288,9 +318,10 @@ async function getOperationalRevenue(period: RevenuePeriod) {
 
   const offerBox = await getVerifiedOfferBoxPeriod(period);
   const membershipRevenue = await getVerifiedMembershipPeriod(period);
+  const friendOfferRevenue = await getVerifiedFriendOfferPeriod(period);
 
   const clubRevenue =
-    membershipRevenue + bookingRevenue + offerBox.revenue;
+    membershipRevenue + bookingRevenue + offerBox.revenue + friendOfferRevenue;
 
   return {
     storeRevenue,
@@ -298,6 +329,7 @@ async function getOperationalRevenue(period: RevenuePeriod) {
     bookingRevenue,
     offerBoxRevenue: offerBox.revenue,
     offerBoxCollected: offerBox.collected,
+    friendOfferRevenue,
     clubRevenue,
     totalRevenue: storeRevenue + clubRevenue,
   };
@@ -499,6 +531,7 @@ export async function GET() {
         currentRevenue.storeRevenue,
       offerBoxRevenue: currentRevenue.offerBoxRevenue,
       offerBoxCollected: currentRevenue.offerBoxCollected,
+      friendOfferRevenue: currentRevenue.friendOfferRevenue,
     },
 
     monthlyData,
