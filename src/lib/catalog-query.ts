@@ -10,8 +10,14 @@ function normalize(value: string) {
 }
 
 const COMMON_WORDS = new Set(["ايه", "اي", "ما", "ماهي", "ماهو", "هل", "عندكم", "عندك", "في", "من", "عن", "على", "و", "او", "طب", "بس", "وريني", "اعرض", "كل", "وال", "بكام", "موجود", "الموجود", "متاح", "المتاح", "متاحه", "المتاحه", "الحالي", "حاليا", "دلوقتي", "عايز", "عايزه", "اريد", "اشوف", "شوف", "عايزة", "عاوز", "عاوزه", "افتح", "افتحلي", "الحاجات", "اللي", "بتتباع", "فيت", "زون", "fitzone", "والمدربات", "بالنسبه", "قوليلي", "مين", "ايه", "انواع", "الانواع", "التانيه", "التانية", "الاخرى"]);
+// Conversational filler that must never become a class/package name filter.
+const CHAT_FILLER = new Set([
+  "لي", "ليا", "ليه", "رشحي", "رشحيلي", "رشحلي", "ترشيح", "رشح", "مناسب", "مناسبه", "المناسب", "المناسبه", "انسب", "الانسب", "امته", "امتي", "امتا", "اليوم", "النهارده", "النهاردة", "بكره", "بكرا", "سيدات", "السيدات", "ستات", "الستات", "بنات", "البنات", "حضرتك", "احتاج", "واحتاج", "محتاجه", "ابدا", "ابدأ", "ان", "رحلتي", "تعليم", "كورس", "كورسات", "الكورسات", "مبتدئات", "المبتدئات", "مساء", "صباح", "الخير", "النور", "كنت", "اسال", "اسأل", "اعرف", "اشترك", "الاشتراك", "وهل", "فيه", "مخصصه", "ازاي", "ازي", "يا", "لو", "سمحت", "ممكن", "عاوزة", "عايزين", "ايوه", "اه"
+]);
+// Words that are real product descriptors (girls' or ladies' sizes, beginner kits), so product search keeps them.
+const PRODUCT_KEEP = new Set(["سيدات", "السيدات", "ستات", "الستات", "بنات", "البنات", "مبتدئات", "المبتدئات", "تعليم"]);
 const KIND_WORDS: Record<CatalogSearchKind, Set<string>> = {
-  membership: new Set(["اسعار", "سعر", "الاشتراكات", "اشتراكات", "اشتراك", "الباقات", "باقات", "الباقه", "باقة", "عضوية", "عضويات"]),
+  membership: new Set(["اسعار", "سعر", "الاشتراكات", "اشتراكات", "اشتراك", "الباقات", "باقات", "الباقه", "باقه", "باقة", "عضوية", "عضويات"]),
   product: new Set(["المنتجات", "المنتج", "منتجات", "منتج", "المتجر", "متجر", "الشوب", "شوب", "shop", "store", "الموجود"]),
   class: new Set(["مواعيد", "المواعيد", "ميعاد", "كلاس", "كلاسات", "الكلاسات", "الجدول", "جدول", "الحصص", "حصص", "الكلاس"]),
   goal: new Set(["الاهداف", "اهداف", "الهدف", "هدف", "goals", "goal", "اختار", "اختاري"]),
@@ -23,7 +29,7 @@ export function extractCatalogSearchQuery(kind: CatalogSearchKind, question: str
   const terms = normalize(question)
     .split(" ")
     .map((term) => term === "الكيك" ? "كيك" : term.startsWith("لل") && term.length > 3 ? term.slice(2) : term)
-    .filter((term) => term.length > 1 && !COMMON_WORDS.has(term) && !KIND_WORDS[kind].has(term));
+    .filter((term) => term.length > 1 && !COMMON_WORDS.has(term) && !KIND_WORDS[kind].has(term) && !(CHAT_FILLER.has(term) && !(kind === "product" && PRODUCT_KEEP.has(term))));
   return { searchTerm: terms.join(" "), isListAll: terms.length === 0 };
 }
 

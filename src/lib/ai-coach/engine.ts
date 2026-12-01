@@ -34,8 +34,8 @@ import {
 import { buildQuickActions } from "@/lib/ai-coach/quick-actions";
 import { recommendClasses, recommendMembership } from "@/lib/ai-coach/recommender";
 import { getCoachToolContext } from "@/lib/ai-coach/tool-registry";
-import { appendCoachOfferEligibilityNote, getPublicScheduleReadState } from "@/lib/ai-coach/catalog-tools";
-import { extractCatalogSearchQuery } from "@/lib/catalog-query";
+import { appendCoachOfferEligibilityNote, getPublicScheduleReadState, searchClassSchedule } from "@/lib/ai-coach/catalog-tools";
+import { extractCatalogSearchQuery, normalizeCatalogText } from "@/lib/catalog-query";
 import { shouldUseCoachOfferReply } from "@/lib/ai-coach/offer-intent";
 import { isCoachSmartModeEnabled } from "@/lib/ai-coach/config";
 import { isCoachDebugEnabled } from "@/lib/ai-coach/config";
@@ -47,6 +47,7 @@ import type {
   CoachConversationContext,
   CoachIntent,
   CoachLang,
+  CoachPublicClass,
   CoachSiteSnapshot,
   CoachStructuredReply,
 } from "@/lib/ai-coach/types";
@@ -55,6 +56,19 @@ import { ringSupportResponders } from "@/lib/support-call";
 import { findConservativeSemanticStaticKnowledge, findExactApprovedStaticKnowledge } from "@/lib/ai-coach/shared-knowledge-cache";
 
 type ChatSessionWithRelations = Awaited<ReturnType<typeof getSessionWithRelations>>;
+
+// Flattens class schedules into one list sorted by date and time, e.g. "- الثلاثاء ١ ديسمبر · ٩:٠٠ ص · التخسيس مع كوتش سارة".
+export function formatScheduleLines(classes: CoachPublicClass[], lang: CoachLang, limit: number) {
+  const items = classes.flatMap((row) => (row.schedules ?? []).map((schedule) => ({ name: row.name, trainer: row.trainer, date: new Date(schedule.date), time: String(schedule.time ?? ""), spots: Number(schedule.availableSpots ?? 1) })));
+  items.sort((a, b) => a.date.getTime() - b.date.getTime() || a.time.localeCompare(b.time));
+  const dayFormat = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" });
+  return items.slice(0, limit).map((item) => {
+    const time = formatTime12Hour(item.time, { locale: lang === "en" ? "en-US" : "ar-EG" });
+    const trainer = item.trainer ? (lang === "en" ? ` with ${item.trainer}` : ` مع ${item.trainer}`) : "";
+    const full = item.spots <= 0 ? (lang === "en" ? " (full)" : " (مكتمل)") : "";
+    return `- ${dayFormat.format(item.date)} · ${time} · ${item.name}${trainer}${full}`;
+  }).join("\n");
+}
 
 function normalize(text: string) {
   return text
@@ -505,8 +519,10 @@ async function buildDeterministicReply(args: {
   const normalizedQuestion = userMessage.toLowerCase();
   const asksOwnMembership = /اشتراكي|باقي لي|ينتهي امتي|عضويتي|my membership|remaining sessions/i.test(normalizedQuestion);
   const asksOffer = shouldUseCoachOfferReply(intent, normalizedQuestion);
-  const asksSchedule = /مواعيد|ميعاد|بعد الساعه|schedule|today/i.test(normalizedQuestion);
-  const asksRecommendation = /رشح|انسب|مميز|اعرض.*(?:اشتراك|باقة)|(?:اشتراك|باقة).*هدف|recommend|best/i.test(normalizedQuestion);
+  // Arabic-normalized copy (ة→ه, أ→ا, ى→ي) so "باقة" and "باقه" match the same way.
+  const arabicQuestion = normalizeCatalogText(userMessage);
+  const asksSchedule = /مواعيد|ميعاد|بعد الساعه|schedule|today/i.test(normalizedQuestion) || intent === "schedule_lookup";
+  const asksRecommendation = /رشح|ترشيح|انسب|مناسب|مميز|اعرض.*(?:اشتراك|باقه)|(?:اشتراك|باقه).*هدف|recommend|best|suitable/i.test(arabicQuestion);
   const wantsWeightLoss = /تخسيس|اخس|خساره الوزن|حرق دهون|weight loss/i.test(normalizedQuestion) || baseContext.lastTopic === "weight_loss";
   if (!toolContext.toolsEnabled && (intent === "product_recommendation" || intent === "product_discount" || asksOwnMembership || asksRecommendation || asksOffer || asksSchedule || intent === "pricing")) {
     return { intent, text: lang === "en" ? "Live FitZone data is unavailable right now, but I can still help with general fitness guidance or a published policy." : "بيانات FitZone المباشرة مش متاحة دلوقتي، لكن أقدر أساعدك بنصيحة رياضية عامة أو بمعلومة منشورة.", facts: [], quickActions: buildActions(snapshot, intent, baseContext), sourceType: "safe_fallback", confidence: 0.6, metadata: { usedTools: toolContext.usedTools, fallbackUsed: true } };
@@ -625,7 +641,7 @@ async function buildDeterministicReply(args: {
     await updateContext(sessionId, baseContext, "account_summary");
     return { intent: "account_summary", text, facts: [], quickActions: buildActions(snapshot, "account_summary", baseContext) };
   }
-  if (asksRecommendation && (intent === "membership_recommendation" || asksOffer || /اشتراك|باقه|membership/i.test(normalizedQuestion))) {
+  if (asksRecommendation && (intent === "membership_recommendation" || asksOffer || /اشتراك|باقه|باقات|عضويه|membership|package/i.test(arabicQuestion))) {
     // Check if we have a selected goal from previous context
     const selectedGoalId = baseContext.selectedGoal ?? null;
     const budgetMax = typeof understanding?.extractedEntities.budgetMax === "number" ? understanding.extractedEntities.budgetMax : baseContext.questionnaire.answers.budget;
@@ -655,7 +671,11 @@ async function buildDeterministicReply(args: {
 
     if (!wantsWeightLoss) {
       await updateContext(sessionId, baseContext, "membership_recommendation");
-      return { intent: "membership_recommendation", text: lang === "en" ? "What is your main goal, and roughly what is your budget?" : "هدفك الأساسي إيه وميزانيتك تقريبًا كام؟", facts: [], quickActions: buildActions(snapshot, "membership_recommendation", baseContext) };
+      const goalNames = snapshot.goals.slice(0, 6).map((goal) => goal.name).filter(Boolean);
+      const askText = lang === "en"
+        ? `Happy to help you pick. What is your main goal${goalNames.length ? ` (${goalNames.join(", ")})` : ""}, and roughly what monthly budget do you have in mind?`
+        : `تمام، هساعدك تختاري الأنسب. هدفك الأساسي إيه${goalNames.length ? ` (${goalNames.join("، ")})` : ""}؟ وميزانيتك تقريبًا كام في الشهر؟`;
+      return { intent: "membership_recommendation", text: askText, facts: [], quickActions: buildActions(snapshot, "membership_recommendation", baseContext) };
     }
     try {
       const offers: Array<{ title: string; finalPrice?: number }> = [];
@@ -715,6 +735,29 @@ async function buildDeterministicReply(args: {
     const extractedClassName = typeof understanding?.extractedEntities.className === "string" ? understanding.extractedEntities.className : "";
     const classSearch = extractedClassName ? { searchTerm: extractedClassName, isListAll: false } : extractCatalogSearchQuery("class", userMessage);
     const emptyScheduleState = !catalogToolFailed && asksSchedule && rows.length === 0 ? await getPublicScheduleReadState().catch(() => null) : null;
+    if (asksSchedule && !catalogToolFailed) {
+      const temporal = understanding?.temporalFilter ?? {};
+      const dayLabel = temporal.date === "today" ? (lang === "en" ? "today" : "النهارده") : temporal.date === "tomorrow" ? (lang === "en" ? "tomorrow" : "بكرة") : temporal.weekday ? (lang === "en" ? "on that day" : "في اليوم ده") : "";
+      const askedClass = classSearch.isListAll ? "" : classSearch.searchTerm;
+      let scheduleText: string | null = null;
+      if (rows.length > 0) {
+        const list = formatScheduleLines(rows as CoachPublicClass[], lang, 8);
+        if (list) scheduleText = (lang === "en" ? `Upcoming classes${dayLabel ? ` ${dayLabel}` : ""}:\n` : `مواعيد الكلاسات${dayLabel ? ` ${dayLabel}` : " القريبة"}:\n`) + list;
+      } else if (emptyScheduleState !== "no_schedules" && emptyScheduleState !== "no_future_schedules") {
+        const upcoming = await searchClassSchedule("").catch(() => []);
+        const list = formatScheduleLines(upcoming as unknown as CoachPublicClass[], lang, 8);
+        const why = askedClass
+          ? (lang === "en" ? `I couldn't find a "${askedClass}" class${dayLabel ? ` ${dayLabel}` : ""} in the current schedule.` : `مش لاقية كلاس "${askedClass}"${dayLabel ? ` ${dayLabel}` : ""} في الجدول الحالي.`)
+          : dayLabel
+            ? (lang === "en" ? `There are no classes ${dayLabel}.` : `مفيش كلاسات ${dayLabel}.`)
+            : "";
+        if (list) scheduleText = `${why ? `${why} ` : ""}${lang === "en" ? "Here are the nearest classes:" : "دي أقرب المواعيد المتاحة:"}\n${list}`;
+      }
+      if (scheduleText) {
+        await updateContext(sessionId, baseContext, "schedule_lookup");
+        return { intent: "schedule_lookup", text: scheduleText, facts: [], quickActions: buildActions(snapshot, intent, baseContext), actions: buildSafeActions("schedule_lookup", Boolean(user?.id)), sourceType: "live_site_data", confidence: 0.92, metadata: { usedTools: toolContext.usedTools, toolStatuses: toolContext.toolStatuses, resultCounts: toolContext.resultCounts, authenticated: Boolean(user?.id), toolFailed: false, fallbackUsed: rows.length === 0, fallbackReason: rows.length === 0 ? "nearest_schedule" : undefined } };
+      }
+    }
     const text = catalogToolFailed
       ? (asksOffer ? buildOfferLookupReply(lang, [], true) : lang === "en" ? "Unable to load current live results right now. Please try again shortly." : "تعذر تحميل النتائج المباشرة الآن. جرّبي مرة أخرى بعد قليل.")
       : rows.length === 0
@@ -749,7 +792,7 @@ async function buildDeterministicReply(args: {
     const safety = detectSafetyFlags(userMessage);
     const text = lang === "en"
       ? "For safe weight loss: keep a moderate calorie deficit without starving yourself, prioritize protein and vegetables, train resistance 2–3 times weekly, add suitable cardio, sleep well, and track weight or measurements weekly. If you have pain, an injury, or a health condition, consult a qualified professional before changing training."
-      : "للتخسيس بشكل آمن: اعمل عجز سعرات معتدل من غير تجويع، وركز على البروتين والخضار والمياه، وتمارين مقاومة 2–3 مرات أسبوعيًا مع كارديو مناسب، ونوم كويس، ومتابعة الوزن أو المقاسات أسبوعيًا." + (safety.hasRisk ? " وبما إنك ذكرت ألم أو إصابة/حالة صحية، راجع مختص قبل تغيير التمرين." : "");
+      : "للتخسيس بشكل آمن: اعملي عجز سعرات معتدل من غير تجويع، وركزي على البروتين والخضار والمياه، وتمارين مقاومة 2–3 مرات أسبوعيًا مع كارديو مناسب، ونوم كويس، وتابعي الوزن أو المقاسات أسبوعيًا." + (safety.hasRisk ? " وبما إنك ذكرتي ألم أو إصابة/حالة صحية، راجعي مختص قبل تغيير التمرين." : "");
     const nextContext = { ...baseContext, lastTopic: "weight_loss" as const, lastIntent: "faq" as const };
     await db.chatSession.update({ where: { id: sessionId }, data: { context: serializeCoachContext(nextContext), lastMessageAt: new Date() } });
     return { intent: "faq", text, facts: [], quickActions: buildActions(snapshot, "faq", nextContext) };
