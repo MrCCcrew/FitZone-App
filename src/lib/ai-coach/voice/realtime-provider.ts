@@ -33,6 +33,10 @@ function instructions(lang: "ar" | "en") {
 FitZone، كيك بوكس، بيلاتس، يوجا، كاراتيه، جمباز. لا تذكري زرًا إلا إذا كان ظاهرًا.`;
 }
 
+export function realtimeModelSupportsReasoning(model: string) {
+  return !/mini/i.test(model);
+}
+
 export const openAiRealtimeProvider: RealtimeVoiceProvider = {
   async createSession({ sessionId: _sessionId, lang, voice: requestedVoice }) {
     if (!process.env.OPENAI_API_KEY) throw new Error("REALTIME_NOT_CONFIGURED");
@@ -42,7 +46,9 @@ export const openAiRealtimeProvider: RealtimeVoiceProvider = {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify({
         session: {
-          type: "realtime", model, output_modalities: ["audio"], instructions: instructions(lang), reasoning: { effort: "low" },
+          type: "realtime", model, output_modalities: ["audio"], instructions: instructions(lang),
+          // Only the full reasoning realtime models accept this setting; the mini model rejects the whole session with it.
+          ...(realtimeModelSupportsReasoning(model) ? { reasoning: { effort: "low" } } : {}),
           // One VAD mode only. The server creates exactly one response per completed turn.
           // Barge-in starts disabled so normal speaker echo cannot cancel output.
           audio: { input: { turn_detection: { type: "server_vad", threshold: 0.25, prefix_padding_ms: 500, silence_duration_ms: 900, create_response: false, interrupt_response: false } }, output: { voice } },
@@ -59,7 +65,7 @@ export const openAiRealtimeProvider: RealtimeVoiceProvider = {
       }), signal: AbortSignal.timeout(10_000),
     });
     let response = await issue(primary); let usedModel = primary; let fallbackUsed = false;
-    if (!response.ok && response.status === 404 && fallback && fallback !== primary) { response = await issue(fallback); usedModel = fallback; fallbackUsed = true; }
+    if (!response.ok && (response.status === 404 || response.status === 400) && fallback && fallback !== primary) { response = await issue(fallback); usedModel = fallback; fallbackUsed = true; }
     const data = await response.json().catch(() => null) as { value?: unknown; client_secret?: { value?: unknown; expires_at?: unknown }; expires_at?: unknown } | null;
     const token = typeof data?.value === "string" ? data.value : typeof data?.client_secret?.value === "string" ? data.client_secret.value : null;
     const expiresAt = typeof data?.expires_at === "number" ? new Date(data.expires_at * 1000).toISOString() : typeof data?.client_secret?.expires_at === "number" ? new Date(data.client_secret.expires_at * 1000).toISOString() : new Date(Date.now() + 60_000).toISOString();

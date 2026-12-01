@@ -3,7 +3,15 @@ import { db } from "@/lib/db";
 import { getSiteCapability } from "@/lib/ai-coach/site-capability-registry";
 import { requestedOfferSubtype } from "@/lib/ai-coach/site-taxonomy";
 import { searchMemberships, searchPackages, type MembershipCatalogFilters } from "@/lib/ai-coach/catalog-tools";
-import { extractCatalogSearchQuery } from "@/lib/catalog-query";
+import { extractCatalogSearchQuery, normalizeCatalogText } from "@/lib/catalog-query";
+
+/** True when any search word appears in the text (Arabic letters normalized). An empty query matches everything. */
+function matchesWords(text: string, searchTerm: string) {
+  const words = normalizeCatalogText(searchTerm).split(" ").filter((word) => word.length > 1);
+  if (!words.length) return true;
+  const haystack = normalizeCatalogText(text);
+  return words.some((word) => haystack.includes(word) || (word.startsWith("ال") && word.length > 3 && haystack.includes(word.slice(2))));
+}
 import { extractScheduleTemporalFilter, scheduleTemporalDayWindow, stripScheduleTemporalTerms } from "@/lib/ai-coach/schedule-temporal";
 import { visibleTrainerWhere } from "@/lib/public-catalog";
 import { scheduleReadState, traceCoachCatalogRead, trainerReadState } from "@/lib/ai-coach/catalog-read-status";
@@ -29,7 +37,7 @@ function membershipResult(rows: Awaited<ReturnType<typeof searchMemberships>>, k
     resultType: kind,
     data: rows,
     resultCount: rows.length,
-    spokenSummary: rows.length ? (isPackage ? "لقيتلك باقات مطابقة، وأهمها ظاهر قدامك." : "لقيتلك اشتراكات مطابقة، وأهمها ظاهر قدامك.") : (isPackage ? "لا توجد باقات مطابقة." : "لا توجد اشتراكات مطابقة."),
+    spokenSummary: rows.length ? `${isPackage ? "الباقات المتاحة" : "الاشتراكات المتاحة"}: ${rows.slice(0, 3).map((row) => `${row.name} بـ ${row.priceAfter ?? row.price} جنيه`).join("، ")}${rows.length > 3 ? "، والباقي ظاهر قدامك" : ""}.` : (isPackage ? "لا توجد باقات مطابقة." : "لا توجد اشتراكات مطابقة."),
     cards: membershipCards(rows),
     navigationTarget: nav(isPackage ? "packages" : "memberships"),
     warnings: [],
@@ -71,8 +79,7 @@ export async function searchOffersInteractive(query = ""): Promise<InteractiveTo
   const asksExpired = /انتهت|منتهي|منتهية|expired/.test(normalized);
   const result = asksExpired ? matched.filter((item) => item.status === "expired") : available.length ? available : matched.filter((item) => item.status === "expired");
   const warnings = standard.filter((item) => item.status === "expired" && item.isVisible).map(() => "HOMEPAGE_EXPIRED_OFFER_VISIBLE");
-  const customizationAvailable = available.some((item) => item.offerType === "customization");
-  return interactiveToolResultSchema.parse({ status: result.length ? "success" : "empty", sourceType: "Offer + Membership(kind=custom)", resultType: subtype ?? "mixed_offer", data: result, resultCount: result.length, spokenSummary: result.length ? customizationAvailable ? "عروض التخصيص متاحة حاليًا، والتفاصيل ظاهرة قدامك." : "فيه عروض متاحة حاليًا والتفاصيل ظاهرة قدامك." : "مفيش عروض متاحة حاليًا.", cards: result.slice(0, 3).map((item) => ({ id: item.id, title: item.title, subtitle: item.offerType === "customization" ? "عرض تخصيص متاح" : item.status === "expired" ? "العرض منتهي" : item.endAt ? `ينتهي ${new Date(item.endAt).toLocaleDateString("ar-EG")}` : "متاح", image: item.image })), navigationTarget: nav("offers"), warnings });
+  return interactiveToolResultSchema.parse({ status: result.length ? "success" : "empty", sourceType: "Offer + Membership(kind=custom)", resultType: subtype ?? "mixed_offer", data: result, resultCount: result.length, spokenSummary: result.length ? `فيه ${result.length} عروض متاحة. أهمها: ${result.slice(0, 3).map((item) => `${item.title}${item.price != null ? ` بـ ${item.price} جنيه` : ""}`).join("، ")}. والباقي ظاهر قدامك.` : "مفيش عروض متاحة حاليًا.", cards: result.slice(0, 3).map((item) => ({ id: item.id, title: item.title, subtitle: item.offerType === "customization" ? "عرض تخصيص متاح" : item.status === "expired" ? "العرض منتهي" : item.endAt ? `ينتهي ${new Date(item.endAt).toLocaleDateString("ar-EG")}` : "متاح", image: item.image })), navigationTarget: nav("offers"), warnings });
 }
 
 export async function searchTrainersInteractive(query = ""): Promise<InteractiveToolResult> {
@@ -118,19 +125,23 @@ export async function searchSchedulesInteractive(query = ""): Promise<Interactiv
         },
         include: { class: { include: { trainer: { select: { name: true } } } } },
         orderBy: [{ date: "asc" }, { time: "asc" }],
-        take: 12,
+        take: 500,
       }),
     ]);
-    const matched = q ? rows.filter((row) => `${row.class.name} ${row.class.type}`.toLowerCase().includes(q)) : rows;
+    const matched = rows.filter((row) => matchesWords(`${row.class.name} ${row.class.type}`, q)).slice(0, 12);
     const state = scheduleReadState(classTotal, scheduleTotal, futureTotal, bookableTotal);
     traceCoachCatalogRead({ classTotalCount: classTotal, scheduleTotalCount: scheduleTotal, futureScheduleCount: futureTotal, sourceStatus: state });
     const summary = state === "no_classes" ? "مفيش كلاسات مضافة في النسخة الحالية."
       : state === "no_schedules" ? "الكلاسات موجودة، لكن مفيش مواعيد مضافة في النسخة الحالية."
       : state === "no_future_schedules" ? "فيه مواعيد قديمة، لكن مفيش مواعيد قادمة ظاهرة حاليًا."
       : state === "no_bookable_schedules" ? "فيه مواعيد قادمة، لكنها غير متاحة للحجز حاليًا."
-      : matched.length ? `لقيت ${Math.min(matched.length, 3)} مواعيد مطابقة.` : "لا توجد مواعيد مطابقة.";
+      : "لا توجد مواعيد مطابقة.";
     const { formatTime12Hour } = await import("@/lib/time-format");
-    return interactiveToolResultSchema.parse({ status: state === "ok" && matched.length ? "success" : "empty", sourceType: "Class + Schedule", resultType: "schedule", data: matched.map((row) => ({ id: row.id, classId: row.classId, name: row.class.name, trainer: row.class.trainer.name, date: row.date.toISOString(), time: row.time, availableSpots: row.availableSpots })), resultCount: matched.length, spokenSummary: summary, cards: matched.slice(0, 3).map((row) => ({ id: row.id, title: row.class.name, subtitle: `${formatTime12Hour(row.time)}`, image: row.class.image })), navigationTarget: nav("classes"), warnings: state === "ok" ? [] : [state] });
+    const dayName = new Intl.DateTimeFormat("ar-EG", { weekday: "long", timeZone: "Africa/Cairo" });
+    const spoken = state === "ok" && matched.length
+      ? `أقرب المواعيد: ${matched.slice(0, 3).map((row) => `${row.class.name} يوم ${dayName.format(row.date)} الساعة ${formatTime12Hour(row.time, { locale: "ar-EG" })}`).join("، ")}${matched.length > 3 ? "، والباقي ظاهر قدامك" : ""}.`
+      : summary;
+    return interactiveToolResultSchema.parse({ status: state === "ok" && matched.length ? "success" : "empty", sourceType: "Class + Schedule", resultType: "schedule", data: matched.map((row) => ({ id: row.id, classId: row.classId, name: row.class.name, trainer: row.class.trainer.name, date: row.date.toISOString(), time: row.time, availableSpots: row.availableSpots })), resultCount: matched.length, spokenSummary: spoken, cards: matched.slice(0, 3).map((row) => ({ id: row.id, title: row.class.name, subtitle: `${formatTime12Hour(row.time)}`, image: row.class.image })), navigationTarget: nav("classes"), warnings: state === "ok" ? [] : [state] });
   } catch {
     traceCoachCatalogRead({ sourceStatus: "source_error" });
     return interactiveToolResultSchema.parse({ status: "unavailable", sourceType: "Class + Schedule", resultType: "schedule", data: [], resultCount: 0, spokenSummary: "مقدرتش أحمّل مواعيد الكلاسات دلوقتي.", cards: [], navigationTarget: null, warnings: ["source_error"] });
@@ -138,15 +149,17 @@ export async function searchSchedulesInteractive(query = ""): Promise<Interactiv
 }
 
 export async function searchGoalsInteractive(query = ""): Promise<InteractiveToolResult> {
-  const q = query.trim().toLowerCase(); const rows = await db.clubGoal.findMany({ where: { isActive: true }, include: { membershipGoals: { include: { membership: { select: { id: true, name: true, price: true, isActive: true } } } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
-  const matched = q ? rows.filter((row) => `${row.name} ${row.nameEn ?? ""} ${row.description ?? ""}`.toLowerCase().includes(q)) : rows;
+  const q = extractCatalogSearchQuery("goal", query).searchTerm; const rows = await db.clubGoal.findMany({ where: { isActive: true }, include: { membershipGoals: { include: { membership: { select: { id: true, name: true, price: true, isActive: true } } } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  const filtered = rows.filter((row) => matchesWords(`${row.name} ${row.nameEn ?? ""} ${row.description ?? ""}`, q));
+  // No goal matched the words: show all goals rather than claiming there are none.
+  const matched = filtered.length ? filtered : rows;
   return interactiveToolResultSchema.parse({ status: matched.length ? "success" : "empty", sourceType: "ClubGoal + MembershipGoal", resultType: "goal", data: matched.map((row) => ({ id: row.id, name: row.name, description: row.description, image: row.image, memberships: row.membershipGoals.filter((link) => link.membership.isActive).map((link) => link.membership) })), resultCount: matched.length, spokenSummary: matched.length ? "اختاري هدفك وهظهرلك الباقات المرتبطة بيه." : "مفيش أهداف ظاهرة حاليًا.", cards: matched.slice(0, 3).map((row) => ({ id: row.id, title: row.name, subtitle: row.description, image: row.image })), navigationTarget: nav("goals"), warnings: [] });
 }
 
 export async function searchTrialClassesInteractive(query = ""): Promise<InteractiveToolResult> {
   const config = await db.siteContent.findFirst({ where: { section: "trial_classes_config" }, select: { content: true } }); const rules = parse(config?.content ?? null) as Record<string, { trialEnabled?: boolean; trialPrice?: number }>;
   const now = new Date(); const rows = await db.schedule.findMany({ where: { isActive: true, date: { gte: now }, availableSpots: { gt: 0 }, class: { isActive: true } }, include: { class: { include: { trainer: { select: { name: true } } } } }, orderBy: { date: "asc" } });
-  const q = query.trim().toLowerCase(); const matched = rows.filter((row) => rules[row.classId]?.trialEnabled !== false && (!q || `${row.class.name} ${row.class.type}`.toLowerCase().includes(q)));
+  const q = extractCatalogSearchQuery("class", stripScheduleTemporalTerms(query)).searchTerm; const matched = rows.filter((row) => rules[row.classId]?.trialEnabled !== false && matchesWords(`${row.class.name} ${row.class.type}`, q));
   const { formatTime12Hour } = await import("@/lib/time-format");
   return interactiveToolResultSchema.parse({ status: matched.length ? "success" : "empty", sourceType: "Schedule + SiteContent(trial_classes_config)", resultType: "trial_class", data: matched.map((row) => ({ id: row.id, classId: row.classId, name: row.class.name, trainer: row.class.trainer.name, date: row.date.toISOString(), time: row.time, availableSpots: row.availableSpots, price: rules[row.classId]?.trialPrice ?? row.class.price })), resultCount: matched.length, spokenSummary: matched.length ? `أقرب كلاس تجريبي هو ${matched[0].class.name}.` : "مفيش كلاسات تجريبية متاحة في الجدول الحالي.", cards: matched.slice(0, 3).map((row) => ({ id: row.id, title: row.class.name, subtitle: `${row.class.trainer.name} — ${formatTime12Hour(row.time)}`, image: row.class.image })), navigationTarget: nav("trial_classes"), warnings: [] });
 }

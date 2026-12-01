@@ -194,42 +194,35 @@ export async function getMembershipDetails(idOrName: string) { return (await sea
 export async function searchClassSchedule(query = "", filters?: ScheduleTemporalFilter) {
   const now = new Date();
   const dayWindow = scheduleTemporalDayWindow(now, filters);
-  const scheduleWhere = dayWindow
-    ? { ...visibleScheduleWhere(now), date: { gte: dayWindow.from, lte: dayWindow.to } }
-    : visibleScheduleWhere(now);
-
-  const rows = await db.class.findMany({
-    where: visibleClassScheduleWhere(now),
-    take: MAX,
-    include: {
-      trainer: { select: { name: true } },
-      schedules: {
-        where: scheduleWhere,
-        orderBy: [{ date: "asc" }, { time: "asc" }],
-        ...(dayWindow ? {} : { take: 5 }),
-      },
-    },
+  const base = visibleScheduleWhere(now);
+  // Each class row has only a few schedules, so search the schedules themselves and group afterwards.
+  // (Reading "the first 8 classes" first used to hide whole class types such as belly dance.)
+  const rows = await db.schedule.findMany({
+    where: { ...base, ...(dayWindow ? { date: { gte: dayWindow.from, lte: dayWindow.to } } : {}), class: { isActive: true } },
+    include: { class: { include: { trainer: { select: { name: true } } } } },
+    orderBy: [{ date: "asc" }, { time: "asc" }],
+    take: 500,
   });
+  const todayKey = cairoDateKey(now);
+  const nowTime = cairoTimeKey(now);
+  const groups = new Map<string, { name: string; type: string; category: string | null; trainer: string; schedules: Array<{ date: Date; time: string; availableSpots: number }> }>();
+  for (const row of rows) {
+    if (!looselyMatches(`${row.class.name} ${row.class.type} ${row.class.category ?? ""} ${row.class.subType ?? ""}`, query)) continue;
+    // Today's classes that already started are not "upcoming".
+    if (cairoDateKey(row.date) === todayKey && String(row.time ?? "") < nowTime) continue;
+    const key = `${row.class.name}|${row.class.type}|${row.class.trainer.name}`;
+    const group = groups.get(key) ?? { name: row.class.name, type: row.class.type, category: row.class.category, trainer: row.class.trainer.name, schedules: [] };
+    if (dayWindow || group.schedules.length < 5) group.schedules.push({ date: row.date, time: row.time, availableSpots: row.availableSpots });
+    groups.set(key, group);
+  }
+  return [...groups.values()].slice(0, dayWindow ? 40 : 12);
+}
 
-  return rows
-    .filter((row) =>
-      looselyMatches(
-        `${row.name} ${row.type} ${row.category ?? ""} ${row.subType ?? ""}`,
-        query,
-      ),
-    )
-    .map((row) => ({
-      name: row.name,
-      type: row.type,
-      category: row.category,
-      trainer: row.trainer.name,
-      schedules: row.schedules.map((s) => ({
-        date: s.date,
-        time: s.time,
-        availableSpots: s.availableSpots,
-      })),
-    }))
-    .filter((row) => row.schedules.length > 0 || !dayWindow);
+function cairoDateKey(value: Date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(value);
+}
+function cairoTimeKey(value: Date) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(value);
 }
 
 /** Read-only diagnostic used only to phrase an empty public schedule accurately. */
