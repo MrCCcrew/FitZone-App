@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/app-session";
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "البريد الإلكتروني مفعل بالفعل." }, { status: 400 });
     }
 
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const code = String(randomInt(100000, 1000000));
     const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await db.verificationToken.deleteMany({ where: { identifier: fullUser.email } });

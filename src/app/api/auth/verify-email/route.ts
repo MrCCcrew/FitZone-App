@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentAppUser, createAppSessionToken, APP_SESSION_COOKIE, getAppSessionCookieOptions } from "@/lib/app-session";
-import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
+import { applyRateLimit, applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getRewardSettings } from "@/lib/reward-settings";
 
 export async function POST(req: Request) {
@@ -16,13 +16,22 @@ export async function POST(req: Request) {
     const limit = applyRateLimit(`verify-email:${clientIp}:${normalizedEmail || "unknown"}`, 8, 10 * 60 * 1000);
     if (!limit.ok) {
       return NextResponse.json(
-        { error: "عدد محاولات التحقق كبير جدًا. حاول مرة أخرى بعد قليل." },
+        { error: "عدد محاولات التحقق كبير جدًا. حاولي مرة أخرى بعد قليل." },
         { status: 429, headers: { "Retry-After": String(Math.ceil(limit.retryAfterMs / 1000)) } },
       );
     }
 
     if (!normalizedEmail) {
       return NextResponse.json({ error: "البريد الإلكتروني مطلوب." }, { status: 400 });
+    }
+
+    // Per-account cap no matter how many IPs try: a 6-digit code cannot be guessed by rotating addresses.
+    const perEmail = await applySensitiveRateLimit(`verify-email-account:${normalizedEmail}`, 15, 60 * 60 * 1000);
+    if (!perEmail.ok) {
+      return NextResponse.json(
+        { error: "عدد محاولات التحقق كبير جدًا. اطلبي كود جديد بعد شوية." },
+        { status: 429, headers: { "Retry-After": String(Math.ceil(perEmail.retryAfterMs / 1000)) } },
+      );
     }
 
     if (!normalizedCode) {

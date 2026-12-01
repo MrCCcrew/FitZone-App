@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import bcryptjs from "bcryptjs";
 import { db } from "@/lib/db";
@@ -143,7 +144,7 @@ export async function POST(req: Request) {
     const existing = await db.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) {
       if (!existing.emailVerified) {
-        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const code = String(randomInt(100000, 1000000));
         const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
         await db.verificationToken.deleteMany({ where: { identifier: normalizedEmail } });
@@ -324,7 +325,7 @@ export async function POST(req: Request) {
       return createdUser;
     });
 
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const code = String(randomInt(100000, 1000000));
     const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await db.verificationToken.deleteMany({ where: { identifier: normalizedEmail } });
     await db.verificationToken.create({
