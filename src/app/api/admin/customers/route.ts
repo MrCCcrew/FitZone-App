@@ -793,17 +793,53 @@ export async function GET() {
 
       offerBoxesByUser.set(purchase.userId, existing);
     }
+    // Friend-offer plans where each friend paid her own share (independent groups).
+    // They are FriendOfferEntitlement rows, not UserMemberships, so add them here for display only.
+    const friendRights = offerBoxUserIds.length
+      ? await db.friendOfferEntitlement.findMany({
+          where: { userId: { in: offerBoxUserIds }, status: { in: ["active", "pending_settlement", "expired"] } },
+          select: {
+            id: true,
+            userId: true,
+            status: true,
+            endDate: true,
+            participant: { select: { group: { select: { config: { select: { offer: { select: { title: true } } } } } } } },
+          },
+          orderBy: { startDate: "desc" },
+        })
+      : [];
+    const friendActiveUsers = new Map<string, string>();
+    for (const right of friendRights) {
+      const title = right.participant.group.config.offer.title;
+      const isActive = right.status === "active" && right.endDate.getTime() >= Date.now();
+      const status: AdminOfferBoxStatus = isActive
+        ? "active"
+        : right.status === "expired" || right.endDate.getTime() < Date.now()
+          ? "expired"
+          : "review";
+      if (isActive && !friendActiveUsers.has(right.userId)) friendActiveUsers.set(right.userId, title);
+      const existing = offerBoxesByUser.get(right.userId) ?? [];
+      existing.push({ purchaseId: `friend:${right.id}`, title: `عرض الصحاب: ${title}`, status });
+      offerBoxesByUser.set(right.userId, existing);
+    }
+
     return NextResponse.json({
-      customers: users.map((user) => ({
-        ...mapCustomer(
+      customers: users.map((user) => {
+        const base = mapCustomer(
           user,
           bookingCounts,
           productNames,
           paymentStates,
           attendancePassMembershipIds,
-        ),
-        offerBoxes: offerBoxesByUser.get(user.id) ?? [],
-      })),
+        );
+        const friendTitle = friendActiveUsers.get(user.id);
+        const showFriendPlan = friendTitle && base.status !== "active" && base.status !== "suspended";
+        return {
+          ...base,
+          ...(showFriendPlan ? { status: "active" as const, plan: `عرض الصحاب: ${friendTitle}` } : {}),
+          offerBoxes: offerBoxesByUser.get(user.id) ?? [],
+        };
+      }),
       userRole,
       canExecuteClassExchange:
         hasAdminPermission(
