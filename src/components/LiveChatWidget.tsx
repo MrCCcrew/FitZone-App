@@ -471,7 +471,7 @@ export default function LiveChatWidget() {
   const sessionDiagnosticsRef = useRef({ componentMountCount: 0, sessionFetchCount: 0, sessionFetchReason: "", sessionIdHash: "" });
   // Zero means "not enabled". The quota plan can set this public local-development
   // value later without changing the connection lifecycle.
-  const maxSessionSeconds = Math.max(0, Number(process.env.NEXT_PUBLIC_AI_COACH_MAX_SESSION_SECONDS ?? 0) || 0);
+  const maxSessionSeconds = Math.max(0, Number(process.env.NEXT_PUBLIC_AI_COACH_MAX_SESSION_SECONDS ?? 300) || 300);
   const warningBeforeEndSeconds = Math.min(Math.max(0, Number(process.env.NEXT_PUBLIC_AI_COACH_WARNING_BEFORE_END_SECONDS ?? 30) || 30), maxSessionSeconds);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [endReason, setEndReason] = useState<"user_ended" | "failed" | "limit_reached" | null>(null);
