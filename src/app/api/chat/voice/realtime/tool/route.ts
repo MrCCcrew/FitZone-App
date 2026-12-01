@@ -12,6 +12,28 @@ import { assertActiveVoiceToolSession, voiceQuotaEnabled, VoiceQuotaError } from
 const names = ["searchMemberships", "searchPackages", "searchOffers", "searchProducts", "searchClassSchedule", "getAccountSummary", "getPageLink", "searchTrainers", "searchGoals", "searchTrialClasses", "getNutritionDoctor", "getSiteOverview"] as const;
 const schema = z.object({ sessionId: z.string().min(8).max(128), voiceSessionId: z.string().length(64).optional(), name: z.enum(names), arguments: z.object({ query: z.string().trim().max(1800).optional(), pageId: z.string().trim().max(64).optional() }).strict(), lang: z.enum(["ar", "en"]).default("ar") });
 const fallbackQuery: Partial<Record<(typeof names)[number], string>> = { searchMemberships: "الاشتراكات", searchPackages: "الباقات", searchOffers: "العروض", searchProducts: "منتجات المتجر", searchClassSchedule: "مواعيد الكلاسات", searchTrainers: "المدربات", searchGoals: "الأهداف", searchTrialClasses: "الكلاسات التجريبية" };
+// The voice model gets a short, clean result: the exact names/prices/times to say and nothing else to guess from.
+const VOICE_FIELDS = ["id", "name", "title", "price", "date", "time", "trainer", "specialty", "endAt", "duration", "sessionsCount", "consultationFee"] as const;
+function forVoice(result: { status: string; resultCount: number; spokenSummary: string; data: unknown[]; cards?: unknown; navigationTarget?: unknown }) {
+  const items = (Array.isArray(result.data) ? result.data : []).slice(0, 8).map((row) => {
+    const source = (row ?? {}) as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const key of VOICE_FIELDS) if (source[key] != null && source[key] !== "") out[key] = source[key];
+    if (source.priceAfter != null) out.price = source.priceAfter;
+    return out;
+  });
+  return {
+    allowed: true,
+    status: result.status,
+    resultCount: result.resultCount,
+    answer: result.spokenSummary,
+    data: items,
+    cards: result.cards,
+    navigationTarget: result.navigationTarget,
+    rule: "Say only names, prices, dates and times that appear in answer or data. Never say a number that is not here. If resultCount is 0, say it is not available now.",
+  };
+}
+
 export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Tool unavailable.", ...(process.env.AI_COACH_VOICE_DEBUG_ENABLED === "true" ? { errorCode: "INVALID_ARGUMENTS" } : {}) }, { status: 400 });
@@ -33,15 +55,15 @@ export async function POST(req: Request) {
     const safety = await understandCoachMessage(query, parsed.data.lang);
     if (safety.safetyFlags.length || safety.intent === "privacy_guard" || safety.intent === "forbidden_write_action") return NextResponse.json({ result: { allowed: false, answer: "مش هقدر أساعد في طلب فيه بيانات خاصة أو تعديل." } });
   }
-  if (parsed.data.name === "searchOffers") return NextResponse.json({ result: await searchOffersInteractive(query) });
-  if (parsed.data.name === "searchMemberships") return NextResponse.json({ result: await searchMembershipsInteractive(query) });
-  if (parsed.data.name === "searchPackages") return NextResponse.json({ result: await searchPackagesInteractive(query) });
-  if (parsed.data.name === "searchClassSchedule") return NextResponse.json({ result: await searchSchedulesInteractive(query) });
-  if (parsed.data.name === "searchTrainers") return NextResponse.json({ result: await searchTrainersInteractive(query) });
-  if (parsed.data.name === "searchGoals") return NextResponse.json({ result: await searchGoalsInteractive(query) });
-  if (parsed.data.name === "searchTrialClasses") return NextResponse.json({ result: await searchTrialClassesInteractive(query) });
-  if (parsed.data.name === "getNutritionDoctor") return NextResponse.json({ result: await getNutritionDoctorInteractive() });
-  if (parsed.data.name === "getSiteOverview") return NextResponse.json({ result: await getSiteOverviewInteractive() });
+  if (parsed.data.name === "searchOffers") return NextResponse.json({ result: forVoice(await searchOffersInteractive(query)) });
+  if (parsed.data.name === "searchMemberships") return NextResponse.json({ result: forVoice(await searchMembershipsInteractive(query)) });
+  if (parsed.data.name === "searchPackages") return NextResponse.json({ result: forVoice(await searchPackagesInteractive(query)) });
+  if (parsed.data.name === "searchClassSchedule") return NextResponse.json({ result: forVoice(await searchSchedulesInteractive(query)) });
+  if (parsed.data.name === "searchTrainers") return NextResponse.json({ result: forVoice(await searchTrainersInteractive(query)) });
+  if (parsed.data.name === "searchGoals") return NextResponse.json({ result: forVoice(await searchGoalsInteractive(query)) });
+  if (parsed.data.name === "searchTrialClasses") return NextResponse.json({ result: forVoice(await searchTrialClassesInteractive(query)) });
+  if (parsed.data.name === "getNutritionDoctor") return NextResponse.json({ result: forVoice(await getNutritionDoctorInteractive()) });
+  if (parsed.data.name === "getSiteOverview") return NextResponse.json({ result: forVoice(await getSiteOverviewInteractive()) });
   const understanding = await understandCoachMessage(query, parsed.data.lang);
   const expected: Record<(typeof names)[number], string[]> = { searchMemberships: ["memberships"], searchPackages: ["packages"], searchOffers: ["offers"], searchProducts: ["products"], searchClassSchedule: ["classes"], getAccountSummary: ["account"], getPageLink: ["site"], searchTrainers: [], searchGoals: [], searchTrialClasses: [], getNutritionDoctor: [], getSiteOverview: [] };
   if (!expected[parsed.data.name].includes(understanding.domain ?? "")) return NextResponse.json({ result: { allowed: false, answer: "استخدمي الأداة المناسبة للسؤال فقط." } });

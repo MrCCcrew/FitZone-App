@@ -196,7 +196,7 @@ function understandingFromReading(reading: CoachRequestReading, text: string): C
     case "offers": return result("offer_lookup", reading.confidence, text, term ? { ...extra, searchTerm: term } : { ...extra }, !term);
     case "memberships": return result("membership_lookup", reading.confidence, text, term ? { ...extra, catalogType: "membership", searchTerm: term } : { ...extra, catalogType: "membership" }, !term);
     case "packages": return result("membership_lookup", reading.confidence, text, term ? { ...extra, catalogType: "package", searchTerm: term } : { ...extra, catalogType: "package" }, !term);
-    case "recommend_plan": return result("membership_lookup", reading.confidence, text, { ...extra, recommend: true, ...(reading.goal ? { goal: reading.goal } : {}) }, true);
+    case "recommend_plan": return result("membership_lookup", reading.confidence, text, { ...extra, recommend: true, ...(reading.goal ? { goal: reading.goal } : {}), ...(reading.budget ? { budgetMax: reading.budget } : {}) }, true);
     case "products": return result("product_lookup", reading.confidence, text, term ? { ...extra, searchTerm: term } : { ...extra }, !term);
     case "classes": return result("class_schedule", reading.confidence, text, term ? { ...extra, className: term } : { ...extra }, !term, { temporalFilter });
     case "trainers": return result("trainer_lookup", reading.confidence, text, term ? { ...extra, searchTerm: term } : { ...extra }, !term);
@@ -222,11 +222,27 @@ async function readWithAi(message: string, context?: { lastIntent?: CoachIntent;
       const tools = await import("@/lib/ai-coach/catalog-tools");
       if (typeof tools.getCoachCatalogVocabulary === "function") vocabulary = await tools.getCoachCatalogVocabulary();
     } catch { /* names are a hint only */ }
-    return await llm.readCoachRequest({
+    const reading = await llm.readCoachRequest({
       message,
       previous: context ? { intent: context.lastIntent ?? null, domain: context.lastDomain ?? null, entities: context.lastEntities ?? null } : null,
       vocabulary,
     });
+    if (!reading) return null;
+    // A name for plans, offers or products must exist in the club's lists; otherwise search everything
+    // (an invented or leftover name would hide real results).
+    const listFor: Partial<Record<CoachRequestReading["intent"], string[]>> = { memberships: vocabulary.memberships, packages: vocabulary.packages, offers: vocabulary.offers, products: [] };
+    const names = listFor[reading.intent];
+    if (reading.searchTerm && names) {
+      const wanted = normalizeCatalogText(reading.searchTerm);
+      const known = names.some((name) => { const n = normalizeCatalogText(name); return n.includes(wanted) || wanted.includes(n); });
+      if (!known && reading.intent !== "products") reading.searchTerm = "";
+    }
+    // "Which class is best for weight loss" asks for classes, not a plan.
+    if (reading.intent === "recommend_plan" && /(?:كلاس|حصه|حصص|class)/.test(normalizeCatalogText(message))) {
+      reading.intent = "classes";
+      if (!reading.searchTerm && /خس|نحاف|تنحيف|رشاق/.test(reading.goal)) reading.searchTerm = "تخسيس";
+    }
+    return reading;
   } catch {
     return null;
   }
