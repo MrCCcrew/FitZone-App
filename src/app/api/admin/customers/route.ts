@@ -90,6 +90,7 @@ type CustomerSummary = {
   pendingApproval: boolean;
   createdAt: Date;
   suspendedAt: Date | null;
+  isActive?: boolean | null;
   memberships: CustomerMembershipRow[];
   wallet: { balance: number } | null;
   rewardPoints: { points: number } | null;
@@ -207,7 +208,8 @@ function mapCustomer(
   }));
 
   const status = classifyCustomerLifecycle({
-    suspendedAt: user.suspendedAt,
+    // A deactivated login (isActive=false, e.g. a "deleted" customer kept for financial history) is shown as suspended.
+    suspendedAt: user.suspendedAt ?? (user.isActive === false ? new Date(0) : null),
     memberships: lifecycleMemberships,
     now,
   });
@@ -356,6 +358,8 @@ async function applyMembership(
     data: {
       suspendedAt: null,
       suspensionReason: null,
+      // "تفعيل" must also reopen a login that was switched off, otherwise the customer still sees "الحساب موقوف".
+      isActive: true,
     },
   });
 
