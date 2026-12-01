@@ -30,6 +30,8 @@ const imageHosts = Array.from(
 );
 
 const nextConfig: NextConfig = {
+  // Do not tell visitors which framework runs the site.
+  poweredByHeader: false,
   // This intentionally exposes only a boolean build flag. It is used by the
   // client-side hydration diagnostic and never contains session data.
   env: {
