@@ -96,8 +96,9 @@ async function sendWithSmsMisr(phone: string, code: string): Promise<"sent" | "o
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
-    const data = await response.json().catch(() => null) as { code?: unknown } | null;
-    const answer = String(data?.code ?? "");
+    // SMS Misr answers {"Code":"4901",...} (capital C); accept either spelling.
+    const data = await response.json().catch(() => null) as { code?: unknown; Code?: unknown } | null;
+    const answer = String(data?.Code ?? data?.code ?? "");
     if (answer === "4901") return "sent";
     // Never log the phone, the code or credentials; the answer code is enough to diagnose.
     console.warn("[OTP_SMSMISR]", { answer: answer || `http_${response.status}` });

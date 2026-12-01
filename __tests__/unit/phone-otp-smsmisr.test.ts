@@ -23,7 +23,7 @@ function fakeFetch(url: string, init?: RequestInit) {
   }
   if (url.startsWith("https://smsmisr.com/api/OTP/")) {
     smsCalls.push(new URLSearchParams(String(init?.body)));
-    return Promise.resolve(new Response(JSON.stringify({ code: smsAnswer }), { status: 200 }));
+    return Promise.resolve(new Response(JSON.stringify({ Code: smsAnswer, SMSID: "1", Cost: "1" }), { status: 200 }));
   }
   return Promise.reject(new Error("unexpected " + url));
 }
