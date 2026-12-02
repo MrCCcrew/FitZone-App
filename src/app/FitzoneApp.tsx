@@ -695,9 +695,10 @@ const css = `
   .fz-newdrops-head p{margin:0;color:${C.gray};font-size:14px;}
   .fz-newdrops-dot{width:12px;height:12px;border-radius:50%;background:${C.hot};box-shadow:0 0 0 0 rgba(255,45,135,.6);animation:fzDropPulse 1.6s ease-out infinite;}
   @keyframes fzDropPulse{0%{box-shadow:0 0 0 0 rgba(255,45,135,.55);}100%{box-shadow:0 0 0 14px rgba(255,45,135,0);}}
-  .fz-newdrops-viewport{direction:ltr;overflow:hidden;padding:8px 0 22px;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);}
-  .fz-newdrops-track{display:flex;gap:16px;width:max-content;animation:fzDropsMove 40s linear infinite;}
-  .fz-newdrops-viewport:hover .fz-newdrops-track,.fz-newdrops-viewport:focus-within .fz-newdrops-track{animation-play-state:paused;}
+  .fz-newdrops-viewport{direction:ltr;overflow-x:auto;overflow-y:hidden;padding:8px 0 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+  .fz-newdrops-viewport::-webkit-scrollbar{display:none;}
+  @media(min-width:768px){.fz-newdrops-viewport{mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);}}
+  .fz-newdrops-track{display:flex;gap:16px;width:max-content;padding:0 12px;}
   @keyframes fzDropsMove{from{transform:translateX(0);}to{transform:translateX(calc(-50% - 8px));}}
   .fz-newdrop{direction:inherit;flex:0 0 230px;display:flex;flex-direction:column;text-align:start;background:#fff;border:1px solid ${C.border};border-radius:26px;padding:8px;cursor:pointer;font-family:var(--fz-font);box-shadow:0 12px 30px rgba(122,16,72,.08);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;}
   [dir="rtl"] .fz-newdrop,html[dir="rtl"] .fz-newdrop{direction:rtl;}
@@ -714,7 +715,6 @@ const css = `
   .fz-newdrop-price em{font-style:normal;font-size:11px;color:${C.gray};}
   .fz-newdrop-price s{font-size:12px;color:#A27A8E;}
   @media(max-width:767px){.fz-newdrop{flex-basis:168px;border-radius:22px;}.fz-newdrops-head h2{font-size:20px;}.fz-newdrops-head p{width:100%;}}
-  @media(prefers-reduced-motion:reduce){.fz-newdrops-track{animation:none;}.fz-newdrops-viewport{overflow-x:auto;}}
   .fz-pd-main{border-radius:34px !important;background:radial-gradient(circle at 30% 20%,#fff,${C.blush} 70%);border:1px solid ${C.border};padding:18px;box-shadow:0 24px 60px rgba(122,16,72,.1);}
   .fz-pd-main>img{background:transparent !important;border-radius:22px;height:clamp(300px,42vw,520px) !important;}
   .fz-pd-main>div[style*="bottom"]{background:rgba(255,255,255,.9) !important;color:${C.white} !important;border-color:${C.border} !important;}
@@ -8188,7 +8188,7 @@ const HomePage = ({
                           }}
                           aria-label={p.name}
                         >
-                          <img src={p.images![0]} alt={p.name} loading="lazy" />
+                          <img src={p.images![0]} alt={p.name} decoding="async" />
                           {i === 0 && <span className="fz-shop-collage-new">{t("جديد", "New")}</span>}
                         </button>
                       );
@@ -20513,6 +20513,72 @@ function giftCampaignRewardLabel(
   return "منتج مجاني";
 }
 
+/**
+ * "New arrivals" rail. It used to be a CSS-animated strip several thousand pixels wide; on iPhone that layer
+ * is too big to draw at once, so cards flickered, shook and disappeared. Now it is a normal horizontal
+ * scroller moved a little each frame: smooth, light, and the customer can also swipe it.
+ */
+function NewDropsRail({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const speed = window.innerWidth < 768 ? 22 : 30; // pixels per second
+    let pos = el.scrollLeft;
+    let last = performance.now();
+    let pausedUntil = 0;
+    let hovering = false;
+    let frame = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      // One full set of cards (the list is rendered twice): distance from the first card to its copy.
+      const track = el.firstElementChild as HTMLElement | null;
+      const cards = track?.children;
+      const half = cards && cards.length >= 2
+        ? (cards[cards.length / 2] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft
+        : el.scrollWidth / 2;
+      if (!hovering && now >= pausedUntil && half > el.clientWidth) {
+        pos += (speed * dt) / 1000;
+        if (pos >= half) pos -= half;
+        el.scrollLeft = pos;
+      } else {
+        pos = el.scrollLeft;
+        if (half > 0 && pos >= half) { pos -= half; el.scrollLeft = pos; }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const hold = () => { pausedUntil = performance.now() + 60000; };
+    const release = () => { pausedUntil = performance.now() + 2500; };
+    const enter = () => { hovering = true; };
+    const leave = () => { hovering = false; };
+    el.addEventListener("touchstart", hold, { passive: true });
+    el.addEventListener("touchend", release, { passive: true });
+    el.addEventListener("touchcancel", release, { passive: true });
+    el.addEventListener("mouseenter", enter);
+    el.addEventListener("mouseleave", leave);
+    el.addEventListener("focusin", enter);
+    el.addEventListener("focusout", leave);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("touchstart", hold);
+      el.removeEventListener("touchend", release);
+      el.removeEventListener("touchcancel", release);
+      el.removeEventListener("mouseenter", enter);
+      el.removeEventListener("mouseleave", leave);
+      el.removeEventListener("focusin", enter);
+      el.removeEventListener("focusout", leave);
+    };
+  }, []);
+  return (
+    <div className="fz-newdrops-viewport" ref={ref}>
+      <div className="fz-newdrops-track">{children}</div>
+    </div>
+  );
+}
+
 const ShopPage = ({
   navigate,
   coachState,
@@ -20737,7 +20803,6 @@ const ShopPage = ({
           .slice(0, 12);
         if (latest.length < 3) return null;
         const loop = [...latest, ...latest];
-        const secs = Math.max(28, latest.length * 6);
         return (
           <section className="fz-newdrops" aria-label={t("أحدث المنتجات", "Latest products")}>
             <div className="container fz-newdrops-head">
@@ -20745,8 +20810,7 @@ const ShopPage = ({
               <h2>{t("وصل حديثًا", "New arrivals")}</h2>
               <p>{t("أحدث المنتجات اللي نزلت المتجر", "The latest products in the shop")}</p>
             </div>
-            <div className="fz-newdrops-viewport">
-              <div className="fz-newdrops-track" style={{ animationDuration: `${secs}s` }}>
+            <NewDropsRail>
                 {loop.map((p, i) => {
                   const off = p.oldPrice && p.oldPrice > p.price ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
                   return (
@@ -20781,8 +20845,7 @@ const ShopPage = ({
                     </button>
                   );
                 })}
-              </div>
-            </div>
+            </NewDropsRail>
           </section>
         );
       })()}
@@ -28379,8 +28442,7 @@ export default function App({
 
   useEffect(() => {
     const targetId =
-      pendingScrollTarget.current ??
-      (page === "shop" ? "shop-products" : null);
+      pendingScrollTarget.current;
     if (!targetId) return;
 
     let frame: number | null = null;
@@ -28489,9 +28551,8 @@ export default function App({
 
     navigating.current = true;
 
-    const effectiveScrollTarget =
-      scrollTarget ??
-      (p === "shop" ? "shop-products" : null);
+    // The shop opens at the top (page title + "new arrivals"); it only jumps to the grid when asked.
+    const effectiveScrollTarget = scrollTarget ?? null;
 
     // CRITICAL FIX: Clear pending section when navigating to home without explicit section
     // This prevents stale sectionId (e.g., #classes) from being inherited
