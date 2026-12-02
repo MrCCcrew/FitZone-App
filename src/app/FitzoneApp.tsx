@@ -164,7 +164,8 @@ const css = `
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
   body{font-family:var(--fz-font);direction:inherit;background:${C.bg};color:${C.white};overflow-x:hidden;}
-  .app{min-height:100vh;}
+  .app{min-height:100vh;overflow-x:clip;}
+  .fz-ribbon-wrap{overflow:hidden;padding:8px 0;margin:-8px 0 0;}
 
   h1,h2,h3,.fz-display{font-family:var(--fz-display);}
   .btn-primary{background:${C.red};color:#fff;border:none;padding:13px 28px;border-radius:999px;font-family:var(--fz-font);font-size:15px;font-weight:800;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
@@ -368,7 +369,9 @@ const css = `
   .fz-today-coach{font-size:13px;color:${C.gray};margin-bottom:14px;}
   .fz-wallet-band{background:linear-gradient(135deg,${C.blush},${C.lilac});border-radius:44px;padding:44px !important;max-width:1264px !important;}
   .fz-wallet-card{height:210px;border-radius:30px;background:${C.berry};color:#fff;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(-3deg);box-shadow:0 30px 60px rgba(122,16,72,.3);max-width:420px;width:100%;align-self:center;}
-  @media(max-width:767px){.fz-wallet-band{padding:26px 18px !important;border-radius:32px;margin:0 12px;}.fz-wallet-card{transform:rotate(-1.5deg);height:180px;}}
+  .fz-wallet-band{box-sizing:border-box;}
+  .fz-wallet-band>*{min-width:0;}
+  @media(max-width:767px){.fz-wallet-band{padding:26px 16px !important;border-radius:32px;margin:0 12px !important;width:auto !important;max-width:none !important;overflow:hidden;}.fz-wallet-card{transform:rotate(-1.5deg);height:180px;}.fz-wallet-band .fz-bn{transform:rotate(-1deg);max-width:100%;}}
   .fz-shop-band{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;}
   .fz-shop-panel{position:relative;overflow:hidden;flex:1 1 340px;min-width:0;border-radius:40px;background:${C.white};color:#fff;padding:34px;display:flex;flex-direction:column;gap:14px;}
   .fz-shop-panel-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:${C.red};opacity:.35;filter:blur(60px);inset-inline-start:-60px;bottom:-80px;pointer-events:none;}
@@ -7228,6 +7231,8 @@ const HomePage = ({
         </section>
       )}
       {hydrationDisable !== "hero" && heroClassNames.length > 0 && (
+        <div className="fz-ribbon-wrap">
+          {/* The tilted ribbon is wider than the screen on purpose; this wrapper cuts it so the page never gets wider than the phone. */}
         <div className="fz-ribbon" aria-label={t("الكلاسات", "Classes")}>
           <div className="fz-marq">
             {[...heroClassNames, ...heroClassNames].map((name, i) => (
@@ -7236,6 +7241,7 @@ const HomePage = ({
               </span>
             ))}
           </div>
+        </div>
         </div>
       )}
 
@@ -8009,7 +8015,8 @@ const HomePage = ({
           className="container fz-wallet-band"
           style={{
             display: "grid",
-            gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 1fr"),
+            // minmax(0,…): a column may not grow wider than the screen because of its content (the banknote).
+            gridTemplateColumns: responsiveColumns("minmax(0,1fr)", "minmax(0,1fr)", "repeat(2,minmax(0,1fr))"),
             gap: 48,
             alignItems: "center",
           }}
@@ -8108,7 +8115,7 @@ const HomePage = ({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: responsiveColumns("1fr 1fr", "1fr 1fr", "1fr 1fr"),
+              gridTemplateColumns: "repeat(2,minmax(0,1fr))",
               gap: 12,
             }}
           >
@@ -20524,7 +20531,7 @@ function NewDropsRail({ children }: { children: React.ReactNode }) {
     const el = ref.current;
     if (!el) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const speed = window.innerWidth < 768 ? 22 : 30; // pixels per second
+    const speed = window.innerWidth < 768 ? 45 : 55; // pixels per second
     let pos = el.scrollLeft;
     let last = performance.now();
     let pausedUntil = 0;
