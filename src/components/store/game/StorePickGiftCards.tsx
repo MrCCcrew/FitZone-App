@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes spgc-hover {
@@ -21,8 +22,8 @@ const CSS = `
   100%{ transform:scale(0.7);  opacity:0; }
 }
 @keyframes spgc-glow-pulse {
-  0%,100%{ box-shadow:0 0 40px 10px rgba(251,191,36,0.5), 0 0 0 0 rgba(251,191,36,0); }
-  50%    { box-shadow:0 0 80px 20px rgba(251,191,36,0.9), 0 0 0 16px rgba(251,191,36,0.12); }
+  0%,100%{ box-shadow:0 0 40px 8px rgba(255,77,151,0.45), 0 0 0 0 rgba(255,77,151,0); }
+  50%    { box-shadow:0 0 70px 16px rgba(255,77,151,0.7), 0 0 0 14px rgba(255,77,151,0.12); }
 }
 @keyframes spgc-spark {
   0%  { transform:translate(0,0) scale(1);   opacity:1; }
@@ -45,7 +46,7 @@ const CSS = `
 }
 `;
 
-const CARD_COLORS = ["#7c3aed","#be185d","#0369a1"];
+const CARD_COLORS: [string, string][] = [["#FF4D97","#B0105A"],["#7A1048","#3D0824"],["#E0156F","#7A1048"]];
 const REWARD_ICONS: Record<string, string> = {
   wallet:"💳", points:"⭐", discount:"🏷️",
   free_shipping:"🚚", free_product:"🎁", bonus_chest:"💎",
@@ -128,7 +129,7 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
         <div style={{
           position: "fixed", inset: 0, zIndex: 200,
           display: "flex", alignItems: "center", justifyContent: "center",
-          background: "rgba(10,0,18,0.82)",
+          background: "rgba(43,15,30,0.55)",
           backdropFilter: "blur(6px)",
         }}>
           <div
@@ -179,8 +180,8 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
               style={{
                 width: 160, height: 240,
                 borderRadius: 22,
-                background: "linear-gradient(145deg,#10b981,#065f46)",
-                border: "2px solid rgba(16,185,129,0.5)",
+                background: "#fff",
+                border: `3px solid ${G.pink}`,
                 display: "flex", flexDirection: "column",
                 alignItems: "center", justifyContent: "center", gap: 10,
                 animation: winnerOut
@@ -194,7 +195,7 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
                 pointerEvents: "none",
               }} />
               <div style={{ fontSize: 56 }}>{winner.icon || REWARD_ICONS[winner.type] || "🎁"}</div>
-              <div style={{ fontSize: 13, color: "#d1fae5", fontWeight: 800, fontFamily: "var(--fz-font, Cairo, sans-serif)", textAlign: "center", padding: "0 12px", lineHeight: 1.5 }}>
+              <div style={{ fontSize: 14, color: G.pinkText, fontWeight: 900, fontFamily: "var(--fz-font, Cairo, sans-serif)", textAlign: "center", padding: "0 12px", lineHeight: 1.5 }}>
                 {getLabel(winner)}
               </div>
             </div>
@@ -206,10 +207,10 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
                 textAlign: "center",
               }}
             >
-              <div style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", fontFamily: "var(--fz-font, Cairo, sans-serif)", marginBottom: 4 }}>
+              <div style={{ fontSize: 22, fontWeight: 900, color: G.text, fontFamily: G.font, marginBottom: 4, background: "#fff", borderRadius: 999, padding: "6px 20px", boxShadow: G.shadow, display: "inline-block" }}>
                 {t("🎉 مبروك!", "🎉 Congrats!")}
               </div>
-              <div style={{ fontSize: 14, color: "rgba(255,255,255,0.65)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+              <div style={{ fontSize: 14, color: "#fff", fontWeight: 800, textShadow: "0 1px 4px rgba(0,0,0,.4)", fontFamily: G.font, marginTop: 6 }}>
                 {t("فزتِ بـ", "You won")} {getLabel(winner)}
               </div>
             </div>
@@ -218,10 +219,10 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
       )}
 
       <div style={{ textAlign: "center" }}>
-        <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", marginBottom: 8, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+        <h2 style={{ fontSize: 22, fontWeight: 900, color: G.text, marginBottom: 6, fontFamily: G.font }}>
           🃏 {t("اختاري كارت واحد", "Pick One Card")}
         </h2>
-        <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", marginBottom: pickError ? 12 : 32, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+        <p style={{ fontSize: 14, color: G.sub, marginBottom: pickError ? 12 : 24, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
           {canPick ? t("اضغطي على كارت لتكشفي مكافأتك", "Tap a card to reveal your reward") : t("تم اختيار الكارت…", "Card selected…")}
         </p>
         {pickError && (
@@ -229,9 +230,9 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
             marginBottom: 20,
             padding: "10px 16px",
             borderRadius: 10,
-            background: "rgba(239,68,68,.15)",
-            border: "1px solid rgba(239,68,68,.35)",
-            color: "#fca5a5",
+            background: G.dangerSoft,
+            border: "1px solid #FCA5A5",
+            color: G.danger,
             fontSize: 13,
             fontFamily: "var(--fz-font, Cairo, sans-serif)",
             fontWeight: 700,
@@ -240,12 +241,12 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
           {Array.from({ length: Math.max(3, cards.length) }, (_, i) => {
             const card    = cards[i];
             const flippd  = isFlipped(i);
             const loading = picking === i;
-            const color   = CARD_COLORS[i % CARD_COLORS.length];
+            const [c1, c2] = CARD_COLORS[i % CARD_COLORS.length];
             const cardLabel = card ? getLabel({ labelAr: card.labelAr ?? "", labelEn: card.labelEn }) : "";
 
             return (
@@ -253,7 +254,7 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
                 key={i}
                 onClick={() => void handle(i)}
                 style={{
-                  width: 100, height: 150,
+                  width: "min(27vw, 116px)", aspectRatio: "2 / 3",
                   perspective: "600px",
                   cursor: flippd || !canPick || loading ? "default" : "pointer",
                   flexShrink: 0,
@@ -276,11 +277,11 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
                     style={{
                       position: "absolute", inset: 0, borderRadius: 16,
                       backfaceVisibility: "hidden",
-                      background: `linear-gradient(145deg,${color},#1a0020)`,
-                      border: "1.5px solid rgba(255,255,255,.15)",
+                      background: `linear-gradient(150deg,${c1},${c2})`,
+                      border: "3px solid #fff",
                       display: "flex", flexDirection: "column",
                       alignItems: "center", justifyContent: "center", gap: 8,
-                      boxShadow: "0 8px 24px rgba(0,0,0,.4)",
+                      boxShadow: "0 12px 26px rgba(176,16,90,.25)",
                       overflow: "hidden",
                       animation: !flippd && canPick && !loading
                         ? `spgc-hover ${2.5 + i * 0.4}s ease-in-out ${i * 0.2}s infinite`
@@ -294,7 +295,7 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
                       animation: "spgc-shimmer 2s linear infinite",
                     }} />
                     <div style={{ fontSize: 36, zIndex: 1 }}>❓</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,.6)", fontWeight: 700, fontFamily: "var(--fz-font, Cairo, sans-serif)", zIndex: 1 }}>
+                    <div style={{ fontSize: 12, color: "#fff", fontWeight: 800, fontFamily: "var(--fz-font, Cairo, sans-serif)", zIndex: 1 }}>
                       {loading ? "..." : t("اكشفي", "Reveal")}
                     </div>
                     <div style={{ position: "absolute", top: 8, right: 8, fontSize: 10, opacity: .5 }}>✨</div>
@@ -306,15 +307,15 @@ export function StorePickGiftCards({ cards, maxPicks, picksDone, onPick, onPickC
                     position: "absolute", inset: 0, borderRadius: 16,
                     backfaceVisibility: "hidden",
                     transform: "rotateY(180deg)",
-                    background: "linear-gradient(145deg,#10b981,#065f46)",
-                    border: "1.5px solid rgba(16,185,129,.4)",
+                    background: "#fff",
+                    border: `2px solid ${G.pink}`,
                     display: "flex", flexDirection: "column",
                     alignItems: "center", justifyContent: "center", gap: 6,
-                    boxShadow: "0 8px 24px rgba(16,185,129,.3)",
+                    boxShadow: "0 12px 26px rgba(224,21,111,.2)",
                     padding: 8,
                   }}>
                     <div style={{ fontSize: 30 }}>{card?.icon || REWARD_ICONS[card?.type ?? ""] || "🎁"}</div>
-                    <div style={{ fontSize: 11, color: "#fff", fontWeight: 800, textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)", lineHeight: 1.4 }}>
+                    <div style={{ fontSize: 11, color: G.pinkText, fontWeight: 800, textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)", lineHeight: 1.4 }}>
                       {cardLabel}
                     </div>
                   </div>

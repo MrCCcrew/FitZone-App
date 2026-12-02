@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes sifp-dot-pop {
@@ -47,8 +48,9 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
     <>
       <style>{CSS}</style>
       <div style={{
-        background: "rgba(139,92,246,.1)",
-        border: "1px solid rgba(139,92,246,.3)",
+        background: G.card,
+        border: `1px solid ${G.border}`,
+        boxShadow: G.shadow,
         borderRadius: 18,
         padding: "20px 20px 22px",
         marginTop: 16,
@@ -56,10 +58,10 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
           <span style={{ fontSize: 24 }}>👯‍♀️</span>
           <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: "#c4b5fd", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: G.text, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
               {t("ادعي صديقاتك واحصلي على هدايا أكثر", "Invite friends and earn more gifts")}
             </h3>
-            <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,.5)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+            <p style={{ margin: 0, fontSize: 12, color: G.sub, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
               {progressText}
             </p>
           </div>
@@ -73,25 +75,26 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
               style={{
                 width: 32, height: 32, borderRadius: "50%",
                 background: i < done
-                  ? "linear-gradient(135deg,#8b5cf6,#6d28d9)"
-                  : "rgba(255,255,255,.08)",
-                border: i < done ? "2px solid #a78bfa" : "2px solid rgba(255,255,255,.15)",
+                  ? G.primaryBtn
+                  : G.cardSoft,
+                border: i < done ? "2px solid #fff" : `2px solid ${G.border}`,
+                color: i < done ? "#fff" : G.muted,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 14,
                 animation: i < done ? `sifp-dot-pop .35s ease-out ${i * 0.08}s both` : "none",
                 transition: "all .3s",
               }}
             >
-              {i < done ? "✓" : <span style={{ fontSize: 10, color: "rgba(255,255,255,.3)" }}>{i + 1}</span>}
+              {i < done ? "✓" : <span style={{ fontSize: 10, color: G.muted }}>{i + 1}</span>}
             </div>
           ))}
         </div>
 
-        <div style={{ background: "rgba(255,255,255,.08)", borderRadius: 6, height: 6, overflow: "hidden", marginBottom: 16 }}>
+        <div style={{ background: G.blush, borderRadius: 6, height: 6, overflow: "hidden", marginBottom: 16 }}>
           <div style={{
             height: "100%",
             width: `${pct * 100}%`,
-            background: "linear-gradient(90deg,#8b5cf6,#a855f7)",
+            background: G.primaryBtn,
             borderRadius: 6,
             transition: "width .6s ease",
           }} />
@@ -103,10 +106,10 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
             style={{
               width: "100%",
               padding: "11px",
-              borderRadius: 12,
-              border: "1.5px solid rgba(139,92,246,.5)",
-              background: "rgba(139,92,246,.15)",
-              color: copied ? "#6ee7b7" : "#c4b5fd",
+              borderRadius: 999,
+              border: `1.5px solid ${G.border}`,
+              background: G.cardSoft,
+              color: copied ? G.success : G.pinkText,
               fontSize: 14,
               fontWeight: 800,
               cursor: "pointer",
@@ -120,7 +123,7 @@ export function StoreInviteFriendsPanel({ referralProgress, referralGoal, referr
         )}
 
         {pct >= 1 && (
-          <p style={{ textAlign: "center", fontSize: 12, color: "#6ee7b7", marginTop: 10, fontWeight: 700, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <p style={{ textAlign: "center", fontSize: 12, color: G.success, marginTop: 10, fontWeight: 700, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
             {t("🎉 أكملت هدف الدعوة — مكافأتك جاهزة!", "🎉 Invite goal complete — your reward is ready!")}
           </p>
         )}

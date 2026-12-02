@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes sbc-shake {
@@ -56,7 +57,7 @@ export function StoreBonusChest({ labelAr, labelEn, onDone }: Props) {
     <>
       <style>{CSS}</style>
       <div style={{ textAlign: "center", padding: "32px 0" }}>
-        <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", marginBottom: 24, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+        <p style={{ fontSize: 14, color: G.sub, fontWeight: 700, marginBottom: 24, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
           {t("📦 عندك صندوق مكافآت إضافي!", "📦 You have a bonus rewards chest!")}
         </p>
 
@@ -100,13 +101,14 @@ export function StoreBonusChest({ labelAr, labelEn, onDone }: Props) {
           <div style={{ marginTop: 24 }}>
             <div style={{
               display: "inline-block",
-              background: "rgba(251,191,36,.12)",
-              border: "1px solid rgba(251,191,36,.3)",
+              background: G.card,
+              border: `1px solid ${G.border}`,
+              boxShadow: G.shadow,
               borderRadius: 12,
               padding: "10px 24px",
               fontSize: 17,
               fontWeight: 900,
-              color: "#fde68a",
+              color: G.pinkText,
               fontFamily: "var(--fz-font, Cairo, sans-serif)",
               marginBottom: 20,
             }}>
@@ -117,15 +119,15 @@ export function StoreBonusChest({ labelAr, labelEn, onDone }: Props) {
               onClick={onDone}
               style={{
                 padding: "12px 36px",
-                borderRadius: 12,
+                borderRadius: 999,
                 border: "none",
-                background: "linear-gradient(135deg,#f59e0b,#f97316)",
+                background: G.primaryBtn,
                 color: "#fff",
                 fontSize: 15,
                 fontWeight: 900,
                 cursor: "pointer",
                 fontFamily: "var(--fz-font, Cairo, sans-serif)",
-                boxShadow: "0 4px 16px rgba(249,115,22,.4)",
+                boxShadow: "0 8px 22px rgba(224,21,111,.3)",
               }}
             >
               {t("تقدمي للأمام ←", "Proceed →")}

@@ -1,5 +1,6 @@
 "use client";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes sgrm-in {
@@ -37,7 +38,8 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
       <div
         style={{
           position: "fixed", inset: 0,
-          background: "rgba(0,0,0,.75)",
+          background: G.overlay,
+          backdropFilter: "blur(6px)",
           zIndex: 1000,
           display: "flex", alignItems: "center", justifyContent: "center",
           padding: 20,
@@ -46,8 +48,9 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
         <div
           onClick={e => e.stopPropagation()}
           style={{
-            background: "linear-gradient(145deg,#1a0030,#0d001a)",
-            border: "1.5px solid rgba(255,255,255,.12)",
+            background: G.card,
+            border: `1px solid ${G.border}`,
+            boxShadow: G.shadow,
             borderRadius: 22,
             padding: "28px 24px",
             maxWidth: 380,
@@ -55,7 +58,7 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
             animation: "sgrm-in .35s cubic-bezier(.4,0,.2,1) both",
           }}
         >
-          <h2 style={{ textAlign: "center", fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 20, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <h2 style={{ textAlign: "center", fontSize: 20, fontWeight: 900, color: G.text, marginBottom: 20, fontFamily: G.font }}>
             📋 {t("قواعد لعبة الهدايا", "Gift Game Rules")}
           </h2>
 
@@ -63,7 +66,7 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
             {RULES.map((r, i) => (
               <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <span style={{ fontSize: 18, flexShrink: 0, marginTop: 1 }}>{r.icon}</span>
-                <p style={{ margin: 0, fontSize: 13, color: "rgba(255,255,255,.75)", lineHeight: 1.6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+                <p style={{ margin: 0, fontSize: 13, color: G.sub, lineHeight: 1.6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
                   {r.text}
                 </p>
               </div>
@@ -75,9 +78,9 @@ export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {
             style={{
               width: "100%",
               padding: "12px",
-              borderRadius: 12,
+              borderRadius: 999,
               border: "none",
-              background: "linear-gradient(135deg,#f59e0b,#f97316)",
+              background: G.primaryBtn,
               color: "#fff",
               fontSize: 15,
               fontWeight: 900,

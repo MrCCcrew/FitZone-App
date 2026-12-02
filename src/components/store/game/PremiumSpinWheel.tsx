@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 type WheelSegment = { id: string; labelAr: string; labelEn?: string; type: string; icon?: string };
 
@@ -11,15 +12,14 @@ type Props = {
   disabled?: boolean;
 };
 
-const PALETTE: [string, string][] = [
-  ["#ff2d78", "#8b0039"],
-  ["#9333ea", "#4c1d95"],
-  ["#0ea5e9", "#0c4a6e"],
-  ["#f59e0b", "#78350f"],
-  ["#10b981", "#064e3b"],
-  ["#f97316", "#7c2d12"],
-  ["#ec4899", "#831843"],
-  ["#6366f1", "#312e81"],
+/** Segment fills: brand pink, white, berry, blush — repeat. [fill, text] */
+const SEG_STYLES: [string, string][] = [
+  ["#E0156F", "#FFFFFF"],
+  ["#FFFFFF", "#7A1048"],
+  ["#7A1048", "#FFFFFF"],
+  ["#FFE1EE", "#7A1048"],
+  ["#FF4D97", "#FFFFFF"],
+  ["#FFF6FA", "#B0105A"],
 ];
 
 const TYPE_ICON: Record<string, string> = {
@@ -27,20 +27,43 @@ const TYPE_ICON: Record<string, string> = {
   bonus_chest: "💎",
   free_shipping: "🚚",
   points: "⭐",
-  discount: "🪙",
+  discount: "🏷️",
+  wallet: "💳",
   default: "🏆",
 };
 
-function easeOut4(t: number) {
+function easeOutQuart(t: number) {
   return 1 - Math.pow(1 - t, 4);
 }
 
+/** Split a label into at most two short lines. */
+function splitLabel(text: string, maxChars: number): string[] {
+  const s = text.trim();
+  if (s.length <= maxChars) return [s];
+  const words = s.split(/\s+/);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length <= maxChars || !cur) cur = next;
+    else { lines.push(cur); cur = w; }
+    if (lines.length === 2) break;
+  }
+  if (lines.length < 2 && cur) lines.push(cur);
+  return lines.slice(0, 2).map((l) => (l.length > maxChars + 3 ? `${l.slice(0, maxChars + 2)}…` : l));
+}
+
+/**
+ * 2027 wheel: clean flat segments in the FitZone palette, a soft white ring,
+ * a pin pointer at the top, and the spin button in the middle of the wheel
+ * so it is always on screen. A second button sits right under the wheel.
+ */
 export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }: Props) {
   const { lang } = useLang();
-  const canvasRef    = useRef<HTMLCanvasElement>(null);
-  const rafRef       = useRef<number>(0);
-  const rotRef       = useRef(0);
-  const rmRef        = useRef(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rafRef = useRef<number>(0);
+  const rotRef = useRef(0);
+  const rmRef = useRef(false);
   const [spinning, setSpinning] = useState(false);
 
   const N = Math.max(4, Math.min(8, segments.length || 6));
@@ -53,206 +76,122 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
     rmRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }, []);
 
-  // ── Draw ────────────────────────────────────────────────────────────────────
-  const draw = useCallback((angleDeg: number) => {
+  const draw = useCallback((angleDeg: number, moving = false) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const W = canvas.width;
-    const H = canvas.height;
     const cx = W / 2;
-    const cy = H / 2;
-    const R     = Math.min(cx, cy) * 0.91;
-    const rimW  = R * 0.072;
-    const innerR = R - rimW;
+    const cy = W / 2;
+    const R = W / 2 * 0.96;          // outer ring
+    const ringW = R * 0.085;
+    const innerR = R - ringW;         // segments
 
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, W);
 
-    // ① Outer radial glow (world space)
-    const glow = ctx.createRadialGradient(cx, cy, innerR * 0.1, cx, cy, R * 1.55);
-    glow.addColorStop(0,   "rgba(224,21,111,0.28)");
-    glow.addColorStop(0.45,"rgba(139,92,246,0.14)");
-    glow.addColorStop(1,   "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 1.55, 0, Math.PI * 2);
-    ctx.fill();
-
-    // ② Drop shadow under wheel
+    // Outer ring: white with a soft pink edge
     ctx.save();
-    ctx.shadowColor   = "rgba(0,0,0,0.75)";
-    ctx.shadowBlur    = 38;
-    ctx.shadowOffsetY = 16;
+    ctx.shadowColor = "rgba(176,16,90,0.22)";
+    ctx.shadowBlur = R * 0.08;
+    ctx.shadowOffsetY = R * 0.03;
     ctx.beginPath();
-    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-    ctx.fillStyle = "#000";
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = "#FFFFFF";
     ctx.fill();
     ctx.restore();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 1, 0, Math.PI * 2);
+    ctx.strokeStyle = "#F5D0E0";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-    // ③ Rotate context for spinning segments
+    // Segments (rotating)
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((angleDeg * Math.PI) / 180);
+    const rad = (2 * Math.PI) / N;
 
-    const radPerSeg = (2 * Math.PI) / N;
-
-    // ④ Draw each segment
     for (let i = 0; i < N; i++) {
-      const sa = i * radPerSeg - Math.PI / 2;
-      const ea = sa + radPerSeg;
-      const ma = sa + radPerSeg / 2;
-      const [c1, c2] = PALETTE[i % PALETTE.length];
-
-      // Gradient from center outward
-      const gx1 = Math.cos(ma) * innerR * 0.12;
-      const gy1 = Math.sin(ma) * innerR * 0.12;
-      const gx2 = Math.cos(ma) * innerR;
-      const gy2 = Math.sin(ma) * innerR;
-      const sg = ctx.createLinearGradient(gx1, gy1, gx2, gy2);
-      sg.addColorStop(0, c1);
-      sg.addColorStop(1, c2);
+      const sa = i * rad - Math.PI / 2;
+      const ea = sa + rad;
+      const ma = sa + rad / 2;
+      const [fill, textColor] = SEG_STYLES[i % SEG_STYLES.length];
 
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, innerR, sa, ea);
       ctx.closePath();
-      ctx.fillStyle = sg;
+      ctx.fillStyle = fill;
       ctx.fill();
 
-      // Rim-edge highlight arc
+      // thin divider
       ctx.beginPath();
-      ctx.arc(0, 0, innerR - 1.5, sa + 0.045, ea - 0.045);
-      ctx.strokeStyle = "rgba(255,255,255,0.2)";
-      ctx.lineWidth   = 5;
-      ctx.stroke();
-
-      // Divider line
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(sa) * 5, Math.sin(sa) * 5);
+      ctx.moveTo(0, 0);
       ctx.lineTo(Math.cos(sa) * innerR, Math.sin(sa) * innerR);
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
-      ctx.lineWidth   = 1.5;
+      ctx.strokeStyle = "rgba(122,16,72,0.10)";
+      ctx.lineWidth = Math.max(1, innerR * 0.006);
       ctx.stroke();
 
-      // Text & icon
-      const tr  = innerR * 0.6;
-      const tx  = Math.cos(ma) * tr;
-      const ty  = Math.sin(ma) * tr;
-
+      // icon (outer) + label (inner), written across the segment.
+      // Segments in the lower half are turned so the text is never upside down.
+      const screenA = ma + (angleDeg * Math.PI) / 180;
+      const turn = Math.sin(screenA) > 0.05 ? -Math.PI / 2 : Math.PI / 2;
       ctx.save();
-      ctx.translate(tx, ty);
-      ctx.rotate(ma + Math.PI / 2);
+      ctx.rotate(ma);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const iconSz = Math.max(16, innerR * 0.15);
+      ctx.save();
+      ctx.translate(innerR * 0.76, 0);
+      ctx.rotate(turn);
+      ctx.font = `${iconSz}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+      ctx.fillText(segs[i].icon || TYPE_ICON[segs[i].type] || TYPE_ICON.default, 0, 0);
+      ctx.restore();
 
-      const iconSz = Math.max(14, innerR * 0.105);
-      ctx.font          = `${iconSz}px serif`;
-      ctx.textAlign     = "center";
-      ctx.textBaseline  = "middle";
-      const segIcon = segs[i].icon || TYPE_ICON[segs[i].type] || TYPE_ICON.default;
-      ctx.fillText(segIcon, 0, -iconSz * 0.88);
-
-      const labelSz = Math.max(9, innerR * 0.073);
-      ctx.font         = `900 ${labelSz}px Cairo,Tajawal,sans-serif`;
-      ctx.fillStyle    = "#fff";
-      ctx.shadowColor  = "rgba(0,0,0,0.95)";
-      ctx.shadowBlur   = 4;
-      const rawFull = lang === "en" && segs[i].labelEn ? segs[i].labelEn! : segs[i].labelAr;
-      const label   = rawFull.length > 9 ? rawFull.slice(0, 9) : rawFull;
-      ctx.fillText(label, 0, iconSz * 0.76);
-      ctx.shadowBlur = 0;
+      const raw = lang === "en" && segs[i].labelEn ? segs[i].labelEn! : segs[i].labelAr;
+      const labelSz = Math.max(10, innerR * (N > 6 ? 0.07 : 0.082));
+      ctx.translate(innerR * 0.5, 0);
+      ctx.rotate(turn);
+      ctx.direction = lang === "ar" ? "rtl" : "ltr";
+      ctx.font = `800 ${labelSz}px Cairo,Tajawal,system-ui,sans-serif`;
+      ctx.fillStyle = textColor;
+      const lines = splitLabel(raw, N > 6 ? 8 : 10);
+      const lh = labelSz * 1.18;
+      lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * lh));
       ctx.restore();
     }
-
-    // ⑤ Gold metallic rim (4 layered strokes)
-    const rimColors = ["#fef3c7", "#fbbf24", "#f59e0b", "#d97706"] as const;
-    const rimAlphas = [1, 0.75, 0.5, 0.3] as const;
-    for (let l = 0; l < 4; l++) {
-      ctx.beginPath();
-      ctx.arc(0, 0, R - l * (rimW / 4), 0, Math.PI * 2);
-      ctx.strokeStyle  = rimColors[l];
-      ctx.globalAlpha  = rimAlphas[l];
-      ctx.lineWidth    = rimW / 4 + 0.5;
-      ctx.stroke();
-      ctx.globalAlpha  = 1;
-    }
-
-    ctx.restore(); // end rotation
-
-    // ⑥ Lamp dots (fixed, world space)
-    const lampCount = N * 3;
-    for (let i = 0; i < lampCount; i++) {
-      const a   = (i / lampCount) * Math.PI * 2;
-      const lr  = R + rimW * 0.08;
-      const lx  = cx + Math.cos(a) * lr;
-      const ly  = cy + Math.sin(a) * lr;
-      const on  = (i + Math.floor(angleDeg / 14)) % 2 === 0;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(lx, ly, rimW * 0.36, 0, Math.PI * 2);
-      if (on) {
-        ctx.shadowColor = "#fbbf24";
-        ctx.shadowBlur  = 9;
-        ctx.fillStyle   = "#fef9c3";
-      } else {
-        ctx.fillStyle = "rgba(251,191,36,0.22)";
-      }
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // ⑦ Vignette
-    const vig = ctx.createRadialGradient(cx, cy, innerR * 0.42, cx, cy, innerR);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,0,0,0.24)");
-    ctx.beginPath();
-    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-    ctx.fillStyle = vig;
-    ctx.fill();
-
-    // ⑧ Center cap (fixed, always upright)
-    const capR = innerR * 0.122;
-    ctx.save();
-    ctx.shadowColor   = "rgba(0,0,0,0.8)";
-    ctx.shadowBlur    = 12;
-    ctx.shadowOffsetY = 4;
-    const capG = ctx.createRadialGradient(
-      cx - capR * 0.3, cy - capR * 0.3, 0,
-      cx, cy, capR
-    );
-    capG.addColorStop(0,   "#fff9e7");
-    capG.addColorStop(0.4, "#fbbf24");
-    capG.addColorStop(1,   "#78350f");
-    ctx.beginPath();
-    ctx.arc(cx, cy, capR, 0, Math.PI * 2);
-    ctx.fillStyle = capG;
-    ctx.fill();
     ctx.restore();
 
+    // Ring dots (fixed). They twinkle only while spinning.
+    const dots = N * 2;
+    for (let i = 0; i < dots; i++) {
+      const a = (i / dots) * Math.PI * 2 - Math.PI / 2;
+      const r = R - ringW / 2;
+      const on = moving ? (i + Math.floor(angleDeg / 20)) % 2 === 0 : i % 2 === 0;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, ringW * 0.17, 0, Math.PI * 2);
+      ctx.fillStyle = on ? "#E0156F" : "#FFC2DC";
+      ctx.fill();
+    }
+
+    // inner edge line
     ctx.beginPath();
-    ctx.arc(cx, cy, capR, 0, Math.PI * 2);
-    ctx.strokeStyle = "#fef3c7";
-    ctx.lineWidth   = 1.5;
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(122,16,72,0.12)";
+    ctx.lineWidth = 2;
     ctx.stroke();
-
-    const capFsz = Math.max(8, capR * 0.5);
-    ctx.font          = `900 ${capFsz}px Cairo,Tajawal,sans-serif`;
-    ctx.fillStyle     = "#1a000a";
-    ctx.textAlign     = "center";
-    ctx.textBaseline  = "middle";
-    ctx.fillText("GO", cx, cy);
-
   }, [segs, N, lang]);
 
-  // ── Canvas sizing ────────────────────────────────────────────────────────────
   const setSize = useCallback(() => {
     const c = canvasRef.current;
     if (!c) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const s   = c.clientWidth;
+    const s = c.clientWidth;
     if (s === 0) return;
-    c.width  = s * dpr;
-    c.height = s * dpr;
+    c.width = Math.round(s * dpr);
+    c.height = Math.round(s * dpr);
     draw(rotRef.current);
   }, [draw]);
 
@@ -263,13 +202,15 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
     if (!c) return;
     const obs = new ResizeObserver(setSize);
     obs.observe(c);
+    // Redraw once fonts are ready so Arabic labels use Cairo.
+    void document.fonts?.ready.then(() => draw(rotRef.current));
     return () => obs.disconnect();
-  }, [setSize]);
+  }, [setSize, draw]);
 
-  // ── Spin ─────────────────────────────────────────────────────────────────────
   const handleSpin = async () => {
     if (spinning || disabled) return;
     setSpinning(true);
+    try { navigator.vibrate?.(15); } catch { /* not supported */ }
 
     let winIdx = 0;
     try {
@@ -281,162 +222,96 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
     }
 
     const degPerSeg = 360 / N;
-    const start     = rotRef.current;
-
-    // Compute rotation so pointer (at top, 0° wheel-local) lands on winIdx
-    // After rotation R, top points to wheel-local angle (360 - R%360)%360
-    // We want that = winIdx * degPerSeg
-    // => R = (N - winIdx) * degPerSeg + n*360
-    const desired  = ((N - winIdx) * degPerSeg) % 360;
-    const curMod   = ((start % 360) + 360) % 360;
-    const diff     = ((desired - curMod) + 360) % 360;
-    const spins    = rmRef.current ? 1 : 5;
-    const target   = start + spins * 360 + diff;
-    const duration = rmRef.current ? 700 : 4500;
-    const t0       = performance.now();
+    const start = rotRef.current;
+    // Pointer is at the top; land it inside the winning segment (not on an edge).
+    const jitter = (Math.random() - 0.5) * degPerSeg * 0.5;
+    const desired = (((N - winIdx) * degPerSeg - degPerSeg / 2 + jitter) % 360 + 360) % 360;
+    const curMod = ((start % 360) + 360) % 360;
+    const diff = ((desired - curMod) + 360) % 360;
+    const spins = rmRef.current ? 1 : 6;
+    const target = start + spins * 360 + diff;
+    const duration = rmRef.current ? 700 : 5000;
+    const t0 = performance.now();
 
     const animate = (now: number) => {
-      const prog  = Math.min((now - t0) / duration, 1);
-      const angle = start + (target - start) * easeOut4(prog);
+      const prog = Math.min((now - t0) / duration, 1);
+      const angle = start + (target - start) * easeOutQuart(prog);
       rotRef.current = angle;
-      draw(angle);
-
+      draw(angle, prog < 1);
       if (prog < 1) {
         rafRef.current = requestAnimationFrame(animate);
         return;
       }
-
       rotRef.current = target;
-      if (rmRef.current) {
-        draw(target);
-        setSpinning(false);
-        onSpinComplete?.();
-        return;
-      }
-
-      // Bounce animation
-      const bT0  = performance.now();
-      const bDur = 380;
-      const bMag = degPerSeg * 0.055;
-      const bounce = (bnow: number) => {
-        const bt = Math.min((bnow - bT0) / bDur, 1);
-        draw(target + Math.sin(bt * Math.PI * 2.5) * bMag * (1 - bt));
-        if (bt < 1) rafRef.current = requestAnimationFrame(bounce);
-        else { draw(target); setSpinning(false); onSpinComplete?.(); }
-      };
-      rafRef.current = requestAnimationFrame(bounce);
+      draw(target);
+      try { navigator.vibrate?.([20, 40, 20]); } catch { /* not supported */ }
+      setSpinning(false);
+      onSpinComplete?.();
     };
-
     rafRef.current = requestAnimationFrame(animate);
   };
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
+  const idle = !spinning && !disabled;
+  const label = spinning
+    ? (lang === "ar" ? "بتلف…" : "Spinning…")
+    : disabled
+    ? (lang === "ar" ? "تمت اللفة" : "Done")
+    : (lang === "ar" ? "لفّي" : "SPIN");
+
   return (
     <>
       <style>{`
-        @keyframes psw-enter {
-          from { transform: scale(0.82); opacity: 0; }
-          to   { transform: scale(1);    opacity: 1; }
-        }
-        @keyframes psw-spotlight {
-          0%,100% { opacity: 0.55; transform: scale(0.96); }
-          50%     { opacity: 1;    transform: scale(1.06); }
-        }
-        @keyframes psw-btn-idle {
-          0%,100% { box-shadow: 0 8px 32px rgba(224,21,111,0.5), inset 0 1px 0 rgba(255,255,255,0.22); }
-          50%     { box-shadow: 0 12px 44px rgba(224,21,111,0.75), inset 0 1px 0 rgba(255,255,255,0.22); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .psw-wrap  { animation: none !important; }
-          .psw-spot  { animation: none !important; }
-          .psw-btn-active { animation: none !important; }
-        }
+        .psw{display:flex;flex-direction:column;align-items:center;gap:14px;}
+        .psw-wrap{position:relative;width:var(--psw-size,min(84vw,400px));aspect-ratio:1;animation:pswIn .5s cubic-bezier(.3,1.4,.5,1) both;}
+        .psw-canvas{width:100%;height:100%;display:block;border-radius:50%;}
+        .psw-pin{position:absolute;top:-4%;left:50%;transform:translateX(-50%);z-index:3;width:13%;filter:drop-shadow(0 4px 6px rgba(122,16,72,.35));}
+        .psw-pin.tick{animation:pswTick .12s ease-in-out infinite alternate;transform-origin:50% 20%;}
+        .psw-hub{position:absolute;top:50%;left:50%;width:27%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+          border:4px solid #fff;background:linear-gradient(145deg,#FF4D97,#E0156F 55%,#B0105A);color:#fff;
+          font:900 clamp(15px,4.6vw,22px)/1 var(--fz-font,Cairo,sans-serif);cursor:pointer;z-index:2;
+          box-shadow:0 8px 22px rgba(224,21,111,.45),inset 0 2px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;
+          -webkit-tap-highlight-color:transparent;transition:transform .15s;}
+        .psw-hub:active{transform:translate(-50%,-50%) scale(.94);}
+        .psw-hub.idle{animation:pswPulse 1.8s ease-in-out infinite;}
+        .psw-hub:disabled{cursor:default;background:linear-gradient(145deg,#F5D0E0,#EBC3D5);color:#7A1048;font-size:clamp(11px,3.2vw,15px);}
+        .psw-btn{width:max(260px,var(--psw-size,min(84vw,400px)));padding:15px 0;border-radius:999px;border:none;font:900 18px var(--fz-font,Cairo,sans-serif);cursor:pointer;
+          background:linear-gradient(135deg,#FF4D97,#E0156F 60%,#B0105A);color:#fff;box-shadow:0 10px 26px rgba(224,21,111,.35);transition:transform .15s,opacity .2s;}
+        .psw-btn:active{transform:scale(.97);}
+        .psw-btn:disabled{background:#F5D0E0;color:#7A1048;box-shadow:none;cursor:default;opacity:.85;}
+        @keyframes pswIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+        @keyframes pswPulse{0%,100%{box-shadow:0 8px 22px rgba(224,21,111,.45),0 0 0 0 rgba(224,21,111,.35)}50%{box-shadow:0 8px 22px rgba(224,21,111,.45),0 0 0 12px rgba(224,21,111,0)}}
+        @keyframes pswTick{from{transform:translateX(-50%) rotate(-7deg)}to{transform:translateX(-50%) rotate(7deg)}}
+        @media (prefers-reduced-motion: reduce){.psw-wrap,.psw-hub.idle,.psw-pin.tick{animation:none !important;}}
       `}</style>
-
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "4px 0 8px" }}>
-
-        {/* Wheel + pointer */}
-        <div
-          className="psw-wrap"
-          style={{
-            position: "relative",
-            width: "min(88vw, 460px)",
-            maxWidth: 460,
-            animation: "psw-enter 0.65s cubic-bezier(.34,1.5,.64,1) both",
-          }}
-        >
-          {/* Spotlight glow */}
-          <div
-            className="psw-spot"
-            style={{
-              position: "absolute",
-              inset: "-22%",
-              borderRadius: "50%",
-              background: "radial-gradient(circle, rgba(224,21,111,0.2) 0%, rgba(139,92,246,0.1) 40%, transparent 72%)",
-              pointerEvents: "none",
-              animation: "psw-spotlight 3.2s ease-in-out infinite",
-            }}
-          />
-
-          {/* Pointer */}
-          <div style={{
-            position: "absolute",
-            top: -10,
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 10,
-            lineHeight: 0,
-            filter: "drop-shadow(0 0 10px #fbbf24) drop-shadow(0 2px 5px rgba(0,0,0,0.8))",
-          }}>
-            <svg width="38" height="30" viewBox="0 0 38 30">
-              <defs>
-                <linearGradient id="psw-pg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%"   stopColor="#fff9c4"/>
-                  <stop offset="50%"  stopColor="#fbbf24"/>
-                  <stop offset="100%" stopColor="#d97706"/>
-                </linearGradient>
-              </defs>
-              <polygon points="19,29 1,1 37,1" fill="url(#psw-pg)"/>
-              <polygon points="19,23 7,5  31,5"  fill="rgba(255,255,255,0.28)"/>
-            </svg>
-          </div>
-
-          {/* Canvas */}
-          <canvas
-            ref={canvasRef}
-            style={{ width: "100%", aspectRatio: "1", display: "block", borderRadius: "50%" }}
-          />
+      <div className="psw">
+        <div className="psw-wrap">
+          <svg className={`psw-pin${spinning ? " tick" : ""}`} viewBox="0 0 40 52" aria-hidden="true">
+            <path d="M20 51 C20 51 3 30 3 19 A17 17 0 0 1 37 19 C37 30 20 51 20 51Z" fill="#E0156F" stroke="#fff" strokeWidth="3" />
+            <circle cx="20" cy="19" r="6.5" fill="#fff" />
+          </svg>
+          <canvas ref={canvasRef} className="psw-canvas" />
+          <button
+            type="button"
+            className={`psw-hub${idle ? " idle" : ""}`}
+            onClick={() => { void handleSpin(); }}
+            disabled={!idle}
+            aria-label={lang === "ar" ? "لفّي العجلة" : "Spin the wheel"}
+          >
+            {label}
+          </button>
         </div>
-
-        {/* Spin button */}
-        <button
-          onClick={() => { void handleSpin(); }}
-          disabled={spinning || !!disabled}
-          className={!spinning && !disabled ? "psw-btn-active" : ""}
-          style={{
-            padding: "15px 56px",
-            borderRadius: 18,
-            border: "1.5px solid rgba(255,255,255,0.2)",
-            background: spinning || disabled
-              ? "rgba(255,255,255,0.07)"
-              : "linear-gradient(135deg, #f97316 0%, #E0156F 60%, #c2185b 100%)",
-            color: spinning || disabled ? "rgba(255,255,255,0.3)" : "#fff",
-            fontSize: 19,
-            fontWeight: 900,
-            cursor: spinning || disabled ? "not-allowed" : "pointer",
-            fontFamily: "var(--fz-font, Cairo, sans-serif)",
-            transition: "transform 0.2s, background 0.25s",
-            animation: !spinning && !disabled ? "psw-btn-idle 2.4s ease-in-out infinite" : "none",
-            letterSpacing: "0.3px",
-          }}
-          onMouseEnter={e => { if (!spinning && !disabled) (e.currentTarget as HTMLElement).style.transform = "scale(1.05)"; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = "scale(1)"; }}
-        >
+        <button type="button" className="psw-btn" onClick={() => { void handleSpin(); }} disabled={!idle}>
           {spinning
-            ? (lang === "ar" ? "⏳ جارٍ اللفة..." : "⏳ Spinning...")
-            : (lang === "ar" ? "🎰 لفّي العجلة" : "🎰 Spin the Wheel")}
+            ? (lang === "ar" ? "العجلة بتلف…" : "Spinning…")
+            : disabled
+            ? (lang === "ar" ? "تمت اللفة ✓" : "Spun ✓")
+            : (lang === "ar" ? "🎡 لفّي العجلة" : "🎡 Spin the wheel")}
         </button>
+        <span style={{ fontSize: 12, color: G.sub, fontFamily: G.font }}>
+          {lang === "ar" ? "لفة واحدة مجانية — بالتوفيق 💖" : "One free spin — good luck 💖"}
+        </span>
       </div>
     </>
   );

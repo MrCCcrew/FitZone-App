@@ -1,5 +1,6 @@
 "use client";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes sgsb-slot-pop {
@@ -55,11 +56,13 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
         bottom: 0,
         left: 0,
         right: 0,
-        background: "linear-gradient(180deg,transparent,rgba(26,0,12,.95) 20%,rgba(26,0,12,1))",
+        background: "rgba(255,255,255,.92)",
         padding: "16px 16px 20px",
         zIndex: 100,
         backdropFilter: "blur(12px)",
-        borderTop: "1px solid rgba(255,255,255,.08)",
+        borderTop: `1px solid ${G.border}`,
+        boxShadow: "0 -10px 30px rgba(176,16,90,.10)",
+        borderRadius: "22px 22px 0 0",
       }}>
         <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 14, flexWrap: "wrap" }}>
           {Array.from({ length: slots }, (_, i) => {
@@ -72,8 +75,8 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
                 className={filled ? "sgsb-slot" : ""}
                 style={{
                   width: 52, height: 52, borderRadius: 10,
-                  border: filled ? "2px solid #E0156F" : "2px dashed rgba(255,255,255,.2)",
-                  background: filled ? "rgba(224,21,111,.12)" : "rgba(255,255,255,.04)",
+                  border: filled ? `2px solid ${G.pink}` : `2px dashed ${G.border}`,
+                  background: filled ? G.blush : G.cardSoft,
                   display: "flex", alignItems: "center", justifyContent: "center",
                   overflow: "hidden", flexShrink: 0,
                   animation: filled ? "sgsb-slot-pop .4s ease-out both" : "none",
@@ -85,10 +88,10 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
                     ? <img src={img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     : <span style={{ fontSize: 22 }}>🎁</span>
                 ) : (
-                  <span style={{ fontSize: 11, color: "rgba(255,255,255,.25)", fontWeight: 700 }}>#{i + 1}</span>
+                  <span style={{ fontSize: 11, color: G.muted, fontWeight: 700 }}>#{i + 1}</span>
                 )}
                 {filled && (
-                  <div style={{ position: "absolute", top: 2, right: 2, width: 14, height: 14, borderRadius: "50%", background: "#10b981", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8 }}>✓</div>
+                  <div style={{ position: "absolute", top: 2, right: 2, width: 14, height: 14, borderRadius: "50%", background: "#16A34A", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8 }}>✓</div>
                 )}
               </div>
             );
@@ -101,11 +104,11 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
           className={ready && !confirming ? "sgsb-btn-ready" : ""}
           style={{
             width: "100%", maxWidth: 400, display: "block", margin: "0 auto",
-            padding: "14px", borderRadius: 14, border: "none",
+            padding: "14px", borderRadius: 999, border: "none",
             background: ready && !confirming
-              ? "linear-gradient(135deg,#E0156F,#c2185b)"
-              : "rgba(255,255,255,.08)",
-            color: ready && !confirming ? "#fff" : "rgba(255,255,255,.3)",
+              ? G.primaryBtn
+              : G.border,
+            color: ready && !confirming ? "#fff" : G.berry,
             fontSize: 16, fontWeight: 900, cursor: ready && !confirming ? "pointer" : "not-allowed",
             fontFamily: "var(--fz-font, Cairo, sans-serif)",
             boxShadow: ready ? "0 6px 24px rgba(224,21,111,.4)" : "none",
@@ -115,7 +118,7 @@ export function StoreGiftSlotsBar({ slots, selected, products, onConfirm, confir
         >
           {btnLabel}
         </button>
-        <p style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,.3)", marginTop: 8, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+        <p style={{ textAlign: "center", fontSize: 11, color: G.muted, marginTop: 8, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
           {t("يمكنك إكمال طلب المتجر بدون المشاركة في الهدايا", "You can complete your order without participating in gifts")}
         </p>
       </div>

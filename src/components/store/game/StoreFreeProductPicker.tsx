@@ -1,5 +1,6 @@
 "use client";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes sfpp-card-in {
@@ -7,8 +8,8 @@ const CSS = `
   to{opacity:1;transform:translateY(0) scale(1)}
 }
 @keyframes sfpp-selected-pulse {
-  0%,100%{box-shadow:0 0 0 2px rgba(249,115,22,.6)}
-  50%{box-shadow:0 0 0 6px rgba(249,115,22,.2)}
+  0%,100%{box-shadow:0 0 0 2px rgba(224,21,111,.55)}
+  50%{box-shadow:0 0 0 6px rgba(224,21,111,.15)}
 }
 @media(prefers-reduced-motion:reduce){
   .sfpp-card{animation:none!important}
@@ -55,10 +56,10 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
       <style>{CSS}</style>
       <div>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <h2 style={{ fontSize: 20, fontWeight: 900, color: G.text, marginBottom: 6, fontFamily: G.font }}>
             🎁 {t("اختاري هداياك المجانية", "Choose Your Free Gifts")}
           </h2>
-          <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <p style={{ fontSize: 14, color: G.sub, fontFamily: G.font }}>
             {statusText}
           </p>
         </div>
@@ -82,11 +83,12 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
                   borderRadius: 14,
                   overflow: "hidden",
                   border: isSelected
-                    ? "2px solid #f97316"
-                    : "1.5px solid rgba(255,255,255,.1)",
+                    ? `2px solid ${G.pink}`
+                    : `1px solid ${G.border}`,
                   background: isSelected
-                    ? "rgba(249,115,22,.1)"
-                    : "rgba(255,255,255,.04)",
+                    ? G.blush
+                    : G.card,
+                  boxShadow: isSelected ? undefined : "0 4px 14px rgba(176,16,90,.07)",
                   cursor: canSelect ? "pointer" : "not-allowed",
                   opacity: !canSelect ? 0.45 : 1,
                   transition: "all .2s",
@@ -94,7 +96,7 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
                   position: "relative",
                 }}
               >
-                <div style={{ width: "100%", aspectRatio: "1/1", background: "rgba(255,255,255,.06)", overflow: "hidden" }}>
+                <div style={{ width: "100%", aspectRatio: "1/1", background: G.cardSoft, overflow: "hidden" }}>
                   {img
                     ? <img src={img} alt={p.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32 }}>🎁</div>
@@ -102,14 +104,14 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
                 </div>
                 <div style={{ padding: "8px 10px 10px" }}>
                   <p style={{
-                    fontSize: 12, fontWeight: 700, color: "#fff",
+                    fontSize: 12, fontWeight: 700, color: G.text,
                     margin: 0, lineHeight: 1.4, fontFamily: "var(--fz-font, Cairo, sans-serif)",
                     display: "-webkit-box", WebkitLineClamp: 2,
                     WebkitBoxOrient: "vertical", overflow: "hidden",
                   }}>
                     {p.name}
                   </p>
-                  <p style={{ fontSize: 11, color: "rgba(249,115,22,.8)", margin: "4px 0 0", fontWeight: 800, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+                  <p style={{ fontSize: 11, color: G.pinkText, margin: "4px 0 0", fontWeight: 800, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
                     {t("مجاناً 🎁", "Free 🎁")}
                   </p>
                 </div>
@@ -117,10 +119,10 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
                   <div style={{
                     position: "absolute", top: 8, right: 8,
                     width: 24, height: 24, borderRadius: "50%",
-                    background: "#f97316",
+                    background: G.pink,
                     display: "flex", alignItems: "center", justifyContent: "center",
                     fontSize: 13, fontWeight: 900, color: "#fff",
-                    boxShadow: "0 2px 8px rgba(249,115,22,.5)",
+                    boxShadow: "0 2px 8px rgba(224,21,111,.45)",
                   }}>✓</div>
                 )}
               </div>
@@ -129,7 +131,7 @@ export function StoreFreeProductPicker({ products, selected, slots, onToggle }: 
         </div>
 
         {products.length === 0 && (
-          <div style={{ textAlign: "center", padding: "40px 20px", color: "rgba(255,255,255,.4)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <div style={{ textAlign: "center", padding: "40px 20px", color: G.muted, fontFamily: G.font }}>
             {t("لا توجد منتجات متاحة حالياً", "No products available right now")}
           </div>
         )}

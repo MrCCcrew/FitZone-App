@@ -15,8 +15,8 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
     <>
       <style>{`
         @keyframes sgsp-glow {
-          0%,100% { box-shadow: 0 0 12px rgba(224,21,111,0.5), 0 0 0 0 rgba(224,21,111,0); }
-          50%     { box-shadow: 0 0 24px rgba(224,21,111,0.9), 0 0 0 6px rgba(224,21,111,0.12); }
+          0%,100% { box-shadow: 0 4px 12px rgba(224,21,111,0.3), 0 0 0 0 rgba(224,21,111,0.25); }
+          50%     { box-shadow: 0 4px 12px rgba(224,21,111,0.3), 0 0 0 7px rgba(224,21,111,0); }
         }
         @media (prefers-reduced-motion: reduce) {
           .sgsp-active { animation: none !important; }
@@ -27,7 +27,7 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "18px 0 10px",
+        padding: "6px 0 8px",
         gap: 0,
       }}>
         {STEPS.map((s, i) => {
@@ -40,25 +40,25 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
                 <div
                   className={active ? "sgsp-active" : ""}
                   style={{
-                    width: 48,
-                    height: 48,
+                    width: 38,
+                    height: 38,
                     borderRadius: "50%",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: done ? 20 : 22,
+                    fontSize: done ? 16 : 18,
                     fontWeight: 900,
                     background: done
-                      ? "linear-gradient(135deg,#10b981,#059669)"
+                      ? "linear-gradient(135deg,#22C55E,#15803D)"
                       : active
-                      ? "linear-gradient(135deg,#E0156F,#c2185b)"
-                      : "rgba(255,255,255,0.07)",
+                      ? "linear-gradient(135deg,#FF4D97,#E0156F 60%,#B0105A)"
+                      : "#FFFFFF",
                     border: active
-                      ? "2px solid rgba(255,255,255,0.35)"
+                      ? "2px solid #FFFFFF"
                       : done
-                      ? "2px solid rgba(16,185,129,0.5)"
-                      : "2px solid rgba(255,255,255,0.12)",
-                    color: "#fff",
+                      ? "2px solid #FFFFFF"
+                      : "2px solid #F5D0E0",
+                    color: done || active ? "#fff" : "#9C7A8C",
                     transition: "all 0.35s",
                     animation: active ? "sgsp-glow 2s ease-in-out infinite" : "none",
                     position: "relative",
@@ -81,9 +81,9 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
                   fontSize: 11,
                   fontWeight: 800,
                   fontFamily: "var(--fz-font, Cairo, sans-serif)",
-                  color: active ? "#f472b6"
-                       : done   ? "#10b981"
-                       : "rgba(255,255,255,0.35)",
+                  color: active ? "#B0105A"
+                       : done   ? "#15803D"
+                       : "#9C7A8C",
                   transition: "color 0.3s",
                   letterSpacing: "0.3px",
                 }}>
@@ -95,18 +95,18 @@ export function StoreGiftStepProgress({ step }: { step: number }) {
               {i < STEPS.length - 1 && (
                 <div style={{
                   position: "relative",
-                  width: 64,
+                  width: 48,
                   height: 3,
-                  marginBottom: 22,
+                  marginBottom: 20,
                   borderRadius: 4,
-                  background: "rgba(255,255,255,0.1)",
+                  background: "#F5D0E0",
                   overflow: "hidden",
                 }}>
                   <div style={{
                     position: "absolute",
                     inset: 0,
                     borderRadius: 4,
-                    background: "linear-gradient(90deg,#10b981,#059669)",
+                    background: "linear-gradient(90deg,#22C55E,#15803D)",
                     transform: `scaleX(${step > s.n ? 1 : step === s.n ? 0.5 : 0})`,
                     transformOrigin: "right",
                     transition: "transform 0.5s ease",

@@ -14,6 +14,7 @@ import { StoreGiftSlotsBar } from "./StoreGiftSlotsBar";
 import { StoreInviteFriendsPanel } from "./StoreInviteFriendsPanel";
 import { StoreGiftRulesModal } from "./StoreGiftRulesModal";
 import { FittyMascot, type MascotState } from "./FittyMascot";
+import { G } from "./gameTheme";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type WheelSegment = { id: string; labelAr: string; labelEn?: string; type: string; icon?: string };
@@ -74,6 +75,9 @@ export function StoreFreeGiftsGame() {
         return;
       }
       setGame(data);
+      // Opening the page in the middle of the game: Fitty says what fits this step.
+      if (data.step === 2) setMascotState((m) => (m === "idle_chubby" || m === "spinning_excited" ? "workout_transition" : m));
+      if (data.step === 3) setMascotState((m) => (m === "fit_success" ? m : "pick_gifts"));
     } catch {
       setError(t("تعذّر تحميل بيانات اللعبة.", "Failed to load game data."));
     } finally {
@@ -134,7 +138,7 @@ export function StoreFreeGiftsGame() {
   };
 
   const handlePickComplete = async () => {
-    setMascotState("fit_success");
+    setMascotState("pick_gifts");
     await loadGame();
   };
 
@@ -194,29 +198,30 @@ export function StoreFreeGiftsGame() {
 
   // ── Loading / Error ──
   if (loading) return (
-    <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ textAlign: "center", color: "rgba(255,255,255,.5)", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
-        <div style={{ fontSize: 36, marginBottom: 12 }}>⏳</div>
+    <div style={{ minHeight: "100svh", background: G.pageBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ textAlign: "center", color: G.sub, fontFamily: G.font }}>
+        <div style={{ width: 42, height: 42, margin: "0 auto 14px", borderRadius: "50%", border: `4px solid ${G.blush}`, borderTopColor: G.pink, animation: "fzgSpin 0.9s linear infinite" }} />
+        <style>{`@keyframes fzgSpin{to{transform:rotate(360deg)}}`}</style>
         <p>{t("جارٍ تحميل الهدايا...", "Loading gifts...")}</p>
       </div>
     </div>
   );
 
   if (error === "__login__") return (
-    <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 16px" }}>
-      <div style={{ textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)", maxWidth: 360 }}>
-        <div style={{ fontSize: 64, marginBottom: 16 }}>🎁</div>
-        <h2 style={{ color: "#fff", fontWeight: 900, fontSize: 22, marginBottom: 8 }}>
+    <div style={{ minHeight: "100svh", background: G.pageBg, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" }}>
+      <div style={{ textAlign: "center", fontFamily: G.font, maxWidth: 380, width: "100%", background: G.card, border: `1px solid ${G.border}`, borderRadius: 24, padding: "22px 20px 26px", boxShadow: G.shadow }}>
+        <FittyMascot state="idle_chubby" size="sm" />
+        <h2 style={{ color: G.text, fontWeight: 900, fontSize: 22, margin: "10px 0 8px" }}>
           {t("مرحباً بك في لعبة الهدايا!", "Welcome to the Gift Game!")}
         </h2>
-        <p style={{ color: "#d1d5db", fontSize: 14, marginBottom: 24, lineHeight: 1.7 }}>
+        <p style={{ color: G.sub, fontSize: 14, marginBottom: 22, lineHeight: 1.7 }}>
           {t("يجب تسجيل الدخول أولاً للمشاركة في لعبة الهدايا المجانية والفوز بجوائز حصرية.", "You need to sign in first to play the free gift game and win exclusive prizes.")}
         </p>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          <a href="/login?callbackUrl=%2Fstore%2Ffree-gifts" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#f59e0b,#f97316)", color: "#fff", fontWeight: 900, fontSize: 15, textDecoration: "none" }}>
+          <a href="/login?callbackUrl=%2Fstore%2Ffree-gifts" style={{ display: "inline-block", padding: "13px 30px", borderRadius: 999, background: G.primaryBtn, color: "#fff", fontWeight: 900, fontSize: 15, textDecoration: "none", boxShadow: "0 8px 22px rgba(224,21,111,.3)" }}>
             {t("🔑 تسجيل الدخول", "🔑 Sign In")}
           </a>
-          <a href="/register?callbackUrl=%2Fstore%2Ffree-gifts" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 12, border: "1px solid rgba(255,255,255,.2)", color: "#e5e7eb", fontWeight: 700, fontSize: 15, textDecoration: "none" }}>
+          <a href="/register?callbackUrl=%2Fstore%2Ffree-gifts" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 999, border: `1.5px solid ${G.border}`, background: G.cardSoft, color: G.pinkText, fontWeight: 800, fontSize: 15, textDecoration: "none" }}>
             {t("إنشاء حساب جديد", "Create Account")}
           </a>
         </div>
@@ -225,11 +230,11 @@ export function StoreFreeGiftsGame() {
   );
 
   if (error) return (
-    <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ textAlign: "center", color: "#fca5a5", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+    <div style={{ minHeight: "100svh", background: G.pageBg, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ textAlign: "center", color: G.danger, fontFamily: G.font, fontWeight: 700 }}>
         <div style={{ fontSize: 36, marginBottom: 12 }}>⚠️</div>
         <p>{error}</p>
-        <button onClick={() => { setError(null); setLoading(true); void loadGame(); }} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+        <button onClick={() => { setError(null); setLoading(true); void loadGame(); }} style={{ marginTop: 16, padding: "10px 24px", borderRadius: 10, border: "none", background: G.primaryBtn, color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: G.font }}>
           {t("أعيدي المحاولة", "Try again")}
         </button>
       </div>
@@ -245,24 +250,24 @@ export function StoreFreeGiftsGame() {
       ? until.toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "long", year: "numeric" })
       : null;
     return (
-      <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(160deg,#1a0010 0%,#2d0520 40%,#1a000c 100%)" }}>
-        <div style={{ textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)", maxWidth: 360 }}>
-          <div style={{ fontSize: 72, marginBottom: 16 }}>⏳</div>
-          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fbbf24", marginBottom: 12 }}>
+      <div style={{ minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: G.pageBg }}>
+        <div style={{ textAlign: "center", fontFamily: G.font, maxWidth: 380, width: "100%", background: G.card, border: `1px solid ${G.border}`, borderRadius: 24, padding: "26px 22px", boxShadow: G.shadow }}>
+          <div style={{ fontSize: 56, marginBottom: 10 }}>⏳</div>
+          <h2 style={{ fontSize: 20, fontWeight: 900, color: G.text, marginBottom: 12 }}>
             {t("لقد استخدمتِ اللعبة مسبقاً", "You've already played the game")}
           </h2>
-          <p style={{ color: "rgba(255,255,255,.7)", fontSize: 14, lineHeight: 1.7, marginBottom: 8 }}>
+          <p style={{ color: G.sub, fontSize: 14, lineHeight: 1.7, marginBottom: 8 }}>
             {t(
               "يمكنك المشاركة مرة واحدة كل 30 يوماً فقط. شكراً لتسوقك معنا!",
               "You can participate once every 30 days. Thank you for shopping with us!",
             )}
           </p>
           {untilStr && (
-            <p style={{ color: "#E0156F", fontWeight: 700, fontSize: 13, marginBottom: 24 }}>
+            <p style={{ color: G.pinkText, fontWeight: 800, fontSize: 13, marginBottom: 22 }}>
               {t(`يمكنك اللعب مجدداً في: ${untilStr}`, `You can play again on: ${untilStr}`)}
             </p>
           )}
-          <a href="/?page=shop" style={{ display: "inline-block", padding: "12px 32px", borderRadius: 12, background: "linear-gradient(135deg,#E0156F,#c2185b)", color: "#fff", fontSize: 14, fontWeight: 900, textDecoration: "none" }}>
+          <a href="/?page=shop" style={{ display: "inline-block", padding: "13px 32px", borderRadius: 999, background: G.primaryBtn, color: "#fff", fontSize: 14, fontWeight: 900, textDecoration: "none" }}>
             {t("تصفحي المتجر 🛍️", "Browse the Store 🛍️")}
           </a>
         </div>
@@ -272,19 +277,19 @@ export function StoreFreeGiftsGame() {
 
   // ── Confirmed screen ──
   if (confirmed) return (
-    <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+    <div style={{ minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: G.pageBg }}>
       <StoreConfettiLayer active={showConfetti} />
-      <div style={{ textAlign: "center", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
-        <div style={{ fontSize: 72, marginBottom: 16 }}>🎉</div>
-        <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", marginBottom: 8 }}>{t("تم تأكيد هداياك!", "Your gifts are confirmed!")}</h2>
-        <p style={{ color: "rgba(255,255,255,.6)", fontSize: 14, maxWidth: 300, margin: "0 auto 24px" }}>
+      <div style={{ textAlign: "center", fontFamily: G.font, maxWidth: 400, width: "100%", background: G.card, border: `1px solid ${G.border}`, borderRadius: 24, padding: "18px 22px 26px", boxShadow: G.shadow }}>
+        <FittyMascot state="fit_success" size="sm" />
+        <h2 style={{ fontSize: 22, fontWeight: 900, color: G.text, margin: "10px 0 8px" }}>{t("تم تأكيد هداياك!", "Your gifts are confirmed!")}</h2>
+        <p style={{ color: G.sub, fontSize: 14, maxWidth: 300, margin: "0 auto 22px", lineHeight: 1.7 }}>
           {t("تمت إضافة هداياك لسلة التسوق — اضغطي لاستكمال طلبك", "Your gifts have been added to your cart — tap to complete your order")}
         </p>
-        <a href="/?page=cart" style={{ display: "inline-block", padding: "13px 36px", borderRadius: 12, background: "linear-gradient(135deg,#E0156F,#c2185b)", color: "#fff", fontSize: 15, fontWeight: 900, textDecoration: "none", marginBottom: 12 }}>
+        <a href="/?page=cart" style={{ display: "inline-block", padding: "14px 38px", borderRadius: 999, background: G.primaryBtn, color: "#fff", fontSize: 15, fontWeight: 900, textDecoration: "none", marginBottom: 12, boxShadow: "0 8px 22px rgba(224,21,111,.3)" }}>
           {t("عرض السلة 🛒", "View Cart 🛒")}
         </a>
         <br />
-        <a href="/?page=shop" style={{ display: "inline-block", padding: "10px 28px", borderRadius: 10, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.15)", color: "rgba(255,255,255,.7)", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>
+        <a href="/?page=shop" style={{ display: "inline-block", padding: "10px 28px", borderRadius: 999, background: G.cardSoft, border: `1px solid ${G.border}`, color: G.pinkText, fontSize: 13, fontWeight: 800, textDecoration: "none" }}>
           {t("متابعة التسوق", "Continue Shopping")}
         </a>
       </div>
@@ -292,7 +297,7 @@ export function StoreFreeGiftsGame() {
   );
 
   return (
-    <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden", background: "linear-gradient(160deg,#1a0010 0%,#2d0520 40%,#1a000c 100%)" }}>
+    <div style={{ position: "relative", minHeight: "100svh", overflow: "hidden", background: G.pageBg, color: G.text }}>
       <StoreFloatingGiftsBackground />
       <StoreConfettiLayer active={showConfetti} />
       {showRules && <StoreGiftRulesModal onClose={() => setShowRules(false)} />}
@@ -306,25 +311,27 @@ export function StoreFreeGiftsGame() {
         <StoreGiftStepProgress step={game.step} />
 
         {/* Content */}
-        <div style={{ padding: "16px 16px 0" }}>
+        <div style={{ padding: "4px 16px 0" }}>
 
           {/* ─── STEP 1: Spin — Game Stage (wheel + mascot) ─── */}
           {game.step === 1 && (
             <>
               <style>{`
-                @media (min-width: 640px) {
-                  .fzgs-stage { flex-direction: row !important; align-items: center !important; }
-                  .fzgs-bear  { order: 2; }
-                  .fzgs-wheel { order: 1; flex: 1; }
+                /* Phone: Fitty is small beside her speech bubble, and the wheel is sized to the screen height
+                   so the wheel and its button are visible without scrolling. */
+                .fzgs-stage{display:flex;flex-direction:column;align-items:center;gap:6px;}
+                .fzgs-wheel{width:100%;display:flex;justify-content:center;--psw-size:min(84vw,400px,calc(100svh - 360px));}
+                .fzgs-mob{display:block;} .fzgs-desk{display:none;}
+                @media (min-width: 760px) {
+                  .fzgs-stage{flex-direction:row;justify-content:center;gap:28px;}
+                  .fzgs-wheel{width:auto;--psw-size:min(440px,calc(100svh - 260px));}
+                  .fzgs-mob{display:none;} .fzgs-desk{display:block;}
                 }
               `}</style>
-              <div className="fzgs-stage" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:12 }}>
-                {/* Mascot — mobile: above wheel; desktop: right of wheel */}
-                <div className="fzgs-bear" style={{ flexShrink:0 }}>
-                  <FittyMascot state={mascotState} size="md" />
-                </div>
-                {/* Wheel */}
-                <div className="fzgs-wheel" style={{ width:"100%" }}>
+              <div className="fzgs-stage">
+                <div className="fzgs-mob"><FittyMascot state={mascotState} size="xs" layout="row" /></div>
+                <div className="fzgs-desk" style={{ order: 2 }}><FittyMascot state={mascotState} size="lg" /></div>
+                <div className="fzgs-wheel">
                   <PremiumSpinWheel
                     segments={game.wheelSegments}
                     onSpin={handleSpin}
@@ -339,7 +346,7 @@ export function StoreFreeGiftsGame() {
           {/* Mascot mini — steps 2 & 3 */}
           {game.step >= 2 && !showBonusChest && (
             <div style={{ display:"flex", justifyContent:"center", marginBottom: 4 }}>
-              <FittyMascot state={mascotState} size="sm" />
+              <FittyMascot state={mascotState} size="xs" layout="row" />
             </div>
           )}
 
@@ -370,12 +377,13 @@ export function StoreFreeGiftsGame() {
               {game.spinResult && (
                 <div style={{
                   display: "flex", alignItems: "center", gap: 10,
-                  background: "rgba(251,191,36,.08)",
-                  border: "1px solid rgba(251,191,36,.2)",
+                  background: G.card,
+                  border: `1px solid ${G.border}`,
+                  boxShadow: G.shadow,
                   borderRadius: 12, padding: "10px 14px", marginBottom: 16,
                 }}>
                   <span style={{ fontSize: 20 }}>🏆</span>
-                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#fde68a", fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: G.text, fontFamily: G.font }}>
                     {t("مكافأتك:", "Your reward:")} {lang === "en" && game.spinResult.labelEn ? game.spinResult.labelEn : game.spinResult.labelAr}
                   </p>
                 </div>

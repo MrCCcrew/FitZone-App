@@ -1,5 +1,6 @@
 "use client";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const CSS = `
 @keyframes srm-in {
@@ -7,8 +8,8 @@ const CSS = `
   to{transform:scale(1) translateY(0);opacity:1}
 }
 @keyframes srm-glow {
-  0%,100%{box-shadow:0 0 30px rgba(251,191,36,.3)}
-  50%{box-shadow:0 0 60px rgba(251,191,36,.7),0 0 100px rgba(249,115,22,.4)}
+  0%,100%{box-shadow:0 20px 50px rgba(176,16,90,.18)}
+  50%{box-shadow:0 20px 60px rgba(224,21,111,.32)}
 }
 @keyframes srm-crown {
   0%,100%{transform:translateY(0) rotate(-5deg)}
@@ -42,14 +43,14 @@ export function StoreRewardResultModal({
   return (
     <>
       <style>{CSS}</style>
-      <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.75)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ position: "fixed", inset: 0, background: G.overlay, backdropFilter: "blur(6px)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
         <div
           className="srm-card"
           style={{
-            background: "linear-gradient(145deg,#1a0030,#0d001a)",
-            border: "1.5px solid rgba(251,191,36,.4)",
+            background: G.card,
+            border: `1px solid ${G.border}`,
             borderRadius: 24,
-            padding: "40px 32px",
+            padding: "32px 26px 26px",
             maxWidth: 340,
             width: "100%",
             textAlign: "center",
@@ -59,34 +60,34 @@ export function StoreRewardResultModal({
           <div className="srm-crown" style={{ fontSize: 48, marginBottom: 8, animation: "srm-crown 2s ease-in-out infinite" }}>
             {REWARD_ICONS[reward.type] ?? "🎁"}
           </div>
-          <div style={{ fontSize: 18, letterSpacing: 6, color: "#fbbf24", marginBottom: 16 }}>★ ★ ★</div>
-          <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fbbf24", marginBottom: 8, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <div style={{ fontSize: 16, letterSpacing: 6, color: G.pink, marginBottom: 12 }}>★ ★ ★</div>
+          <h2 style={{ fontSize: 24, fontWeight: 900, color: G.text, marginBottom: 6, fontFamily: G.font }}>
             {t("مبروك! 🎉", "Congrats! 🎉")}
           </h2>
-          <p style={{ fontSize: 16, color: "#fff", fontWeight: 700, marginBottom: 6, fontFamily: "var(--fz-font, Cairo, sans-serif)" }}>
+          <p style={{ fontSize: 15, color: G.sub, fontWeight: 700, marginBottom: 10, fontFamily: G.font }}>
             {t("حصلتِ على:", "You won:")}
           </p>
           <div style={{
-            background: "rgba(251,191,36,.12)",
-            border: "1px solid rgba(251,191,36,.3)",
+            background: G.blush,
+            border: `1px solid ${G.border}`,
             borderRadius: 12,
             padding: "10px 20px",
             marginBottom: 28,
             fontSize: 18,
             fontWeight: 900,
-            color: "#fde68a",
-            fontFamily: "var(--fz-font, Cairo, sans-serif)",
+            color: G.pinkText,
+            fontFamily: G.font,
           }}>
             {label}
           </div>
           <button
             onClick={onNext}
             style={{
-              width: "100%", padding: "14px", borderRadius: 12,
-              border: "none", background: "linear-gradient(135deg,#f59e0b,#f97316)",
+              width: "100%", padding: "14px", borderRadius: 999,
+              border: "none", background: G.primaryBtn,
               color: "#fff", fontSize: 16, fontWeight: 900,
               cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)",
-              boxShadow: "0 6px 24px rgba(249,115,22,.45)",
+              boxShadow: "0 8px 22px rgba(224,21,111,.32)",
             }}
           >
             {t("كمّلي للخطوة التالية ←", "Continue to next step →")}

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/language";
+import { G } from "./gameTheme";
 
 const SESSION_KEY = "fitzone-gift-game-popup-dismissed";
 
@@ -10,8 +11,8 @@ const CSS = `
   to{opacity:1;transform:translateY(0) scale(1)}
 }
 @keyframes sgep-gift-bounce {
-  0%,100%{transform:translateY(0) rotate(-4deg)}
-  50%{transform:translateY(-10px) rotate(4deg)}
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
 }
 @keyframes sgep-shine {
   0%{background-position:-200% center}
@@ -70,7 +71,7 @@ export function StoreGiftGameEntryPopup() {
         onClick={dismiss}
         style={{
           position: "fixed", inset: 0,
-          background: "rgba(0,0,0,.6)",
+          background: "rgba(43,15,30,.45)",
           backdropFilter: "blur(4px)",
           zIndex: 1200,
           display: "flex", alignItems: "flex-end", justifyContent: "center",
@@ -82,8 +83,9 @@ export function StoreGiftGameEntryPopup() {
           onClick={e => e.stopPropagation()}
           style={{
             width: "100%", maxWidth: 420,
-            background: "linear-gradient(145deg,#1a0030,#0d001a)",
-            border: "1.5px solid rgba(224,21,111,.4)",
+            background: "#FFFFFF",
+            border: `1px solid ${G.border}`,
+            boxShadow: "0 -10px 40px rgba(176,16,90,.18)",
             borderRadius: "24px 24px 20px 20px",
             padding: "28px 24px 24px",
             animation: "sgep-in .45s cubic-bezier(.4,0,.2,1) both",
@@ -99,24 +101,26 @@ export function StoreGiftGameEntryPopup() {
             animation: "sgep-shine 2s linear infinite",
           }} />
 
-          <div className="sgep-gift" style={{
-            fontSize: 62, textAlign: "center", marginBottom: 12,
-            animation: "sgep-gift-bounce 2s ease-in-out infinite",
-            display: "block",
-          }}>
-            🎁
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="sgep-gift"
+              src="/game/fitty/fitty-hijab-idle.webp"
+              alt={t("فيتي", "Fitty")}
+              style={{ height: 150, width: "auto", animation: "sgep-gift-bounce 2.4s ease-in-out infinite", filter: "drop-shadow(0 10px 16px rgba(122,16,72,.25))" }}
+            />
           </div>
 
           <h2 style={{
             textAlign: "center", fontSize: 20, fontWeight: 900,
-            color: "#fbbf24", margin: "0 0 8px",
+            color: G.text, margin: "0 0 8px",
             fontFamily: "var(--fz-font, Cairo, sans-serif)",
           }}>
             {t("عندك هدايا مجانية في انتظارك!", "You have free gifts waiting for you!")}
           </h2>
           <p style={{
             textAlign: "center", fontSize: 14,
-            color: "rgba(255,255,255,.65)", margin: "0 0 24px",
+            color: G.sub, margin: "0 0 22px",
             fontFamily: "var(--fz-font, Cairo, sans-serif)", lineHeight: 1.7,
           }}>
             {t("العبي عجلة الحظ، اختاري كارت، وخدي منتجات مجانية مع طلبك 🎰", "Spin the wheel, pick a card, and get free products with your order 🎰")}
@@ -126,8 +130,8 @@ export function StoreGiftGameEntryPopup() {
             onClick={goPlay}
             style={{
               width: "100%", padding: "14px",
-              borderRadius: 14, border: "none",
-              background: "linear-gradient(135deg,#E0156F,#c2185b)",
+              borderRadius: 999, border: "none",
+              background: G.primaryBtn,
               color: "#fff", fontSize: 16, fontWeight: 900,
               cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)",
               boxShadow: "0 6px 24px rgba(224,21,111,.45)",
@@ -141,9 +145,9 @@ export function StoreGiftGameEntryPopup() {
             onClick={dismiss}
             style={{
               width: "100%", padding: "10px",
-              borderRadius: 12, border: "1px solid rgba(255,255,255,.1)",
+              borderRadius: 999, border: `1px solid ${G.border}`,
               background: "transparent",
-              color: "rgba(255,255,255,.4)", fontSize: 13,
+              color: G.pinkText, fontSize: 13, fontWeight: 700,
               cursor: "pointer", fontFamily: "var(--fz-font, Cairo, sans-serif)",
             }}
           >
