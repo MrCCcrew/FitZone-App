@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   const limit = 25;
 
   const dbx = db as any;
-  const where = statusFilter !== "all" ? { status: statusFilter } : {};
+  const ALLOWED = new Set(["pending", "earned", "claimed", "cancelled"]);
+  const where = ALLOWED.has(statusFilter) ? { status: statusFilter } : {};
 
   const [claims, total] = await Promise.all([
     dbx.storeGiftCampaignClaim.findMany({
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
       take: limit,
       include: {
         user: { select: { id: true, name: true, email: true } },
-        storeOrder: { select: { id: true, status: true, total: true } },
+        storeOrder: { select: { id: true, status: true, total: true, subtotal: true, createdAt: true } },
       },
     }),
     dbx.storeGiftCampaignClaim.count({ where }),

@@ -96,7 +96,23 @@ async function tryGrantStoreGiftCampaign(
       return;
     }
 
+    // "New store customers only": no earlier store sale for this customer.
+    if (settings.onlyForNewStoreCustomers) {
+      const earlier = await db.order.count({
+        where: {
+          userId,
+          businessUnit: "store",
+          id: { not: order.id },
+          OR: [{ confirmedAt: { not: null } }, { status: "delivered" }],
+        },
+      });
+      if (earlier > 0) return;
+    }
+
+    // The gift waits for this order: nothing is given until the order is done,
+    // and it is cancelled if the order is cancelled (see store-gift-claim-settlement).
     await grantStoreGiftClaimAtomic({
+      deferUntilOrderDone: true,
       userId,
       storeOrderId: order.id,
       source:
@@ -325,6 +341,24 @@ export async function POST(req: Request) {
       const itemPrice = product.vatEnabled ? Math.round(product.price * (1 + VAT_RATE) * 100) / 100 : product.price;
       return sum + itemPrice * item.quantity;
     }, 0);
+
+    // Game gifts need the minimum cart the admin set (counted without the free gifts).
+    if (gameSessionId) {
+      const { getGameSettings } = await import("@/lib/store-free-gifts-game-settings");
+      const gameMin = Number((await getGameSettings()).minStoreCartSubtotal ?? 0);
+      if (gameMin > 0 && subtotal < gameMin) {
+        if (items.some((item) => giftProductIds.has(item.productId))) {
+          return NextResponse.json(
+            { error: `هدايا اللعبة بتنزل مع طلب بقيمة ${gameMin.toLocaleString("ar-EG")} ج.م أو أكتر (من غير الهدايا). كمّلي سلتك أو احذفي الهدايا.` },
+            { status: 400 },
+          );
+        }
+        // No gift in this cart: keep the game for a bigger order, give nothing now.
+        gameDiscount = 0;
+        gameFreeShipping = false;
+        gameSessionId = null;
+      }
+    }
 
     // Resolve game discount (% off non-gift subtotal)
     const gameDiscountAmount = gameDiscount > 0

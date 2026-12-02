@@ -1,699 +1,361 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
 
-// ── Sessions Log ──────────────────────────────────────────────────────────────
-type SessionRow = {
-  id: string;
-  status: string;
-  spinRewardType: string | null;
-  spinRewardValue: number | null;
-  selectedProductIds: string;
-  giftSlotsCount: number | null;
-  createdAt: string;
-  confirmedAt: string | null;
-  user: { id: string; name: string | null; email: string | null } | null;
-  storeOrder: { id: string; status: string; total: number } | null;
-};
-
-const SESSION_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  active:   { label: "لعب ولم يكمل",        color: "#f59e0b" },
-  confirmed_no_order: { label: "كسب / بانتظار الطلب", color: "#6366f1" },
-  confirmed_with_order: { label: "تم استلام الهدية", color: "#10b981" },
-  expired:  { label: "انتهت المدة",           color: "#6b7280" },
-};
-
-function sessionDisplayStatus(row: SessionRow) {
-  if (row.status === "confirmed") return row.storeOrder ? "confirmed_with_order" : "confirmed_no_order";
-  return row.status;
-}
-
-const FILTER_TABS = [
-  { key: "all",      label: "الكل" },
-  { key: "active",   label: "لعب ولم يكمل" },
-  { key: "confirmed_no_order", label: "كسب / بانتظار الطلب", apiValue: "confirmed" },
-  { key: "confirmed_with_order", label: "تم استلام الهدية", apiValue: "confirmed" },
-  { key: "expired",  label: "انتهت المدة" },
-];
-
-type ActionPanel = {
-  id: string;
-  label: string;
-  type: "cancel" | "delete";
-  mode: "immediate" | "date";
-  date: string;
-};
-
-// Returns tomorrow's date as YYYY-MM-DD
-function defaultDate() {
-  const d = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  return d.toISOString().split("T")[0];
-}
-
-function GameSessionsLog() {
-  const [filterKey, setFilterKey] = useState("all");
-  const [page, setPage]           = useState(1);
-  const [data, setData]           = useState<{ sessions: SessionRow[]; total: number } | null>(null);
-  const [loading, setLoading]     = useState(false);
-  const [actioning, setActioning] = useState<string | null>(null);
-  const [panel, setPanel]         = useState<ActionPanel | null>(null);
-
-  const fetchSessions = async (fk: string, pg: number) => {
-    setLoading(true);
-    try {
-      const tab = FILTER_TABS.find(t => t.key === fk);
-      const apiStatus = tab && "apiValue" in tab ? tab.apiValue : (fk === "all" ? "" : fk);
-      const qs = new URLSearchParams({ page: String(pg), ...(apiStatus ? { status: apiStatus } : {}) });
-      const res = await fetch(`/api/admin/store-free-gifts-game/sessions?${qs.toString()}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const d = await res.json() as { sessions: SessionRow[]; total: number };
-      if (fk === "confirmed_no_order") d.sessions = d.sessions.filter(s => s.status === "confirmed" && !s.storeOrder);
-      if (fk === "confirmed_with_order") d.sessions = d.sessions.filter(s => s.status === "confirmed" && !!s.storeOrder);
-      setData(d);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { void fetchSessions(filterKey, page); }, [filterKey, page]);
-
-  const submitPanel = async () => {
-    if (!panel) return;
-    const nextPlayableAt = panel.mode === "immediate" ? null : new Date(panel.date).toISOString();
-    setActioning(panel.id);
-    setPanel(null);
-
-    if (panel.type === "cancel") {
-      await fetch(`/api/admin/store-free-gifts-game/sessions/${panel.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nextPlayableAt }),
-      }).catch(() => {});
-    } else {
-      const qs = nextPlayableAt ? `?nextPlayableAt=${encodeURIComponent(nextPlayableAt)}` : "";
-      await fetch(`/api/admin/store-free-gifts-game/sessions/${panel.id}${qs}`, { method: "DELETE" }).catch(() => {});
-    }
-    setActioning(null);
-    void fetchSessions(filterKey, page);
-  };
-
-  const totalPages = data ? Math.ceil(data.total / 25) : 1;
-
-  return (
-    <div style={{ marginTop: 32, background: "rgba(255,255,255,.04)", borderRadius: 16, padding: 20 }}>
-      <h3 style={{ color: "#f59e0b", fontWeight: 900, fontSize: 15, marginBottom: 14 }}>📋 سجل جلسات اللعبة</h3>
-
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
-        {FILTER_TABS.map(tab => (
-          <button key={tab.key} onClick={() => { setFilterKey(tab.key); setPage(1); }}
-            style={{ padding: "5px 12px", borderRadius: 20, border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer",
-              background: filterKey === tab.key ? "#f59e0b" : "rgba(255,255,255,.1)",
-              color: filterKey === tab.key ? "#000" : "#ccc" }}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {loading && <p style={{ color: "#9ca3af", fontSize: 13 }}>جارٍ التحميل…</p>}
-
-      {!loading && data && (
-        <>
-          {data.sessions.length === 0
-            ? <p style={{ color: "#6b7280", fontSize: 13 }}>لا توجد جلسات لهذا الفلتر.</p>
-            : (
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                  <thead>
-                    <tr style={{ color: "#9ca3af", borderBottom: "1px solid rgba(255,255,255,.08)" }}>
-                      {["العميل", "المكافأة", "المنتجات", "الحالة", "التاريخ", "الطلب", "إجراء"].map(h => (
-                        <th key={h} style={{ padding: "6px 8px", textAlign: "right", fontWeight: 700 }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.sessions.map(row => {
-                      const ds = sessionDisplayStatus(row);
-                      const statusInfo = SESSION_STATUS_LABELS[ds] ?? { label: ds, color: "#9ca3af" };
-                      let productCount = 0;
-                      try { productCount = (JSON.parse(row.selectedProductIds) as string[]).length; } catch { productCount = 0; }
-                      const busy = actioning === row.id;
-                      const canCancel = row.status === "confirmed" && !row.storeOrder;
-                      return (
-                        <tr key={row.id} style={{ borderBottom: "1px solid rgba(255,255,255,.05)", opacity: busy ? 0.5 : 1 }}>
-                          <td style={{ padding: "7px 8px", color: "#e5e7eb" }}>
-                            <div style={{ fontWeight: 700, fontSize: 12 }}>{row.user?.name ?? "—"}</div>
-                            <div style={{ color: "#9ca3af", fontSize: 11 }}>{row.user?.email ?? row.id.slice(-8)}</div>
-                          </td>
-                          <td style={{ padding: "7px 8px", color: "#f3f4f6" }}>
-                            {row.spinRewardType ?? "—"}
-                            {row.spinRewardValue ? <span style={{ color: "#9ca3af" }}> ({row.spinRewardValue})</span> : null}
-                          </td>
-                          <td style={{ padding: "7px 8px", color: "#d1d5db" }}>
-                            {productCount > 0 ? `${productCount} منتج (مجموع ${row.giftSlotsCount ?? 1})` : `مجموع ${row.giftSlotsCount ?? 1}`}
-                          </td>
-                          <td style={{ padding: "7px 8px" }}>
-                            <span style={{ background: statusInfo.color + "22", color: statusInfo.color, padding: "2px 8px", borderRadius: 10, fontWeight: 700, fontSize: 11 }}>
-                              {statusInfo.label}
-                            </span>
-                          </td>
-                          <td style={{ padding: "7px 8px", color: "#9ca3af", fontSize: 11 }}>
-                            {new Date(row.createdAt).toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit", year: "numeric" })}
-                          </td>
-                          <td style={{ padding: "7px 8px", color: "#d1d5db" }}>
-                            {row.storeOrder
-                              ? <span style={{ background: "#10b98122", color: "#10b981", padding: "2px 6px", borderRadius: 8, fontSize: 11 }}>
-                                  #{row.storeOrder.id.slice(-6).toUpperCase()}
-                                </span>
-                              : <span style={{ color: "#6b7280", fontSize: 11 }}>—</span>}
-                          </td>
-                          <td style={{ padding: "7px 8px" }}>
-                            <div style={{ display: "flex", gap: 4 }}>
-                              {canCancel && (
-                                <button onClick={() => setPanel({ id: row.id, label: row.user?.name ?? row.id.slice(-8), type: "cancel", mode: "immediate", date: defaultDate() })} disabled={busy}
-                                  style={{ padding: "3px 8px", borderRadius: 6, border: "none", background: "#f59e0b22", color: "#f59e0b", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                                  إلغاء الهدية
-                                </button>
-                              )}
-                              <button onClick={() => setPanel({ id: row.id, label: row.user?.name ?? row.id.slice(-8), type: "delete", mode: "immediate", date: defaultDate() })} disabled={busy}
-                                style={{ padding: "3px 8px", borderRadius: 6, border: "none", background: "#ef444422", color: "#ef4444", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                                حذف
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-          {/* Action panel */}
-          {panel && (
-            <div style={{ marginTop: 12, background: "rgba(0,0,0,.4)", border: `1px solid ${panel.type === "cancel" ? "#f59e0b55" : "#ef444455"}`, borderRadius: 12, padding: 16 }}>
-              <p style={{ color: "#e5e7eb", fontWeight: 700, fontSize: 13, marginBottom: 10 }}>
-                {panel.type === "cancel" ? "🚫 إلغاء هدية:" : "🗑️ حذف سجل:"} <span style={{ color: "#f3f4f6" }}>{panel.label}</span>
-              </p>
-
-              <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 8 }}>
-                {panel.type === "cancel"
-                  ? "بعد الإلغاء، متى يُسمح للعميل بالدخول مرة أخرى؟"
-                  : "هل تريد تقييد العميل بعد الحذف؟"}
-              </p>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-                  <input type="radio" checked={panel.mode === "immediate"} onChange={() => setPanel(p => p ? { ...p, mode: "immediate" } : p)} />
-                  <span style={{ color: "#d1d5db", fontSize: 12 }}>
-                    {panel.type === "cancel" ? "السماح باللعب فوراً" : "لا، اسمح له باللعب بشكل طبيعي"}
-                  </span>
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-                  <input type="radio" checked={panel.mode === "date"} onChange={() => setPanel(p => p ? { ...p, mode: "date" } : p)} />
-                  <span style={{ color: "#d1d5db", fontSize: 12 }}>السماح فقط بعد تاريخ:</span>
-                  <input type="date" value={panel.date} disabled={panel.mode !== "date"}
-                    onChange={e => setPanel(p => p ? { ...p, date: e.target.value } : p)}
-                    style={{ background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.15)", borderRadius: 6, padding: "2px 8px", color: "#f3f4f6", fontSize: 11 }} />
-                </label>
-              </div>
-
-              <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => void submitPanel()}
-                  style={{ padding: "6px 16px", borderRadius: 8, border: "none", fontWeight: 700, fontSize: 12, cursor: "pointer",
-                    background: panel.type === "cancel" ? "#f59e0b" : "#ef4444", color: "#fff" }}>
-                  {panel.type === "cancel" ? "تأكيد الإلغاء" : "تأكيد الحذف"}
-                </button>
-                <button onClick={() => setPanel(null)}
-                  style={{ padding: "6px 16px", borderRadius: 8, border: "1px solid rgba(255,255,255,.15)", background: "transparent", color: "#9ca3af", fontSize: 12, cursor: "pointer" }}>
-                  رجوع
-                </button>
-              </div>
-            </div>
-          )}
-
-          {totalPages > 1 && (
-            <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 12 }}>
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                style={{ padding: "4px 12px", borderRadius: 8, border: "none", background: "rgba(255,255,255,.1)", color: "#ccc", cursor: page === 1 ? "not-allowed" : "pointer", opacity: page === 1 ? .4 : 1 }}>
-                ← السابق
-              </button>
-              <span style={{ color: "#9ca3af", fontSize: 12, lineHeight: "28px" }}>{page} / {totalPages}</span>
-              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                style={{ padding: "4px 12px", borderRadius: 8, border: "none", background: "rgba(255,255,255,.1)", color: "#ccc", cursor: page === totalPages ? "not-allowed" : "pointer", opacity: page === totalPages ? .4 : 1 }}>
-                التالي →
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-// ─────────────────────────────────────────────────────────────────────────────
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, ArrowDown, ArrowUp, Dices, Gift, ListChecks, Plus, Settings2, Trash2 } from "lucide-react";
+import {
+  card, input, label, hint, cairoDateTime, money,
+  Switch, ToggleRow, Section, Stat, SaveBar, ProductPicker, MultiProductPicker, Pager, ORDER_STATUS_AR, type AdminProduct,
+} from "./gift-admin-ui";
 
 type RewardPoolItem = {
-  id: string;
-  type: string;
-  icon: string;
-  labelAr: string;
-  labelEn: string;
-  value: number;
-  weight: number;
-  active: boolean;
-  productId?: string;
+  id: string; type: string; icon: string; labelAr: string; labelEn: string;
+  value: number; weight: number; active: boolean; productId?: string;
 };
-
-type AdminProduct = { id: string; name: string; images?: string[] | null };
-
-function getThumb(images: string[] | null | undefined): string | null {
-  if (!images || images.length === 0) return null;
-  return images[0] ?? null;
-}
-
-const PICKER_BASE: React.CSSProperties = {
-  padding: "7px 10px", borderRadius: 8,
-  border: "1px solid rgba(255,255,255,.12)",
-  background: "rgba(255,255,255,.05)",
-  color: "#fff", fontSize: 13,
-  fontFamily: "inherit", width: "100%", boxSizing: "border-box",
-};
-
-function ProductPicker({ products, value, onChange }: {
-  products: AdminProduct[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
-  const selected = products.find(p => p.id === value);
-  const filtered = q ? products.filter(p => p.name.includes(q)) : products;
-
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
-
-  return (
-    <div ref={ref} style={{ position: "relative", width: "100%" }}>
-      <button type="button" onClick={() => setOpen(v => !v)}
-        style={{ ...PICKER_BASE, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-        {selected ? (
-          <>
-            {getThumb(selected.images)
-              ? <img src={getThumb(selected.images)!} style={{ width: 26, height: 26, borderRadius: 5, objectFit: "cover", flexShrink: 0 }} />
-              : <span style={{ width: 26, height: 26, borderRadius: 5, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0 }}>🛍️</span>
-            }
-            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{selected.name}</span>
-          </>
-        ) : <span style={{ flex: 1, color: "rgba(255,255,255,.3)" }}>— اختر منتجًا —</span>}
-        <span style={{ color: "rgba(255,255,255,.4)", fontSize: 10, flexShrink: 0 }}>▾</span>
-      </button>
-
-      {open && (
-        <div style={{
-          position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0,
-          background: "#1e0015", border: "1px solid rgba(255,255,255,.15)",
-          borderRadius: 10, zIndex: 300, maxHeight: 240, overflowY: "auto",
-          boxShadow: "0 8px 24px rgba(0,0,0,.7)",
-        }}>
-          <div style={{ padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,.08)", position: "sticky", top: 0, background: "#1e0015" }}>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="بحث..."
-              style={{ ...PICKER_BASE, padding: "5px 8px", fontSize: 12 }}
-              onClick={e => e.stopPropagation()} autoFocus />
-          </div>
-          <div onClick={() => { onChange(""); setOpen(false); setQ(""); }}
-            style={{ padding: "8px 12px", cursor: "pointer", color: "rgba(255,255,255,.35)", fontSize: 11, borderBottom: "1px solid rgba(255,255,255,.06)" }}>
-            — بدون منتج محدد —
-          </div>
-          {filtered.map(p => {
-            const thumb = getThumb(p.images);
-            return (
-              <div key={p.id} onClick={() => { onChange(p.id); setOpen(false); setQ(""); }}
-                style={{
-                  display: "flex", alignItems: "center", gap: 10, padding: "7px 12px",
-                  cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,.04)",
-                  background: value === p.id ? "rgba(251,191,36,.1)" : "transparent",
-                }}>
-                {thumb
-                  ? <img src={thumb} style={{ width: 38, height: 38, borderRadius: 7, objectFit: "cover", flexShrink: 0 }} />
-                  : <div style={{ width: 38, height: 38, borderRadius: 7, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>🛍️</div>
-                }
-                <span style={{ flex: 1, fontSize: 12, color: "#fff", lineHeight: 1.3 }}>{p.name}</span>
-                {value === p.id && <span style={{ color: "#fbbf24", fontSize: 13, flexShrink: 0 }}>✓</span>}
-              </div>
-            );
-          })}
-          {filtered.length === 0 && (
-            <div style={{ padding: 14, textAlign: "center", color: "rgba(255,255,255,.3)", fontSize: 12 }}>لا توجد نتائج</div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const REWARD_TYPES = [
-  { value: "free_product",  label: "منتج مجاني" },
-  { value: "points",        label: "فيتزونات" },
-  { value: "discount",      label: "خصم" },
-  { value: "free_shipping", label: "شحن مجاني" },
-  { value: "bonus_chest",   label: "صندوق بونص" },
-  { value: "wallet",        label: "رصيد محفظة" },
-  { value: "custom_gift",   label: "هدية مخصصة" },
-];
 
 type Settings = {
   gameEnabled: boolean;
-  freeGiftSlotsCount: number;
+  maxSpinsPerUser: number;
   maxCardPicksPerUser: number;
+  freeGiftSlotsCount: number;
+  allowBonusChest: boolean;
+  requireInviteForBonus: boolean;
   requiredInvites: number;
+  minStoreCartSubtotal: number;
+  eligibleGiftProductIds: string[];
   sessionDurationMinutes: number;
+  showCountdown: boolean;
   rewardsPool: RewardPoolItem[];
 };
 
-const DEFAULT_SETTINGS: Settings = {
-  gameEnabled: false,
-  freeGiftSlotsCount: 3,
-  maxCardPicksPerUser: 1,
-  requiredInvites: 3,
-  sessionDurationMinutes: 1440,
-  rewardsPool: [],
-};
+type Stats = { totalSessions: number; confirmedSessions: number; withOrder?: number; last7Days?: number };
 
-const QUICK_ICONS = ["🎁","⭐","🚚","🪙","💎","🏆","🎀","💳","🎉","🛍️","💝","🎊","🏅","🌟","🎯","🎲"];
+const TYPES: { key: string; title: string; valueLabel?: string; help: string }[] = [
+  { key: "free_product", title: "🎁 هدية مجانية", help: "العميلة بتختار منتج من منتجات الهدايا." },
+  { key: "points", title: "⭐ فيتزونات", valueLabel: "عدد الفيتزونات", help: "بتنزل في حسابها لما تأكد الهدايا." },
+  { key: "wallet", title: "💳 رصيد محفظة", valueLabel: "المبلغ (ج.م)", help: "بينزل في محفظتها لما تأكد الهدايا." },
+  { key: "discount", title: "🏷️ خصم %", valueLabel: "نسبة الخصم %", help: "بيتخصم من أوردر المتجر اللي فيه الهدايا." },
+  { key: "free_shipping", title: "🚚 شحن مجاني", help: "الشحن ببلاش على أوردر الهدايا." },
+  { key: "bonus_chest", title: "💎 صندوق بونص", valueLabel: "هدايا زيادة", help: "بيزوّد عدد الهدايا اللي العميلة تختارها." },
+];
+const TYPE_AR: Record<string, string> = { ...Object.fromEntries(TYPES.map((t) => [t.key, t.title])), custom_gift: "هدية مخصصة" };
+const ICONS = ["🎁", "⭐", "🚚", "🏷️", "💎", "🏆", "🎀", "💳", "🎉", "🛍️", "💝", "🌟"];
 
+function in30() { return new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); }
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
-export function StoreFreeGiftsGameSection() {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [loading, setLoading]   = useState(true);
-  const [saving, setSaving]     = useState(false);
-  const [saved, setSaved]       = useState(false);
-  const [stats, setStats]       = useState<{ totalSessions: number; confirmedSessions: number } | null>(null);
-  const [addOpen, setAddOpen]   = useState(false);
-  const [newItem, setNewItem]   = useState<Omit<RewardPoolItem, "id">>({
-    type: "", icon: "🎁", labelAr: "", labelEn: "", value: 0, weight: 10, active: true, productId: "",
-  });
-  const [products, setProducts] = useState<AdminProduct[]>([]);
+// ── Sessions log ─────────────────────────────────────────────────────────────
+type SessionRow = {
+  id: string; status: string; spinRewardType: string | null; spinRewardValue: number | null;
+  selectedProductIds: string; giftSlotsCount: number | null; createdAt: string; confirmedAt: string | null;
+  user: { id: string; name: string | null; email: string | null } | null;
+  storeOrder: { id: string; status: string; total: number } | null;
+};
+const S_TABS = [["all", "الكل"], ["active", "بتلعب / ما كملتش"], ["confirmed_no_order", "كسبت ومستنية أوردر"], ["confirmed_with_order", "استلمت في أوردر"], ["expired", "انتهت"]] as const;
+function sessionState(r: SessionRow) {
+  if (r.status === "confirmed") return r.storeOrder
+    ? { text: "استلمت في أوردر", cls: "bg-emerald-500/15 text-emerald-200" }
+    : { text: "كسبت ومستنية أوردر", cls: "bg-sky-500/15 text-sky-200" };
+  if (r.status === "active") return { text: "ما كملتش", cls: "bg-amber-500/15 text-amber-200" };
+  if (r.status === "expired") return { text: "انتهت", cls: "bg-white/10 text-gray-300" };
+  return { text: r.status, cls: "bg-white/10 text-gray-300" };
+}
 
-  useEffect(() => {
-    void fetch("/api/admin/store-free-gifts-game")
-      .then(r => r.json())
-      .then((d: { settings: Settings; stats: typeof stats }) => {
-        setSettings(d.settings ?? DEFAULT_SETTINGS);
-        setStats(d.stats ?? null);
-      })
-      .finally(() => setLoading(false));
-    void fetch("/api/admin/products")
-      .then(r => r.json())
-      .then((d: unknown) => { if (Array.isArray(d)) setProducts(d as AdminProduct[]); });
-  }, []);
+function SessionsLog() {
+  const [tab, setTab] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<{ sessions: SessionRow[]; total: number } | null>(null);
+  const [panel, setPanel] = useState<{ row: SessionRow; type: "cancel" | "delete"; mode: "now" | "date"; date: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const save = async () => {
-    setSaving(true); setSaved(false);
-    try {
-      await fetch("/api/admin/store-free-gifts-game", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
-    } finally { setSaving(false); }
+  const load = useCallback(async () => {
+    const qs = new URLSearchParams({ page: String(page), ...(tab !== "all" ? { status: tab } : {}) });
+    const res = await fetch(`/api/admin/store-free-gifts-game/sessions?${qs}`, { cache: "no-store" });
+    if (res.ok) setData(await res.json());
+  }, [tab, page]);
+  useEffect(() => { void load(); }, [load]);
+
+  const submit = async () => {
+    if (!panel) return;
+    setBusy(true);
+    const next = panel.mode === "now" ? null : new Date(`${panel.date}T00:00:00+02:00`).toISOString();
+    if (panel.type === "cancel") {
+      await fetch(`/api/admin/store-free-gifts-game/sessions/${panel.row.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nextPlayableAt: next }),
+      }).catch(() => {});
+    } else {
+      const qs = next ? `?nextPlayableAt=${encodeURIComponent(next)}` : "";
+      await fetch(`/api/admin/store-free-gifts-game/sessions/${panel.row.id}${qs}`, { method: "DELETE" }).catch(() => {});
+    }
+    setBusy(false); setPanel(null); void load();
   };
-
-  const updateReward = (id: string, key: keyof RewardPoolItem, value: unknown) =>
-    setSettings(prev => ({
-      ...prev,
-      rewardsPool: prev.rewardsPool.map(r => r.id === id ? { ...r, [key]: value } : r),
-    }));
-
-  const deleteReward = (id: string) =>
-    setSettings(prev => ({ ...prev, rewardsPool: prev.rewardsPool.filter(r => r.id !== id) }));
-
-  const addReward = () => {
-    if (!newItem.labelAr.trim() || !newItem.type.trim()) return;
-    setSettings(prev => ({
-      ...prev,
-      rewardsPool: [...prev.rewardsPool, { id: uid(), ...newItem }],
-    }));
-    setNewItem({ type: "", icon: "🎁", labelAr: "", labelEn: "", value: 0, weight: 10, active: true, productId: "" });
-    setAddOpen(false);
-  };
-
-  const moveReward = (id: string, dir: -1 | 1) => {
-    setSettings(prev => {
-      const arr = [...prev.rewardsPool];
-      const i = arr.findIndex(r => r.id === id);
-      if (i < 0) return prev;
-      const j = i + dir;
-      if (j < 0 || j >= arr.length) return prev;
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-      return { ...prev, rewardsPool: arr };
-    });
-  };
-
-  const totalWeight = settings.rewardsPool.filter(r => r.active).reduce((s, r) => s + r.weight, 0);
-
-  const inp: React.CSSProperties = {
-    padding: "7px 10px", borderRadius: 8,
-    border: "1px solid rgba(255,255,255,.12)",
-    background: "rgba(255,255,255,.05)",
-    color: "#fff", fontSize: 13,
-    fontFamily: "inherit", width: "100%", boxSizing: "border-box",
-  };
-  const label12: React.CSSProperties = { display: "block", fontSize: 11, color: "rgba(255,255,255,.45)", marginBottom: 4 };
-
-  if (loading) return <div style={{ padding: 24, color: "rgba(255,255,255,.5)" }}>جارٍ التحميل...</div>;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22, padding: "4px 0" }}>
+    <Section icon={<ListChecks size={18} />} title="سجل اللعب" desc="مين لعب، كسب إيه، واستلم الهدايا في أوردر ولا لأ.">
+      <div className="flex flex-wrap gap-2">
+        {S_TABS.map(([k, t]) => (
+          <button key={k} type="button" onClick={() => { setTab(k); setPage(1); }}
+            className={`rounded-full border px-3 py-1 text-xs font-bold ${tab === k ? "border-pink-600 bg-pink-600 text-white" : "border-white/10 text-gray-400 hover:text-white"}`}>{t}</button>
+        ))}
+      </div>
+      {!data ? <p className="text-sm text-gray-500">بيحمّل…</p> : data.sessions.length === 0 ? (
+        <p className="py-6 text-center text-sm text-gray-500">مفيش جلسات هنا.</p>
+      ) : (
+        <div className="space-y-2">
+          {data.sessions.map((r) => {
+            const st = sessionState(r);
+            let count = 0;
+            try { count = (JSON.parse(r.selectedProductIds) as string[]).length; } catch { count = 0; }
+            return (
+              <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/5 bg-black/20 px-4 py-3">
+                <div className="min-w-[150px] flex-1">
+                  <p className="text-sm font-bold text-white">{r.user?.name ?? "—"}</p>
+                  <p className="text-[11px] text-gray-500" dir="ltr">{r.user?.email ?? ""}</p>
+                </div>
+                <div className="min-w-[140px] text-sm text-gray-200">
+                  {r.spinRewardType ? TYPE_AR[r.spinRewardType] ?? r.spinRewardType : "لسه ما لفتش"}
+                  {r.spinRewardValue ? <span className="text-gray-400"> · {r.spinRewardValue}</span> : null}
+                  <p className="text-[11px] text-gray-500">{count} من {r.giftSlotsCount ?? 1} هدايا اختارتهم</p>
+                </div>
+                <div className="min-w-[130px]">
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>{st.text}</span>
+                  <p className="mt-1 text-[11px] text-gray-500">{cairoDateTime(r.confirmedAt ?? r.createdAt)}</p>
+                </div>
+                <div className="min-w-[110px] text-[11px]">
+                  {r.storeOrder ? (
+                    <>
+                      <span className="rounded-lg bg-white/5 px-2 py-0.5 font-mono text-gray-300">#{r.storeOrder.id.slice(-6).toUpperCase()}</span>
+                      <p className="mt-1 text-gray-400">{ORDER_STATUS_AR[r.storeOrder.status] ?? r.storeOrder.status} · {money(r.storeOrder.total)}</p>
+                    </>
+                  ) : <span className="text-gray-600">—</span>}
+                </div>
+                <div className="flex gap-2">
+                  {r.status === "confirmed" && !r.storeOrder && (
+                    <button type="button" onClick={() => setPanel({ row: r, type: "cancel", mode: "now", date: in30() })} className="rounded-lg bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200">إلغاء الهدايا</button>
+                  )}
+                  <button type="button" onClick={() => setPanel({ row: r, type: "delete", mode: "now", date: in30() })} className="rounded-lg bg-red-500/15 px-3 py-1 text-xs font-bold text-red-200">حذف</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {panel && (
+        <div className={`rounded-xl border p-4 ${panel.type === "cancel" ? "border-amber-500/30 bg-amber-500/5" : "border-red-500/30 bg-red-500/5"}`}>
+          <p className="text-sm font-bold text-white">{panel.type === "cancel" ? "إلغاء هدايا" : "حذف جلسة"} {panel.row.user?.name ?? ""}</p>
+          <p className="mt-1 text-xs text-gray-400">{panel.type === "cancel" ? "العميلة تقدر تلعب تاني إمتى؟" : "تقدر تلعب تاني إمتى بعد الحذف؟"}</p>
+          <div className="mt-3 space-y-2 text-sm text-gray-200">
+            <label className="flex items-center gap-2"><input type="radio" checked={panel.mode === "now"} onChange={() => setPanel({ ...panel, mode: "now" })} /> دلوقتي</label>
+            <label className="flex flex-wrap items-center gap-2"><input type="radio" checked={panel.mode === "date"} onChange={() => setPanel({ ...panel, mode: "date" })} /> من يوم
+              <input type="date" dir="ltr" disabled={panel.mode !== "date"} value={panel.date} onChange={(e) => setPanel({ ...panel, date: e.target.value })} className={`${input} w-auto py-1`} />
+            </label>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button type="button" disabled={busy} onClick={() => void submit()} className={`rounded-xl px-4 py-2 text-sm font-black text-white disabled:opacity-50 ${panel.type === "cancel" ? "bg-amber-600" : "bg-red-600"}`}>{panel.type === "cancel" ? "تأكيد الإلغاء" : "تأكيد الحذف"}</button>
+            <button type="button" onClick={() => setPanel(null)} className="rounded-xl border border-white/15 px-4 py-2 text-sm font-bold text-gray-300">رجوع</button>
+          </div>
+        </div>
+      )}
+      {data && <Pager page={page} total={data.total} perPage={25} onPage={setPage} />}
+    </Section>
+  );
+}
 
-      {/* ── Stats ── */}
-      {stats && (
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          {[
-            { label: "إجمالي الجلسات",  val: stats.totalSessions },
-            { label: "جلسات مكتملة",    val: stats.confirmedSessions },
-          ].map(s => (
-            <div key={s.label} style={{ flex: 1, minWidth: 130, background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 12, padding: "14px 16px" }}>
-              <p style={{ margin: 0, fontSize: 11, color: "rgba(255,255,255,.5)" }}>{s.label}</p>
-              <p style={{ margin: "4px 0 0", fontSize: 22, fontWeight: 900, color: "#fbbf24" }}>{s.val}</p>
+// ── Reward row ───────────────────────────────────────────────────────────────
+function RewardRow({ r, idx, count, pct, products, onChange, onMove, onDelete }: {
+  r: RewardPoolItem; idx: number; count: number; pct: number; products: AdminProduct[];
+  onChange: (patch: Partial<RewardPoolItem>) => void; onMove: (dir: -1 | 1) => void; onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const t = TYPES.find((x) => x.key === r.type);
+  return (
+    <div className={`rounded-xl border px-4 py-3 transition-opacity ${r.active ? "border-white/10 bg-black/20" : "border-white/5 bg-black/10 opacity-60"}`}>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-xl">{r.icon || "🎁"}</span>
+        <div className="min-w-[140px] flex-1">
+          <p className="text-sm font-bold text-white">{r.labelAr || "من غير اسم"}</p>
+          <p className="text-[11px] text-gray-500">{TYPE_AR[r.type] ?? r.type}{r.value ? ` · ${r.value}` : ""}</p>
+        </div>
+        <div className="w-40">
+          <div className="mb-1 flex justify-between text-[11px] text-gray-400"><span>فرصة الكسب</span><b className="text-pink-200">{r.active ? `${pct.toFixed(0)}%` : "—"}</b></div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-l from-pink-400 to-pink-600" style={{ width: `${r.active ? pct : 0}%` }} /></div>
+        </div>
+        <Switch on={r.active} onChange={(v) => onChange({ active: v })} />
+        <div className="flex gap-1">
+          <button type="button" disabled={idx === 0} onClick={() => onMove(-1)} className="rounded-lg border border-white/10 p-1.5 text-gray-400 disabled:opacity-30" aria-label="لفوق"><ArrowUp size={14} /></button>
+          <button type="button" disabled={idx === count - 1} onClick={() => onMove(1)} className="rounded-lg border border-white/10 p-1.5 text-gray-400 disabled:opacity-30" aria-label="لتحت"><ArrowDown size={14} /></button>
+          <button type="button" onClick={() => setOpen((v) => !v)} className="rounded-lg border border-white/10 px-2.5 text-xs font-bold text-gray-300">{open ? "قفل" : "تعديل"}</button>
+          <button type="button" onClick={() => { if (confirm("مسح المكافأة دي؟")) onDelete(); }} className="rounded-lg border border-red-500/30 p-1.5 text-red-300" aria-label="مسح"><Trash2 size={14} /></button>
+        </div>
+      </div>
+      {r.type === "custom_gift" && <p className="mt-2 text-[11px] text-amber-300">النوع ده ما بيدّيش العميلة حاجة. غيّره لنوع تاني أو اقفله.</p>}
+      {open && (
+        <div className="mt-4 grid gap-3 border-t border-white/5 pt-4 md:grid-cols-2">
+          <div><label className={label}>الاسم على العجلة (عربي)</label><input className={input} maxLength={40} value={r.labelAr} onChange={(e) => onChange({ labelAr: e.target.value })} /></div>
+          <div><label className={label}>Name (English)</label><input className={input} dir="ltr" maxLength={40} value={r.labelEn} onChange={(e) => onChange({ labelEn: e.target.value })} /></div>
+          <div>
+            <label className={label}>النوع</label>
+            <select className={input} value={r.type} onChange={(e) => onChange({ type: e.target.value, productId: undefined })}>
+              {TYPES.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
+              {r.type === "custom_gift" && <option value="custom_gift">هدية مخصصة (ما بتشتغلش)</option>}
+            </select>
+            {t && <p className={hint}>{t.help}</p>}
+          </div>
+          {t?.valueLabel && (
+            <div><label className={label}>{t.valueLabel}</label><input className={input} type="number" min={0} max={r.type === "discount" ? 100 : undefined} value={r.value} onChange={(e) => onChange({ value: Number(e.target.value) })} /></div>
+          )}
+          {r.type === "free_product" && (
+            <div><label className={label}>منتج معيّن (اختياري)</label><ProductPicker products={products} value={r.productId ?? null} onChange={(id) => onChange({ productId: id ?? undefined })} placeholder="أي منتج من منتجات الهدايا" /></div>
+          )}
+          <div>
+            <label className={label}>الوزن (1 لـ 100)</label>
+            <input className={input} type="number" min={1} max={100} value={r.weight} onChange={(e) => onChange({ weight: Math.max(1, Math.min(100, Number(e.target.value))) })} />
+            <p className={hint}>كل ما الرقم يكبر، الفرصة تزيد.</p>
+          </div>
+          <div className="md:col-span-2">
+            <label className={label}>الأيقونة</label>
+            <div className="flex flex-wrap gap-2">
+              {ICONS.map((ic) => (
+                <button key={ic} type="button" onClick={() => onChange({ icon: ic })} className={`h-9 w-9 rounded-lg border text-lg ${r.icon === ic ? "border-pink-500 bg-pink-500/15" : "border-white/10 bg-white/5"}`}>{ic}</button>
+              ))}
             </div>
-          ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+export function StoreFreeGiftsGameSection() {
+  const [saved, setSaved] = useState<Settings | null>(null);
+  const [s, setS] = useState<Settings | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [giftOnlyIds, setGiftOnlyIds] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/admin/store-free-gifts-game", { cache: "no-store" }).then((r) => r.json()).then((d: { settings: Settings; stats: Stats }) => {
+      setSaved(d.settings); setS(d.settings); setStats(d.stats);
+    });
+    void fetch("/api/admin/products").then((r) => r.json()).then((d: unknown) => { if (Array.isArray(d)) setProducts(d as AdminProduct[]); }).catch(() => {});
+    void fetch("/api/admin/gift-only-products", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { ids: [] })).then((d: { ids?: string[] }) => setGiftOnlyIds(d.ids ?? [])).catch(() => {});
+  }, []);
+
+  const dirty = useMemo(() => JSON.stringify(s) !== JSON.stringify(saved), [s, saved]);
+  if (!s || !saved) return <div className="flex h-64 items-center justify-center text-sm text-gray-500">بيحمّل…</div>;
+
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => (p ? { ...p, [k]: v } : p));
+  const setReward = (id: string, patch: Partial<RewardPoolItem>) => set("rewardsPool", s.rewardsPool.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const move = (id: string, dir: -1 | 1) => {
+    const arr = [...s.rewardsPool];
+    const i = arr.findIndex((r) => r.id === id); const j = i + dir;
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    set("rewardsPool", arr);
+  };
+  const addReward = () => set("rewardsPool", [...s.rewardsPool, { id: uid(), type: "points", icon: "⭐", labelAr: "50 فيتزونة", labelEn: "50 Points", value: 50, weight: 10, active: false }]);
+
+  const save = async (next: Settings = s) => {
+    setSaving(true); setMsg(null);
+    const res = await fetch("/api/admin/store-free-gifts-game", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
+    const d = await res.json().catch(() => ({})) as { settings?: Settings; error?: string };
+    setSaving(false);
+    if (res.ok && d.settings) { setSaved(d.settings); setS(d.settings); setMsg({ type: "ok", text: "اتحفظ ✓" }); setTimeout(() => setMsg(null), 2500); }
+    else setMsg({ type: "error", text: d.error ?? "ما اتحفظش، جرّب تاني." });
+  };
+
+  const active = s.rewardsPool.filter((r) => r.active);
+  const totalWeight = active.reduce((n, r) => n + r.weight, 0);
+  const giftCount = new Set([...s.eligibleGiftProductIds, ...giftOnlyIds]).size;
+  const warnings: string[] = [];
+  if (giftCount === 0) warnings.push("مفيش منتجات هدايا: العميلة هتوصل لخطوة اختيار الهدايا وتلاقيها فاضية.");
+  if (active.length === 0) warnings.push("مفيش مكافآت شغالة على العجلة.");
+  if (active.length > 8) warnings.push("العجلة بتاخد 8 مكافآت شغالة بالكتير.");
+  if (active.some((r) => r.type === "custom_gift")) warnings.push("فيه مكافأة «هدية مخصصة» شغالة، والنوع ده ما بيدّيش العميلة حاجة.");
+  if (active.some((r) => (r.type === "points" || r.type === "wallet") && !(r.value > 0))) warnings.push("فيه مكافأة فيتزونات أو رصيد قيمتها صفر.");
+
+  return (
+    <div className="max-w-4xl space-y-5">
+      {/* Header */}
+      <div className={`${card} flex flex-wrap items-center justify-between gap-4`}>
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/game/fitty/fitty-hijab-cheer.webp" alt="" className="h-14 w-auto" />
+          <div>
+            <h2 className="text-lg font-black text-white">لعبة الهدايا المجانية</h2>
+            <p className="text-xs text-gray-400">العميلة بتلف العجلة، تختار كارت، وتاخد منتجات ببلاش مع أوردر المتجر.</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <a href="/store/free-gifts" target="_blank" rel="noreferrer" className="rounded-xl border border-white/15 px-3 py-1.5 text-xs font-bold text-gray-200 hover:bg-white/5">فتح اللعبة ↗</a>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${saved.gameEnabled ? "bg-emerald-500/15 text-emerald-200" : "bg-white/10 text-gray-300"}`}>{saved.gameEnabled ? "شغالة" : "مقفولة"}</span>
+          <Switch on={s.gameEnabled} disabled={saving} onChange={(v) => { const next = { ...s, gameEnabled: v }; setS(next); void save(next); }} />
+        </div>
+      </div>
+
+      {stats && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat title="كل مرات اللعب" value={stats.totalSessions.toLocaleString("ar-EG")} />
+          <Stat title="آخر 7 أيام" value={(stats.last7Days ?? 0).toLocaleString("ar-EG")} tone="sky" />
+          <Stat title="أكدت الهدايا" value={stats.confirmedSessions.toLocaleString("ar-EG")} tone="amber" />
+          <Stat title="استلمت في أوردر" value={(stats.withOrder ?? 0).toLocaleString("ar-EG")} tone="green" />
         </div>
       )}
 
-      {/* ── Master toggle ── */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 12, padding: "14px 16px" }}>
-        <div>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 15 }}>تفعيل لعبة الهدايا</p>
-          <p style={{ margin: "2px 0 0", fontSize: 12, color: "rgba(255,255,255,.5)" }}>إظهار اللعبة للمستخدمين في صفحة المتجر</p>
+      {warnings.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4">
+          {warnings.map((w) => <p key={w} className="flex items-start gap-2 text-sm text-amber-100"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{w}</p>)}
         </div>
-        <button onClick={() => setSettings(p => ({ ...p, gameEnabled: !p.gameEnabled }))}
-          style={{ padding: "7px 20px", borderRadius: 8, border: "none", background: settings.gameEnabled ? "#10b981" : "rgba(255,255,255,.1)", color: settings.gameEnabled ? "#fff" : "rgba(255,255,255,.5)", fontWeight: 700, cursor: "pointer", fontSize: 13, transition: "all .2s" }}>
-          {settings.gameEnabled ? "مفعّل" : "معطّل"}
-        </button>
-      </div>
+      )}
 
-      {/* ── General settings ── */}
-      <div style={{ background: "rgba(255,255,255,.03)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 14, padding: 18 }}>
-        <h3 style={{ margin: "0 0 16px", fontSize: 14, fontWeight: 800, color: "#fbbf24" }}>الإعدادات العامة</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-          {([
-            { label: "عدد فتحات الهدايا",       key: "freeGiftSlotsCount",     min: 1, max: 10 },
-            { label: "عدد اختيارات الكرت",       key: "maxCardPicksPerUser",     min: 1, max: 3 },
-            { label: "هدف الدعوة (أصدقاء)",      key: "requiredInvites",         min: 0, max: 20 },
-            { label: "صلاحية الجلسة (دقائق)",   key: "sessionDurationMinutes",  min: 30, max: 10080 },
-          ] as { label: string; key: keyof Settings & string; min: number; max: number }[]).map(f => (
-            <div key={f.key}>
-              <label style={label12}>{f.label}</label>
-              <input type="number" min={f.min} max={f.max}
-                value={settings[f.key] as number}
-                onChange={e => setSettings(p => ({ ...p, [f.key]: Math.max(f.min, Math.min(f.max, Number(e.target.value))) }))}
-                style={inp} />
-            </div>
-          ))}
-        </div>
-      </div>
+      <Section icon={<Gift size={18} />} title="منتجات الهدايا" desc="المنتجات اللي العميلة تقدر تختارها ببلاش. المنتجات المعلّمة «هدية فقط» من صفحة المنتجات بتظهر هنا لوحدها.">
+        <MultiProductPicker products={products} value={s.eligibleGiftProductIds} lockedIds={giftOnlyIds} onChange={(ids) => set("eligibleGiftProductIds", ids)} />
+      </Section>
 
-      {/* ── Rewards pool ── */}
-      <div style={{ background: "rgba(255,255,255,.03)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 14, padding: 18 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+      <Section icon={<Settings2 size={18} />} title="قواعد اللعبة">
+        <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#fbbf24" }}>بنك المكافآت</h3>
-            <p style={{ margin: "3px 0 0", fontSize: 11, color: "rgba(255,255,255,.4)" }}>
-              {settings.rewardsPool.filter(r=>r.active).length} مكافأة نشطة · مجموع الأوزان: {totalWeight}
-            </p>
+            <label className={label}>عدد الهدايا اللي تختارها</label>
+            <input className={input} type="number" min={1} max={10} value={s.freeGiftSlotsCount} onChange={(e) => set("freeGiftSlotsCount", Number(e.target.value))} />
           </div>
-          <button onClick={() => setAddOpen(v => !v)}
-            style={{ padding: "7px 16px", borderRadius: 8, border: "1px solid rgba(251,191,36,.4)", background: "rgba(251,191,36,.08)", color: "#fbbf24", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>
-            {addOpen ? "✕ إلغاء" : "+ إضافة مكافأة"}
-          </button>
+          <div>
+            <label className={label}>أقل قيمة للأوردر عشان الهدايا تنزل (ج.م)</label>
+            <input className={input} type="number" min={0} value={s.minStoreCartSubtotal} onChange={(e) => set("minStoreCartSubtotal", Number(e.target.value))} />
+            <p className={hint}>{s.minStoreCartSubtotal > 0 ? "من غير الهدايا والشحن." : "صفر = أي أوردر."}</p>
+          </div>
+          <div>
+            <label className={label}>الجلسة صالحة لمدة (ساعات)</label>
+            <input className={input} type="number" min={1} max={168} value={Math.round(s.sessionDurationMinutes / 60)} onChange={(e) => set("sessionDurationMinutes", Math.max(1, Number(e.target.value)) * 60)} />
+          </div>
+          <div>
+            <label className={label}>عدد الكروت اللي تكشفها</label>
+            <input className={input} type="number" min={1} max={3} value={s.maxCardPicksPerUser} onChange={(e) => set("maxCardPicksPerUser", Number(e.target.value))} />
+          </div>
+          <div>
+            <label className={label}>هدف دعوة الصحاب</label>
+            <input className={input} type="number" min={0} max={20} value={s.requiredInvites} onChange={(e) => set("requiredInvites", Number(e.target.value))} />
+            <p className={hint}>صفر = يخفي لوحة الدعوة.</p>
+          </div>
         </div>
+        <ToggleRow title="صندوق البونص" desc="لو العجلة وقفت على الصندوق، العميلة بتاخد هدايا زيادة." on={s.allowBonusChest} onChange={(v) => set("allowBonusChest", v)} />
+      </Section>
 
-        {/* Add form */}
-        {addOpen && (
-          <div style={{ background: "rgba(251,191,36,.06)", border: "1px solid rgba(251,191,36,.2)", borderRadius: 12, padding: 16, marginBottom: 16 }}>
-            <p style={{ margin: "0 0 12px", fontSize: 13, fontWeight: 800, color: "#fbbf24" }}>مكافأة جديدة</p>
-
-            {/* Icon picker */}
-            <label style={label12}>الأيقونة (رمز)</label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-              {QUICK_ICONS.map(ic => (
-                <button key={ic} onClick={() => setNewItem(p => ({ ...p, icon: ic }))}
-                  style={{ width: 36, height: 36, borderRadius: 8, border: `2px solid ${newItem.icon === ic ? "#fbbf24" : "rgba(255,255,255,.1)"}`, background: newItem.icon === ic ? "rgba(251,191,36,.15)" : "rgba(255,255,255,.04)", fontSize: 18, cursor: "pointer" }}>
-                  {ic}
-                </button>
-              ))}
-              <input value={newItem.icon} onChange={e => setNewItem(p => ({ ...p, icon: e.target.value.slice(-2) }))}
-                placeholder="✍" style={{ ...inp, width: 44, textAlign: "center", fontSize: 18, padding: "4px 6px" }} />
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-              <div>
-                <label style={label12}>الاسم بالعربي *</label>
-                <input value={newItem.labelAr} onChange={e => setNewItem(p => ({ ...p, labelAr: e.target.value }))} placeholder="هدية مجانية" style={inp} />
-              </div>
-              <div>
-                <label style={label12}>الاسم بالإنجليزي</label>
-                <input value={newItem.labelEn} onChange={e => setNewItem(p => ({ ...p, labelEn: e.target.value }))} placeholder="Free Gift" style={inp} />
-              </div>
-              <div>
-                <label style={label12}>نوع المكافأة *</label>
-                <select value={newItem.type} onChange={e => setNewItem(p => ({ ...p, type: e.target.value, productId: "" }))}
-                  style={{ ...inp, appearance: "auto" }}>
-                  <option value="">— اختر النوع —</option>
-                  {REWARD_TYPES.map(rt => <option key={rt.value} value={rt.value}>{rt.label}</option>)}
-                </select>
-              </div>
-              {newItem.type === "free_product" && (
-                <div>
-                  <label style={label12}>المنتج المجاني</label>
-                  <ProductPicker products={products} value={newItem.productId ?? ""} onChange={id => setNewItem(p => ({ ...p, productId: id }))} />
-                </div>
-              )}
-              <div>
-                <label style={label12}>القيمة (أو 0)</label>
-                <input type="number" min={0} value={newItem.value} onChange={e => setNewItem(p => ({ ...p, value: Number(e.target.value) }))} style={inp} />
-              </div>
-              <div>
-                <label style={label12}>الوزن (1-100) — كلما زاد كلما ظهر أكثر</label>
-                <input type="number" min={1} max={100} value={newItem.weight} onChange={e => setNewItem(p => ({ ...p, weight: Math.max(1, Math.min(100, Number(e.target.value))) }))} style={inp} />
-              </div>
-            </div>
-            <button onClick={addReward}
-              disabled={!newItem.labelAr.trim() || !newItem.type.trim()}
-              style={{ padding: "9px 24px", borderRadius: 9, border: "none", background: (!newItem.labelAr.trim() || !newItem.type.trim()) ? "rgba(255,255,255,.1)" : "#10b981", color: "#fff", fontWeight: 800, fontSize: 13, cursor: (!newItem.labelAr.trim() || !newItem.type.trim()) ? "not-allowed" : "pointer" }}>
-              ✓ إضافة للبنك
-            </button>
-          </div>
-        )}
-
-        {/* Rewards list */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {settings.rewardsPool.map((r, idx) => (
-            <div key={r.id} style={{
-              background: r.active ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.01)",
-              border: `1px solid ${r.active ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.04)"}`,
-              borderRadius: 11, padding: "12px 14px",
-              opacity: r.active ? 1 : 0.5, transition: "all .2s",
-            }}>
-              {/* Row 1: icon + labels + toggle + delete */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-                {/* Icon */}
-                <input value={r.icon} onChange={e => updateReward(r.id, "icon", e.target.value.slice(-2))}
-                  style={{ ...inp, width: 44, textAlign: "center", fontSize: 22, padding: "4px", flexShrink: 0 }} />
-
-                {/* Label Ar */}
-                <div style={{ flex: 2, minWidth: 110 }}>
-                  <label style={label12}>الاسم العربي</label>
-                  <input value={r.labelAr} onChange={e => updateReward(r.id, "labelAr", e.target.value)} style={inp} />
-                </div>
-
-                {/* Label En */}
-                <div style={{ flex: 2, minWidth: 100 }}>
-                  <label style={label12}>الاسم الإنجليزي</label>
-                  <input value={r.labelEn} onChange={e => updateReward(r.id, "labelEn", e.target.value)} style={inp} />
-                </div>
-
-                {/* Type */}
-                <div style={{ flex: 2, minWidth: 130 }}>
-                  <label style={label12}>النوع</label>
-                  <select value={r.type} onChange={e => { updateReward(r.id, "type", e.target.value); updateReward(r.id, "productId", ""); }}
-                    style={{ ...inp, appearance: "auto" }}>
-                    <option value="">— اختر —</option>
-                    {REWARD_TYPES.map(rt => <option key={rt.value} value={rt.value}>{rt.label}</option>)}
-                  </select>
-                  {r.type === "free_product" && (
-                    <div style={{ marginTop: 4 }}>
-                      <ProductPicker products={products} value={r.productId ?? ""} onChange={id => updateReward(r.id, "productId", id)} />
-                    </div>
-                  )}
-                </div>
-
-                {/* Value */}
-                <div style={{ width: 70 }}>
-                  <label style={label12}>القيمة</label>
-                  <input type="number" min={0} value={r.value} onChange={e => updateReward(r.id, "value", Number(e.target.value))} style={{ ...inp, padding: "7px 8px" }} />
-                </div>
-
-                {/* Weight */}
-                <div style={{ width: 70 }}>
-                  <label style={label12}>الوزن</label>
-                  <input type="number" min={1} max={100} value={r.weight} onChange={e => updateReward(r.id, "weight", Math.max(1, Number(e.target.value)))} style={{ ...inp, padding: "7px 8px" }} />
-                </div>
-
-                {/* Controls */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 5, flexShrink: 0 }}>
-                  <button onClick={() => updateReward(r.id, "active", !r.active)}
-                    style={{ padding: "5px 12px", borderRadius: 7, border: "none", background: r.active ? "#10b981" : "rgba(255,255,255,.08)", color: r.active ? "#fff" : "rgba(255,255,255,.4)", fontSize: 11, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
-                    {r.active ? "✓ نشط" : "○ معطّل"}
-                  </button>
-                  <div style={{ display: "flex", gap: 4 }}>
-                    <button onClick={() => moveReward(r.id, -1)} disabled={idx === 0}
-                      style={{ flex: 1, padding: "3px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,.12)", background: "transparent", color: "rgba(255,255,255,.5)", fontSize: 12, cursor: "pointer" }}>↑</button>
-                    <button onClick={() => moveReward(r.id, 1)} disabled={idx === settings.rewardsPool.length - 1}
-                      style={{ flex: 1, padding: "3px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,.12)", background: "transparent", color: "rgba(255,255,255,.5)", fontSize: 12, cursor: "pointer" }}>↓</button>
-                    <button onClick={() => deleteReward(r.id)}
-                      style={{ flex: 1, padding: "3px 6px", borderRadius: 6, border: "1px solid rgba(239,68,68,.3)", background: "rgba(239,68,68,.08)", color: "#ef4444", fontSize: 11, cursor: "pointer", fontWeight: 700 }}>✕</button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Probability bar */}
-              {totalWeight > 0 && r.active && (
-                <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
-                  <div style={{ flex: 1, height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
-                    <div style={{ width: `${(r.weight / totalWeight * 100).toFixed(1)}%`, height: "100%", background: "linear-gradient(90deg,#fbbf24,#f59e0b)", borderRadius: 4 }} />
-                  </div>
-                  <span style={{ fontSize: 10, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" }}>
-                    {(r.weight / totalWeight * 100).toFixed(1)}%
-                  </span>
-                </div>
-              )}
-            </div>
+      <Section icon={<Dices size={18} />} title="مكافآت العجلة" desc={`${active.length} شغالة من ${s.rewardsPool.length} · العجلة بتاخد من 4 لـ 8 مكافآت`}
+        action={<button type="button" onClick={addReward} className="flex items-center gap-1 rounded-xl bg-pink-600 px-3 py-2 text-xs font-black text-white hover:bg-pink-700"><Plus size={14} /> مكافأة</button>}>
+        <div className="space-y-2">
+          {s.rewardsPool.map((r, i) => (
+            <RewardRow key={r.id} r={r} idx={i} count={s.rewardsPool.length} pct={totalWeight ? (r.weight / totalWeight) * 100 : 0} products={products}
+              onChange={(p) => setReward(r.id, p)} onMove={(d) => move(r.id, d)} onDelete={() => set("rewardsPool", s.rewardsPool.filter((x) => x.id !== r.id))} />
           ))}
-
-          {settings.rewardsPool.length === 0 && (
-            <p style={{ color: "rgba(255,255,255,.3)", fontSize: 13, textAlign: "center", padding: 16 }}>
-              لا توجد مكافآت — ستُستخدم القيم الافتراضية
-            </p>
-          )}
+          {s.rewardsPool.length === 0 && <p className="py-4 text-center text-sm text-gray-500">مفيش مكافآت.</p>}
         </div>
-      </div>
+      </Section>
 
-      {/* ── Save ── */}
-      <button onClick={() => void save()} disabled={saving}
-        style={{ padding: "13px", borderRadius: 12, border: "none", background: saved ? "#10b981" : saving ? "rgba(255,255,255,.1)" : "linear-gradient(135deg,#f59e0b,#f97316)", color: saving ? "rgba(255,255,255,.4)" : "#fff", fontSize: 15, fontWeight: 900, cursor: saving ? "not-allowed" : "pointer", transition: "all .25s" }}>
-        {saved ? "✅ تم الحفظ" : saving ? "جارٍ الحفظ..." : "💾 حفظ الإعدادات"}
-      </button>
+      <SaveBar dirty={dirty} saving={saving} message={msg} onSave={() => void save()} onReset={() => { setS(saved); setMsg(null); }} />
 
-      <GameSessionsLog />
+      <SessionsLog />
     </div>
   );
 }

@@ -33,7 +33,7 @@ export async function GET() {
     try {
       // Check if user already claimed max times
       const claimCount = await (db as any).storeGiftCampaignClaim.count({
-        where: { userId, status: { in: ["earned", "claimed"] } },
+        where: { userId, status: { in: ["pending", "earned", "claimed"] } },
       });
       alreadyClaimed = claimCount >= settings.maxClaimsPerUser;
     } catch {

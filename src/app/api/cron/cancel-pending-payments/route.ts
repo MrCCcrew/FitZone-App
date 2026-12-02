@@ -1,6 +1,7 @@
 import { expireAbandonedOfferBoxCheckouts } from "@/lib/offer-box/expire-abandoned-checkouts";
 import { reconcileDueDirectCommercialHolds } from "@/lib/offer-box/reconcile-direct-commercial-hold";
 import { NextResponse } from "next/server";
+import { settlePendingStoreGiftClaims } from "@/lib/store-gift-claim-settlement";
 import { db } from "@/lib/db";
 import { sendOnePush } from "@/lib/push";
 import { cleanupExpiredPendingMembership } from "@/lib/payments/pending-membership-cleanup";
@@ -230,7 +231,14 @@ export async function GET(req: Request) {
     });
   }
 
+  // Store gift campaign: pay gifts whose order is done, cancel gifts whose order was cancelled.
+  const storeGifts = await settlePendingStoreGiftClaims().catch((err) => {
+    console.error("[STORE_GIFT_SETTLE_CRON]", err);
+    return null;
+  });
+
   return NextResponse.json({
+    storeGifts,
     ok:
       failures.length === 0 &&
       scheduleMaintenance.reconciliationFailures === 0 &&

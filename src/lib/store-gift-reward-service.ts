@@ -27,6 +27,13 @@ export type GrantStoreGiftInput = {
   rewardPoints?: number;
   discountAmount?: number;
   rewardProductId?: string | null;
+
+  /**
+   * Order-based claims wait for the order. The claim is saved as "pending"
+   * and paid by settleStoreGiftClaimAtomic once the order is done
+   * (or cancelled if the order is cancelled). Nothing is given before that.
+   */
+  deferUntilOrderDone?: boolean;
 };
 
 export type GrantStoreGiftResult =
@@ -38,6 +45,12 @@ export type GrantStoreGiftResult =
     }
   | {
       status: "earned";
+      claimId: string;
+      rewardType: StoreGiftRewardType;
+      rewardValue: number | null;
+    }
+  | {
+      status: "pending";
       claimId: string;
       rewardType: StoreGiftRewardType;
       rewardValue: number | null;
@@ -177,6 +190,7 @@ export async function grantStoreGiftClaimAtomic(
             input.userId,
           status: {
             in: [
+              "pending",
               "earned",
               "claimed",
             ],
@@ -226,6 +240,42 @@ export async function grantStoreGiftClaimAtomic(
     triggerStoreGiftRewardTestFailpoint(
       "after_claim",
     );
+
+    if (input.deferUntilOrderDone && input.storeOrderId) {
+      await tx.storeGiftCampaignClaim.update({
+        where: { id: claim.id },
+        data: { status: "pending" },
+      });
+      return {
+        status: "pending",
+        claimId: claim.id,
+        rewardType: input.rewardType,
+        rewardValue,
+      };
+    }
+
+    return payStoreGiftClaimInTx(tx, {
+      claimId: claim.id,
+      userId: input.userId,
+      rewardType: input.rewardType,
+      rewardValue,
+      rewardSettings,
+    });
+  });
+}
+
+async function payStoreGiftClaimInTx(
+  tx: TransactionClient,
+  input: {
+    claimId: string;
+    userId: string;
+    rewardType: StoreGiftRewardType;
+    rewardValue: number | null;
+    rewardSettings: Awaited<ReturnType<typeof getRewardSettings>> | null;
+  },
+): Promise<GrantStoreGiftResult> {
+    const { rewardValue, rewardSettings } = input;
+    const claim = { id: input.claimId };
 
     // ─────────────────────────────────────────
     // WALLET REWARD
@@ -446,5 +496,56 @@ export async function grantStoreGiftClaimAtomic(
 
       rewardValue,
     };
+}
+
+/**
+ * Pays (or cancels) a claim that waited for its order. Safe to call many times:
+ * only a claim that is still "pending" is touched.
+ */
+export async function settleStoreGiftClaimAtomic(
+  claimId: string,
+  outcome: "pay" | "cancel",
+): Promise<"paid" | "earned" | "cancelled" | "skipped"> {
+  const first = await db.storeGiftCampaignClaim.findUnique({
+    where: { id: claimId },
+    select: { userId: true, rewardType: true, status: true },
+  });
+  if (!first || first.status !== "pending") return "skipped";
+
+  const rewardSettings =
+    outcome === "pay" && first.rewardType === "points"
+      ? await getRewardSettings()
+      : null;
+
+  return db.$transaction(async (tx) => {
+    await lockGiftUser(tx, first.userId);
+    const claim = await tx.storeGiftCampaignClaim.findUnique({
+      where: { id: claimId },
+      select: { id: true, userId: true, status: true, rewardType: true, rewardValue: true },
+    });
+    if (!claim || claim.status !== "pending") return "skipped" as const;
+
+    if (outcome === "cancel") {
+      await tx.storeGiftCampaignClaim.update({
+        where: { id: claim.id },
+        data: { status: "cancelled" },
+      });
+      return "cancelled" as const;
+    }
+
+    // Leave "pending" first so the wallet / points step below sees a normal claim.
+    await tx.storeGiftCampaignClaim.update({
+      where: { id: claim.id },
+      data: { status: "earned" },
+    });
+    const result = await payStoreGiftClaimInTx(tx, {
+      claimId: claim.id,
+      userId: claim.userId,
+      rewardType: claim.rewardType as StoreGiftRewardType,
+      rewardValue: claim.rewardValue,
+      rewardSettings,
+    });
+    return result.status === "claimed" ? ("paid" as const) : ("earned" as const);
   });
 }
+

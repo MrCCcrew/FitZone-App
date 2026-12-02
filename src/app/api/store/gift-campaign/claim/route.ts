@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
 import { getStoreCampaignSettings } from "@/lib/store-gift-campaign-settings";
+import { storeGiftOrderOutcome } from "@/lib/store-gift-claim-settlement";
 import {
   grantStoreGiftClaimAtomic,
   type StoreGiftRewardType,
@@ -95,6 +96,7 @@ export async function POST(req: Request) {
           businessUnit: true,
           subtotal: true,
           status: true,
+          confirmedAt: true,
         },
       });
 
@@ -110,6 +112,13 @@ export async function POST(req: Request) {
         {
           status: 400,
         },
+      );
+    }
+
+    if (storeGiftOrderOutcome(order, settings.requireCompletedStoreOrder) === "cancel") {
+      return NextResponse.json(
+        { error: "الطلب ده اتلغى، فمش مؤهل للهدية." },
+        { status: 400 },
       );
     }
 
@@ -143,9 +152,27 @@ export async function POST(req: Request) {
         },
       });
 
+    let referralCount = referral?.usages.length ?? 0;
+    // "Friend must place her first store order": count only friends with a store sale.
+    if (referral && settings.requireReferralFirstStoreOrder) {
+      const ids = referral.usages.map((u) => u.referredUserId);
+      const buyers = ids.length
+        ? await db.order.groupBy({
+            by: ["userId"],
+            where: {
+              userId: { in: ids },
+              businessUnit: "store",
+              OR: [{ confirmedAt: { not: null } }, { status: "delivered" }],
+            },
+          })
+        : [];
+      referralCount = buyers.length;
+    }
+
     if (
       referral &&
-      referral.usages.length >=
+      settings.requiredStoreReferralCount > 0 &&
+      referralCount >=
         settings.requiredStoreReferralCount
     ) {
       conditionMet = true;
@@ -165,8 +192,16 @@ export async function POST(req: Request) {
     );
   }
 
+  // An order that is not done yet: the gift waits for it (nothing given now).
+  let deferUntilOrderDone = false;
+  if (storeOrderId) {
+    const o = await db.order.findUnique({ where: { id: storeOrderId }, select: { status: true, confirmedAt: true } });
+    deferUntilOrderDone = storeGiftOrderOutcome(o, settings.requireCompletedStoreOrder) !== "pay";
+  }
+
   const result =
     await grantStoreGiftClaimAtomic({
+      deferUntilOrderDone,
       userId,
       storeOrderId,
       source,
@@ -221,6 +256,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     success: true,
+    waitingForOrder: result.status === "pending",
     rewardType: result.rewardType,
     rewardValue: result.rewardValue,
   });

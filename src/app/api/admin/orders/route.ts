@@ -1,3 +1,4 @@
+import { settleStoreGiftClaimForOrder } from "@/lib/store-gift-claim-settlement";
 import { NextResponse } from "next/server";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -445,6 +446,9 @@ export async function PATCH(req: Request) {
     targetId: body.id,
     details: { status: body.status, tracking: body.trackingNumber },
   });
+
+  // A store gift waiting for this order is paid when it is delivered, cancelled if the order is cancelled.
+  if (body.status !== undefined) void settleStoreGiftClaimForOrder(body.id);
 
   return NextResponse.json({ order: fmtOrder(updated) });
 }

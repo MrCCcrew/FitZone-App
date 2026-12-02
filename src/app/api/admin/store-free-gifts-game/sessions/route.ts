@@ -14,7 +14,11 @@ export async function GET(req: Request) {
   const limit = 25;
 
   const dbx = db as any;
-  const where = statusFilter !== "all" ? { status: statusFilter } : {};
+  // "confirmed_no_order" / "confirmed_with_order" are filtered here so paging stays right.
+  const where =
+    statusFilter === "confirmed_no_order" ? { status: "confirmed", storeOrderId: null }
+    : statusFilter === "confirmed_with_order" ? { status: "confirmed", storeOrderId: { not: null } }
+    : statusFilter !== "all" ? { status: statusFilter } : {};
 
   const [sessions, total] = await Promise.all([
     dbx.storeFreeGiftsSession.findMany({
