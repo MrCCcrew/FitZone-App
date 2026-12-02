@@ -16,7 +16,20 @@ function durationText(days: number) {
   if (days >= 175) return "6 شهور";
   if (days >= 85) return "3 شهور";
   if (days >= 28) return "شهر";
+  if (days === 21) return "3 أسابيع";
+  if (days === 14) return "أسبوعين";
+  if (days === 7) return "أسبوع";
+  if (days === 1) return "يوم واحد";
+  if (days === 2) return "يومين";
+  if (days <= 10) return `${days} أيام`;
   return `${days} يوم`;
+}
+
+function sessionsText(n: number) {
+  if (n === 1) return "حصة واحدة";
+  if (n === 2) return "حصتين";
+  if (n <= 10) return `${n} حصص`;
+  return `${n} حصة`;
 }
 
 export default async function MembershipsPage() {
@@ -51,7 +64,7 @@ export default async function MembershipsPage() {
               {p.isFeatured && <span className="mb-2 w-fit rounded-full bg-[#FFE1EE] px-3 py-1 text-xs font-black text-[#B0105A]">الأكثر طلبًا</span>}
               <h2 className="text-lg font-black">{p.name}</h2>
               <p className="mt-1 text-sm text-[#6E4A5C]">
-                {durationText(p.duration)}{p.sessionsCount ? ` · ${p.sessionsCount} حصة` : ""}
+                {durationText(p.duration)}{p.sessionsCount ? ` · ${sessionsText(p.sessionsCount)}` : ""}
               </p>
               <p className="mt-3 text-2xl font-black text-[#B0105A]">
                 {money(p.price)}

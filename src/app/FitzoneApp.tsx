@@ -733,13 +733,28 @@ const css = `
   .fz-pd-qty{border-radius:999px !important;background:${C.bgCard2};border-color:${C.border} !important;}
   .fz-pd-qty button{background:transparent !important;font-size:18px;font-weight:800;color:${C.redText};padding:12px 18px !important;}
   .fz-pd-add{min-height:54px;font-size:16px !important;box-shadow:0 14px 30px rgba(224,21,111,.28);}
-  .fz-pd-perks{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px;}
-  .fz-pd-perks span{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:${C.bgCard2};border:1px solid ${C.border};font-size:13px;font-weight:700;color:${C.grayLight};}
-  .fz-pd-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-radius:26px;background:linear-gradient(135deg,${C.berry},${C.berryDeep});color:#fff;box-shadow:0 16px 34px rgba(91,18,56,.22);}
-  .fz-pd-wallet small{display:block;font-size:13px;color:#FFC6DE;margin-bottom:4px;}
-  .fz-pd-wallet b{font-family:var(--fz-display);font-size:26px;font-weight:900;}
-  .fz-pd-wallet b em{font-style:normal;font-size:13px;color:#FFC6DE;font-family:var(--fz-font);}
-  .fz-pd-wallet>span{font-size:34px;}
+  .fz-pd-cur{font-size:.42em;font-weight:800;color:${C.gray};margin-inline-start:6px;font-family:var(--fz-font);}
+  .fz-pd-old{text-decoration:line-through;color:${C.gray};opacity:.75;font-size:15px;font-weight:700;}
+  .fz-pd-rating{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#FFF7E6;font-size:13px;color:${C.gray};}
+  .fz-pd-rating b{color:${C.white};font-weight:900;}
+  .fz-pd-rating.is-empty{background:${C.bgCard2};}
+  .fz-pd-perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:-6px 0 14px;}
+  .fz-pd-perk{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:${C.bgCard2};border:1px solid ${C.border};}
+  .fz-pd-perk-ic{width:40px;height:40px;border-radius:14px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 6px 16px rgba(176,16,90,.10);}
+  .fz-pd-perk b{display:block;font-size:13.5px;font-weight:900;color:${C.white};}
+  .fz-pd-perk small{display:block;font-size:12px;color:${C.gray};margin-top:2px;}
+  .fz-pd-wallet{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:24px;background:linear-gradient(135deg,#FFF0F6,#FFE1EE);border:1px solid ${C.border};}
+  .fz-pd-wallet-ic{width:46px;height:46px;border-radius:16px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#FF4D97,#E0156F 55%,#B0105A);box-shadow:0 10px 22px rgba(224,21,111,.30);}
+  .fz-pd-wallet small{display:block;font-size:12px;color:${C.gray};margin-bottom:2px;font-weight:700;}
+  .fz-pd-wallet b{font-family:var(--fz-display);font-size:24px;font-weight:900;color:${C.white};line-height:1.2;}
+  .fz-pd-wallet b em{font-style:normal;font-size:12px;color:${C.gray};font-family:var(--fz-font);margin-inline-start:6px;}
+  .fz-pd-wallet-note{font-size:12px;font-weight:800;color:${C.redText};background:#fff;border-radius:999px;padding:6px 12px;white-space:nowrap;}
+  @media(max-width:420px){.fz-pd-wallet-note{display:none;}}
+  .fz-pd-buy{flex-wrap:nowrap !important;}
+  .fz-pd-buy .fz-pd-add{min-width:0 !important;}
+  @media(max-width:420px){.fz-pd-qty button{padding:10px 12px !important;}.fz-pd-qty>div{min-width:30px !important;padding:10px 4px !important;}}
+  .fz-pd-pay{margin-top:14px;padding:14px 16px;border-radius:20px;border:1px dashed ${C.border};}
+  .fz-pd-pay img{filter:saturate(.95);}
   @media(max-width:767px){.fz-pd-info{padding:20px 16px;border-radius:28px;}.fz-pd-main{padding:10px;border-radius:28px !important;}}
   .fz-cart-steps{list-style:none;margin:0 auto;padding:0;display:flex;justify-content:center;gap:0;max-width:720px;counter-reset:s;}
   .fz-cart-steps li{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}
@@ -21371,6 +21386,8 @@ const ProductDetailPage = ({
   const [averageRating, setAverageRating] = useState(0);
   const [reviewCount, setReviewCount] = useState(0);
   const [reviews, setReviews] = useState<ProductReviewItem[]>([]);
+  // Which ways to get the order are switched on in the admin (shown under "add to cart").
+  const [fulfilment, setFulfilment] = useState<{ pickup: boolean; delivery: boolean } | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -21405,6 +21422,13 @@ const ProductDetailPage = ({
   useEffect(() => {
     loadPublicApi()
       .then((d) => {
+        if (Array.isArray(d.deliveryOptions)) {
+          const opts = d.deliveryOptions as PublicDeliveryOption[];
+          setFulfilment({
+            pickup: opts.some((o) => o.type === "pickup"),
+            delivery: opts.some((o) => o.type !== "pickup"),
+          });
+        }
         if (Array.isArray(d.products) && d.products.length > 0) {
           const mapped = d.products.map(
             (
@@ -21764,21 +21788,11 @@ const ProductDetailPage = ({
                   color: C.red,
                 }}
               >
-                {formatCurrency(
-                  product.vatEnabled ? applyVat(product.price) : product.price,
-                )}
-              </span>
-              <span style={{ color: C.gray }}>
-                {lang === "en" ? "EGP" : "ج.م"}
+                {Number(product.vatEnabled ? applyVat(product.price) : product.price).toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
+                <small className="fz-pd-cur">{lang === "en" ? "EGP" : "ج.م"}</small>
               </span>
               {product.oldPrice && (
-                <span
-                  style={{
-                    textDecoration: "line-through",
-                    color: C.gray,
-                    fontSize: 16,
-                  }}
-                >
+                <span className="fz-pd-old">
                   {formatCurrency(product.oldPrice)}
                 </span>
               )}
@@ -21819,20 +21833,18 @@ const ProductDetailPage = ({
                 flexWrap: "wrap",
               }}
             >
-              <div style={{ color: C.gold, fontWeight: 800 }}>
-                {"★".repeat(
-                  Math.max(1, Math.round(averageRating || product.rating || 0)),
-                )}
-              </div>
-              <div style={{ color: C.gray, fontSize: 13 }}>
-                {averageRating > 0
-                  ? averageRating.toFixed(1)
-                  : product.rating.toFixed(1)}{" "}
-                {t("من 5", "out of 5")}
-              </div>
-              <div style={{ color: C.grayDark, fontSize: 13 }}>
-                {reviewCount} {t("تقييم", "reviews")}
-              </div>
+              {reviewCount > 0 ? (
+                <span className="fz-pd-rating">
+                  <I n="star" s={15} c="#F5A524" />
+                  <b>{averageRating.toFixed(1)}</b>
+                  <span>· {reviewCount.toLocaleString(lang === "en" ? "en-US" : "ar-EG")} {t("تقييم", "reviews")}</span>
+                </span>
+              ) : (
+                <span className="fz-pd-rating is-empty">
+                  <I n="star" s={15} c={C.grayDark} />
+                  <span>{t("لسه محدش قيّمه — كوني أول واحدة", "No reviews yet — be the first")}</span>
+                </span>
+              )}
             </div>
             {product.description && (
               <p style={{ color: C.gray, lineHeight: 1.9, marginBottom: 24 }}>
@@ -21970,6 +21982,7 @@ const ProductDetailPage = ({
             )}
 
             <div
+              className="fz-pd-buy"
               style={{
                 display: "flex",
                 flexWrap: "wrap",
@@ -22065,22 +22078,54 @@ const ProductDetailPage = ({
             </div>
 
             <div className="fz-pd-perks">
-              <span>🛍️ {t("استلام من النادي أو توصيل", "Pick up at the club or delivery")}</span>
-              <span>💳 {t("ادفعي من المحفظة واكسبي فيتزونات", "Pay from your wallet and earn FitZonas")}</span>
+              {fulfilment && (fulfilment.pickup || fulfilment.delivery) && (
+                <div className="fz-pd-perk">
+                  <span className="fz-pd-perk-ic"><I n={fulfilment.delivery ? "truck" : "map"} s={18} c={C.redText} /></span>
+                  <span>
+                    <b>
+                      {fulfilment.pickup && fulfilment.delivery
+                        ? t("توصيل أو استلام من النادي", "Delivery or club pickup")
+                        : fulfilment.delivery
+                        ? t("توصيل لحد باب البيت", "Delivered to your door")
+                        : t("استلام من النادي", "Pick up at the club")}
+                    </b>
+                    <small>
+                      {fulfilment.delivery
+                        ? t("اختاري الطريقة المناسبة في السلة", "Choose how in the cart")
+                        : t("جاهز تستلميه من الاستقبال", "Ready at reception")}
+                    </small>
+                  </span>
+                </div>
+              )}
+              <div className="fz-pd-perk">
+                <span className="fz-pd-perk-ic"><I n="award" s={18} c={C.redText} /></span>
+                <span>
+                  <b>{t("اكسبي فيتزونات", "Earn FitZonas")}</b>
+                  <small>{t("مع كل طلب، وتقدري تدفعي بيها بعدين", "On every order, spend them later")}</small>
+                </span>
+              </div>
             </div>
 
             <div className="fz-pd-wallet">
-              <div>
-                <small>{t("الرصيد الحالي بالمحفظة", "Current wallet balance")}</small>
-                <b>{formatCurrency(walletBalance)} <em>{t("ج.م", "EGP")}</em></b>
+              <span className="fz-pd-wallet-ic" aria-hidden="true"><I n="wallet" s={22} c="#fff" /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <small>{t("رصيد محفظتك", "Your wallet balance")}</small>
+                <b>
+                  {Number(walletBalance ?? 0).toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
+                  <em>{t("ج.م", "EGP")}</em>
+                </b>
               </div>
-              <span aria-hidden="true">👛</span>
+              <span className="fz-pd-wallet-note">
+                {walletBalance > 0
+                  ? t("تقدري تدفعي بيه في السلة", "Use it at checkout")
+                  : t("ادفعي أونلاين أو كاش", "Pay online or cash")}
+              </span>
             </div>
 
             {/* وسائل الدفع */}
-            <div style={{ marginTop: 18 }}>
-              <div style={{ color: C.gray, fontSize: 12, marginBottom: 10 }}>
-                {t("وسائل الدفع المتاحة", "Available payment methods")}
+            <div className="fz-pd-pay">
+              <div style={{ color: C.gray, fontSize: 12, marginBottom: 10, fontWeight: 800, display: "flex", alignItems: "center", gap: 6 }}>
+                <I n="lock" s={13} c={C.gray} /> {t("دفع آمن بالطريقة اللي تريحك", "Secure payment, your way")}
               </div>
               <div
                 style={{
