@@ -106,11 +106,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
       addressRegion: "Beni Suef",
       addressCountry: "EG",
     },
+    "@id": "https://fitzoneland.com/#club",
     geo: {
       "@type": "GeoCoordinates",
-      latitude: 29.0661,
-      longitude: 31.0993,
+      latitude: 29.0760696,
+      longitude: 31.0986147,
     },
+    hasMap: "https://maps.google.com/?cid=16418806571356973854",
     areaServed: [
       { "@type": "City", name: "بني سويف" },
       { "@type": "Country", name: "مصر" },
@@ -134,6 +136,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
     sameAs: [
       "https://www.facebook.com/fitzoneland",
       "https://www.instagram.com/fitzoneland",
+      "https://maps.google.com/?cid=16418806571356973854",
     ],
   };
 
