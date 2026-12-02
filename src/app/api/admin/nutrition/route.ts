@@ -4,6 +4,7 @@ import { db, asDbTransactionClient } from "@/lib/db";
 import { settleCommissionsTx } from "@/lib/commissions/commission-settlement-service";
 import { logAudit } from "@/lib/audit-context";
 import { clearPublicApiCache } from "@/lib/public-cache";
+import { readNutritionistI18n, saveNutritionistI18n } from "@/lib/nutritionist-i18n";
 
 async function checkAdmin() {
   const guard = await requireAdminFeature("nutrition");
@@ -101,7 +102,10 @@ export async function GET(req: Request) {
       include: { user: { select: { id: true, name: true, email: true, phone: true } } },
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json({ profiles: profiles.map(formatProfile) });
+    const i18n = await readNutritionistI18n();
+    return NextResponse.json({
+      profiles: profiles.map((p: Parameters<typeof formatProfile>[0]) => ({ ...formatProfile(p), nameEn: i18n[p.id]?.nameEn ?? "", bioEn: i18n[p.id]?.bioEn ?? "" })),
+    });
   }
 
   if (view === "commissions") {
@@ -150,6 +154,8 @@ export async function POST(req: Request) {
     userId: string;
     name: string;
     bio?: string;
+    nameEn?: string;
+    bioEn?: string;
     image?: string;
     isActive?: boolean;
     showOnHome?: boolean;
@@ -257,8 +263,12 @@ export async function POST(req: Request) {
     await logAudit({ action: "create_nutritionist_profile", targetType: "NutritionistProfile", targetId: profile.id });
   }
 
+  if (body.nameEn !== undefined || body.bioEn !== undefined) {
+    await saveNutritionistI18n(profile.id, { nameEn: body.nameEn ?? null, bioEn: body.bioEn ?? null });
+  }
+
   await clearPublicApiCache();
-  return NextResponse.json({ profile: formatProfile(profile) });
+  return NextResponse.json({ profile: { ...formatProfile(profile), nameEn: body.nameEn ?? "", bioEn: body.bioEn ?? "" } });
 }
 
 // PATCH /api/admin/nutrition — manage sessions (approve, reject, propose slots, complete)

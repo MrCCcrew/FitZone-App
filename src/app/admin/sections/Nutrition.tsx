@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { NutritionistProfileRow, NutritionSessionRow } from "../types";
 import { formatTime12Hour } from "@/lib/time-format";
+import { TranslateButton } from "./TranslateButton";
 
 // Flat keys stored by the booking form → display label
 const FLAT_LABELS: { key: string; label: string }[] = [
@@ -111,6 +112,8 @@ function ProfileForm({ profile, staffUsers, onSave, onClose }: {
   const [userId, setUserId] = useState(profile?.userId ?? "");
   const [name, setName] = useState(profile?.name ?? "");
   const [bio, setBio] = useState(profile?.bio ?? "");
+  const [nameEn, setNameEn] = useState(profile?.nameEn ?? "");
+  const [bioEn, setBioEn] = useState(profile?.bioEn ?? "");
   const [image, setImage] = useState(profile?.image ?? "");
   const [isActive, setIsActive] = useState(profile?.isActive ?? true);
   const [showOnHome, setShowOnHome] = useState(profile?.showOnHome ?? true);
@@ -159,7 +162,7 @@ function ProfileForm({ profile, staffUsers, onSave, onClose }: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         profileId: profile?.id,
-        userId, name, bio: bio || null, image: image || null,
+        userId, name, bio: bio || null, nameEn, bioEn, image: image || null,
         isActive, showOnHome, slots,
         consultationFee: consFee, consultationFeeMember: consMemFee,
         followupFee: followFee, followupFeeMember: followMemFee,
@@ -196,8 +199,23 @@ function ProfileForm({ profile, staffUsers, onSave, onClose }: {
         </div>
       </div>
       <div>
+        <label style={{ fontSize: 11, color: "#9a8a90" }}>Name (English)</label>
+        <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+          <input value={nameEn} onChange={(e) => setNameEn(e.target.value)} style={{ ...inputSt }} placeholder="Doctor name in English" dir="ltr" />
+          <TranslateButton from={name} onTranslated={setNameEn} />
+        </div>
+      </div>
+      <div>
         <label style={{ fontSize: 11, color: "#9a8a90" }}>نبذة</label>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} style={{ ...inputSt, marginTop: 4, resize: "vertical" }} />
+      </div>
+      <div>
+        <label style={{ fontSize: 11, color: "#9a8a90" }}>Bio (English)</label>
+        <div style={{ display: "flex", gap: 8, marginTop: 4, alignItems: "flex-start" }}>
+          <textarea value={bioEn} onChange={(e) => setBioEn(e.target.value)} rows={2} style={{ ...inputSt, resize: "vertical" }} dir="ltr" placeholder="Short bio in English" />
+          <TranslateButton from={bio} onTranslated={setBioEn} />
+        </div>
+        <div style={{ fontSize: 11, color: "#9a8a90", marginTop: 4 }}>المواعيد بتتكتب بالإنجليزي لوحدها من اليوم والوقت.</div>
       </div>
       <div style={{ display: "grid", gap: 8 }}>
         <label style={{ fontSize: 11, color: "#9a8a90" }}>صورة الدكتورة</label>

@@ -1,3 +1,4 @@
+import { englishSlotLabel, parseNutritionistI18n } from "@/lib/nutritionist-i18n";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ensureDefaultProductCategories } from "@/lib/product-categories";
@@ -508,6 +509,7 @@ export async function GET(request: Request) {
               "store_settings",
               "trial_classes_config",
               "gift_only_products",
+              "nutritionist_i18n",
             ],
           },
         },
@@ -695,6 +697,10 @@ export async function GET(request: Request) {
       { enabled: true },
     ) as { enabled?: boolean };
     const storeEnabled = storeSettings.enabled !== false;
+
+    const nutritionistI18n = parseNutritionistI18n(
+      siteContent.find((item) => item.section === "nutritionist_i18n")?.content,
+    );
 
     const giftOnlyRecord = parseSiteContentRecord(
       siteContent,
@@ -1199,15 +1205,21 @@ export async function GET(request: Request) {
       nutritionist: nutritionistRow
         ? {
             id: nutritionistRow.id,
-            name: nutritionistRow.name,
-            bio: nutritionistRow.bio,
+            name:
+              lang === "en"
+                ? nutritionistI18n[nutritionistRow.id]?.nameEn || nutritionistRow.name
+                : nutritionistRow.name,
+            bio:
+              lang === "en"
+                ? nutritionistI18n[nutritionistRow.id]?.bioEn || nutritionistRow.bio
+                : nutritionistRow.bio,
             image: nutritionistRow.image,
             slots: nutritionistRow.slotsJson
               ? (JSON.parse(nutritionistRow.slotsJson) as {
                   label: string;
                   day: string;
                   time: string;
-                }[])
+                }[]).map((slot) => (lang === "en" ? { ...slot, label: englishSlotLabel(slot) } : slot))
               : [],
             questions: (nutritionistRow as any).questionsJson
               ? JSON.parse((nutritionistRow as any).questionsJson)

@@ -798,6 +798,8 @@ export interface NutritionistProfileRow {
   userId: string;
   name: string;
   bio: string | null;
+  nameEn?: string;
+  bioEn?: string;
   image: string | null;
   isActive: boolean;
   showOnHome: boolean;
