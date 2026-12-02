@@ -8,6 +8,14 @@ const token = "AbCdEfGhIjKlMnOpQrStUvWx";
 const target = `/?page=offers&friendOffer=${token}`;
 
 describe("Friend Offer auth continuation", () => {
+  it("brings a guest back to the free gifts game after sign in", () => {
+    expect(normalizeFriendOfferReturn("/store/free-gifts")).toBe("/store/free-gifts");
+    const link = withFriendOfferReturn("/api/auth/oauth/google", "/store/free-gifts");
+    expect(new URL(link, "https://fitzoneland.com").searchParams.get("callbackUrl")).toBe("/store/free-gifts");
+    expect(normalizeFriendOfferReturn("/store/free-gifts/x")).toBeNull();
+    expect(normalizeFriendOfferReturn("/store/free-gifts?next=//evil.com")).toBeNull();
+  });
+
   it("preserves the exact invitation through registration", () => {
     const link = withFriendOfferReturn("/register", target);
     const parsed = new URL(link, "https://fitzoneland.com");

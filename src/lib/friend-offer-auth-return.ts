@@ -15,6 +15,8 @@ export function normalizeFriendOfferReturn(raw: string | null): string | null {
   // A creator may resume the Offers page before an invite exists.
   // Accept only this exact local destination.
   if (raw === "/?page=offers") return raw;
+  // The free gifts game sends guests to sign in and expects them back on it.
+  if (raw === "/store/free-gifts") return raw;
 
   try {
     const url = new URL(raw, "https://fitzoneland.com");

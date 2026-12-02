@@ -27,28 +27,37 @@ export function StoreGiftGameEntryPopup() {
   const { lang } = useLang();
   const t = (ar: string, en: string) => lang === "ar" ? ar : en;
   const [show, setShow] = useState(false);
+  // Guest and signed-in visits are remembered separately, so a guest who was
+  // sent to sign in still gets the invitation once she is signed in.
+  const [key, setKey] = useState(SESSION_KEY);
 
   useEffect(() => {
-    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(SESSION_KEY)) return;
-
     const check = async () => {
       try {
-        const res = await fetch("/api/store/free-gifts/check");
-        const { enabled } = await res.json() as { enabled: boolean };
-        if (enabled) setTimeout(() => setShow(true), 1500);
+        const res = await fetch("/api/store/free-gifts/check", { cache: "no-store" });
+        const { enabled, loggedIn } = await res.json() as { enabled: boolean; loggedIn?: boolean };
+        const k = `${SESSION_KEY}:${loggedIn ? "member" : "guest"}`;
+        setKey(k);
+        let seen = false;
+        try { seen = Boolean(sessionStorage.getItem(k)); } catch { /* storage blocked */ }
+        if (enabled && !seen) setTimeout(() => setShow(true), 1500);
       } catch { /* ignore */ }
     };
 
     void check();
   }, []);
 
+  const remember = () => {
+    try { sessionStorage.setItem(key, "1"); } catch { /* storage blocked */ }
+  };
+
   const dismiss = () => {
-    sessionStorage.setItem(SESSION_KEY, "1");
+    remember();
     setShow(false);
   };
 
   const goPlay = () => {
-    sessionStorage.setItem(SESSION_KEY, "1");
+    remember();
     window.location.href = "/store/free-gifts";
   };
 
