@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { clubJsonLd, getSeoContact } from "@/lib/seo-catalog";
 
+const GOOGLE_REVIEW_URL = "https://g.page/r/CR7rlAmWUdvjEBM/review";
+
 /**
  * Frame of the search-engine pages: a light 2027 header with links between the pages,
  * a breadcrumb, the page, and a footer with the club's contact details.
@@ -81,6 +83,7 @@ export async function SeoShell({ children, crumbs, appHref, appLabel }: {
           </div>
           <div className="space-y-1.5">
             {NAV.map((n) => <p key={n.href}><a href={n.href} className="hover:text-white">{n.label}</a></p>)}
+            <p><a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-white">★ قيّمينا على جوجل</a></p>
             <p><a href="/policy" className="hover:text-white">الشروط والأحكام</a> · <a href="/privacy" className="hover:text-white">الخصوصية</a></p>
           </div>
         </div>
