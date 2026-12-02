@@ -30,7 +30,7 @@ type Settings = {
 type Stats = { totalSessions: number; confirmedSessions: number; withOrder?: number; last7Days?: number };
 
 const TYPES: { key: string; title: string; valueLabel?: string; help: string }[] = [
-  { key: "free_product", title: "🎁 هدية مجانية", help: "العميلة بتختار منتج من منتجات الهدايا." },
+  { key: "free_product", title: "🎁 هدية زيادة", valueLabel: "عدد الهدايا الزيادة", help: "بتزوّد عدد المنتجات المجانية اللي العميلة تختارها (لو القيمة صفر بتبقى هدية واحدة)." },
   { key: "points", title: "⭐ فيتزونات", valueLabel: "عدد الفيتزونات", help: "بتنزل في حسابها لما تأكد الهدايا." },
   { key: "wallet", title: "💳 رصيد محفظة", valueLabel: "المبلغ (ج.م)", help: "بينزل في محفظتها لما تأكد الهدايا." },
   { key: "discount", title: "🏷️ خصم %", valueLabel: "نسبة الخصم %", help: "بيتخصم من أوردر المتجر اللي فيه الهدايا." },
@@ -285,7 +285,7 @@ export function StoreFreeGiftsGameSection() {
           <img src="/game/fitty/fitty-hijab-cheer.webp" alt="" className="h-14 w-auto" />
           <div>
             <h2 className="text-lg font-black text-white">لعبة الهدايا المجانية</h2>
-            <p className="text-xs text-gray-400">العميلة بتلف العجلة، تختار كارت، وتاخد منتجات ببلاش مع أوردر المتجر.</p>
+            <p className="text-xs text-gray-400">العميلة بتختار لعبة واحدة (العجلة أو الكروت)، تكسب مكافأة، وتاخد منتجات ببلاش مع أوردر المتجر.</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -317,7 +317,7 @@ export function StoreFreeGiftsGameSection() {
       <Section icon={<Settings2 size={18} />} title="قواعد اللعبة">
         <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <label className={label}>عدد الهدايا اللي تختارها</label>
+            <label className={label}>عدد الهدايا الأساسي</label>
             <input className={input} type="number" min={1} max={10} value={s.freeGiftSlotsCount} onChange={(e) => set("freeGiftSlotsCount", Number(e.target.value))} />
           </div>
           <div>
@@ -330,10 +330,6 @@ export function StoreFreeGiftsGameSection() {
             <input className={input} type="number" min={1} max={168} value={Math.round(s.sessionDurationMinutes / 60)} onChange={(e) => set("sessionDurationMinutes", Math.max(1, Number(e.target.value)) * 60)} />
           </div>
           <div>
-            <label className={label}>عدد الكروت اللي تكشفها</label>
-            <input className={input} type="number" min={1} max={3} value={s.maxCardPicksPerUser} onChange={(e) => set("maxCardPicksPerUser", Number(e.target.value))} />
-          </div>
-          <div>
             <label className={label}>هدف دعوة الصحاب</label>
             <input className={input} type="number" min={0} max={20} value={s.requiredInvites} onChange={(e) => set("requiredInvites", Number(e.target.value))} />
             <p className={hint}>صفر = يخفي لوحة الدعوة.</p>
@@ -342,7 +338,7 @@ export function StoreFreeGiftsGameSection() {
         <ToggleRow title="صندوق البونص" desc="لو العجلة وقفت على الصندوق، العميلة بتاخد هدايا زيادة." on={s.allowBonusChest} onChange={(v) => set("allowBonusChest", v)} />
       </Section>
 
-      <Section icon={<Dices size={18} />} title="مكافآت العجلة" desc={`${active.length} شغالة من ${s.rewardsPool.length} · العجلة بتاخد من 4 لـ 8 مكافآت`}
+      <Section icon={<Dices size={18} />} title="المكافآت (العجلة والكروت)" desc={`${active.length} شغالة من ${s.rewardsPool.length} · العجلة بتاخد من 4 لـ 8 مكافآت`}
         action={<button type="button" onClick={addReward} className="flex items-center gap-1 rounded-xl bg-pink-600 px-3 py-2 text-xs font-black text-white hover:bg-pink-700"><Plus size={14} /> مكافأة</button>}>
         <div className="space-y-2">
           {s.rewardsPool.map((r, i) => (

@@ -22971,6 +22971,12 @@ const CartPage = ({
     endsAt: string | null;
   } | null>(null);
   const [freeGiftGameEnabled, setFreeGiftGameEnabled] = useState(false);
+  // Gift she already earned from the store campaign: used on this order automatically.
+  const [campaignReward, setCampaignReward] = useState<{
+    type: string;
+    discountAmount: number;
+    product: { id: string; name: string; image: string | null; vatEnabled: boolean } | null;
+  } | null>(null);
   const [cartProducts, setCartProducts] = useState<
     Array<{ id: string; images: string[] }>
   >([]);
@@ -23014,6 +23020,7 @@ const CartPage = ({
       .then((d) => {
         if (d && d.active)
           setGiftCampaign({ ...d.settings, ...d, active: true });
+        if (d?.readyReward) setCampaignReward(d.readyReward);
       })
       .catch(() => {});
     fetch("/api/store/free-gifts/check", { cache: "no-store" })
@@ -23104,6 +23111,19 @@ const CartPage = ({
     }
   }, [deliveryOptions, selectedDeliveryId]);
 
+  // The campaign's free product goes into the cart by itself (once per visit, so she can remove it).
+  useEffect(() => {
+    const p = campaignReward?.type === "free_product" ? campaignReward.product : null;
+    if (!p) return;
+    const flag = `fz-campaign-gift-added:${p.id}`;
+    try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, "1"); } catch { /* storage blocked */ }
+    const cart = readCart();
+    if (cart.some((item) => item.productId === p.id)) return;
+    const next = [...cart, { productId: p.id, name: p.name, price: 0, qty: 1, size: null, type: "gift", vatEnabled: false }];
+    writeCart(next);
+    setCartItems(next);
+  }, [campaignReward]);
+
   const updateQty = (
     productId: string,
     size: string | null | undefined,
@@ -23137,9 +23157,17 @@ const CartPage = ({
   const walletBalance = summary?.walletBalance ?? 0;
   const selectedDelivery =
     deliveryOptions.find((option) => option.id === selectedDeliveryId) ?? null;
+  const campaignFreeShipping = !guestCheckout && campaignReward?.type === "free_shipping";
+  const campaignDiscount =
+    !guestCheckout && campaignReward?.type === "discount"
+      ? Math.min(subtotal, Math.max(0, campaignReward.discountAmount))
+      : 0;
+  const campaignGiftInCart =
+    !guestCheckout && campaignReward?.type === "free_product" && !!campaignReward.product &&
+    cartItems.some((item) => item.productId === campaignReward.product!.id);
   const shippingFee =
-    selectedDelivery?.type === "pickup" ? 0 : (selectedDelivery?.fee ?? 0);
-  const baseTotal = Math.max(0, subtotal + shippingFee);
+    selectedDelivery?.type === "pickup" || campaignFreeShipping ? 0 : (selectedDelivery?.fee ?? 0);
+  const baseTotal = Math.max(0, subtotal - campaignDiscount + shippingFee);
   const rewardsDiscount = useRewards ? Math.min(rewardsValue, baseTotal) : 0;
   const walletDiscount = useWallet
     ? Math.min(walletBalance, Math.max(0, baseTotal - rewardsDiscount))
@@ -23746,6 +23774,22 @@ const CartPage = ({
                     )}
                   </div>
                 ))}
+                {/* ── Gift she already earned: applied to this order ── */}
+                {!guestCheckout && campaignReward && (campaignReward.type !== "free_product" || campaignGiftInCart) && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, background: "#fff", border: `1.5px solid ${C.border}`, borderRadius: 16, padding: "12px 16px", marginBottom: 10, boxShadow: "0 8px 22px rgba(176,16,90,.08)" }}>
+                    <span style={{ width: 40, height: 40, borderRadius: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", background: C.blush, fontSize: 20, flexShrink: 0 }}>🎁</span>
+                    <div>
+                      <p style={{ margin: 0, fontWeight: 900, fontSize: 14, color: C.white }}>{t("هديتك من الحملة اتطبقت على الأوردر ده", "Your campaign gift is applied to this order")}</p>
+                      <p style={{ margin: "2px 0 0", fontSize: 12, color: C.gray }}>
+                        {campaignReward.type === "discount"
+                          ? t(`خصم ${formatCurrency(campaignDiscount)}`, `${formatCurrency(campaignDiscount)} off`)
+                          : campaignReward.type === "free_shipping"
+                          ? t("الشحن مجاني", "Free shipping")
+                          : t(`${campaignReward.product?.name ?? ""} مجانًا`, `${campaignReward.product?.name ?? ""} for free`)}
+                      </p>
+                    </div>
+                  </div>
+                )}
                 {/* ── Store Gift Campaign Banner ── */}
                 <StoreGiftCampaignCard
                   giftCampaign={giftCampaign}
@@ -24549,6 +24593,12 @@ const CartPage = ({
                 </span>
               </div>
             )}
+            {campaignDiscount > 0 && (
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", fontSize: 13 }}>
+                <span style={{ color: C.gray }}>🎁 {t("هدية الحملة: خصم", "Campaign gift: discount")}</span>
+                <span style={{ color: C.redText, fontWeight: 800 }}>- {formatCurrency(campaignDiscount)}</span>
+              </div>
+            )}
             {rewardsDiscount > 0 && (
               <div
                 style={{
@@ -24594,8 +24644,8 @@ const CartPage = ({
               <span style={{ color: C.gray }}>
                 {t("رسوم الشحن", "Shipping fee")}
               </span>
-              <span style={{ color: C.white }}>
-                {formatCurrency(shippingFee)}
+              <span style={{ color: campaignFreeShipping ? C.redText : C.white, fontWeight: campaignFreeShipping ? 800 : undefined }}>
+                {campaignFreeShipping ? `🎁 ${t("مجاني", "Free")}` : formatCurrency(shippingFee)}
               </span>
             </div>
             <div className="divider" />

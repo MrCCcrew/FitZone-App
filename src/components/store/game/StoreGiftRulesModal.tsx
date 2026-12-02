@@ -10,21 +10,21 @@ const CSS = `
 `;
 
 const RULES_AR = [
-  { icon: "🎰", text: "الفي العجلة واحصلي على مكافأة عشوائية من بنك الهدايا." },
-  { icon: "🃏", text: "اختاري كارت واحد لتكشفي مكافأة إضافية." },
-  { icon: "🎁", text: "اختاري منتجات مجانية من المتجر بحسب عدد الهدايا المتاحة لك." },
-  { icon: "✅", text: "تُضاف الهدايا تلقائياً لطلبك عند التأكيد." },
-  { icon: "⏱",  text: "جلسة الهدايا صالحة لمدة 24 ساعة فقط." },
-  { icon: "📦", text: "الهدايا مرتبطة بطلب متجر واحد فقط وغير قابلة للتحويل." },
+  { icon: "🎮", text: "اختاري لعبة واحدة: تلفّي العجلة أو تقلبي كارت من 3." },
+  { icon: "🏆", text: "اللي تكسبيه بيتضاف لهداياكي على طول." },
+  { icon: "🎁", text: "اختاري منتجاتك المجانية بعدد الهدايا المتاح ليكي." },
+  { icon: "✅", text: "بعد التأكيد الهدايا بتتضاف للسلة، وبتنزل مع أوردر متجر واحد." },
+  { icon: "⏱", text: "الجلسة صالحة لمدة محدودة، واللعبة مرة واحدة كل 30 يوم." },
+  { icon: "📦", text: "كل هدية قطعة واحدة، ومش قابلة للتحويل." },
 ];
 
 const RULES_EN = [
-  { icon: "🎰", text: "Spin the wheel to get a random reward from the gift bank." },
-  { icon: "🃏", text: "Pick one card to reveal an extra reward." },
-  { icon: "🎁", text: "Choose free products from the store based on your available gift slots." },
-  { icon: "✅", text: "Gifts are automatically added to your order on confirmation." },
-  { icon: "⏱",  text: "Your gift session is valid for 24 hours only." },
-  { icon: "📦", text: "Gifts are tied to one store order and are non-transferable." },
+  { icon: "🎮", text: "Choose one game: spin the wheel or turn one of 3 cards." },
+  { icon: "🏆", text: "What you win is added to your gifts right away." },
+  { icon: "🎁", text: "Pick your free products up to your number of gifts." },
+  { icon: "✅", text: "After confirming, the gifts go to your cart and ship with one store order." },
+  { icon: "⏱", text: "The session lasts a limited time, and you can play once every 30 days." },
+  { icon: "📦", text: "Each gift is one piece and cannot be transferred." },
 ];
 
 export function StoreGiftRulesModal({ onClose }: { onClose: () => void }) {

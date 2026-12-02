@@ -20,9 +20,24 @@ export function storeGiftOrderOutcome(
   return order.confirmedAt || order.status === "delivered" ? "pay" : "wait";
 }
 
+/**
+ * A discount / free shipping / free product used on an order that was then cancelled
+ * goes back to the customer, to be used on her next order.
+ */
+async function giveBackUsedGift(orderId: string) {
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { status: true } });
+  if (!order || !DEAD_ORDER_STATUSES.has(order.status)) return 0;
+  const back = await db.storeGiftCampaignClaim.updateMany({
+    where: { campaignKey: `used:${orderId}`, status: "claimed" },
+    data: { status: "earned", claimedAt: null, campaignKey: "default" },
+  });
+  return back.count;
+}
+
 /** Settles the waiting gift of one order, if it has one. Never throws. */
 export async function settleStoreGiftClaimForOrder(orderId: string) {
   try {
+    await giveBackUsedGift(orderId);
     const claim = await db.storeGiftCampaignClaim.findFirst({
       where: { storeOrderId: orderId, status: "pending" },
       select: { id: true },
@@ -41,7 +56,16 @@ export async function settleStoreGiftClaimForOrder(orderId: string) {
 
 /** Cron: settles every waiting gift whose order is now done or dead. */
 export async function settlePendingStoreGiftClaims(limit = 200) {
-  const result = { paid: 0, earned: 0, cancelled: 0, waiting: 0, errors: 0 };
+  const result = { paid: 0, earned: 0, cancelled: 0, waiting: 0, givenBack: 0, errors: 0 };
+  const used = await db.storeGiftCampaignClaim.findMany({
+    where: { status: "claimed", campaignKey: { startsWith: "used:" }, claimedAt: { gte: new Date(Date.now() - 60 * 864e5) } },
+    select: { campaignKey: true },
+    orderBy: { claimedAt: "desc" },
+    take: limit,
+  });
+  for (const u of used) {
+    try { result.givenBack += await giveBackUsedGift(u.campaignKey.slice(5)); } catch (err) { result.errors += 1; console.error("[STORE_GIFT_GIVE_BACK]", err); }
+  }
   const claims = await db.storeGiftCampaignClaim.findMany({
     where: { status: "pending" },
     select: { id: true, storeOrder: { select: { status: true, confirmedAt: true } } },

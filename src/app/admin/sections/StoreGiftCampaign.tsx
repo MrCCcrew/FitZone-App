@@ -19,6 +19,7 @@ const REWARDS: { key: StoreGiftCampaignSettings["rewardType"]; icon: string; tit
   { key: "discount", icon: "🏷️", title: "خصم", auto: false },
   { key: "free_shipping", icon: "🚚", title: "شحن مجاني", auto: false },
   { key: "free_product", icon: "🎁", title: "منتج مجاني", auto: false },
+  // auto = paid into her account; the others are used on her next store order by themselves.
 ];
 
 const REWARD_AR: Record<string, string> = Object.fromEntries(REWARDS.map((r) => [r.key, `${r.icon} ${r.title}`]));
@@ -50,7 +51,7 @@ function campaignState(s: StoreGiftCampaignSettings) {
 
 // ── Claims log ───────────────────────────────────────────────────────────────
 type ClaimRow = {
-  id: string; status: string; rewardType: string; rewardValue: number | null; source: string;
+  id: string; status: string; rewardType: string; rewardValue: number | null; source: string; campaignKey?: string;
   createdAt: string; claimedAt: string | null;
   user: { id: string; name: string | null; email: string | null } | null;
   storeOrder: { id: string; status: string; total: number } | null;
@@ -58,11 +59,11 @@ type ClaimRow = {
 
 const CLAIM_STATUS: Record<string, { label: string; cls: string; help: string }> = {
   pending: { label: "مستنية الأوردر", cls: "bg-amber-500/15 text-amber-200", help: "بتتصرف أول ما الأوردر يكتمل، وبتتلغي لو الأوردر اتلغى" },
-  earned: { label: "مستحقة", cls: "bg-sky-500/15 text-sky-200", help: "اتكسبت ومحتاجة تتسلّم للعميلة" },
-  claimed: { label: "اتصرفت", cls: "bg-emerald-500/15 text-emerald-200", help: "الرصيد أو الفيتزونات نزلت في حساب العميلة" },
+  earned: { label: "جاهزة لأوردرها الجاي", cls: "bg-sky-500/15 text-sky-200", help: "بتتطبق لوحدها على أوردر المتجر الجاي للعميلة" },
+  claimed: { label: "اتصرفت", cls: "bg-emerald-500/15 text-emerald-200", help: "نزلت في حسابها أو اتطبقت على أوردر" },
   cancelled: { label: "ملغية", cls: "bg-white/10 text-gray-300", help: "" },
 };
-const TABS = [["all", "الكل"], ["pending", "مستنية الأوردر"], ["earned", "مستحقة"], ["claimed", "اتصرفت"], ["cancelled", "ملغية"]] as const;
+const TABS = [["all", "الكل"], ["pending", "مستنية الأوردر"], ["earned", "جاهزة لأوردرها الجاي"], ["claimed", "اتصرفت"], ["cancelled", "ملغية"]] as const;
 const SOURCE_AR: Record<string, string> = { store_cart_threshold: "قيمة السلة", store_referral: "دعوة صحاب", store_order: "أوردر" };
 
 function ClaimsLog({ onChanged }: { onChanged: () => void }) {
@@ -129,6 +130,9 @@ function ClaimsLog({ onChanged }: { onChanged: () => void }) {
                       <p className="mt-1 text-gray-400">{ORDER_STATUS_AR[row.storeOrder.status] ?? row.storeOrder.status} · {money(row.storeOrder.total)}</p>
                     </>
                   ) : <span className="text-gray-600">من غير أوردر</span>}
+                  {row.campaignKey?.startsWith("used:") && (
+                    <p className="mt-1 text-emerald-300">اتطبقت على #{row.campaignKey.slice(-6).toUpperCase()}</p>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   {(row.status === "pending" || row.status === "earned") && (
@@ -230,7 +234,8 @@ export default function StoreGiftCampaign() {
       <div className="rounded-2xl border border-pink-500/20 bg-pink-500/5 px-5 py-4 text-sm leading-7 text-pink-100">
         <b>الحملة بتشتغل كده:</b> العميلة اللي تعمل أوردر متجر بـ <b>{money(s.minStoreCartSubtotal)}</b> أو أكتر
         {s.onlyForNewStoreCustomers ? " (لو ده أول أوردر متجر ليها)" : ""} تكسب <b>{rewardText(s, products)}</b>،
-        {s.requireCompletedStoreOrder ? " والهدية بتنزل لما الأوردر يتسلّم." : " والهدية بتنزل لما الأوردر يتأكد ويتدفع."}
+        {s.requireCompletedStoreOrder ? " والهدية بتنزل لما الأوردر يتسلّم" : " والهدية بتنزل لما الأوردر يتأكد ويتدفع"}
+        {reward.auto ? " في حسابها." : "، وبتتطبق لوحدها على أوردر المتجر الجاي بتاعها."}
         {" "}وبتتلغي لوحدها لو الأوردر اتلغى. أقصى عدد للعميلة الواحدة: <b>{s.maxClaimsPerUser.toLocaleString("ar-EG")}</b>.
       </div>
 
@@ -271,13 +276,18 @@ export default function StoreGiftCampaign() {
               className={`relative rounded-2xl border px-3 py-4 text-center transition-colors ${s.rewardType === r.key ? "border-pink-500 bg-pink-500/10" : "border-white/10 bg-black/20 hover:border-pink-500/40"}`}>
               <div className="text-2xl">{r.icon}</div>
               <div className={`mt-1 text-xs font-bold ${s.rewardType === r.key ? "text-pink-200" : "text-gray-300"}`}>{r.title}</div>
-              {!r.auto && <div className="mt-1 text-[10px] text-amber-300">لسه يدوي</div>}
+              <div className="mt-1 text-[10px] text-gray-500">{r.auto ? "في حسابها" : "على أوردرها الجاي"}</div>
             </button>
           ))}
         </div>
         {!reward.auto && (
-          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-6 text-amber-100">
-            النوع ده لسه ما بيتطبقش لوحده على الأوردر: الهدية بتتسجل «مستحقة» في السجل تحت، ولازم الموظف يسلّمها بنفسه. الرصيد والفيتزونات بينزلوا تلقائي.
+          <p className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs leading-6 text-sky-100">
+            {s.rewardType === "free_product"
+              ? "المنتج بيتضاف لوحده في سلة العميلة ببلاش، ويتحسب مجاني في أوردر المتجر الجاي بتاعها."
+              : s.rewardType === "free_shipping"
+              ? "الشحن بيبقى ببلاش لوحده في أوردر المتجر الجاي للعميلة."
+              : "الخصم بيتخصم لوحده من أوردر المتجر الجاي للعميلة."}
+            {" "}ولو الأوردر ده اتلغى، الهدية بترجعلها تستخدمها في أوردر تاني.
           </p>
         )}
         {s.rewardType === "wallet" && (

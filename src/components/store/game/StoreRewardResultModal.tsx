@@ -80,6 +80,13 @@ export function StoreRewardResultModal({
           }}>
             {label}
           </div>
+          <p style={{ fontSize: 13, color: G.sub, margin: "-16px 0 22px", lineHeight: 1.7, fontFamily: G.font }}>
+            {reward.type === "free_product" || reward.type === "bonus_chest"
+              ? t("اتضافت هدايا زيادة تختاريها دلوقتي 🎁", "Extra gifts were added for you to pick now 🎁")
+              : reward.type === "points" || reward.type === "wallet"
+              ? t("بتنزل في حسابك أول ما تأكدي هداياكي", "Added to your account when you confirm your gifts")
+              : t("بتتطبق على أوردر الهدايا", "Applied to your gifts order")}
+          </p>
           <button
             onClick={onNext}
             style={{
@@ -90,7 +97,7 @@ export function StoreRewardResultModal({
               boxShadow: "0 8px 22px rgba(224,21,111,.32)",
             }}
           >
-            {t("كمّلي للخطوة التالية ←", "Continue to next step →")}
+            {t("اختاري هداياكي 🎁", "Pick your gifts 🎁")}
           </button>
         </div>
       </div>

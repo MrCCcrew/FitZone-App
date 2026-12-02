@@ -312,6 +312,30 @@ export async function POST(req: Request) {
       }
     }
 
+    // Store gift campaign: a discount / free shipping / free product she already earned
+    // is used on this order automatically (wallet and points were paid to her account before).
+    let campaignClaim: { id: string; rewardType: string; rewardValue: number | null; rewardProductId: string | null } | null = null;
+    let campaignDiscount = 0;
+    let campaignFreeShipping = false;
+    if (userId) {
+      const earned = await db.storeGiftCampaignClaim.findMany({
+        where: { userId, status: "earned", rewardType: { in: ["discount", "free_shipping", "free_product"] } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, rewardType: true, rewardValue: true, rewardProductId: true },
+        take: 5,
+      }).catch(() => []);
+      for (const c of earned) {
+        if (c.rewardType === "free_product") {
+          // The free product counts only if it is in the cart (the store adds it there for her).
+          if (!c.rewardProductId || !items.some((i) => i.productId === c.rewardProductId)) continue;
+          giftProductIds.add(c.rewardProductId);
+        }
+        campaignClaim = c;
+        break;
+      }
+      if (campaignClaim?.rewardType === "free_shipping") campaignFreeShipping = true;
+    }
+
     // Each won gift is ONE free piece. More pieces, or the same product on a second cart line, would all
     // have been free; ask the customer to fix the cart instead of guessing which pieces she pays for.
     if (giftProductIds.size > 0) {
@@ -360,6 +384,10 @@ export async function POST(req: Request) {
       }
     }
 
+    if (campaignClaim?.rewardType === "discount") {
+      campaignDiscount = Math.min(subtotal, Math.max(0, Number(campaignClaim.rewardValue ?? 0)));
+    }
+
     // Resolve game discount (% off non-gift subtotal)
     const gameDiscountAmount = gameDiscount > 0
       ? Math.round(subtotal * (gameDiscount / 100) * 100) / 100
@@ -390,8 +418,8 @@ export async function POST(req: Request) {
     }
 
     const isClubPickup = deliveryOption?.type === "pickup" ? true : Boolean(body.isClubPickup);
-    const shippingFee = (deliveryOption?.type === "pickup" || gameFreeShipping) ? 0 : deliveryOption?.fee ?? 0;
-    const baseTotal = Math.max(0, subtotal - gameDiscountAmount + shippingFee);
+    const shippingFee = (deliveryOption?.type === "pickup" || gameFreeShipping || campaignFreeShipping) ? 0 : deliveryOption?.fee ?? 0;
+    const baseTotal = Math.max(0, subtotal - gameDiscountAmount - campaignDiscount + shippingFee);
 
     const walletDeductReq = Math.max(0, Number(body.walletDeduct ?? 0));
     const pointsDeductReq = Math.floor(Math.max(0, Number(body.pointsDeduct ?? 0)));
@@ -530,6 +558,19 @@ export async function POST(req: Request) {
           orderId: newOrder.id,
         });
       }
+      // Campaign gift used on this order: claim it in the same transaction (only once).
+      if (campaignClaim) {
+        const used = await tx.storeGiftCampaignClaim.updateMany({
+          where: { id: campaignClaim.id, status: "earned" },
+          data: { status: "claimed", claimedAt: new Date(), campaignKey: `used:${newOrder.id}` },
+        });
+        if (used.count !== 1) throw new Error("STORE_CAMPAIGN_GIFT_CHANGED");
+        const note = campaignClaim.rewardType === "discount"
+          ? `هدية الحملة: خصم ${campaignDiscount} ج.م`
+          : campaignClaim.rewardType === "free_shipping" ? "هدية الحملة: شحن مجاني" : "هدية الحملة: منتج مجاني";
+        await tx.order.update({ where: { id: newOrder.id }, data: { adminNotes: note } });
+      }
+
       // 2. Reserve inventory (reservedStock += quantity, stock unchanged)
       await reserveOrderInventoryOwnedFirst(
         tx,
@@ -818,6 +859,13 @@ export async function POST(req: Request) {
           error: error.message,
           code: error.code,
         },
+        { status: 409 },
+      );
+    }
+
+    if (error instanceof Error && error.message === "STORE_CAMPAIGN_GIFT_CHANGED") {
+      return NextResponse.json(
+        { error: "هديتك اتستخدمت في أوردر تاني. حدّثي الصفحة وجرّبي تاني." },
         { status: 409 },
       );
     }

@@ -65,6 +65,7 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
   const rotRef = useRef(0);
   const rmRef = useRef(false);
   const [spinning, setSpinning] = useState(false);
+  const [done, setDone] = useState(false);
 
   const N = Math.max(4, Math.min(8, segments.length || 6));
   const segs: WheelSegment[] = Array.from({ length: N }, (_, i) =>
@@ -208,7 +209,7 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
   }, [setSize, draw]);
 
   const handleSpin = async () => {
-    if (spinning || disabled) return;
+    if (spinning || disabled || done) return;
     setSpinning(true);
     try { navigator.vibrate?.(15); } catch { /* not supported */ }
 
@@ -246,6 +247,7 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
       draw(target);
       try { navigator.vibrate?.([20, 40, 20]); } catch { /* not supported */ }
       setSpinning(false);
+      setDone(true);
       onSpinComplete?.();
     };
     rafRef.current = requestAnimationFrame(animate);
@@ -253,11 +255,12 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
-  const idle = !spinning && !disabled;
+  const finished = done || !!disabled;
+  const idle = !spinning && !finished;
   const label = spinning
     ? (lang === "ar" ? "بتلف…" : "Spinning…")
-    : disabled
-    ? (lang === "ar" ? "تمت اللفة" : "Done")
+    : finished
+    ? "✓"
     : (lang === "ar" ? "لفّي" : "SPIN");
 
   return (
@@ -305,12 +308,14 @@ export function PremiumSpinWheel({ segments, onSpin, onSpinComplete, disabled }:
         <button type="button" className="psw-btn" onClick={() => { void handleSpin(); }} disabled={!idle}>
           {spinning
             ? (lang === "ar" ? "العجلة بتلف…" : "Spinning…")
-            : disabled
-            ? (lang === "ar" ? "تمت اللفة ✓" : "Spun ✓")
+            : finished
+            ? (lang === "ar" ? "✓ خلصتي لفّتك" : "✓ You've spun")
             : (lang === "ar" ? "🎡 لفّي العجلة" : "🎡 Spin the wheel")}
         </button>
         <span style={{ fontSize: 12, color: G.sub, fontFamily: G.font }}>
-          {lang === "ar" ? "لفة واحدة مجانية — بالتوفيق 💖" : "One free spin — good luck 💖"}
+          {finished
+            ? (lang === "ar" ? "اللعبة مرة واحدة كل 30 يوم" : "One game every 30 days")
+            : (lang === "ar" ? "لفة واحدة مجانية — بالتوفيق 💖" : "One free spin — good luck 💖")}
         </span>
       </div>
     </>

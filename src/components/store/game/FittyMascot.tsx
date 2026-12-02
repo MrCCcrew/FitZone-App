@@ -23,16 +23,16 @@ const POSE: Record<MascotState, "idle" | "excited" | "happy" | "cheer" | "win"> 
 };
 
 const SPEECH_AR: Record<MascotState, string> = {
-  idle_chubby: "أهلًا! أنا فيتي 💖 يلا نلف العجلة ونكسب هدية؟",
-  spinning_excited: "يلااا! العجلة بتلف… 🤞",
+  idle_chubby: "أهلًا! أنا فيتي 💖 يلا نلعب ونكسب هدية؟",
+  spinning_excited: "يلااا… بالتوفيق! 🤞",
   reward_happy: "الله! كسبتي! 🎉",
   workout_transition: "كمّلي يا بطلة، فاضل خطوة! 💪",
   fit_success: "مبروك! هداياكي جاهزة 🏆",
   pick_gifts: "قربنا! اختاري هداياكي المجانية 🎁",
 };
 const SPEECH_EN: Record<MascotState, string> = {
-  idle_chubby: "Hi! I'm Fitty 💖 Ready to spin for a gift?",
-  spinning_excited: "Here we go… fingers crossed! 🤞",
+  idle_chubby: "Hi! I'm Fitty 💖 Ready to play for a gift?",
+  spinning_excited: "Here we go… good luck! 🤞",
   reward_happy: "Yay! You won! 🎉",
   workout_transition: "Keep going, champ — one more step! 💪",
   fit_success: "Congrats! Your gifts are ready 🏆",

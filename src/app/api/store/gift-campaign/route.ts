@@ -5,25 +5,49 @@ import { getStoreCampaignSettings } from "@/lib/store-gift-campaign-settings";
 
 export const dynamic = "force-dynamic";
 
+/** A discount / free shipping / free product she earned and has not used yet (used on her next store order). */
+async function readyRewardFor(userId: string | null) {
+  if (!userId) return null;
+  const claim = await db.storeGiftCampaignClaim.findFirst({
+    where: { userId, status: "earned", rewardType: { in: ["discount", "free_shipping", "free_product"] } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, rewardType: true, rewardValue: true, rewardProductId: true },
+  }).catch(() => null);
+  if (!claim) return null;
+  let product: { id: string; name: string; image: string | null; vatEnabled: boolean } | null = null;
+  if (claim.rewardType === "free_product" && claim.rewardProductId) {
+    const p = await db.product.findFirst({
+      where: { id: claim.rewardProductId, isActive: true, deletedAt: null, stock: { gt: 0 } },
+      select: { id: true, name: true, images: true, vatEnabled: true },
+    }).catch(() => null);
+    if (!p) return null; // product gone or out of stock: nothing to add yet
+    let image: string | null = null;
+    try { const imgs = JSON.parse(String(p.images ?? "[]")); image = Array.isArray(imgs) ? imgs[0] ?? null : null; } catch { image = null; }
+    product = { id: p.id, name: p.name, image, vatEnabled: Boolean(p.vatEnabled) };
+  }
+  return { type: claim.rewardType, discountAmount: claim.rewardType === "discount" ? Number(claim.rewardValue ?? 0) : 0, product };
+}
+
 export async function GET() {
   const settings = await getStoreCampaignSettings();
+  const currentUser = await getCurrentAppUser();
+  const userId = currentUser?.id ?? null;
+  // Shown even after the campaign ended: she already earned it.
+  const readyReward = await readyRewardFor(userId);
 
   // Campaign not active — return nothing so UI shows no banner
   if (!settings.isActive) {
-    return NextResponse.json({ active: false }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ active: false, readyReward }, { headers: { "Cache-Control": "no-store" } });
   }
 
   // Check date range
   const now = new Date();
   if (settings.startsAt && new Date(settings.startsAt) > now) {
-    return NextResponse.json({ active: false });
+    return NextResponse.json({ active: false, readyReward });
   }
   if (settings.endsAt && new Date(settings.endsAt) < now) {
-    return NextResponse.json({ active: false });
+    return NextResponse.json({ active: false, readyReward });
   }
-
-  const currentUser = await getCurrentAppUser();
-  const userId = currentUser?.id ?? null;
 
   let referralProgress = 0;
   let alreadyClaimed = false;
@@ -86,6 +110,7 @@ export async function GET() {
     referralProgress,
     referralCode,
     alreadyClaimed,
+    readyReward,
     authenticated: !!userId,
   });
 }

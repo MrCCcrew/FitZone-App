@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { getGameSettings } from "@/lib/store-free-gifts-game-settings";
+import { playablePool } from "@/lib/store-free-gifts-play";
 
 const COOKIE = "fitzone-game-token";
 
@@ -106,6 +107,12 @@ export async function GET(req: NextRequest) {
     }
   } catch { eligibleProducts = []; }
 
+  // Sessions from the old 3-step game (spun, card not picked yet) go straight to picking gifts.
+  if ((session.spinsDone > 0 || session.cardsDone > 0) && session.step < 3) {
+    await dbx.storeFreeGiftsSession.update({ where: { id: session.id }, data: { step: 3 } }).catch(() => {});
+    session.step = 3;
+  }
+
   // Referral progress for invite panel
   let referralProgress = 0;
   let referralCode: string | null = null;
@@ -133,7 +140,7 @@ export async function GET(req: NextRequest) {
 
   const selectedProductIds: string[] = (() => { try { return JSON.parse(session.selectedProductIds); } catch { return []; } })();
 
-  const wheelSegments = settings.rewardsPool.filter(r => r.active).map(r => ({
+  const wheelSegments = playablePool(settings).map(r => ({
     id: r.id, labelAr: r.labelAr, labelEn: r.labelEn ?? "", type: r.type, icon: r.icon ?? "",
   }));
 
@@ -146,8 +153,9 @@ export async function GET(req: NextRequest) {
     gameEnabled: true,
     token: session.token,
     step: session.step,
-    spinDone: session.spinsDone > 0,
-    spinResult: session.spinsDone > 0 ? (() => {
+    spinDone: session.spinsDone > 0 || session.cardsDone > 0,
+    playedWith: session.cardsDone > 0 ? "cards" : session.spinsDone > 0 ? "wheel" : null,
+    spinResult: session.spinsDone > 0 || session.cardsDone > 0 ? (() => {
       const poolItem = settings.rewardsPool.find(r => r.type === session.spinRewardType && r.labelAr === session.spinLabelAr);
       return { labelAr: session.spinLabelAr, labelEn: poolItem?.labelEn ?? session.spinLabelAr ?? "", type: session.spinRewardType, value: session.spinRewardValue ?? 0 };
     })() : null,
