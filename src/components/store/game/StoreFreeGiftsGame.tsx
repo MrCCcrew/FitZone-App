@@ -13,7 +13,7 @@ import { StoreFreeProductPicker } from "./StoreFreeProductPicker";
 import { StoreGiftSlotsBar } from "./StoreGiftSlotsBar";
 import { StoreInviteFriendsPanel } from "./StoreInviteFriendsPanel";
 import { StoreGiftRulesModal } from "./StoreGiftRulesModal";
-import { FitZoneBearMascot, type MascotState } from "./FitZoneBearMascot";
+import { FittyMascot, type MascotState } from "./FittyMascot";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type WheelSegment = { id: string; labelAr: string; labelEn?: string; type: string; icon?: string };
@@ -213,10 +213,10 @@ export function StoreFreeGiftsGame() {
           {t("يجب تسجيل الدخول أولاً للمشاركة في لعبة الهدايا المجانية والفوز بجوائز حصرية.", "You need to sign in first to play the free gift game and win exclusive prizes.")}
         </p>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          <a href="/auth/login" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#f59e0b,#f97316)", color: "#fff", fontWeight: 900, fontSize: 15, textDecoration: "none" }}>
+          <a href="/login?callbackUrl=%2Fstore%2Ffree-gifts" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 12, background: "linear-gradient(135deg,#f59e0b,#f97316)", color: "#fff", fontWeight: 900, fontSize: 15, textDecoration: "none" }}>
             {t("🔑 تسجيل الدخول", "🔑 Sign In")}
           </a>
-          <a href="/auth/register" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 12, border: "1px solid rgba(255,255,255,.2)", color: "#e5e7eb", fontWeight: 700, fontSize: 15, textDecoration: "none" }}>
+          <a href="/register?callbackUrl=%2Fstore%2Ffree-gifts" style={{ display: "inline-block", padding: "12px 28px", borderRadius: 12, border: "1px solid rgba(255,255,255,.2)", color: "#e5e7eb", fontWeight: 700, fontSize: 15, textDecoration: "none" }}>
             {t("إنشاء حساب جديد", "Create Account")}
           </a>
         </div>
@@ -242,7 +242,7 @@ export function StoreFreeGiftsGame() {
   if (game.cooldown) {
     const until = game.cooldownUntil ? new Date(game.cooldownUntil) : null;
     const untilStr = until
-      ? until.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" })
+      ? until.toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "long", year: "numeric" })
       : null;
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(160deg,#1a0010 0%,#2d0520 40%,#1a000c 100%)" }}>
@@ -321,7 +321,7 @@ export function StoreFreeGiftsGame() {
               <div className="fzgs-stage" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:12 }}>
                 {/* Mascot — mobile: above wheel; desktop: right of wheel */}
                 <div className="fzgs-bear" style={{ flexShrink:0 }}>
-                  <FitZoneBearMascot state={mascotState} size="md" />
+                  <FittyMascot state={mascotState} size="md" />
                 </div>
                 {/* Wheel */}
                 <div className="fzgs-wheel" style={{ width:"100%" }}>
@@ -339,7 +339,7 @@ export function StoreFreeGiftsGame() {
           {/* Mascot mini — steps 2 & 3 */}
           {game.step >= 2 && !showBonusChest && (
             <div style={{ display:"flex", justifyContent:"center", marginBottom: 4 }}>
-              <FitZoneBearMascot state={mascotState} size="sm" />
+              <FittyMascot state={mascotState} size="sm" />
             </div>
           )}
 

@@ -263,9 +263,22 @@ export async function POST(req: Request) {
     if (gameToken) {
       const gameSession = await dbx.storeFreeGiftsSession
         .findUnique({ where: { token: gameToken } })
-        .catch(() => null) as { id: string; status: string; spinRewardType: string | null; spinRewardValue: number | null; selectedProductIds: string } | null;
+        .catch(() => null) as { id: string; userId: string | null; status: string; storeOrderId: string | null; spinRewardType: string | null; spinRewardValue: number | null; selectedProductIds: string } | null;
 
-      if (gameSession?.status === "confirmed") {
+      // A confirmed game gives its gifts to ONE order of the same customer only.
+      // Before this check, every order placed while the 24h game cookie lived got the gifts free again.
+      let sessionUsable = Boolean(
+        gameSession?.status === "confirmed" && (!gameSession.userId || gameSession.userId === userId),
+      );
+      if (sessionUsable && gameSession?.storeOrderId) {
+        const linked = await db.order
+          .findUnique({ where: { id: gameSession.storeOrderId }, select: { status: true } })
+          .catch(() => null);
+        // Reusable only if the order it went to was cancelled.
+        sessionUsable = linked?.status === "cancelled";
+      }
+
+      if (gameSession && sessionUsable) {
         try {
           const wonIds: string[] = JSON.parse(gameSession.selectedProductIds);
           giftProductIds = new Set(wonIds);
@@ -280,6 +293,28 @@ export async function POST(req: Request) {
           // will be computed from non-gift subtotal below
           gameDiscount = rValue; // store percent, apply after subtotal
         }
+      }
+    }
+
+    // Each won gift is ONE free piece. More pieces, or the same product on a second cart line, would all
+    // have been free; ask the customer to fix the cart instead of guessing which pieces she pays for.
+    if (giftProductIds.size > 0) {
+      const linesPerGift = new Map<string, number>();
+      for (const item of items) {
+        if (!giftProductIds.has(item.productId)) continue;
+        linesPerGift.set(item.productId, (linesPerGift.get(item.productId) ?? 0) + 1);
+        if (item.quantity > 1) {
+          return NextResponse.json(
+            { error: "منتج الهدية بيتحسب قطعة واحدة بس. خلي كمية الهدية 1، ولو عايزة قطع زيادة اطلبيها في طلب تاني." },
+            { status: 400 },
+          );
+        }
+      }
+      if ([...linesPerGift.values()].some((count) => count > 1)) {
+        return NextResponse.json(
+          { error: "منتج الهدية موجود في السلة مرتين. سيبي قطعة الهدية بس واحذفي التانية." },
+          { status: 400 },
+        );
       }
     }
 

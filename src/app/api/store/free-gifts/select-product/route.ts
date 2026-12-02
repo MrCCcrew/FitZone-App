@@ -39,9 +39,11 @@ export async function POST(req: Request) {
       } catch { giftOnlyIds = []; }
     }
     const allEligibleIds = [...new Set([...settings.eligibleGiftProductIds, ...giftOnlyIds])];
-    const whereIds = allEligibleIds.length > 0 ? { id: { in: allEligibleIds } } : {};
+    // No gift list configured means no product is a gift (the game screen shows none either).
+    if (allEligibleIds.length === 0) return NextResponse.json({ error: "product_not_eligible" }, { status: 400 });
+    if (!allEligibleIds.includes(productId)) return NextResponse.json({ error: "product_not_eligible" }, { status: 400 });
     const product = await db.product.findFirst({
-      where: { id: productId, isActive: true, stock: { gt: 0 }, deletedAt: null, ...whereIds },
+      where: { id: productId, isActive: true, stock: { gt: 0 }, deletedAt: null },
       select: { id: true },
     });
     if (!product) return NextResponse.json({ error: "product_not_eligible" }, { status: 400 });
