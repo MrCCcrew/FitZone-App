@@ -6968,22 +6968,27 @@ const HomePage = ({
         <circle cx="75" cy="75" r="73" fill={C.blush} stroke={C.red} strokeWidth="2" />
         <circle cx="75" cy="75" r="40" fill="none" stroke={C.red} strokeOpacity=".35" strokeWidth="1.5" />
         <g fontSize="14" fontWeight="800" fill={C.red} fontFamily="inherit">
-          {[
-            ["1%", t("اشتركي الآن", "JOIN NOW")],
-            ["22%", "✦"],
-            ["27%", "FIT ZONE"],
-            ["47%", "✦"],
-            ["51%", t("اشتركي الآن", "JOIN NOW")],
-            ["72%", "✦"],
-            ["77%", "FIT ZONE"],
-            ["97%", "✦"],
-          ].map(([offset, label]) => (
+          {/* Latin labels and stars follow the ring. */}
+          {(lang === "ar"
+            ? [["22%", "✦"], ["27%", "FIT ZONE"], ["47%", "✦"], ["72%", "✦"], ["77%", "FIT ZONE"], ["97%", "✦"]]
+            : [["1%", "JOIN NOW"], ["22%", "✦"], ["27%", "FIT ZONE"], ["47%", "✦"], ["51%", "JOIN NOW"], ["72%", "✦"], ["77%", "FIT ZONE"], ["97%", "✦"]]
+          ).map(([offset, label]) => (
             <text key={offset}>
               <textPath href={`#fzO-${extraClass}`} startOffset={offset}>
                 {label}
               </textPath>
             </text>
           ))}
+          {/* Arabic is not drawn on a textPath: iPhone Safari breaks the letter joining and reverses the
+              word there. It is drawn as normal straight text on the left and right of the ring instead. */}
+          {lang === "ar" &&
+            [-50, 130].map((angle) => (
+              <g key={angle} transform={`rotate(${angle} 75 75)`}>
+                <text x="75" y="24" textAnchor="middle" direction="rtl" unicodeBidi="embed">
+                  اشتركي الآن
+                </text>
+              </g>
+            ))}
         </g>
       </svg>
       <span>NE</span>
