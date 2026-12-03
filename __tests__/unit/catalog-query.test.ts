@@ -18,3 +18,15 @@ describe("catalog query extraction", () => {
     expect(extractCatalogSearchQuery(kind, question)).toEqual({ searchTerm, isListAll });
   });
 });
+
+describe("offer search terms", () => {
+  it("keeps only the offer name from a question", () => {
+    expect(extractCatalogSearchQuery("offer", "ايه هو عرض اوبن تايم ده")).toEqual({ searchTerm: "اوبن تايم", isListAll: false });
+    expect(extractCatalogSearchQuery("offer", "اخر يوم ف عرض ال ٦شهور")).toEqual({ searchTerm: "6 شهور", isListAll: false });
+    expect(extractCatalogSearchQuery("offer", "عرض ال ٦شهور هيخلص امتى")).toEqual({ searchTerm: "6 شهور", isListAll: false });
+  });
+  it("a general question lists every offer", () => {
+    expect(extractCatalogSearchQuery("offer", "ايه العروض المتاحة").isListAll).toBe(true);
+    expect(extractCatalogSearchQuery("offer", "العروض الحالية ايه").isListAll).toBe(true);
+  });
+});

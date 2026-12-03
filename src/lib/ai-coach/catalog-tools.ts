@@ -38,11 +38,15 @@ export function asksOfferEndDate(message: string): boolean {
   return /(?:اخر|آخر)\s*(?:يوم|ميعاد|معاد)|هيخلص|بيخلص|يخلص\s*امت|هينتهي|بينتهي|ينتهي\s*امت|امتى?\s*(?:هيخلص|ينتهي)|لحد\s*امت|تاريخ\s*(?:ال)?انتهاء|ends?\b|expir|last\s*day|until\s*when/i.test(message);
 }
 
-/** The moment an offer stops being available, in Cairo time, 12-hour clock. */
+/**
+ * The end of an offer as the admin typed it (12-hour clock). The admin's date-time field is saved
+ * as written, without a time zone, so it is read back the same way (UTC wall clock) — otherwise
+ * "31 Dec 11:59 PM" would show as "1 Jan 1:59 AM".
+ */
 export function formatCoachOfferEnd(expiresAt: Date | string, lang: "ar" | "en"): string {
   const d = new Date(expiresAt);
   return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ar-EG", {
-    timeZone: "Africa/Cairo",
+    timeZone: "UTC",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -58,7 +62,9 @@ function looselyMatches(text: string, query: string) {
   if (isGenericOfferQuery(query)) return true;
   const terms = searchTerms(query); if (!terms.length) return true;
   const haystack = norm(text);
-  return terms.some((term) => haystack.includes(term) || (term.length >= 4 && [...haystack].some((_, index) => haystack.slice(index, index + term.length - 1) === term.slice(0, -1))));
+  // "الطلبه" should find "للطلبه", "بالصحاب" should find "الصحاب".
+  const core = (term: string) => term.replace(/^(?:وال|بال|لل|ال|و)(?=..)/, "");
+  return terms.some((term) => haystack.includes(term) || (core(term).length >= 3 && haystack.includes(core(term))) || (term.length >= 4 && [...haystack].some((_, index) => haystack.slice(index, index + term.length - 1) === term.slice(0, -1))));
 }
 
 /** Read-only, bounded catalog tools. They accept search terms only, never SQL/Prisma input. */
@@ -176,10 +182,12 @@ export async function searchActiveOffers(query = "") {
 export async function searchAvailableProducts(query = "", filters?: { discountedOnly?: boolean; sort?: "price_asc" }) {
   const rows = await db.product.findMany({
     where: visibleProductWhere(),
-    orderBy: filters?.sort === "price_asc" ? [{ price: "asc" }] : [{ displayPriority: "desc" }, { isBestSeller: "desc" }], take: MAX,
+    // Read the whole visible store, then filter: taking only the first 8 rows meant a product
+    // outside the top 8 (a new one, for example) could never be found by name.
+    orderBy: filters?.sort === "price_asc" ? [{ price: "asc" }] : [{ displayPriority: "desc" }, { isBestSeller: "desc" }, { createdAt: "desc" }], take: 1000,
     select: { id: true, name: true, nameEn: true, category: true, description: true, price: true, oldPrice: true, stock: true, trackInventory: true, images: true },
   });
-  return rows.filter((row) => (!filters?.discountedOnly || (row.oldPrice ?? 0) > row.price) && looselyMatches(`${row.name} ${row.nameEn ?? ""} ${row.category} ${row.description ?? ""}`, query)).map((row) => ({ ...row, image: json<string[]>(row.images, [])[0] ?? null, discountPercent: row.oldPrice && row.oldPrice > row.price ? Math.round((1 - row.price / row.oldPrice) * 100) : null }));
+  return rows.filter((row) => (!filters?.discountedOnly || (row.oldPrice ?? 0) > row.price) && looselyMatches(`${row.name} ${row.nameEn ?? ""} ${row.category} ${row.description ?? ""}`, query)).slice(0, query.trim() ? 50 : MAX).map((row) => ({ ...row, image: json<string[]>(row.images, [])[0] ?? null, discountPercent: row.oldPrice && row.oldPrice > row.price ? Math.round((1 - row.price / row.oldPrice) * 100) : null }));
 }
 
 /** Same visibility rule and ordering as GET /api/public trainers. */

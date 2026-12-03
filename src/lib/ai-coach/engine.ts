@@ -34,7 +34,7 @@ import {
 import { buildQuickActions } from "@/lib/ai-coach/quick-actions";
 import { recommendClasses, recommendMembership } from "@/lib/ai-coach/recommender";
 import { getCoachToolContext } from "@/lib/ai-coach/tool-registry";
-import { appendCoachOfferEligibilityNote, asksOfferEndDate, formatCoachOfferEnd, getPublicScheduleReadState, searchClassSchedule } from "@/lib/ai-coach/catalog-tools";
+import { appendCoachOfferEligibilityNote, asksOfferEndDate, formatCoachOfferEnd, getPublicScheduleReadState, searchActiveOffers, searchClassSchedule } from "@/lib/ai-coach/catalog-tools";
 import { extractCatalogSearchQuery, normalizeCatalogText } from "@/lib/catalog-query";
 import { shouldUseCoachOfferReply } from "@/lib/ai-coach/offer-intent";
 import { isCoachSmartModeEnabled } from "@/lib/ai-coach/config";
@@ -792,7 +792,20 @@ async function buildDeterministicReply(args: {
         return { intent: "schedule_lookup", text: scheduleText, facts: [], quickActions: buildActions(snapshot, intent, baseContext), actions: buildSafeActions("schedule_lookup", Boolean(user?.id)), sourceType: "live_site_data", confidence: 0.92, metadata: { usedTools: toolContext.usedTools, toolStatuses: toolContext.toolStatuses, resultCounts: toolContext.resultCounts, authenticated: Boolean(user?.id), toolFailed: false, fallbackUsed: rows.length === 0, fallbackReason: rows.length === 0 ? "nearest_schedule" : undefined } };
       }
     }
-    const text = catalogToolFailed
+    // A named offer that is not on the site: say so plainly and name what is available,
+    // instead of "no offers" (wrong) or dumping every offer as if it were the answer.
+    const askedOfferName = asksOffer && typeof understanding?.extractedEntities.searchTerm === "string" ? understanding.extractedEntities.searchTerm.trim() : "";
+    const offerNotFoundText = asksOffer && !catalogToolFailed && rows.length === 0 && askedOfferName
+      ? await (async () => {
+          const available = await searchActiveOffers("").catch(() => []);
+          const names = available.map((row) => (lang === "en" ? row.titleEn ?? row.title : row.title)).slice(0, 10);
+          if (!names.length) return lang === "en" ? `There is no offer called "${askedOfferName}", and no offers are active right now.` : `مفيش عرض اسمه «${askedOfferName}»، ومفيش عروض شغالة دلوقتي.`;
+          return lang === "en"
+            ? `I couldn't find an offer called "${askedOfferName}" among the current offers. The offers available now are:\n${names.map((n) => `- ${n}`).join("\n")}\nTell me which one and I'll give you its details.`
+            : `مش لاقية عرض اسمه «${askedOfferName}» في العروض الحالية. العروض المتاحة دلوقتي:\n${names.map((n) => `- ${n}`).join("\n")}\nقوليلي أنهي واحد وأقولك تفاصيله.`;
+        })()
+      : null;
+    const text = offerNotFoundText ?? (catalogToolFailed
       ? (asksOffer ? buildOfferLookupReply(lang, [], true) : lang === "en" ? "Unable to load current live results right now. Please try again shortly." : "تعذر تحميل النتائج المباشرة الآن. جرّبي مرة أخرى بعد قليل.")
       : rows.length === 0
       ? asksOffer
@@ -808,8 +821,8 @@ async function buildDeterministicReply(args: {
                 ...snapshot.offers.map((row) =>
                   row.expiresAt
                     ? lang === "en"
-                      ? `The last chance to subscribe to "${row.title}" is ${formatCoachOfferEnd(row.expiresAt, lang)} (Cairo time).`
-                      : `آخر ميعاد للاشتراك في «${row.title}»: ${formatCoachOfferEnd(row.expiresAt, lang)} بتوقيت مصر.`
+                      ? `The last chance to subscribe to "${row.title}" is ${formatCoachOfferEnd(row.expiresAt, lang)}.`
+                      : `آخر ميعاد للاشتراك في «${row.title}»: ${formatCoachOfferEnd(row.expiresAt, lang)}.`
                     : lang === "en"
                       ? `"${row.title}" has no end date set — it stays available while it is on the site.`
                       : `«${row.title}» مالوش تاريخ انتهاء محدد — متاح طول ما هو ظاهر في الموقع.`,
@@ -819,7 +832,7 @@ async function buildDeterministicReply(args: {
                   : "ولو تقصدي اشتراكك انتي هيخلص امتى، هتلاقي تاريخ انتهائه في حسابك ← اشتراكي.",
               ].join("\n")
             : snapshot.offers.map((row) => `${row.title}: ${row.description || (lang === "en" ? "active offer" : "عرض نشط")}`).join("\n")
-          : snapshot.memberships.map((row) => `${row.name}: ${row.price} ${lang === "en" ? "EGP" : "جنيه"}`).join("\n");
+          : snapshot.memberships.map((row) => `${row.name}: ${row.price} ${lang === "en" ? "EGP" : "جنيه"}`).join("\n"));
     const finalText = asksOffer
       ? appendCoachOfferEligibilityNote(text, understanding?.extractedEntities.eligibilityNote, lang)
       : text;
@@ -833,7 +846,20 @@ async function buildDeterministicReply(args: {
     if (toolContext.toolStatuses.searchProducts === "tool_error") {
       return { intent, text: lang === "en" ? "Unable to load current live results right now. Please try again shortly." : "تعذر تحميل النتائج المباشرة الآن. جرّبي مرة أخرى بعد قليل.", facts: [], quickActions: buildActions(snapshot, intent, baseContext), sourceType: "live_site_data", metadata: { usedTools: toolContext.usedTools, toolStatuses: toolContext.toolStatuses, resultCounts: toolContext.resultCounts, authenticated: Boolean(user?.id), toolFailed: true, fallbackUsed: false } };
     }
-    const text = snapshot.products.length ? snapshot.products.slice(0, 5).map((product) => `${product.name}: ${product.price} جنيه`).join("\n") : "مفيش منتجات مطابقة ظاهرة حاليًا.";
+    const askedProduct = typeof understanding?.extractedEntities.searchTerm === "string" ? understanding.extractedEntities.searchTerm.trim() : "";
+    const productLine = (product: (typeof snapshot.products)[number]) =>
+      lang === "en" ? `${product.name}: ${product.price} EGP` : `${product.name}: ${product.price} جنيه`;
+    const text = snapshot.products.length
+      ? snapshot.products.slice(0, 8).map(productLine).join("\n") + (snapshot.products.length > 8 ? (lang === "en" ? `\n…and ${snapshot.products.length - 8} more in the store.` : `\n…وفيه ${snapshot.products.length - 8} منتج تاني في المتجر.`) : "")
+      : askedProduct
+        ? await (async () => {
+            const { searchAvailableProducts } = await import("@/lib/ai-coach/catalog-tools");
+            const some = await searchAvailableProducts("").catch(() => []);
+            const head = lang === "en" ? `I couldn't find "${askedProduct}" in the store right now.` : `مش لاقية «${askedProduct}» في المتجر دلوقتي.`;
+            if (!some.length) return head;
+            return `${head}\n${lang === "en" ? "Some of what is available:" : "من المنتجات المتاحة:"}\n${some.slice(0, 5).map((p) => `- ${lang === "en" ? p.nameEn ?? p.name : p.name}: ${p.price} ${lang === "en" ? "EGP" : "جنيه"}`).join("\n")}`;
+          })()
+        : lang === "en" ? "There are no products visible in the store right now." : "مفيش منتجات ظاهرة في المتجر دلوقتي.";
     return { intent, text, facts: [], quickActions: buildActions(snapshot, intent, baseContext), actions: snapshot.products.length ? buildSafeActions(intent, Boolean(user?.id)) : [], sourceType: "live_site_data", confidence: snapshot.products.length ? 0.9 : 0.55, metadata: { usedTools: toolContext.usedTools, toolStatuses: toolContext.toolStatuses, resultCounts: toolContext.resultCounts, authenticated: Boolean(user?.id), fallbackUsed: snapshot.products.length === 0, fallbackReason: snapshot.products.length === 0 ? "success_empty" : undefined } };
   }
   const topic = mentionsWeightLoss ? "weight_loss" : baseContext.lastTopic;

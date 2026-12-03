@@ -166,12 +166,21 @@ export async function understandCoachMessage(message: string, _lang: CoachLang, 
   const page = findCoachPage(text);
   if (page && /افتح|وديني|روح|navigate|open/i.test(message)) return result("site_navigation", .98, text, { pageId: page.id });
   const taxonomyDomain = classifyCatalogDomain(message);
-  if (taxonomyDomain === "offers") return result("offer_lookup", .95, text, requestedOfferSubtype(message) ? { offerType: requestedOfferSubtype(message)! } : {}, true);
+  if (taxonomyDomain === "offers") {
+    // A named offer ("ايه هو عرض اوبن تايم ده") is a search for that offer, not "list every offer".
+    const offerQuery = extractCatalogSearchQuery("offer", message);
+    const subtype = requestedOfferSubtype(message);
+    if (!offerQuery.isListAll && !subtype) return result("offer_lookup", .95, text, { searchTerm: offerQuery.searchTerm }, false);
+    return result("offer_lookup", .95, text, subtype ? { offerType: subtype } : {}, true);
+  }
   if (taxonomyDomain === "schedules" || taxonomyDomain === "classes") { const q = extractCatalogSearchQuery("class", message); return result("class_schedule", .94, text, q.searchTerm ? { className: q.searchTerm } : {}, q.isListAll); }
   if (taxonomyDomain === "packages") { const q = extractCatalogSearchQuery("membership", message); return result("membership_lookup", .94, text, { ...(q.searchTerm ? { searchTerm: q.searchTerm } : {}), catalogType: "package" }, q.isListAll); }
   if (taxonomyDomain === "memberships") { const q = extractCatalogSearchQuery("membership", message); return result(/سعر|تكلف|كام|price|pricing/i.test(text) ? "membership_pricing" : "membership_lookup", .94, text, { ...(q.searchTerm ? { searchTerm: q.searchTerm } : {}), catalogType: "membership" }, q.isListAll); }
   if (page && /افتح|وديني|روح|navigate|open/i.test(text)) return result("site_navigation", .98, text, { pageId: page.id });
-  if (/عرض|عروض|offer|discount|promo/i.test(text)) return result("offer_lookup", .94, text);
+  if (/عرض|عروض|offer|discount|promo/i.test(text)) {
+    const offerQuery = extractCatalogSearchQuery("offer", message);
+    return offerQuery.isListAll ? result("offer_lookup", .94, text, {}, true) : result("offer_lookup", .94, text, { searchTerm: offerQuery.searchTerm }, false);
+  }
   if (/مدرب|trainer|coach/i.test(text)) return result("trainer_lookup", .9, text);
   if (/(?:منتج|منتجات|متجر|شوب|store|shop|protein).*(?:تخسيس|دايت|weight loss)|(?:تخسيس|دايت|weight loss).*(?:منتج|منتجات|متجر|شوب|store|shop|protein)/i.test(text)) { const q = extractCatalogSearchQuery("product", message); return result("product_lookup", .96, text, q.searchTerm ? { searchTerm: q.searchTerm } : {}, q.isListAll); }
   if (/اخس|خساره الوزن|خسارة الوزن|قيمي اكلي|نظميلي اكلي|افضل وجبه بعد التمرين|زيادة لياقتي|ازيد لياقتي|اتمرن ازاي|تمرن ازاي|مبتدئ|مبتدئة|weight loss|fitness|workout/i.test(message) && !/(منتج|منتجات|متجر|الشوب|شوب|store|shop|protein)/i.test(message)) return result("general_fitness", .9, text);
