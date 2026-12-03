@@ -268,7 +268,7 @@ const css = `
   .fz-wa-title{font-size:13px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .fz-wa-cta{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#fff;color:#0d6b60;font-size:12px;font-weight:800;}
   .fz-hero{position:relative;overflow:hidden;padding:18px 0 70px;}
-  .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;display:flex;align-items:center;justify-content:center;direction:ltr;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,111,.22);pointer-events:none;user-select:none;}
+  .fz-hero-ghost{position:absolute;top:-6px;left:0;right:0;display:flex;align-items:center;justify-content:center;direction:ltr;font-family:var(--fz-display);font-weight:900;font-size:clamp(90px,16vw,230px);line-height:1;white-space:nowrap;color:rgba(224,21,111,.06);-webkit-text-stroke:2px rgba(224,21,111,.58);pointer-events:none;user-select:none;}
   .fz-ghost-o{width:.78em;height:.78em;margin:0 .03em;flex:0 0 auto;filter:drop-shadow(0 10px 24px rgba(224,21,111,.18));}
   .fz-ghost-mob{display:none;}
   /* Desktop: the wordmark is its own band above the hero, so its O never sits behind the headline. */
@@ -304,7 +304,7 @@ const css = `
     .fz-hero-grid{grid-template-columns:1fr;gap:20px;}
     .fz-hero-media{order:-1;padding:14px 0 30px;}
     .fz-ghost-desk{display:none;}
-    .fz-ghost-mob{display:flex;position:relative;top:auto;left:auto;right:auto;width:100%;max-width:100%;overflow:hidden;font-size:min(15.5vw,92px);margin:0 auto 6px;-webkit-text-stroke:1.2px rgba(224,21,111,.3);}
+    .fz-ghost-mob{display:flex;position:relative;top:auto;left:auto;right:auto;width:100%;max-width:100%;overflow:hidden;font-size:min(15.5vw,92px);margin:0 auto 6px;-webkit-text-stroke:1.6px rgba(224,21,111,.6);}
     .fz-hero{overflow-x:clip;}
     .fz-hero-media,.fz-hero-frame{max-width:100%;}
     .fz-hero-member{display:none;}
