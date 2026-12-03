@@ -152,4 +152,9 @@ describe("R19 D127 offer eligibility followup", () => {
 
     expect(answer.extractedEntities.searchTerm).not.toBe("انا وبس");
   });
+  it("answers partners and named offers from the right place", async () => {
+    await expect(understandCoachMessage("وازاي استفاد من الشركاء", "ar")).resolves.toMatchObject({ intent: "partner_info" });
+    await expect(understandCoachMessage("ايه هو عرض اوبن تايم ده", "ar")).resolves.toMatchObject({ intent: "offer_lookup", extractedEntities: { searchTerm: "اوبن تايم" }, listAll: false });
+    await expect(understandCoachMessage("ايه العروض المتاحة", "ar")).resolves.toMatchObject({ intent: "offer_lookup", listAll: true });
+  });
 });

@@ -74,6 +74,11 @@ export async function understandCoachMessage(message: string, _lang: CoachLang, 
     }
   }
 
+  // Named services are answered from their own data, before the AI reading: the reader has no
+  // "partners" topic and used to read "ازاي استفاد من الشركاء" as offers (discounts).
+  if (isSiteTourRequest(message)) return result("site_tour", .99, text);
+  if (/(?:الشركاء|شركاء|الشريك|شريك|استفاد.*الشركاء|خصم.*شريك|كود.*شريك|الشركات المتعاقدة|partners?)/i.test(message) && !/(?:افتح|افتحي|وديني|روح|روحي|open|navigate)/i.test(message)) return result("partner_info", .99, text, {}, true);
+  if (/(?:دكتور[ةه].{0,8}تغذ|أخصائية تغذية|اخصائية تغذية|حجز تغذية|جلسات التغذية|مواعيد دكتورة التغذية|مين دكتورة التغذية|متابعة تغذية)/i.test(message) && !/(?:افتح|افتحي|وديني|روح|روحي|open|navigate)/i.test(message)) return result("nutritionist_service", .99, text, { availability: /(?:مواعيد|ميعاد|متاح)/i.test(message) }, false);
   // AI reading first (when enabled): understands free wording and maps it to the club's real names.
   // Safety, privacy and urgent-health checks above always run before it. If it is unavailable or unsure,
   // the rule-based reading below is used exactly as before.
@@ -81,10 +86,6 @@ export async function understandCoachMessage(message: string, _lang: CoachLang, 
   const fromReading = reading && reading.confidence >= 0.6 ? understandingFromReading(reading, text) : null;
   if (fromReading) return fromReading;
 
-  if (isSiteTourRequest(message)) return result("site_tour", .99, text);
-  // Service/catalog entities must be classified before generic nutrition or fitness advice.
-  if (/(?:الشركاء|شركاء|الشريك|شريك|استفاد.*الشركاء|خصم.*شريك|كود.*شريك|الشركات المتعاقدة|partners?)/i.test(message) && !/(?:افتح|افتحي|وديني|روح|روحي|open|navigate)/i.test(message)) return result("partner_info", .99, text, {}, true);
-  if (/(?:دكتور[ةه].{0,8}تغذ|أخصائية تغذية|اخصائية تغذية|حجز تغذية|جلسات التغذية|مواعيد دكتورة التغذية|مين دكتورة التغذية|متابعة تغذية)/i.test(message) && !/(?:افتح|افتحي|وديني|روح|روحي|open|navigate)/i.test(message)) return result("nutritionist_service", .99, text, { availability: /(?:مواعيد|ميعاد|متاح)/i.test(message) }, false);
   // CRITICAL: Goals must be detected BEFORE offers to prevent "الأهداف" → "العروض" confusion
   // "إيه الأهداف الموجودة عندكم" or "قوليلي الأهداف" must resolve to goals_list
   if (/(?:اهداف الاشتراك|أهداف الاشتراك|ايه الاهداف|إيه الأهداف|قوليلي الأهداف|الأهداف الموجودة|اختار هدف|الهدف المناسب|أهداف الجيم|اهداف من خلالها اختار اشتراك|في اهداف)/i.test(message)) {
@@ -244,7 +245,14 @@ async function readWithAi(message: string, context?: { lastIntent?: CoachIntent;
     if (reading.searchTerm && names) {
       const wanted = normalizeCatalogText(reading.searchTerm);
       const known = names.some((name) => { const n = normalizeCatalogText(name); return n.includes(wanted) || wanted.includes(n); });
-      if (!known && reading.intent !== "products") reading.searchTerm = "";
+      if (!known && reading.intent !== "products") {
+        // Customers don't know the section: a name that is a membership, a package or an offer
+        // moves the reading there. A name that is nowhere is kept (if she said it), so the coach can
+        // look it up across the site and say plainly when it doesn't exist — not list everything.
+        const lists = { memberships: vocabulary.memberships, packages: vocabulary.packages, offers: vocabulary.offers } as const;
+        const other = (Object.keys(lists) as Array<keyof typeof lists>).find((key) => key !== reading.intent && lists[key].some((name) => { const n = normalizeCatalogText(name); return n.includes(wanted) || wanted.includes(n); }));
+        if (other) reading.intent = other;
+      }
       // The named item must come from her words (or the item she was just talking about). A name she never said
       // (e.g. "اشتراك شهري" for "وايه الاشتراكات") would silently hide most results.
       const said = normalizeCatalogText(`${message} ${Object.values(context?.lastEntities ?? {}).filter((v) => typeof v === "string").join(" ")}`);
