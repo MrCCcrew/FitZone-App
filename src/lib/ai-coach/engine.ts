@@ -19,6 +19,7 @@ import {
   buildQuestionPrompt,
   buildWelcomeMessage,
   matchKnowledge,
+  isStrongKnowledgeMatch,
 } from "@/lib/ai-coach/fallback";
 import { detectSafetyFlags } from "@/lib/ai-coach/guards";
 import { detectCoachIntent } from "@/lib/ai-coach/intents";
@@ -557,6 +558,10 @@ async function buildDeterministicReply(args: {
   const wantsWeightLoss = /تخسيس|اخس|خساره الوزن|حرق دهون|weight loss/i.test(normalizedQuestion) || /خس|نحاف|تنحيف|رشاق|weight loss/i.test(statedGoal) || baseContext.lastTopic === "weight_loss";
   if (!toolContext.toolsEnabled && (intent === "product_recommendation" || intent === "product_discount" || asksOwnMembership || asksRecommendation || asksOffer || asksSchedule || intent === "pricing")) {
     return { intent, text: lang === "en" ? "Live FitZone data is unavailable right now, but I can still help with general fitness guidance or a published policy." : "بيانات FitZone المباشرة مش متاحة دلوقتي، لكن أقدر أساعدك بنصيحة رياضية عامة أو بمعلومة منشورة.", facts: [], quickActions: buildActions(snapshot, intent, baseContext), sourceType: "safe_fallback", confidence: 0.6, metadata: { usedTools: toolContext.usedTools, fallbackUsed: true } };
+  }
+  if (knowledgeEntry && !isPersonalQuestion && isStrongKnowledgeMatch(userMessage, knowledgeEntry)) {
+    await updateContext(sessionId, baseContext, "faq");
+    return { intent: "faq", text: knowledgeEntry.answer, facts: [], quickActions: [], sourceType: knowledgeEntry.isMandatory ? "mandatory_knowledge" : "knowledge_base", confidence: 0.95, metadata: { usedTools: toolContext.usedTools, fallbackUsed: false, knowledgeEntryId: knowledgeEntry.id } };
   }
   if (asksFeaturedOffers && toolContext.toolsEnabled) {
     const { activePublicOfferWhere } = await import("@/lib/offers");

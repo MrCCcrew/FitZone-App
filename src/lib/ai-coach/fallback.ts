@@ -76,6 +76,22 @@ export function matchKnowledge(message: string, entries: CoachKnowledgeEntry[]) 
   return bestScore >= 5 ? best : null;
 }
 
+/**
+ * An admin answer that clearly fits the question: its title, or one of its specific keywords
+ * (two words or more, or a word of 5+ letters), is in the message. Such an answer is given as is,
+ * before any catalog guess, so policies the admin wrote always win.
+ */
+export function isStrongKnowledgeMatch(message: string, entry: CoachKnowledgeEntry) {
+  const normalized = ` ${normalize(message)} `;
+  const title = normalize(entry.title);
+  if (title.length >= 6 && normalized.includes(title)) return true;
+  return entry.keywords.some((keyword) => {
+    const kw = normalize(keyword);
+    const specific = kw.split(" ").length >= 2 || kw.length >= 5;
+    return specific && normalized.includes(kw);
+  });
+}
+
 // ─── Basic builders ───────────────────────────────────────────────────────────
 
 export function buildWelcomeMessage(lang: CoachLang) {

@@ -111,8 +111,9 @@ export default function ChatKnowledge() {
     const payload = {
       title: form.title,
       category: form.category,
+      // English or Arabic comma, or one per line.
       keywords: form.keywords
-        .split(",")
+        .split(/[,،\n]/)
         .map((value) => value.trim())
         .filter(Boolean),
       answer: form.answer,
