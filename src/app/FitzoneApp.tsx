@@ -359,8 +359,8 @@ const css = `
   .fz-quick{transition:transform .2s,box-shadow .2s,border-color .2s;}
   .fz-quick:hover{transform:translateY(-3px);border-color:${C.red}55 !important;box-shadow:0 14px 30px rgba(122,16,72,.1);}
   .fz-today-card{padding:10px !important;border-radius:28px !important;}
-  .fz-today-photo{position:relative;aspect-ratio:1/1;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#FFD1E3,#EBDDFF);display:flex;align-items:center;justify-content:center;}
-  .fz-today-photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
+  .fz-today-photo{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#FFD1E3,#EBDDFF);display:flex;align-items:center;justify-content:center;}
+  .fz-today-photo img{width:100%;height:100%;object-fit:contain;display:block;}
   .fz-today-initial{font-family:var(--fz-display);font-size:64px;font-weight:900;color:${C.berry};opacity:.55;}
   .fz-today-time{position:absolute;bottom:12px;inset-inline-start:12px;background:${C.berryDeep};color:#fff;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;direction:ltr;}
   .fz-today-spots{position:absolute;bottom:12px;inset-inline-end:12px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:800;}
