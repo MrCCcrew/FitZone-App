@@ -408,8 +408,8 @@ const css = `
   .fz-referral-sub{margin:0;color:#FFE1EE;font-size:15px;line-height:1.8;}
   @media(max-width:767px){.fz-referral{padding:24px 20px;border-radius:30px;text-align:center;justify-content:center;}.fz-referral .btn-primary{width:100%;}}
   .fz-nutri{display:flex;gap:34px;align-items:center;flex-wrap:wrap;border-radius:44px;background:${C.lilac};padding:30px;}
-  .fz-nutri-photo{flex:0 1 330px;min-width:0;aspect-ratio:4/5;border-radius:170px 170px 30px 30px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-size:72px;}
-  .fz-nutri-photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
+  .fz-nutri-photo{flex:0 1 420px;min-width:0;min-height:220px;border-radius:30px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-size:72px;box-shadow:0 18px 40px rgba(122,16,72,.12);}
+  .fz-nutri-photo img{width:100%;height:auto;display:block;}
   .fz-nutri-body{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px;}
   .fz-nutri-title{font-family:var(--fz-display);font-size:clamp(28px,3.2vw,44px);font-weight:900;line-height:1.35;margin:0;color:${C.white};}
   .fz-nutri-bio{margin:0;color:#4A3A5C;line-height:1.9;font-size:16px;}
@@ -421,7 +421,7 @@ const css = `
   .fz-nutri-price-m{font-size:12px;color:${C.redText};font-weight:700;margin-top:4px;}
   .fz-nutri-slots{display:flex;flex-wrap:wrap;gap:8px;}
   .fz-nutri-slots span{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.7);font-size:13px;font-weight:600;color:#4A3A5C;}
-  @media(max-width:767px){.fz-nutri{padding:16px;border-radius:32px;gap:18px;}.fz-nutri-photo{flex-basis:100%;aspect-ratio:1/1;border-radius:24px;}.fz-nutri-body .btn-primary{align-self:stretch !important;}}
+  @media(max-width:767px){.fz-nutri{padding:16px;border-radius:32px;gap:18px;}.fz-nutri-photo{flex-basis:100%;border-radius:24px;}.fz-nutri-body .btn-primary{align-self:stretch !important;}}
   .fz-reviews{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);}
   .fz-reviews-track{display:flex;gap:18px;width:max-content;animation:fzMarq 40s linear infinite;padding:6px 0 12px;}
   .fz-reviews:hover .fz-reviews-track{animation-play-state:paused;}
@@ -8775,11 +8775,12 @@ const HomePage = ({
                 {/* Photo */}
                 <div
                   style={{
-                    height: 300,
+                    // A designed card (name and text on the picture) is shown whole, never cropped.
+                    height: trainer.image ? "auto" : 300,
                     cursor: "pointer",
                     position: "relative",
                     overflow: "hidden",
-                    borderRadius: "150px 150px 24px 24px",
+                    borderRadius: trainer.image ? 26 : "150px 150px 24px 24px",
                     background: [C.blush, C.lilac, "#FFD1E3"][index % 3],
                   }}
                   onClick={() => setTrainerDetailModal(trainer)}
@@ -8791,9 +8792,8 @@ const HomePage = ({
                       loading="lazy"
                       style={{
                         width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        objectPosition: "top",
+                        height: "auto",
+                        display: "block",
                       }}
                     />
                   ) : (
@@ -8803,6 +8803,7 @@ const HomePage = ({
                       h={300}
                     />
                   )}
+                  {trainer.image ? null : (
                   <div
                     style={{
                       position: "absolute",
@@ -8811,6 +8812,7 @@ const HomePage = ({
                         "linear-gradient(to top, rgba(43,15,30,.18) 0%, transparent 40%)",
                     }}
                   />
+                  )}
                 </div>
                 {/* Info */}
                 <div style={{ padding: "16px 18px 20px" }}>
@@ -9062,7 +9064,7 @@ const HomePage = ({
             {/* Header image */}
             <div
               style={{
-                height: _w < 640 ? 220 : 260,
+                height: trainerDetailModal.image ? "auto" : _w < 640 ? 220 : 260,
                 borderRadius: _w < 640 ? 0 : "30px 30px 0 0",
                 overflow: "hidden",
                 position: "relative",
@@ -9074,9 +9076,8 @@ const HomePage = ({
                   alt={trainerDetailModal.name}
                   style={{
                     width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    objectPosition: "top",
+                    height: "auto",
+                    display: "block",
                   }}
                 />
               ) : (
@@ -9086,6 +9087,8 @@ const HomePage = ({
                 style={{
                   position: "absolute",
                   inset: 0,
+                  // A full designed picture is not darkened; the name moves under it.
+                  display: trainerDetailModal.image ? "none" : undefined,
                   background:
                     "linear-gradient(to top, rgba(10,5,8,.92) 0%, rgba(10,5,8,.3) 50%, transparent 100%)",
                 }}
@@ -9113,19 +9116,23 @@ const HomePage = ({
                 ×
               </button>
               <div
-                style={{
-                  position: "absolute",
-                  bottom: 16,
-                  insetInlineStart: 20,
-                  insetInlineEnd: 60,
-                }}
+                style={
+                  trainerDetailModal.image
+                    ? { position: "static", padding: _w < 640 ? "14px 16px 0" : "18px 28px 0" }
+                    : {
+                        position: "absolute",
+                        bottom: 16,
+                        insetInlineStart: 20,
+                        insetInlineEnd: 60,
+                      }
+                }
               >
                 <div
                   style={{
                     fontWeight: 900,
                     fontSize: _w < 640 ? 20 : 22,
-                    color: "#fff",
-                    textShadow: "0 2px 8px rgba(0,0,0,.6)",
+                    color: trainerDetailModal.image ? C.white : "#fff",
+                    textShadow: trainerDetailModal.image ? "none" : "0 2px 8px rgba(0,0,0,.6)",
                   }}
                 >
                   {lang === "en" && trainerDetailModal.nameEn
@@ -26425,7 +26432,7 @@ const TrainersPage = ({
                 {/* Photo */}
                 <div
                   style={{
-                    height: 230,
+                    height: tr.image ? "auto" : 230,
                     cursor: "pointer",
                     position: "relative",
                     overflow: "hidden",
@@ -26439,9 +26446,8 @@ const TrainersPage = ({
                       loading="lazy"
                       style={{
                         width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        objectPosition: "top",
+                        height: "auto",
+                        display: "block",
                       }}
                     />
                   ) : (
@@ -26451,6 +26457,7 @@ const TrainersPage = ({
                       h={230}
                     />
                   )}
+                  {tr.image ? null : (
                   <div
                     style={{
                       position: "absolute",
@@ -26459,6 +26466,7 @@ const TrainersPage = ({
                         "linear-gradient(to top, rgba(10,5,8,.6) 0%, transparent 55%)",
                     }}
                   />
+                  )}
                 </div>
                 {/* Info */}
                 <div style={{ padding: "16px 18px 20px" }}>
@@ -26682,7 +26690,7 @@ const TrainersPage = ({
           >
             <div
               style={{
-                height: _w < 640 ? 220 : 260,
+                height: trainerDetailModal.image ? "auto" : _w < 640 ? 220 : 260,
                 borderRadius: _w < 640 ? 0 : "20px 20px 0 0",
                 overflow: "hidden",
                 position: "relative",
@@ -26694,9 +26702,8 @@ const TrainersPage = ({
                   alt={trainerDetailModal.name}
                   style={{
                     width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    objectPosition: "top",
+                    height: "auto",
+                    display: "block",
                   }}
                 />
               ) : (
@@ -26706,6 +26713,8 @@ const TrainersPage = ({
                 style={{
                   position: "absolute",
                   inset: 0,
+                  // A full designed picture is not darkened; the name moves under it.
+                  display: trainerDetailModal.image ? "none" : undefined,
                   background:
                     "linear-gradient(to top, rgba(10,5,8,.92) 0%, rgba(10,5,8,.3) 50%, transparent 100%)",
                 }}
@@ -26732,18 +26741,22 @@ const TrainersPage = ({
                 ×
               </button>
               <div
-                style={{
-                  position: "absolute",
-                  bottom: 16,
-                  insetInlineStart: 20,
-                  insetInlineEnd: 60,
-                }}
+                style={
+                  trainerDetailModal.image
+                    ? { position: "static", padding: _w < 640 ? "14px 16px 0" : "18px 28px 0" }
+                    : {
+                        position: "absolute",
+                        bottom: 16,
+                        insetInlineStart: 20,
+                        insetInlineEnd: 60,
+                      }
+                }
               >
                 <div
                   style={{
                     fontWeight: 900,
                     fontSize: _w < 640 ? 20 : 22,
-                    color: "#fff",
+                    color: trainerDetailModal.image ? C.white : "#fff",
                   }}
                 >
                   {lang === "en" && trainerDetailModal.nameEn
