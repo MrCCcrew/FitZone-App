@@ -270,8 +270,10 @@ async function getOperationalRevenue(period: RevenuePeriod) {
           lt: period.to,
         },
         inventoryDeducted: true,
+        // Every completed sale still standing: confirmed through delivered,
+        // including ready_to_ship / shipped_to_courier / in_transit.
         status: {
-          in: ["confirmed", "preparing", "delivered"],
+          notIn: ["pending", "cancelled", "returned"],
         },
       },
       _sum: { total: true },
@@ -280,13 +282,15 @@ async function getOperationalRevenue(period: RevenuePeriod) {
     db.order.aggregate({
       where: {
         businessUnit: "store",
-        status: "cancelled",
-        cancelledAt: {
+        // Display only: sales of this period that were later cancelled or returned.
+        // They are already left out of the gross above (cancel/return clears
+        // inventoryDeducted), so they must not be subtracted a second time.
+        status: { in: ["cancelled", "returned"] },
+        confirmedAt: {
           not: null,
           gte: period.from,
           lt: period.to,
         },
-        inventoryDeducted: true,
       },
       _sum: { total: true },
     }),
@@ -311,7 +315,7 @@ async function getOperationalRevenue(period: RevenuePeriod) {
 
   const storeGrossRevenue = storeSales._sum.total ?? 0;
   const storeReturnsTotal = storeReturns._sum.total ?? 0;
-  const storeRevenue = storeGrossRevenue - storeReturnsTotal;
+  const storeRevenue = storeGrossRevenue;
 
   const bookingRevenue =
     bookings._sum.paidAmount ?? 0;
@@ -325,6 +329,7 @@ async function getOperationalRevenue(period: RevenuePeriod) {
 
   return {
     storeRevenue,
+    storeCancelledOrReturned: storeReturnsTotal,
     membershipRevenue,
     bookingRevenue,
     offerBoxRevenue: offerBox.revenue,

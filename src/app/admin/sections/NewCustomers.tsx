@@ -5,7 +5,8 @@ import { BadgeCheck, Bell, BellOff, Mail, Phone, RefreshCw, Search, UserPlus, Vo
 import { playNewCustomerChime, unlockSupportCallAudio } from "../SupportCallRinger";
 import { NEW_CUSTOMERS_EVENT, NEW_CUSTOMERS_SOUND_KEY, isNewCustomerSoundOn } from "../NewCustomerAlert";
 
-type Signup = { id: string; name: string | null; phone: string | null; email: string | null; at: string; subscribed: boolean };
+type Right = { title: string; kind: string; state: "active" | "not_activated" | "pending"; endDate: string | null };
+type Signup = { id: string; name: string | null; phone: string | null; email: string | null; at: string; subscribed: boolean; rights?: Right[] };
 type Sub = {
   id: string;
   userId: string;
@@ -18,10 +19,13 @@ type Sub = {
   method: string | null;
   status: string;
   sessions: number | null;
-  endDate: string;
+  endDate: string | null;
   at: string;
   renewal: boolean;
+  kind?: string;
 };
+const RIGHT_STATE: Record<Right["state"], string> = { active: "شغال", not_activated: "لسه ماتفعّلش", pending: "مستني التأكيد" };
+const SUB_STATE: Record<string, string> = { not_activated: "لسه ماتفعّلش", pending: "مستني التأكيد" };
 
 const SEEN_KEY = "fz-newcust-seen";
 const METHOD: Record<string, string> = { cash: "كاش", wallet: "محفظة", card: "كارت", instapay: "إنستاباي", free: "مجاني", offer: "عرض", paymob: "أونلاين", vodafone_cash: "فودافون كاش" };
@@ -184,6 +188,15 @@ export default function NewCustomers() {
                 <div className="mt-1 text-xs">
                   {u.subscribed ? <span className="text-emerald-300">✓ اشتركت</span> : <span className="text-amber-300">لسه ماشتركتش — كلميها</span>}
                 </div>
+                {u.rights?.length ? (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {u.rights.map((r, i) => (
+                      <span key={i} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${r.state === "active" ? "bg-emerald-500/15 text-emerald-200" : "bg-amber-500/15 text-amber-200"}`}>
+                        {r.kind}: {r.title} · {RIGHT_STATE[r.state]}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 <Contact phone={u.phone} email={u.email} />
               </div>
             ))}
@@ -199,7 +212,8 @@ export default function NewCustomers() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <b className="text-white">{s.name || "بدون اسم"}</b>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${s.renewal ? "bg-sky-500/20 text-sky-200" : "bg-emerald-500/20 text-emerald-200"}`}>{s.renewal ? "تجديد" : "أول اشتراك"}</span>
+                    {s.kind && s.kind !== "اشتراك" ? <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-[11px] font-bold text-fuchsia-200">{s.kind}</span> : <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${s.renewal ? "bg-sky-500/20 text-sky-200" : "bg-emerald-500/20 text-emerald-200"}`}>{s.renewal ? "تجديد" : "أول اشتراك"}</span>}
+                    {SUB_STATE[s.status] ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">{SUB_STATE[s.status]}</span> : null}
                     {isNew(s.at) ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">جديد</span> : null}
                   </div>
                   <span className="text-xs text-gray-500">{when(s.at)}</span>
@@ -209,7 +223,7 @@ export default function NewCustomers() {
                   {s.method ? <span className="text-gray-500"> · {METHOD[s.method] ?? s.method}</span> : null}
                 </div>
                 <div className="text-xs text-gray-500">
-                  {s.sessions ? `${s.sessions} حصة · ` : ""}لحد {new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(s.endDate))}
+                  {s.sessions ? `${s.sessions} حصة · ` : ""}{s.endDate ? `لحد ${new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(s.endDate))}` : "المدة بتبدأ لما تتفعّل"}
                 </div>
                 <Contact phone={s.phone} email={s.email} />
               </div>

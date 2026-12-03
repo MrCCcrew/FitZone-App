@@ -12,12 +12,15 @@ import { ar, enUS } from "date-fns/locale";
 import { useLang } from "@/lib/language";
 import AccountOfferBoxPurchases from "@/components/AccountOfferBoxPurchases";
 import AccountFriendEntitlements from "@/components/AccountFriendEntitlements";
+import type { CustomerRight } from "@/lib/customer-rights";
 import { TranslateButton } from "@/app/admin/sections/TranslateButton";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import { formatTime12Hour } from "@/lib/time-format";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 interface AccountData {
+  /** Running rights that are not a UserMembership: friend offers, offer boxes, packages, direct offers. */
+  otherRights?: CustomerRight[];
   user: {
     id: string;
     name: string;
@@ -1944,16 +1947,77 @@ function AttendanceQrPanel() {
   );
 }
 
+function AccountOtherRights({ rights, onOpenOffers }: { rights: CustomerRight[]; onOpenOffers: () => void }) {
+  const { lang } = useLang();
+  const t = (arText: string, enText: string) => (lang === "ar" ? arText : enText);
+  const kindLabel = (r: CustomerRight) =>
+    r.source === "friend_offer"
+      ? t("عرض الصحاب", "Friends offer")
+      : r.kind === "package"
+        ? t("باقة", "Package")
+        : r.kind === "direct_offer"
+          ? t("عرض", "Offer")
+          : t("بوكس العروض", "Offer box");
+  const stateChip = (r: CustomerRight) =>
+    r.state === "active"
+      ? { text: t("شغال", "Active"), cls: "bg-emerald-500/15 text-emerald-200 border-emerald-400/30" }
+      : r.state === "not_activated"
+        ? { text: t("لسه ماتفعّلش", "Not activated yet"), cls: "bg-amber-500/15 text-amber-200 border-amber-400/30" }
+        : { text: t("مستني التأكيد", "Awaiting confirmation"), cls: "bg-sky-500/15 text-sky-200 border-sky-400/30" };
+  const fmt = (iso: string) => format(new Date(iso), "d MMM yyyy", { locale: lang === "en" ? enUS : ar });
+  return (
+    <div className={CARD + " mb-5"}>
+      <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+        <h3 className="text-white font-black">{t("اشتراكاتك وعروضك الشغالة", "Your running subscriptions and offers")}</h3>
+        <span className="text-xs text-[#d7aabd]">{rights.length} {t("عنصر", "items")}</span>
+      </div>
+      <div className="space-y-2">
+        {rights.map((r) => {
+          const chip = stateChip(r);
+          const days = r.state === "active" && r.endDate ? Math.max(0, differenceInDays(new Date(r.endDate), new Date())) : null;
+          return (
+            <div key={r.id} className="rounded-xl border border-[#ffbcdb]/15 bg-black/25 p-3">
+              <div className="flex items-start justify-between gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-pink-200">{kindLabel(r)}</div>
+                  <div className="text-white font-black">{r.title}</div>
+                </div>
+                <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-black ${chip.cls}`}>{chip.text}</span>
+              </div>
+              {r.state === "active" && r.startDate && r.endDate ? (
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-gray-300">
+                  <span>{t("من", "From")} {fmt(r.startDate)}</span>
+                  <span>{t("إلى", "To")} {fmt(r.endDate)}</span>
+                  {days != null ? <span className={days <= 7 ? "text-red-300" : "text-green-300"}>{days} {t("يوم متبقي", "days left")}</span> : null}
+                </div>
+              ) : null}
+              {r.source === "offer_box" ? (
+                <button type="button" onClick={onOpenOffers} className="mt-2 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-black text-white hover:bg-pink-500">
+                  {r.state === "not_activated" ? t("فعّليه واختاري مواعيدك", "Activate and pick your times") : t("التفاصيل والحجوزات", "Details and bookings")}
+                </button>
+              ) : r.state === "pending" ? (
+                <p className="mt-2 text-xs text-sky-200/80">{t("هيتفعّل أول ما صاحباتك يكمّلوا الدفع أو الإدارة تأكّد.", "It starts once your friends finish paying or the team confirms.")}</p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function AccountMembershipTab({
   membership,
   membershipHistory,
   privateApplications,
   pendingPayment,
+  hasOtherRights = false,
 }: {
   membership: AccountData["membership"];
   membershipHistory: AccountData["membershipHistory"];
   privateApplications: AccountData["privateApplications"];
   pendingPayment: AccountData["pendingPayment"];
+  hasOtherRights?: boolean;
 }) {
   const { lang } = useLang();
   const t = (arText: string, enText: string) => (lang === "ar" ? arText : enText);
@@ -2058,7 +2122,7 @@ function AccountMembershipTab({
             <span>{t("الدفع:", "Payment:")} {getPaymentMethodLabel(currentMembership.paymentMethod, lang)}</span>
           </div>
         </div>
-      ) : (
+      ) : hasOtherRights ? null : (
         <div className={CARD + " text-center py-10"}>
           <div className="text-5xl mb-4">💳</div>
           <h3 className="text-white font-black text-xl mb-2">{t("لا يوجد اشتراك نشط حالياً", "No active membership right now")}</h3>
@@ -7145,7 +7209,19 @@ export default function AccountClient({ data }: { data: AccountData }) {
       unsubscribed: "text-gray-400",
     } as Record<string, string>)[data.lifecycleStatus] ?? "text-gray-400";
 
-  const membershipActionLabel = !data.membership
+  const otherRights = data.otherRights ?? [];
+  const headRight = data.membership
+    ? null
+    : otherRights.find((r) => r.state === "active") ?? otherRights.find((r) => r.state === "not_activated") ?? otherRights[0] ?? null;
+  const headRightDays = headRight?.state === "active" && headRight.endDate
+    ? Math.max(0, differenceInDays(new Date(headRight.endDate), new Date()))
+    : 0;
+
+  const membershipActionLabel = headRight
+    ? headRight.state === "not_activated"
+      ? t("فعّليه دلوقتي", "Activate now")
+      : undefined
+    : !data.membership
     ? data.lifecycleStatus === "pending_payment" ||
       data.lifecycleStatus === "suspended"
       ? undefined
@@ -7162,7 +7238,7 @@ export default function AccountClient({ data }: { data: AccountData }) {
           <div className="flex items-center gap-4">
             {(() => {
               const tier = data.rewards?.tier;
-              const hasMembership = !!data.membership;
+              const hasMembership = !!data.membership || !!headRight;
               const ringColor = !hasMembership
                 ? "#ec4899"
                 : tier === "platinum" ? "#a855f7"
@@ -7192,6 +7268,11 @@ export default function AccountClient({ data }: { data: AccountData }) {
                 {data.membership && (
                   <span className="rounded-full border border-pink-300/20 bg-pink-500/15 px-2.5 py-0.5 text-xs font-bold text-pink-200">
                     {data.membership.plan}
+                  </span>
+                )}
+                {headRight && (
+                  <span className="rounded-full border border-pink-300/20 bg-pink-500/15 px-2.5 py-0.5 text-xs font-bold text-pink-200">
+                    {headRight.title}
                   </span>
                 )}
                 {data.rewards && (
@@ -7255,10 +7336,16 @@ export default function AccountClient({ data }: { data: AccountData }) {
             <StatCard
               icon="📅"
               label={t("أيام الاشتراك", "Membership days")}
-              value={!data.membership ? lifecycleLabel : membershipDaysLeft > 0 ? `${formatMoney(membershipDaysLeft, lang)} ${t("يوم", "days")}` : t("منتهي", "Expired")}
-              color={!data.membership ? lifecycleTextColor : membershipDaysLeft > 7 ? "text-green-400" : "text-red-400"}
+              value={headRight
+                ? headRight.state === "active"
+                  ? headRight.endDate ? `${formatMoney(headRightDays, lang)} ${t("يوم", "days")}` : t("شغال", "Active")
+                  : headRight.state === "not_activated" ? t("لسه ماتفعّلش", "Not activated yet") : t("مستني التأكيد", "Awaiting confirmation")
+                : !data.membership ? lifecycleLabel : membershipDaysLeft > 0 ? `${formatMoney(membershipDaysLeft, lang)} ${t("يوم", "days")}` : t("منتهي", "Expired")}
+              color={headRight
+                ? headRight.state === "active" ? (headRight.endDate && headRightDays <= 7 ? "text-red-400" : "text-green-400") : "text-amber-300"
+                : !data.membership ? lifecycleTextColor : membershipDaysLeft > 7 ? "text-green-400" : "text-red-400"}
               actionLabel={membershipActionLabel}
-              actionHref={membershipActionLabel ? "/?page=memberships" : undefined}
+              actionHref={membershipActionLabel ? (headRight ? "/account?tab=offerBox" : "/?page=memberships") : undefined}
             />
             <StatCard icon="🔔" label={t("إشعارات جديدة", "New notifications")} value={unreadCount.toString()} color={unreadCount > 0 ? "text-red-400" : "text-gray-400"} />
           </div>
@@ -7994,8 +8081,9 @@ export default function AccountClient({ data }: { data: AccountData }) {
             {activeTab === "privateSessions"      && <PrivateSessionsTab />}
             {activeTab === "myPrivateSessions"    && <MyPrivateSessionsTab />}
             {activeTab === "membership"           && <AccountFriendEntitlements />}
-            {activeTab === "membership" && data.membership && <div className="mb-5"><GoogleReviewCard /></div>}
-            {activeTab === "membership"           && <AccountMembershipTab membership={data.membership} membershipHistory={data.membershipHistory} privateApplications={data.privateApplications} pendingPayment={data.pendingPayment} />}
+            {activeTab === "membership" && (data.membership || otherRights.some((r) => r.state === "active")) && <div className="mb-5"><GoogleReviewCard /></div>}
+            {activeTab === "membership" && otherRights.length > 0 && <AccountOtherRights rights={otherRights} onOpenOffers={() => setActiveTab("offerBox")} />}
+            {activeTab === "membership"           && <AccountMembershipTab membership={data.membership} membershipHistory={data.membershipHistory} privateApplications={data.privateApplications} pendingPayment={data.pendingPayment} hasOtherRights={otherRights.length > 0} />}
             {activeTab === "offerBox" && (
               <div className="rounded-2xl bg-white p-5 text-slate-900">
                 <AccountOfferBoxPurchases />

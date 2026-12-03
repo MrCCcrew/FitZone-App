@@ -834,9 +834,14 @@ export async function GET() {
         );
         const friendTitle = friendActiveUsers.get(user.id);
         const showFriendPlan = friendTitle && base.status !== "active" && base.status !== "suspended";
+        // An activated Offer Box / package / direct offer is a running subscription too.
+        const activeBox = !showFriendPlan && base.status !== "active" && base.status !== "suspended"
+          ? (offerBoxesByUser.get(user.id) ?? []).find((box) => box.status === "active" && !box.purchaseId.startsWith("friend:"))
+          : undefined;
         return {
           ...base,
           ...(showFriendPlan ? { status: "active" as const, plan: `عرض الصحاب: ${friendTitle}` } : {}),
+          ...(activeBox ? { status: "active" as const, plan: activeBox.title } : {}),
           offerBoxes: offerBoxesByUser.get(user.id) ?? [],
         };
       }),

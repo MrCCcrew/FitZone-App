@@ -4,6 +4,7 @@ import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
 import { sumMembershipBookingUnits } from "@/lib/membership-session-units";
 import AccountClient from "./AccountClient";
+import { loadRunningRights } from "@/lib/customer-rights";
 import { getRewardSettings } from "@/lib/reward-settings";
 import { classifyCustomerLifecycle, wasMembershipEverActivated } from "@/lib/customer-lifecycle";
 
@@ -290,8 +291,15 @@ async function getAccountData(userId: string) {
 
     const rewardProductMap = new Map(rewardProducts.map((product) => [product.id, product]));
 
+    // Friend-offer, Offer Box, package and direct-offer rights are not UserMemberships;
+    // the account must still show them as her running subscription.
+    const otherRights = ((await loadRunningRights([user.id], new Date())).get(user.id) ?? []).filter(
+      (right) => right.source !== "membership",
+    );
+
     return {
       lifecycleStatus,
+      otherRights,
       user: {
         id: user.id,
         name: user.name ?? "عضو",

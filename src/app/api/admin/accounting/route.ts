@@ -133,7 +133,7 @@ export async function GET(request: Request) {
         businessUnit: "store",
         confirmedAt: { not: null }, // Must have completion event timestamp
         inventoryDeducted: true, // Must have converted stock
-        status: { in: ["confirmed", "preparing", "delivered"] },
+        status: { notIn: ["pending", "cancelled", "returned"] },
         ...createDateRangeFilter("confirmedAt", from, to), // EVENT-BASED recognition
       },
       include: {
