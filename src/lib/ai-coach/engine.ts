@@ -34,7 +34,7 @@ import {
 import { buildQuickActions } from "@/lib/ai-coach/quick-actions";
 import { recommendClasses, recommendMembership } from "@/lib/ai-coach/recommender";
 import { getCoachToolContext } from "@/lib/ai-coach/tool-registry";
-import { appendCoachOfferEligibilityNote, getPublicScheduleReadState, searchClassSchedule } from "@/lib/ai-coach/catalog-tools";
+import { appendCoachOfferEligibilityNote, asksOfferEndDate, formatCoachOfferEnd, getPublicScheduleReadState, searchClassSchedule } from "@/lib/ai-coach/catalog-tools";
 import { extractCatalogSearchQuery, normalizeCatalogText } from "@/lib/catalog-query";
 import { shouldUseCoachOfferReply } from "@/lib/ai-coach/offer-intent";
 import { isCoachSmartModeEnabled } from "@/lib/ai-coach/config";
@@ -803,7 +803,22 @@ async function buildDeterministicReply(args: {
       : asksSchedule
         ? snapshot.classes.map((row) => `${row.name}: ${row.schedules.map((schedule) => `${new Date(schedule.date).toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG")} ${formatTime12Hour(schedule.time, { locale: lang === "en" ? "en-US" : "ar-EG" })}`).join("؛ ")}`).join("\n")
         : asksOffer
-          ? snapshot.offers.map((row) => `${row.title}: ${row.description || (lang === "en" ? "active offer" : "عرض نشط")}`).join("\n")
+          ? asksOfferEndDate(userMessage)
+            ? [
+                ...snapshot.offers.map((row) =>
+                  row.expiresAt
+                    ? lang === "en"
+                      ? `The last chance to subscribe to "${row.title}" is ${formatCoachOfferEnd(row.expiresAt, lang)} (Cairo time).`
+                      : `آخر ميعاد للاشتراك في «${row.title}»: ${formatCoachOfferEnd(row.expiresAt, lang)} بتوقيت مصر.`
+                    : lang === "en"
+                      ? `"${row.title}" has no end date set — it stays available while it is on the site.`
+                      : `«${row.title}» مالوش تاريخ انتهاء محدد — متاح طول ما هو ظاهر في الموقع.`,
+                ),
+                lang === "en"
+                  ? "If you mean when your own subscription ends, you'll find it in your account under My membership."
+                  : "ولو تقصدي اشتراكك انتي هيخلص امتى، هتلاقي تاريخ انتهائه في حسابك ← اشتراكي.",
+              ].join("\n")
+            : snapshot.offers.map((row) => `${row.title}: ${row.description || (lang === "en" ? "active offer" : "عرض نشط")}`).join("\n")
           : snapshot.memberships.map((row) => `${row.name}: ${row.price} ${lang === "en" ? "EGP" : "جنيه"}`).join("\n");
     const finalText = asksOffer
       ? appendCoachOfferEligibilityNote(text, understanding?.extractedEntities.eligibilityNote, lang)

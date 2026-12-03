@@ -8,10 +8,50 @@ import { scheduleTemporalDayWindow, type ScheduleTemporalFilter } from "@/lib/ai
 
 const MAX = 8;
 const MEMBERSHIP_MAX = 50;
-const norm = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").trim();
+// Arabic-Indic digits as Latin ("٦" → "6") and a space between a number and the word glued to it
+// ("٦شهور" → "6 شهور"), so customers' typing matches offer titles.
+const norm = (value: string) => value
+  .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+  .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+  .toLowerCase()
+  .replace(/[أإآ]/g, "ا")
+  .replace(/ة/g, "ه")
+  .replace(/ى/g, "ي")
+  .replace(/(\d)([^\d\s.,])/g, "$1 $2")
+  .replace(/([^\d\s.,])(\d)/g, "$1 $2")
+  .trim();
 const json = <T>(value: string | null | undefined, fallback: T): T => { try { return value ? JSON.parse(value) as T : fallback; } catch { return fallback; } };
-const STOP_WORDS = new Set(["هل", "يوجد", "عندكم", "ايه", "العروض", "عرض", "خاصه", "خصومات", "اللي", "في", "عن", "كلمني", "على", "الجيم", "باقه", "الباقات"]);
-function searchTerms(query: string) { return norm(query).split(/\s+/).filter((term) => term.length > 2 && !STOP_WORDS.has(term)); }
+const STOP_WORDS = new Set([
+  "هل", "يوجد", "عندكم", "ايه", "العروض", "عرض", "خاصه", "خصومات", "اللي", "في", "عن", "كلمني", "علي", "على", "الجيم", "باقه", "الباقات",
+  // Words of a "when does it end?" question are not part of the offer's name.
+  "اخر", "يوم", "امتي", "امته", "هيخلص", "بيخلص", "يخلص", "خلص", "هينتهي", "بينتهي", "ينتهي", "انتهاء", "تاريخ", "ميعاد", "لحد", "معاد", "متاح", "موجود", "لسه", "شغال",
+]);
+function searchTerms(query: string) {
+  return norm(query)
+    .split(/\s+/)
+    .map((term) => term.replace(/^[؟?!.,،]+|[؟?!.,،]+$/g, ""))
+    .filter((term) => (term.length > 2 || /^\d+$/.test(term)) && !STOP_WORDS.has(term));
+}
+
+/** "When does the offer end / last day?" */
+export function asksOfferEndDate(message: string): boolean {
+  return /(?:اخر|آخر)\s*(?:يوم|ميعاد|معاد)|هيخلص|بيخلص|يخلص\s*امت|هينتهي|بينتهي|ينتهي\s*امت|امتى?\s*(?:هيخلص|ينتهي)|لحد\s*امت|تاريخ\s*(?:ال)?انتهاء|ends?\b|expir|last\s*day|until\s*when/i.test(message);
+}
+
+/** The moment an offer stops being available, in Cairo time, 12-hour clock. */
+export function formatCoachOfferEnd(expiresAt: Date | string, lang: "ar" | "en"): string {
+  const d = new Date(expiresAt);
+  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ar-EG", {
+    timeZone: "Africa/Cairo",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+}
 const GENERIC_OFFER_TERMS = /^(?:(?:\u0647\u0644|\u064a\u0648\u062c\u062f|\u0639\u0646\u062f\u0643\u0645|\u0625\u064a\u0647|\u0627\u064a\u0647|\u0627\u0644\u0639\u0631\u0648\u0636|\u0639\u0631\u0636|\u0627\u0644\u0639\u0631\u0636|\u062e\u0635\u0648\u0645\u0627\u062a|\u0627\u0644\u0645\u062a\u0627\u062d\u0629|\u0627\u0644\u062d\u0627\u0644\u064a\u0629|\u062d\u0627\u0644\u064a\u0627|\u062f\u0644\u0648\u0642\u062a\u064a|\u0641\u064a|\u0639\u0646|\u0639\u0644\u0649)\s*)+[?!؟.،]*$/u;
 function isGenericOfferQuery(query: string) { return GENERIC_OFFER_TERMS.test(query.replace(/[\u064B-\u065F\u0670]/g, "").trim()); }
 function looselyMatches(text: string, query: string) {
@@ -82,7 +122,7 @@ export function matchesOfferSearch(text: string, query: string): boolean {
 }
 /** R19 D128 offer response truth: render only values actually returned by the catalog. */
 export function formatCoachOfferDetails(
-  row: { offerType: string; finalPrice?: number | null; durationDays?: number | null; sessionsCount?: number | null },
+  row: { offerType: string; finalPrice?: number | null; durationDays?: number | null; sessionsCount?: number | null; expiresAt?: Date | string | null },
   lang: "ar" | "en",
 ): string {
   const parts: string[] = [];
@@ -97,6 +137,9 @@ export function formatCoachOfferDetails(
   }
   if (row.sessionsCount != null && Number.isFinite(row.sessionsCount) && row.sessionsCount >= 0) {
     parts.push(lang === "ar" ? `عدد الحصص: ${row.sessionsCount}` : `Sessions: ${row.sessionsCount}`);
+  }
+  if (row.expiresAt) {
+    parts.push(lang === "ar" ? `متاح لحد: ${formatCoachOfferEnd(row.expiresAt, lang)}` : `Available until: ${formatCoachOfferEnd(row.expiresAt, lang)}`);
   }
   return parts.join(" - ");
 }
