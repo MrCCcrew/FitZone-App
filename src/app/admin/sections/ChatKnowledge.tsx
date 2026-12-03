@@ -138,7 +138,8 @@ export default function ChatKnowledge() {
       resetForm();
       setMessage(form.id ? "تم تحديث العنصر" : "تم إضافة العنصر");
     } else {
-      setMessage("حدث خطأ أثناء الحفظ");
+      const detail = await res.json().then((d: { error?: string }) => d?.error).catch(() => null);
+      setMessage(detail && detail !== "Unavailable" ? detail : "حدث خطأ أثناء الحفظ");
     }
 
     setSaving(false);

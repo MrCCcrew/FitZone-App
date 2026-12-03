@@ -66,6 +66,8 @@ export async function POST(req: Request) {
     if (!title?.trim() || !answer?.trim()) {
       return NextResponse.json({ error: "title and answer are required" }, { status: 400 });
     }
+    if (String(title).trim().length > 190) return NextResponse.json({ error: "العنوان طويل — خليه أقل من 190 حرف" }, { status: 400 });
+    if (String(answer).trim().length > 5000) return NextResponse.json({ error: "الإجابة طويلة — خليها أقل من 5000 حرف" }, { status: 400 });
     const parsedValidFrom = parseOptionalDate(validFrom);
     const parsedValidUntil = parseOptionalDate(validUntil);
     if (parsedValidFrom === undefined || parsedValidUntil === undefined || (parsedValidFrom && parsedValidUntil && parsedValidUntil < parsedValidFrom)) return NextResponse.json({ error: "Invalid validity dates" }, { status: 400 });

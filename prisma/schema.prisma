@@ -2706,8 +2706,8 @@ model ChatKnowledgeEntry {
   id                String                 @id @default(cuid())
   title             String
   category          String                 @default("general")
-  keywords          String
-  answer            String
+  keywords          String                 @db.Text
+  answer            String                 @db.Text
   priority          Int                    @default(0)
   isActive          Boolean                @default(true)
   // Optional governance fields. Defaults preserve every existing entry's behavior.
