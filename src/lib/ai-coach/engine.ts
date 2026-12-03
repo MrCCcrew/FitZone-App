@@ -550,11 +550,57 @@ async function buildDeterministicReply(args: {
   // Arabic-normalized copy (ة→ه, أ→ا, ى→ي) so "باقة" and "باقه" match the same way.
   const arabicQuestion = normalizeCatalogText(userMessage);
   const asksSchedule = aiRead ? intent === "schedule_lookup" : /مواعيد|ميعاد|بعد الساعه|schedule|today/i.test(normalizedQuestion) || intent === "schedule_lookup";
-  const asksRecommendation = aiRead ? understanding?.extractedEntities.recommend === true : /رشح|ترشيح|انسب|مناسب|مميز|اعرض.*(?:اشتراك|باقه)|(?:اشتراك|باقه).*هدف|recommend|best|suitable/i.test(arabicQuestion);
+  // "العروض المميزة" asks for the featured offers, not for a recommendation interview.
+  const asksFeaturedOffers = /مميز|featured/i.test(arabicQuestion) && /عرض|عروض|offer/i.test(arabicQuestion);
+  const asksRecommendation = aiRead ? understanding?.extractedEntities.recommend === true : !asksFeaturedOffers && /رشح|ترشيح|انسب|مناسب|مميز|اعرض.*(?:اشتراك|باقه)|(?:اشتراك|باقه).*هدف|recommend|best|suitable/i.test(arabicQuestion);
   const statedGoal = typeof understanding?.extractedEntities.goal === "string" ? understanding.extractedEntities.goal : "";
   const wantsWeightLoss = /تخسيس|اخس|خساره الوزن|حرق دهون|weight loss/i.test(normalizedQuestion) || /خس|نحاف|تنحيف|رشاق|weight loss/i.test(statedGoal) || baseContext.lastTopic === "weight_loss";
   if (!toolContext.toolsEnabled && (intent === "product_recommendation" || intent === "product_discount" || asksOwnMembership || asksRecommendation || asksOffer || asksSchedule || intent === "pricing")) {
     return { intent, text: lang === "en" ? "Live FitZone data is unavailable right now, but I can still help with general fitness guidance or a published policy." : "بيانات FitZone المباشرة مش متاحة دلوقتي، لكن أقدر أساعدك بنصيحة رياضية عامة أو بمعلومة منشورة.", facts: [], quickActions: buildActions(snapshot, intent, baseContext), sourceType: "safe_fallback", confidence: 0.6, metadata: { usedTools: toolContext.usedTools, fallbackUsed: true } };
+  }
+  if (asksFeaturedOffers && toolContext.toolsEnabled) {
+    const { activePublicOfferWhere } = await import("@/lib/offers");
+    const { formatCoachOfferDetails: fmtOffer } = await import("@/lib/ai-coach/catalog-tools");
+    const featured = await db.offer.findMany({ where: { ...activePublicOfferWhere(), showOnHome: true }, orderBy: { expiresAt: "asc" }, take: 10, include: { membership: { select: { price: true, duration: true, sessionsCount: true } } } }).catch(() => []);
+    const list = featured.length ? featured : await db.offer.findMany({ where: activePublicOfferWhere(), orderBy: { expiresAt: "asc" }, take: 10, include: { membership: { select: { price: true, duration: true, sessionsCount: true } } } }).catch(() => []);
+    if (list.length) {
+      const lines = list.map((o) => `- ${lang === "en" ? o.titleEn ?? o.title : o.title}: ${fmtOffer({ offerType: "standard", finalPrice: o.specialPrice ?? o.membership?.price ?? null, durationDays: o.durationDays ?? o.membership?.duration ?? null, sessionsCount: o.sessionsCount ?? o.membership?.sessionsCount ?? null, expiresAt: o.expiresAt }, lang)}`);
+      const head = featured.length
+        ? (lang === "en" ? "Our featured offers right now:" : "العروض المميزة دلوقتي:")
+        : (lang === "en" ? "These are the current offers:" : "دي العروض الشغالة دلوقتي:");
+      await updateContext(sessionId, baseContext, "offer_lookup");
+      return { intent: "offer_lookup", text: `${head}\n${lines.join("\n")}`, facts: [], quickActions: buildActions(snapshot, "offer_lookup", baseContext), actions: buildSafeActions("offer_lookup", Boolean(user?.id)), sourceType: "live_site_data", confidence: 0.93, metadata: { usedTools: toolContext.usedTools, featuredOffers: featured.length } };
+    }
+  }
+
+  // The customer names a thing without knowing whether it is an offer, a membership, a package,
+  // a custom plan, a product or a class. If the section she asked about has no such name,
+  // look for it across the whole site and answer about what was found.
+  const catalogQuestion = asksOffer || asksSchedule || intent === "pricing" || intent === "membership_recommendation" || intent === "product_help" || intent === "product_recommendation" || intent === "unknown" || intent === "faq";
+  if (catalogQuestion && !isPersonalQuestion && !asksOwnMembership && toolContext.toolsEnabled && understanding?.listAll !== true) {
+    const { findNamedCatalogItems } = await import("@/lib/ai-coach/catalog-tools");
+    const named = await findNamedCatalogItems(userMessage, lang).catch(() => []);
+    const shownNames = new Set(
+      (asksSchedule ? snapshot.classes.map((r) => r.name) : asksOffer ? snapshot.offers.map((r) => r.title) : intent === "product_help" || intent === "product_recommendation" ? snapshot.products.map((r) => r.name) : snapshot.memberships.map((r) => r.name))
+        .map((n) => normalizeCatalogText(n)),
+    );
+    const top = named[0];
+    const domainEmpty = shownNames.size === 0;
+    // Take over only when the normal answer found nothing, or the customer typed a full multi-word
+    // name of something else ("مواعيد التخسيس" keeps its schedule answer).
+    const strong = top
+      && !shownNames.has(normalizeCatalogText(top.name))
+      && (domainEmpty ? top.coverage === 1 || top.matched >= 2 : top.coverage === 1 && top.matched >= 2);
+    if (strong) {
+      const sameStrength = named.filter((item) => item.matched === top.matched && item.coverage === top.coverage);
+      const items = sameStrength.length > 1 ? sameStrength : [top];
+      const text = items.length === 1
+        ? `${top.details}${top.kind === "class" ? "" : lang === "en" ? "\nWant me to open its page?" : "\nتحبي أفتحلك صفحته؟"}`
+        : `${lang === "en" ? "I found more than one with that name:" : "لقيت أكتر من حاجة بالاسم ده:"}\n${items.map((item) => item.details.split("\n")[0]).join("\n")}`;
+      const page = COACH_PAGES.find((p) => p.id === top.page);
+      await updateContext(sessionId, { ...baseContext, lastDomain: top.page === "store" ? "products" : top.page === "classes" ? "classes" : top.page }, top.kind === "offer" ? "offer_lookup" : top.kind === "product" ? "product_help" : top.kind === "class" ? "schedule_lookup" : "pricing");
+      return { intent: top.kind === "offer" ? "offer_lookup" : top.kind === "product" ? "product_help" : top.kind === "class" ? "schedule_lookup" : "pricing", text, facts: [], quickActions: buildActions(snapshot, intent, baseContext), actions: page ? [pageAction(page, lang)] : [], sourceType: "live_site_data", confidence: 0.9, metadata: { usedTools: toolContext.usedTools, namedCatalogMatch: { kind: top.kind, matched: top.matched, coverage: top.coverage } } };
+    }
   }
   if (intent === "partner_info") {
     const text = snapshot.partners.length

@@ -340,6 +340,15 @@ async function getOperationalRevenue(period: RevenuePeriod) {
   };
 }
 
+/** An extra count must never take the whole dashboard down. */
+async function countOrZero(read: () => Promise<number>) {
+  try {
+    return await read();
+  } catch {
+    return 0;
+  }
+}
+
 export async function GET() {
   const err = await checkAdmin();
   if (err) return err;
@@ -520,8 +529,8 @@ export async function GET() {
     // Running rights of every kind: memberships, friends-offer shares, activated offer boxes.
     activeMembers:
       activeSubscriptions +
-      (await db.friendOfferEntitlement.count({ where: { status: "active", endDate: { gt: now } } })) +
-      (await db.offerBoxEntitlement.count({ where: { status: "active", endDate: { gt: now }, purchase: { status: "redeemed", redeemedUserMembershipId: null } } })),
+      (await countOrZero(() => db.friendOfferEntitlement.count({ where: { status: "active", endDate: { gt: now } } }))) +
+      (await countOrZero(() => db.offerBoxEntitlement.count({ where: { status: "active", endDate: { gt: now }, purchase: { status: "redeemed", redeemedUserMembershipId: null } } }))),
 
     pendingOrders,
     totalClasses,

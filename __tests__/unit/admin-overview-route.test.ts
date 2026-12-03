@@ -206,17 +206,19 @@ describe("admin overview route", () => {
     const payload = await response.json();
 
     /*
-     * Store = 1000 - 100 = 900
-     * Club = 500 + 200 = 700
-     * Total = 1600
+     * Store = 1000: the gross already leaves out cancelled / returned sales
+     * (cancelling clears inventoryDeducted), so the second aggregate (100) is
+     * shown for information only and never subtracted again.
+     * Club = 200 (membership without matching payment is not revenue)
+     * Total = 1200
      */
-    expect(payload.monthlyRevenue).toBe(1100);
+    expect(payload.monthlyRevenue).toBe(1200);
 
     expect(payload.revenueBreakdown).toEqual({
       offerBoxRevenue: 0,
       offerBoxCollected: 0,
       friendOfferRevenue: 0,
-      storeRevenue: 900,
+      storeRevenue: 1000,
       membershipRevenue: 0,
       bookingRevenue: 200,
       clubRevenue: 200,
@@ -273,6 +275,7 @@ describe("admin overview route", () => {
     const storeRevenueCalls = orderAggregate.mock.calls.filter(
       ([args]) =>
         args?.where?.businessUnit === "store" &&
+        args?.where?.inventoryDeducted === true &&
         args?.where?.confirmedAt,
     );
 
@@ -377,7 +380,7 @@ describe("admin overview route", () => {
     expect(payload.revenueBreakdown.offerBoxCollected).toBe(444);
     expect(payload.revenueBreakdown.offerBoxRevenue).toBe(expectedRevenue);
     expect(payload.revenueBreakdown.clubRevenue).toBe(200 + expectedRevenue);
-    expect(payload.monthlyRevenue).toBe(1100 + expectedRevenue);
+    expect(payload.monthlyRevenue).toBe(1200 + expectedRevenue);
   });
 
   // D262: booking revenue isolation
@@ -433,7 +436,7 @@ describe("admin overview route", () => {
     expect(payload.revenueBreakdown.membershipRevenue).toBe(500);
     expect(payload.revenueBreakdown.bookingRevenue).toBe(200);
     expect(payload.revenueBreakdown.clubRevenue).toBe(700);
-    expect(payload.monthlyRevenue).toBe(1600);
+    expect(payload.monthlyRevenue).toBe(1700);
   });
 
   it("does not recognize an unmatched membership payment", async () => {
@@ -456,6 +459,6 @@ describe("admin overview route", () => {
     const payload = await response.json();
 
     expect(payload.revenueBreakdown.membershipRevenue).toBe(0);
-    expect(payload.monthlyRevenue).toBe(1100);
+    expect(payload.monthlyRevenue).toBe(1200);
   });
 });

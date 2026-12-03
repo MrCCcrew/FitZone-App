@@ -348,3 +348,94 @@ export async function getCoachCatalogVocabulary() {
   vocabularyCache = { at: Date.now(), value };
   return value;
 }
+
+// ── One search across everything the site sells ─────────────────────────────────────────
+// Customers don't know whether a name is an offer, a membership, a package, a custom plan,
+// a product or a class ("عرض اوبن تايم" can be a membership). When the asked section has no
+// match, the coach looks for the name everywhere before saying it doesn't exist.
+
+export type NamedCatalogItem = {
+  kind: "offer" | "membership" | "package" | "custom_plan" | "product" | "class";
+  id: string;
+  name: string;
+  matched: number;
+  coverage: number;
+  details: string;
+  page: "offers" | "memberships" | "store" | "classes";
+};
+
+// Words that describe the type of thing, not its name.
+const GENERIC_NAME_WORDS = new Set([
+  "عرض", "العرض", "عروض", "اشتراك", "الاشتراك", "اشتراكات", "باقه", "الباقه", "باقات", "كلاس", "الكلاس", "حصه", "حصص", "الحصص",
+  "منتج", "شهر", "الشهر", "شهور", "اشهر", "يوم", "ايام", "مع", "من", "في", "علي", "و", "او", "ال", "فقط", "بس", "جنيه", "ج",
+  "fitzone", "فيت", "زون", "offer", "plan", "package", "membership", "class",
+]);
+const nameCore = (term: string) => term.replace(/^(?:وال|بال|لل|ال|و)(?=...)/, "");
+function nameTokens(value: string) {
+  return norm(value)
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((t) => t.length >= 3 && !GENERIC_NAME_WORDS.has(t) && !/^\d+$/.test(t));
+}
+
+export async function findNamedCatalogItems(message: string, lang: "ar" | "en" = "ar"): Promise<NamedCatalogItem[]> {
+  const asked = new Set(nameTokens(message).flatMap((t) => [t, nameCore(t)]));
+  if (!asked.size) return [];
+  const [memberships, offers, products, classes] = await Promise.all([
+    db.membership.findMany({ where: visibleMembershipWhere(), take: 300, select: { id: true, name: true, nameEn: true, kind: true, price: true, priceBefore: true, priceAfter: true, duration: true, sessionsCount: true, features: true, subtitle: true, minMonths: true, maxMonths: true } }).catch(() => []),
+    db.offer.findMany({ where: activePublicOfferWhere(), take: 200, include: { membership: { select: { price: true, duration: true, sessionsCount: true } } } }).catch(() => []),
+    db.product.findMany({ where: visibleProductWhere(), take: 1000, select: { id: true, name: true, nameEn: true, price: true, oldPrice: true, category: true } }).catch(() => []),
+    db.class.findMany({ where: visibleClassScheduleWhere(), take: 200, select: { id: true, name: true } }).catch(() => []),
+  ]);
+  const score = (name: string) => {
+    const tokens = Array.from(new Set(nameTokens(name)));
+    if (!tokens.length) return { matched: 0, coverage: 0 };
+    const matched = tokens.filter((t) => asked.has(t) || asked.has(nameCore(t))).length;
+    return { matched, coverage: matched / tokens.length };
+  };
+  const money = (n: number) => (lang === "en" ? `${n} EGP` : `${n} جنيه`);
+  const out: NamedCatalogItem[] = [];
+  for (const m of memberships) {
+    const s = score(`${m.name} ${m.nameEn ?? ""}`);
+    if (!s.matched) continue;
+    const kind = m.kind === "package" ? "package" : m.kind === "custom" ? "custom_plan" : "membership";
+    const final = m.priceAfter ?? m.price;
+    const before = m.priceBefore && m.priceBefore > final ? m.priceBefore : null;
+    const features = json<string[]>(m.features, []).filter(Boolean).slice(0, 5);
+    const kindLabel = lang === "en"
+      ? kind === "package" ? "Package" : kind === "custom_plan" ? "Custom plan" : "Membership"
+      : kind === "package" ? "باقة" : kind === "custom_plan" ? "عرض تخصيص" : "اشتراك";
+    const parts = [
+      `${kindLabel}: «${lang === "en" ? m.nameEn ?? m.name : m.name}»`,
+      `${lang === "en" ? "Price" : "السعر"}: ${money(final)}${before ? (lang === "en" ? ` (instead of ${before})` : ` (بدل ${before})`) : ""}${kind === "custom_plan" ? (lang === "en" ? " per month" : " في الشهر") : ""}`,
+      m.duration ? `${lang === "en" ? "Duration" : "المدة"}: ${m.duration} ${lang === "en" ? "days" : "يوم"}` : "",
+      m.sessionsCount != null ? `${lang === "en" ? "Sessions" : "عدد الحصص"}: ${m.sessionsCount}` : "",
+      kind === "custom_plan" && m.minMonths ? (lang === "en" ? `From ${m.minMonths} to ${m.maxMonths ?? m.minMonths} months` : `من ${m.minMonths} لـ ${m.maxMonths ?? m.minMonths} شهور`) : "",
+    ].filter(Boolean);
+    const sub = m.subtitle?.trim() ? `\n${m.subtitle.trim()}` : "";
+    const feat = features.length ? `\n${features.map((f) => `• ${f}`).join("\n")}` : "";
+    out.push({ kind, id: m.id, name: m.name, ...s, details: parts.join(" - ") + sub + feat, page: "memberships" });
+  }
+  for (const o of offers) {
+    const s = score(`${o.title} ${o.titleEn ?? ""}`);
+    if (!s.matched) continue;
+    const details = formatCoachOfferDetails({ offerType: "standard", finalPrice: o.specialPrice ?? o.membership?.price ?? null, durationDays: o.durationDays ?? o.membership?.duration ?? null, sessionsCount: o.sessionsCount ?? o.membership?.sessionsCount ?? null, expiresAt: o.expiresAt }, lang);
+    out.push({ kind: "offer", id: o.id, name: o.title, ...s, details: `${lang === "en" ? "Offer" : "عرض"}: «${lang === "en" ? o.titleEn ?? o.title : o.title}» - ${details}${o.description?.trim() ? `\n${o.description.trim().slice(0, 300)}` : ""}`, page: "offers" });
+  }
+  for (const p of products) {
+    const s = score(`${p.name} ${p.nameEn ?? ""}`);
+    if (!s.matched) continue;
+    const was = p.oldPrice && p.oldPrice > p.price ? (lang === "en" ? ` (was ${p.oldPrice})` : ` (بدل ${p.oldPrice})`) : "";
+    out.push({ kind: "product", id: p.id, name: p.name, ...s, details: `${lang === "en" ? "Product" : "منتج في المتجر"}: «${lang === "en" ? p.nameEn ?? p.name : p.name}» - ${money(p.price)}${was}`, page: "store" });
+  }
+  for (const c of classes) {
+    const s = score(c.name);
+    if (!s.matched) continue;
+    out.push({ kind: "class", id: c.id, name: c.name, ...s, details: `${lang === "en" ? "Class" : "كلاس"}: «${c.name}»`, page: "classes" });
+  }
+  // A name counts when most of its own words were asked, or two or more of them.
+  return out
+    .filter((item) => item.coverage >= 0.5 || item.matched >= 2)
+    .sort((a, b) => b.matched - a.matched || b.coverage - a.coverage)
+    .slice(0, 3);
+}

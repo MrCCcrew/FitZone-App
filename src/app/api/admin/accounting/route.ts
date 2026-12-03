@@ -54,6 +54,10 @@ const CLUB_SALE_PREFIX: Record<ClubSaleType, string> = {
   wallet_topup: "WL",
 };
 
+function isoOf(value: Date | null | undefined) {
+  return value instanceof Date && Number.isFinite(value.getTime()) ? value.toISOString() : new Date(0).toISOString();
+}
+
 function invoiceNo(type: ClubSaleType, id: string) {
   return `${CLUB_SALE_PREFIX[type]}-${id.slice(-6).toUpperCase()}`;
 }
@@ -911,14 +915,14 @@ export async function GET(request: Request) {
       })
     : [];
   const settledFriendPayments = new Set(friendJournals.map((j) => j.referenceId));
-  const friendRows = friendPayments.map((payment) => {
+  const friendRows = friendPayments.filter((payment) => payment.independentFriendEntitlement).map((payment) => {
     const offer = payment.independentFriendEntitlement?.participant?.group?.config?.offer;
     const saleType: ClubSaleType = offer?.requiresEgyptianNationalId ? "student_friend_offer" : "friend_offer";
     const settled = settledFriendPayments.has(payment.id);
     return {
       id: payment.id,
       invoiceNo: invoiceNo(saleType, payment.id),
-      date: (payment.paidAt ?? payment.createdAt).toISOString(),
+      date: isoOf(payment.paidAt ?? payment.createdAt),
       customerName: payment.user?.name ?? "مشتركة",
       title: offer?.title ?? CLUB_SALE_LABEL[saleType],
       role: payment.independentFriendEntitlement?.participant?.role === "creator" ? "صاحبة المجموعة" : "صاحبة مدعوة",
@@ -1057,7 +1061,7 @@ export async function GET(request: Request) {
     ...walletTopupRows.map((tx) => ({
       id: `w:${tx.id}`,
       invoiceNo: invoiceNo("wallet_topup", tx.id),
-      date: (tx.paidAt ?? tx.createdAt).toISOString(),
+      date: isoOf(tx.paidAt ?? tx.createdAt),
       customerName: tx.user?.name ?? "عميلة",
       saleType: "wallet_topup" as const,
       saleTypeLabel: CLUB_SALE_LABEL.wallet_topup,
@@ -1134,7 +1138,7 @@ export async function GET(request: Request) {
     }
     return {
       id: tx.id,
-      date: (tx.paidAt ?? tx.createdAt).toISOString(),
+      date: isoOf(tx.paidAt ?? tx.createdAt),
       customerName: tx.user?.name ?? "—",
       purpose: PURPOSE_LABEL[tx.purpose] ?? tx.purpose,
       businessUnit: tx.purpose === "order" || tx.orderId ? "store" : "club",
