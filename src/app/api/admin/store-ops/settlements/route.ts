@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
+import { parseDateEnd, parseDateStart } from "@/lib/accounting-report-service";
 import { toNumber } from "@/lib/store-cycle/money";
 import { createSettlement, moveSettlement, previewSettlement } from "@/lib/store-cycle/supplier-settlement";
 
@@ -20,7 +21,8 @@ export async function GET(req: Request) {
       include: { supplier: { select: { id: true, name: true } }, _count: { select: { fulfillments: true } } },
     }),
     // Shop names for the "new statement" picker (finance staff may not hold the shops permission).
-    db.supplier.findMany({ where: { portalEnabled: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    // Every shop that is not deleted: a shop may sell through the club without a portal login.
+    db.supplier.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, portalEnabled: true, isActive: true } }),
   ]);
   return NextResponse.json({
     shops,
@@ -32,12 +34,18 @@ export async function GET(req: Request) {
   });
 }
 
+/** A YYYY-MM-DD picked in the admin, as the first / last moment of that Cairo day. */
 function day(value: unknown, endOfDay = false) {
+  const raw = String(value ?? "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    if (endOfDay) {
+      const next = parseDateEnd(raw);
+      return next ? new Date(next.getTime() - 1) : null;
+    }
+    return parseDateStart(raw);
+  }
   const d = new Date(String(value ?? ""));
-  if (Number.isNaN(d.getTime())) return null;
-  if (endOfDay) d.setHours(23, 59, 59, 999);
-  else d.setHours(0, 0, 0, 0);
-  return d;
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /** action preview | create | issue | pay | void */

@@ -48,6 +48,7 @@ type ShopProduct = {
   name: string;
   image: string | null;
   sellingPrice: number;
+  oldPrice?: number | null;
   supplyPrice: number | null;
   sku: string | null;
   approvalStatus: string;
@@ -299,7 +300,7 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
 
 // ── Products ─────────────────────────────────────────────────────────────────────
 function ProductsPanel({ onChanged }: { onChanged: () => void }) {
-  const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
+  const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" });
@@ -441,6 +442,21 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
                 <button type="button" onClick={() => void patch(p.id, { available: !p.available })} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${p.available ? "bg-emerald-600/20 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>
                   {p.available ? "✓ متوفر عندي" : "✕ خلصان عندي"}
                 </button>
+                {data.permissions.canEditSellingPrices ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const v = window.prompt(
+                        `سعر البيع الجديد للعميلة (ج.م)${p.approvalStatus === "approved" ? " — هيتغير في المتجر على طول للطلبات الجديدة" : ""}`,
+                        String(p.sellingPrice),
+                      );
+                      if (v !== null && v.trim()) void patch(p.id, { sellingPrice: Number(v.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d.]/g, "")) });
+                    }}
+                    className="rounded-lg bg-pink-600/20 px-3 py-1.5 text-xs font-bold text-pink-100 hover:bg-pink-600/30"
+                  >
+                    تعديل سعر البيع
+                  </button>
+                ) : null}
                 {data.permissions.canEditPrices ? (
                   <button
                     type="button"

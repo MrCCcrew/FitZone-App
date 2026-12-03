@@ -149,6 +149,18 @@ export async function POST(req: Request) {
 
   let supplier;
   if (body.id) {
+    // The store-ops shop settings live on the same row: never leave a commission shop
+    // without a commission (its next orders would pay the shop the full price).
+    const existing = await db.supplier.findUnique({ where: { id: body.id }, select: { settlementMode: true, commissionRate: true, commissionType: true } });
+    if (existing?.settlementMode === "commission") {
+      if (!(Number(data.commissionRate) > 0)) {
+        return NextResponse.json(
+          { error: "المورد ده حسابه في عمليات المتجر «سعر البيع ناقص عمولة» — اكتب العمولة، أو غيّر حساب المحل من عمليات المتجر الأول." },
+          { status: 400 },
+        );
+      }
+      if (!data.commissionType) data.commissionType = existing.commissionType ?? "percentage";
+    }
     supplier = await db.supplier.update({
       where: { id: body.id },
       data,
@@ -220,8 +232,11 @@ export async function DELETE(req: Request) {
       data: {
         deletedAt: new Date(),
         isActive: false,
+        portalEnabled: false,
       },
     });
+    // Its shop-portal logins stop with it.
+    await tx.user.updateMany({ where: { supplierId: id, role: "supplier" }, data: { isActive: false } });
   });
 
   await logAudit({

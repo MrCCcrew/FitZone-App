@@ -58,7 +58,11 @@ function Contact({ phone, email }: { phone: string | null; email: string | null 
 }
 
 export default function NewCustomers() {
-  const [range, setRange] = useState<"today" | "7" | "30">("today");
+  const [range, setRange] = useState<"today" | "7" | "30" | "custom">("today");
+  const cairoToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const [fromDay, setFromDay] = useState(() => `${cairoToday().slice(0, 7)}-01`);
+  const [toDay, setToDay] = useState(cairoToday);
+  const [applied, setApplied] = useState<{ from: string; to: string } | null>(null);
   const [data, setData] = useState<{ signups: Signup[]; subscriptions: Sub[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -75,14 +79,20 @@ export default function NewCustomers() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const res = await fetch(`/api/admin/new-customers?${range === "today" ? "range=today" : `days=${range}`}`, { cache: "no-store" });
+      const qs =
+        range === "custom" && applied
+          ? `from=${applied.from}&to=${applied.to}`
+          : range === "today" || range === "custom"
+            ? "range=today"
+            : `days=${range}`;
+      const res = await fetch(`/api/admin/new-customers?${qs}`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "تعذر التحميل");
       setData(json);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [range]);
+  }, [range, applied]);
 
   useEffect(() => {
     setSound(isNewCustomerSoundOn());
@@ -159,6 +169,21 @@ export default function NewCustomers() {
         {([["today", "النهارده"], ["7", "آخر 7 أيام"], ["30", "آخر 30 يوم"]] as const).map(([key, label]) => (
           <button key={key} type="button" onClick={() => setRange(key)} className={`rounded-xl px-3 py-2 text-sm font-bold ${range === key ? "bg-pink-600 text-white" : "bg-gray-800 text-gray-300"}`}>{label}</button>
         ))}
+        <span className="mx-1 h-6 w-px bg-gray-800" />
+        <label className="flex items-center gap-1 text-xs text-gray-400">من
+          <input type="date" value={fromDay} max={toDay} onChange={(e) => setFromDay(e.target.value)} className="rounded-xl border border-gray-700 bg-gray-900 px-2 py-1.5 text-sm text-white" />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-gray-400">إلى
+          <input type="date" value={toDay} min={fromDay} onChange={(e) => setToDay(e.target.value)} className="rounded-xl border border-gray-700 bg-gray-900 px-2 py-1.5 text-sm text-white" />
+        </label>
+        <button
+          type="button"
+          disabled={!fromDay || !toDay || fromDay > toDay}
+          onClick={() => { setApplied({ from: fromDay, to: toDay }); setRange("custom"); }}
+          className={`rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${range === "custom" ? "bg-pink-600 text-white" : "bg-gray-800 text-gray-300"}`}
+        >
+          عرض الفترة
+        </button>
         <span className="mx-1 h-6 w-px bg-gray-800" />
         {([["all", "الكل"], ["signups", "التسجيلات"], ["subs", "الاشتراكات"]] as const).map(([key, label]) => (
           <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-xl px-3 py-2 text-sm font-bold ${tab === key ? "bg-white text-gray-900" : "bg-gray-800 text-gray-300"}`}>{label}</button>

@@ -23,7 +23,7 @@ import {
 
 const money = (n: number | null | undefined) => `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(Number(n ?? 0))} ج.م`;
 const day = (at: string | null | undefined) => (at ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(at)) : "—");
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const isoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
@@ -150,11 +150,61 @@ type Shop = {
   portalEnabled: boolean;
   portalCanAddProducts: boolean;
   portalCanEditPrices: boolean;
+  portalCanEditSellingPrices?: boolean;
+  productsWithoutSupplyPrice?: number;
   portalUsers: Array<{ id: string; name: string | null; email: string | null; isActive: boolean }>;
   productCount: number;
   unsettledDue: number;
   openOrders: number;
 };
+
+function ShopSettlement({ shop, save }: { shop: Shop; save: (id: string, body: Record<string, unknown>) => Promise<void> }) {
+  // Picking «commission» needs a commission first, so it opens the fields and saves them together.
+  const [draftMode, setDraftMode] = useState<string | null>(null);
+  const [rate, setRate] = useState(shop.commissionRate != null ? String(shop.commissionRate) : "");
+  const [type, setType] = useState(shop.commissionType ?? "percentage");
+  const mode = draftMode ?? shop.settlementMode;
+  const pick = (next: string) => {
+    if (next === shop.settlementMode) return setDraftMode(null);
+    if (next === "commission" && !(Number(shop.commissionRate) > 0)) return setDraftMode("commission");
+    if (!confirm(next === "commission"
+      ? "تغيير حساب المحل لـ «سعر البيع ناقص عمولة»؟ الطلبات القديمة بتفضل بحسابها القديم، والجديدة بس اللي تتحسب بالعمولة."
+      : "تغيير حساب المحل لـ «سعر توريد ثابت»؟ الطلبات القديمة بتفضل بحسابها القديم. اتأكد إن كل منتجات المحل ليها سعر توريد.")) return;
+    setDraftMode(null);
+    void save(shop.id, { settlementMode: next });
+  };
+  const saveCommission = () => {
+    const n = Number(rate);
+    if (!(n > 0)) return alert("اكتب العمولة (رقم أكبر من صفر)");
+    if (type === "percentage" && n >= 100) return alert("النسبة لازم تكون أقل من 100%");
+    void save(shop.id, { settlementMode: "commission", commissionRate: n, commissionType: type }).then(() => setDraftMode(null));
+  };
+  return (
+    <>
+      <label className="text-xs text-gray-400">حساب المحل
+        <select className={input + " mt-1 w-full"} value={mode} onChange={(e) => pick(e.target.value)}>
+          <option value="cost_price">سعر توريد ثابت لكل منتج</option>
+          <option value="commission">سعر البيع ناقص عمولة</option>
+        </select>
+      </label>
+      {mode === "commission" ? (
+        <label className="text-xs text-gray-400">العمولة
+          <div className="mt-1 flex flex-wrap gap-2">
+            <input className={input + " w-24"} value={rate} inputMode="decimal" onChange={(e) => setRate(e.target.value)} />
+            <select className={input} value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="percentage">%</option>
+              <option value="fixed">ج.م للقطعة</option>
+            </select>
+            {draftMode === "commission" || rate !== String(shop.commissionRate ?? "") || type !== (shop.commissionType ?? "percentage") ? (
+              <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={saveCommission}>حفظ</button>
+            ) : null}
+            {draftMode ? <button type="button" className={`${btn} bg-gray-800 text-gray-300`} onClick={() => setDraftMode(null)}>إلغاء</button> : null}
+          </div>
+        </label>
+      ) : null}
+    </>
+  );
+}
 
 function Shops() {
   const { data, error, setError, load } = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
@@ -203,6 +253,7 @@ function Shops() {
             {toggle("بوابة المحل", s.portalEnabled, () => void save(s.id, { portalEnabled: !s.portalEnabled }))}
             {toggle("يضيف منتجات (بموافقة)", s.portalCanAddProducts, () => void save(s.id, { portalCanAddProducts: !s.portalCanAddProducts }))}
             {toggle("يعدّل سعر التوريد", s.portalCanEditPrices, () => void save(s.id, { portalCanEditPrices: !s.portalCanEditPrices }))}
+            {toggle("يعدّل سعر البيع", Boolean(s.portalCanEditSellingPrices), () => void save(s.id, { portalCanEditSellingPrices: !s.portalCanEditSellingPrices }))}
           </div>
           <div className="grid gap-2 md:grid-cols-3">
             <label className="text-xs text-gray-400">طريقة الشحن
@@ -211,24 +262,13 @@ function Shops() {
                 <option value="ship_direct">المحل يشحن للعميلة على طول</option>
               </select>
             </label>
-            <label className="text-xs text-gray-400">حساب المحل
-              <select className={input + " mt-1 w-full"} value={s.settlementMode} onChange={(e) => void save(s.id, { settlementMode: e.target.value })}>
-                <option value="cost_price">سعر توريد ثابت لكل منتج</option>
-                <option value="commission">سعر البيع ناقص عمولة</option>
-              </select>
-            </label>
-            {s.settlementMode === "commission" ? (
-              <label className="text-xs text-gray-400">العمولة
-                <div className="mt-1 flex gap-2">
-                  <input className={input + " w-24"} defaultValue={s.commissionRate ?? ""} inputMode="decimal" onBlur={(e) => e.target.value !== String(s.commissionRate ?? "") && void save(s.id, { commissionRate: Number(e.target.value) })} />
-                  <select className={input} value={s.commissionType ?? "percentage"} onChange={(e) => void save(s.id, { commissionType: e.target.value })}>
-                    <option value="percentage">%</option>
-                    <option value="fixed">ج.م للقطعة</option>
-                  </select>
-                </div>
-              </label>
-            ) : null}
+            <ShopSettlement key={`${s.id}-${s.settlementMode}-${s.commissionRate}-${s.commissionType}`} shop={s} save={save} />
           </div>
+          {s.settlementMode === "cost_price" && (s.productsWithoutSupplyPrice ?? 0) > 0 ? (
+            <div className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              ⚠️ {s.productsWithoutSupplyPrice} منتج من منتجات المحل ده مالوش سعر توريد — طلباتهم هتتحسب للمحل بصفر. اكتب سعر التوريد من «المنتجات» أو خلّي المحل يكتبه من البوابة.
+            </div>
+          ) : null}
           <div className="space-y-2 rounded-xl bg-gray-900 p-3">
             <div className="flex items-center gap-2 text-xs font-bold text-gray-300"><KeyRound size={14} /> حسابات الدخول</div>
             {s.portalUsers.map((u) => (
@@ -509,7 +549,7 @@ function MatchTable({ lines }: { lines: MatchedLine[] }) {
 type Settlement = { id: string; number: string; supplier: { id: string; name: string }; periodFrom: string; periodTo: string; status: string; supplierDue: number; returnsDeduction: number; adjustments: number; netPayable: number; paidAmount: number; orders: number; paymentReference: string | null };
 
 function ShopStatements() {
-  const { data, error, setError, load } = useLoader<{ settlements: Settlement[]; shops: Array<{ id: string; name: string }> }>("/api/admin/store-ops/settlements");
+  const { data, error, setError, load } = useLoader<{ settlements: Settlement[]; shops: Array<{ id: string; name: string; isActive?: boolean; portalEnabled?: boolean }> }>("/api/admin/store-ops/settlements");
   const [supplierId, setSupplierId] = useState("");
   const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
   const [to, setTo] = useState(isoDay(new Date()));
@@ -559,7 +599,7 @@ function ShopStatements() {
         <div className="flex flex-wrap gap-2">
           <select className={input} value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPreview(null); }}>
             <option value="">المحل</option>
-            {data?.shops?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {data?.shops?.map((s) => <option key={s.id} value={s.id}>{s.name}{s.isActive === false ? " (موقوف)" : s.portalEnabled === false ? " (بدون بوابة)" : ""}</option>)}
           </select>
           <input type="date" className={input} value={from} onChange={(e) => setFrom(e.target.value)} />
           <input type="date" className={input} value={to} onChange={(e) => setTo(e.target.value)} />

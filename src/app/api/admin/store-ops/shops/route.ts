@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
 import { toNumber } from "@/lib/store-cycle/money";
+import { sellingPriceEditors, setSellingPriceEditor } from "@/lib/store-cycle/supplier-selling-price";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,12 @@ export async function GET() {
     where: { status: "delivered", settlementId: null },
     _sum: { supplierTotal: true },
   });
+  const editors = await sellingPriceEditors();
+  const missingCost = await db.product.groupBy({
+    by: ["supplierId"],
+    where: { deletedAt: null, supplierId: { not: null }, costPrice: null },
+    _count: { _all: true },
+  });
   const open = await db.supplierFulfillment.groupBy({
     by: ["supplierId"],
     where: { status: { in: ["new", "accepted", "ready"] } },
@@ -45,6 +52,8 @@ export async function GET() {
   return NextResponse.json({
     shops: rows.map((row: (typeof rows)[number]) => ({
       ...row,
+      portalCanEditSellingPrices: editors.has(row.id),
+      productsWithoutSupplyPrice: missingCost.find((m) => m.supplierId === row.id)?._count._all ?? 0,
       productCount: row._count.products,
       unsettledDue: toNumber(due.find((d: { supplierId: string }) => d.supplierId === row.id)?._sum.supplierTotal ?? 0),
       openOrders: open.find((o: { supplierId: string }) => o.supplierId === row.id)?._count._all ?? 0,
@@ -73,12 +82,24 @@ export async function PATCH(req: Request) {
   }
   if (typeof body?.email === "string") data.email = body.email.trim().slice(0, 190) || null;
   if (typeof body?.pickupAddress === "string") data.pickupAddress = body.pickupAddress.trim().slice(0, 1000) || null;
-  if (data.settlementMode === "commission" && data.commissionRate === undefined) {
-    const current = await db.supplier.findUnique({ where: { id }, select: { commissionRate: true } });
-    if (!current?.commissionRate) return NextResponse.json({ error: "اكتب نسبة العمولة" }, { status: 400 });
+  const current = await db.supplier.findFirst({ where: { id, deletedAt: null }, select: { id: true, settlementMode: true, commissionRate: true, commissionType: true } });
+  if (!current) return NextResponse.json({ error: "المحل مش موجود" }, { status: 404 });
+  if (data.settlementMode === "commission") {
+    const rate = data.commissionRate !== undefined ? Number(data.commissionRate) : current.commissionRate;
+    if (!rate || rate <= 0) return NextResponse.json({ error: "اكتب العمولة الأول وبعدين اختار «سعر البيع ناقص عمولة»" }, { status: 400 });
+    if (!data.commissionType && !current.commissionType) data.commissionType = "percentage";
   }
-  await db.supplier.update({ where: { id }, data });
-  void logAudit({ action: "update_supplier_store_cycle", targetType: "Supplier", targetId: id, details: data });
+  const modeAfter = (data.settlementMode as string | undefined) ?? current.settlementMode;
+  if (modeAfter === "commission" && data.commissionRate !== undefined && !(Number(data.commissionRate) > 0)) {
+    return NextResponse.json({ error: "المحل حسابه بالعمولة — العمولة لازم تكون أكبر من صفر" }, { status: 400 });
+  }
+  if (typeof body?.portalCanEditSellingPrices === "boolean") {
+    await setSellingPriceEditor(id, body.portalCanEditSellingPrices);
+  }
+  if (Object.keys(data).filter((k) => data[k] !== undefined).length > 0) {
+    await db.supplier.update({ where: { id }, data });
+  }
+  void logAudit({ action: "update_supplier_store_cycle", targetType: "Supplier", targetId: id, details: { ...data, ...(typeof body?.portalCanEditSellingPrices === "boolean" ? { portalCanEditSellingPrices: body.portalCanEditSellingPrices } : {}) } });
   return NextResponse.json({ ok: true });
 }
 

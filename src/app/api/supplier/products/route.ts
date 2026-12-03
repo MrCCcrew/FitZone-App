@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireSupplierPortal } from "@/lib/store-cycle/supplier-session";
 import { round2 } from "@/lib/store-cycle/money";
+import { canEditSellingPrice } from "@/lib/store-cycle/supplier-selling-price";
+import { logAudit } from "@/lib/audit-context";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ export async function GET() {
         name: true,
         images: true,
         price: true,
+        oldPrice: true,
         costPrice: true,
         category: true,
         isActive: true,
@@ -46,6 +49,7 @@ export async function GET() {
     permissions: {
       canAddProducts: guard.ctx.supplier.portalCanAddProducts,
       canEditPrices: guard.ctx.supplier.portalCanEditPrices && guard.ctx.supplier.settlementMode === "cost_price",
+      canEditSellingPrices: await canEditSellingPrice(guard.ctx.supplier.id),
       settlementMode: guard.ctx.supplier.settlementMode,
     },
     categories,
@@ -54,6 +58,7 @@ export async function GET() {
       name: p.name,
       image: parseImages(p.images)[0] ?? null,
       sellingPrice: p.price,
+      oldPrice: p.oldPrice,
       supplyPrice: p.costPrice,
       category: p.category,
       sku: p.supplierSku,
@@ -71,12 +76,12 @@ export async function PATCH(req: Request) {
   const guard = await requireSupplierPortal();
   if ("error" in guard) return guard.error;
   const { supplier, userId } = guard.ctx;
-  const body = (await req.json().catch(() => null)) as { productId?: string; available?: boolean; supplyPrice?: number } | null;
+  const body = (await req.json().catch(() => null)) as { productId?: string; available?: boolean; supplyPrice?: number; sellingPrice?: number } | null;
   if (!body?.productId) return NextResponse.json({ error: "productId مطلوب" }, { status: 400 });
 
   const product = await db.product.findFirst({
     where: { id: body.productId, supplierId: supplier.id, deletedAt: null },
-    select: { id: true, isActive: true, supplierAvailable: true, costPrice: true, approvalStatus: true },
+    select: { id: true, name: true, isActive: true, supplierAvailable: true, costPrice: true, price: true, oldPrice: true, approvalStatus: true },
   });
   if (!product) return NextResponse.json({ error: "المنتج مش موجود" }, { status: 404 });
 
@@ -100,6 +105,30 @@ export async function PATCH(req: Request) {
       data.costPrice = next;
       await db.supplierPriceChange.create({
         data: { supplierId: supplier.id, productId: product.id, oldCost: product.costPrice ?? null, newCost: next, changedByUserId: userId, source: "portal" },
+      });
+    }
+  }
+
+  if (body.sellingPrice !== undefined) {
+    if (!(await canEditSellingPrice(supplier.id))) return NextResponse.json({ error: "تعديل سعر البيع مقفول لحسابك. كلّم إدارة FitZone." }, { status: 403 });
+    const next = round2(Number(body.sellingPrice));
+    if (!Number.isFinite(next) || next <= 0 || next > 1_000_000) return NextResponse.json({ error: "سعر البيع غير صالح" }, { status: 400 });
+    const supply = data.costPrice !== undefined ? Number(data.costPrice) : product.costPrice;
+    if (supplier.settlementMode === "cost_price" && supply != null && next < Number(supply)) {
+      return NextResponse.json({ error: `سعر البيع لازم يكون أكبر من أو يساوي سعر التوريد (${supply} ج.م)` }, { status: 400 });
+    }
+    if (supplier.settlementMode === "commission" && supplier.commissionType === "fixed" && supplier.commissionRate != null && next <= supplier.commissionRate) {
+      return NextResponse.json({ error: `سعر البيع لازم يكون أكبر من العمولة (${supplier.commissionRate} ج.م للقطعة)` }, { status: 400 });
+    }
+    if (next !== round2(product.price)) {
+      data.price = next;
+      // A "was" price lower than or equal to the new price would show a fake discount.
+      if (product.oldPrice != null && product.oldPrice <= next) data.oldPrice = null;
+      void logAudit({
+        action: "supplier_portal_selling_price",
+        targetType: "Product",
+        targetId: product.id,
+        details: { supplierId: supplier.id, product: product.name, oldPrice: product.price, newPrice: next, byUserId: userId },
       });
     }
   }

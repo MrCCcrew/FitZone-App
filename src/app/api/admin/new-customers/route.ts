@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
-import { parseDateStart } from "@/lib/accounting-report-service";
+import { parseDateEnd, parseDateStart } from "@/lib/accounting-report-service";
 import { customerRightKindLabel, loadEverSubscribed, loadRunningRights } from "@/lib/customer-rights";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,21 @@ export async function GET(req: Request) {
   const days = Math.min(MAX_DAYS, Math.max(1, Number(params.get("days") ?? 7) || 7));
   const now = new Date();
   let from: Date;
-  if (sinceParam) {
+  let toEnd: Date | null = null;
+  const fromYmd = params.get("from");
+  const toYmd = params.get("to");
+  const ymdOk = (v: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (!sinceParam && ymdOk(fromYmd)) {
+    // Custom period picked in the admin: whole Cairo days, "to" day included.
+    from = parseDateStart(fromYmd) ?? now;
+    toEnd = ymdOk(toYmd) ? parseDateEnd(toYmd) : null;
+    if (toEnd && toEnd <= from) {
+      return NextResponse.json({ error: "تاريخ «إلى» لازم يكون بعد «من»" }, { status: 400 });
+    }
+    if ((toEnd ?? now).getTime() - from.getTime() > 400 * 86_400_000) {
+      return NextResponse.json({ error: "الفترة طويلة قوي — اختار سنة أو أقل" }, { status: 400 });
+    }
+  } else if (sinceParam) {
     const since = new Date(sinceParam);
     // Never look further back than a day for the live alert.
     from = Number.isNaN(since.getTime()) ? now : new Date(Math.max(since.getTime(), now.getTime() - 86_400_000));
@@ -37,9 +51,9 @@ export async function GET(req: Request) {
     const startYmd = new Date(Date.UTC(y, m - 1, d - back)).toISOString().slice(0, 10);
     from = parseDateStart(startYmd) ?? new Date(now.getTime() - days * 86_400_000);
   }
-  const take = sinceParam ? 20 : 300;
+  const take = sinceParam ? 20 : toEnd || fromYmd ? 1000 : 300;
   // Live alert: strictly after the last check. Reports: from the first moment of the day.
-  const after = sinceParam ? { gt: from } : { gte: from };
+  const after = sinceParam ? { gt: from } : { gte: from, ...(toEnd ? { lt: toEnd } : {}) };
 
   const [signups, activations] = await Promise.all([
     db.user.findMany({
@@ -149,6 +163,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     serverTime: now.toISOString(),
     from: from.toISOString(),
+    to: toEnd ? toEnd.toISOString() : null,
     signups: signups.map((u) => ({
       id: u.id,
       name: u.name,
