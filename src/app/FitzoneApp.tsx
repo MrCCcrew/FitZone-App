@@ -756,6 +756,62 @@ const css = `
   .fz-pd-pay{margin-top:14px;padding:14px 16px;border-radius:20px;border:1px dashed ${C.border};}
   .fz-pd-pay img{filter:saturate(.95);}
   @media(max-width:767px){.fz-pd-info{padding:20px 16px;border-radius:28px;}.fz-pd-main{padding:10px;border-radius:28px !important;}}
+  .fz-ct-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:28px;}
+  .fz-ct-q{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;text-decoration:none;color:#fff;box-shadow:0 12px 28px rgba(122,16,72,.14);transition:transform .15s ease;}
+  .fz-ct-q:hover{transform:translateY(-2px);}
+  .fz-ct-q[aria-disabled="true"]{opacity:.55;pointer-events:none;}
+  .fz-ct-q-pink{background:linear-gradient(135deg,#FF4D97,#E0156F);}
+  .fz-ct-q-green{background:linear-gradient(135deg,#34D27A,#1FA85A);}
+  .fz-ct-q-rose{background:linear-gradient(135deg,#F472B6,#BE185D);}
+  .fz-ct-q-plum{background:linear-gradient(135deg,#A2477A,#6B1D4A);}
+  .fz-ct-q-ic{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .fz-ct-q-tx{min-width:0;display:flex;flex-direction:column;}
+  .fz-ct-q-tx b{font-size:15px;font-weight:900;}
+  .fz-ct-q-tx small{font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fz-ct-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:start;}
+  .fz-ct-info{display:flex;flex-direction:column;gap:14px;}
+  .fz-ct-card{background:#fff;border:1px solid ${C.border};border-radius:26px;padding:18px 20px;box-shadow:0 16px 40px rgba(122,16,72,.07);}
+  .fz-ct-card p{margin:8px 0 0;color:${C.grayLight};font-size:14px;line-height:1.8;}
+  .fz-ct-card-hd{display:flex;align-items:center;gap:10px;}
+  .fz-ct-card-hd b{font-size:16px;font-weight:900;color:${C.white};}
+  .fz-ct-ic{width:36px;height:36px;border-radius:12px;background:rgba(224,21,111,.1);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .fz-ct-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .fz-ct-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:linear-gradient(135deg,#E0156F,#c2185b);color:#fff;font-weight:800;font-size:13px;text-decoration:none;border:0;cursor:pointer;font-family:var(--fz-font);}
+  .fz-ct-btn-ghost{background:#FFF0F6;color:${C.red};border:1px solid ${C.border};}
+  .fz-ct-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .fz-ct-two a{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;}
+  .fz-ct-two small{display:block;font-size:11px;color:${C.gray};}
+  .fz-ct-two b{display:block;font-size:13px;color:${C.white};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fz-ct-social{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;color:#fff;font-weight:800;font-size:13px;text-decoration:none;}
+  .fz-ct-label{display:block;font-size:12px;font-weight:800;color:${C.gray};margin:14px 0 8px;}
+  .fz-ct-chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .fz-ct-chips button{padding:8px 14px;border-radius:999px;border:1px solid ${C.border};background:#fff;color:${C.grayLight};font-weight:700;font-size:13px;cursor:pointer;font-family:var(--fz-font);}
+  .fz-ct-chips button.on{background:${C.red};border-color:${C.red};color:#fff;}
+  .fz-ct-text{resize:vertical;border-radius:18px !important;}
+  .fz-ct-count{text-align:left;font-size:11px;color:${C.gray};margin-top:4px;}
+  .fz-ct-send{width:100%;justify-content:center;padding:13px;font-size:15px;margin-top:12px;border-radius:999px !important;}
+  .fz-ct-send:disabled{opacity:.6;}
+  .fz-ct-hint{display:block;text-align:center;color:${C.gray};font-size:12px;margin-top:10px;}
+  .fz-ct-note{margin-top:10px;padding:10px 14px;border-radius:14px;font-size:13px;}
+  .fz-ct-note.warn{background:#FFF7E6;color:#92400E;border:1px solid #FCD9A0;}
+  .fz-ct-note.warn a{color:${C.red};font-weight:800;}
+  .fz-ct-note.err{background:#FFF0F3;color:#B4123E;border:1px solid #F9C5D2;}
+  .fz-ct-done{text-align:center;padding:26px 6px;}
+  .fz-ct-done-ic{width:58px;height:58px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;background:linear-gradient(135deg,#34D27A,#1FA85A);}
+  .fz-ct-done b{display:block;font-size:17px;color:${C.white};}
+  .fz-ct-done p{color:${C.gray};font-size:13px;margin:6px 0 14px;}
+  .fz-ct-map{margin-top:32px;border-radius:30px;overflow:hidden;border:1px solid ${C.border};background:#fff;box-shadow:0 24px 60px rgba(122,16,72,.1);}
+  .fz-ct-map iframe{display:block;width:100%;height:360px;border:0;}
+  .fz-ct-map-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;}
+  .fz-ct-map-bar b{display:block;color:${C.white};font-size:15px;font-weight:900;}
+  .fz-ct-map-bar small{display:block;color:${C.gray};font-size:13px;margin-top:2px;}
+  .fz-ct-faq{max-width:720px;margin:56px auto 0;}
+  .fz-ct-faq-item{background:#fff;border:1px solid ${C.border};border-radius:20px;margin-bottom:10px;overflow:hidden;}
+  .fz-ct-faq-item.open{box-shadow:0 12px 30px rgba(122,16,72,.08);}
+  .fz-ct-faq-item button{width:100%;background:none;border:0;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;font-family:var(--fz-font);font-weight:800;font-size:14px;color:${C.white};text-align:start;}
+  .fz-ct-faq-item p{margin:0;padding:0 20px 16px;color:${C.gray};font-size:13px;line-height:1.9;}
+  @media(max-width:900px){.fz-ct-grid{grid-template-columns:1fr;}.fz-ct-quick{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media(max-width:420px){.fz-ct-two{grid-template-columns:1fr;}.fz-ct-q{padding:12px;gap:10px;}.fz-ct-q-ic{width:36px;height:36px;}.fz-ct-map iframe{height:280px;}}
   .fz-cart-steps{list-style:none;margin:0 auto;padding:0;display:flex;justify-content:center;gap:0;max-width:720px;counter-reset:s;}
   .fz-cart-steps li{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}
   .fz-cart-steps li:not(:last-child)::after{content:"";position:absolute;top:21px;inset-inline-start:calc(50% + 26px);inset-inline-end:calc(-50% + 26px);height:3px;border-radius:3px;background:${C.border};}
@@ -3794,7 +3850,7 @@ const AboutPage = ({ navigate }: { navigate: (p: string) => void }) => {
                 </div>
                 <div style={{ marginTop: 6, color: "#f4dbe5", fontSize: 13 }}>
                   {contactInfo.address ||
-                    "مقابل أمام بنك القاهرة بجوار شام للسياحة فوق كازيون"}
+                    "مقابل أمام بنك القاهرة بجوار شاهر للسياحة فوق كازيون"}
                 </div>
               </div>
             </div>
@@ -27594,32 +27650,63 @@ const BlogPage = () => {
 };
 
 // ─── CONTACT PAGE ─────────────────────────────────────────────────────────────
+const CLUB_ADDRESS_FULL_AR = "مقبل أمام بنك القاهرة بجوار شاهر للسياحة فوق كازيون";
+const CLUB_ADDRESS_FULL_EN = "Opposite Cairo Bank, next to Shaher Tourism, above Kazyon";
+const CLUB_MAPS_LINK = "https://maps.app.goo.gl/cX9N9JSidgqdLe1h9";
+const CLUB_MAP_EMBED = "https://maps.google.com/maps?q=Fit+Zone+Fitness+Club&ll=29.0760696,31.0986147&z=17&output=embed&hl=ar";
+
 const ContactPage = () => {
   const t = useT();
-  const defaultSubject = t("استفسار عام", "General inquiry");
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [contactSubject, setContactSubject] = useState(defaultSubject);
+  const { lang } = useLang();
+  const SUBJECTS: Array<[string, string]> = [
+    ["استفسار عام", "General inquiry"],
+    ["اشتراكات وعروض", "Memberships and offers"],
+    ["مشكلة في الحجز", "Booking issue"],
+    ["المتجر والطلبات", "Store and orders"],
+    ["شكوى", "Complaint"],
+  ];
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [subjectIndex, setSubjectIndex] = useState(0);
   const [contactMessage, setContactMessage] = useState("");
   const [contactLoading, setContactLoading] = useState(false);
-  const [contactResult, setContactResult] = useState<
-    "success" | "error" | "auth" | null
-  >(null);
-  const [contactInfo, setContactInfo] =
-    useState<PublicContact>(DEFAULT_CONTACT);
+  const [contactResult, setContactResult] = useState<"success" | "error" | "auth" | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [contactInfo, setContactInfo] = useState<PublicContact>(DEFAULT_CONTACT);
+
+  useEffect(() => {
+    loadPublicApi()
+      .then((data) => {
+        if (data.contact && typeof data.contact === "object") {
+          setContactInfo((current) => ({ ...current, ...(data.contact as Partial<PublicContact>) }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const phone = contactInfo.phone || DEFAULT_CONTACT.phone;
+  const whatsappLink = normalizeWhatsappLink(contactInfo.whatsapp || phone);
+  const hours = contactInfo.hours || DEFAULT_CONTACT.hours;
+  const fullAddress = lang === "en" ? CLUB_ADDRESS_FULL_EN : CLUB_ADDRESS_FULL_AR;
+  // A map link set in the admin wins; otherwise the club's pin.
+  const mapSrc = /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed/i.test(contactInfo.mapEmbed || "") ? contactInfo.mapEmbed : CLUB_MAP_EMBED;
+  const socials = [
+    { key: "facebook", label: "Facebook", href: normalizeExternalUrl(contactInfo.facebook), color: "#1877F2" },
+    { key: "instagram", label: "Instagram", href: normalizeExternalUrl(contactInfo.instagram), color: "#E1306C" },
+    { key: "whatsapp", label: t("قناة واتساب", "WhatsApp channel"), href: contactInfo.whatsappChannelEnabled ? normalizeExternalUrl(contactInfo.whatsappChannel) : "", color: "#25D366" },
+  ].filter((item) => item.href);
+
   const faqs = [
+    { q: t("مواعيد النادي إيه؟", "What are the club hours?"), a: hours },
     {
-      q: t("إيه ساعات العمل؟", "What are your working hours?"),
+      q: t("أدفع إزاي؟", "How can I pay?"),
       a: t(
-        "بنشتغل من الأحد للخميس من الساعة ٧ الصبح لـ ١٠ بالليل، والجمعة والسبت من ٨ الصبح لـ ٨ بالليل.",
-        "We operate Sunday to Thursday from 7 AM to 10 PM, and Friday and Saturday from 8 AM to 8 PM.",
+        "الاشتراكات: أونلاين من الموقع بالكارت أو محافظ الموبايل عن طريق Paymob، أو كاش في النادي، وتقدري تخصمي من رصيد محفظتك أو فيتزوناتك. المتجر: أونلاين، أو من المحفظة، أو كاش عند الاستلام.",
+        "Memberships: online on the website by card or mobile wallet through Paymob, or cash at the club; your wallet balance or FitZone points can cover part of it. Store: online, from your wallet, or cash on delivery.",
       ),
     },
     {
       q: t("هل في كلاسات للأطفال؟", "Do you offer classes for kids?"),
-      a: t(
-        "أيوه! عندنا برامج مخصصة للأطفال من سن ٤ سنوات. تواصلي معنا لمعرفة التفاصيل.",
-        "Yes. We offer dedicated programs for children starting from age 4. Contact us for the details.",
-      ),
+      a: t("أيوه، عندنا قسم للأطفال ومواعيده في جدول الكلاسات.", "Yes, we have a kids section; its times are in the class schedule."),
     },
     {
       q: t("ممكن أجمد العضوية؟", "Can I freeze my membership?"),
@@ -27629,552 +27716,169 @@ const ContactPage = () => {
       ),
     },
     {
-      q: t("إيه طرق الدفع المتاحة؟", "What payment methods are available?"),
+      q: t("أغيّر ميعاد حصتي إزاي؟", "How do I change my class time?"),
       a: t(
-        "كل وسائل الدفع الإلكترونية متاحة من خلال Paymob حسب الوسائل المفعلة على حسابك.",
-        "All electronic payment methods are available through Paymob depending on what is enabled on your account.",
+        "من حسابك ← الحجوزات اعملي «طلب تغيير الموعد». حجزك القديم بيفضل زي ما هو لحد ما الإدارة توافق.",
+        "From your account → Bookings, send a reschedule request. Your booking stays as it is until the team approves.",
       ),
     },
     {
       q: t("هل في عروض للمجموعات؟", "Do you have group offers?"),
       a: t(
-        "أيوه! في عروض خاصة للمجموعات من ٤ أشخاص فأكثر بخصومات لحد ٣٠٪.",
-        "Yes. We offer special deals for groups of 4 or more with discounts up to 30%.",
+        "أيوه، فيه عروض الصحاب: كل صاحبة بتدفع نصيبها والاشتراك بيتفعّل لما المجموعة تكمل. شوفي صفحة العروض.",
+        "Yes, the friends offers: each friend pays her share and the plan starts when the group is complete. See the offers page.",
       ),
     },
   ];
 
-  useEffect(() => {
-    loadPublicApi()
-      .then((data) => {
-        if (data.contact && typeof data.contact === "object") {
-          setContactInfo((current) => ({
-            ...current,
-            ...(data.contact as Partial<PublicContact>),
-          }));
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(`FitZone — ${fullAddress}`);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  };
 
-  useEffect(() => {
-    setContactSubject(defaultSubject);
-  }, [defaultSubject]);
+  const send = async () => {
+    if (!contactMessage.trim()) return;
+    setContactLoading(true);
+    setContactResult(null);
+    try {
+      const res = await fetch("/api/complaints", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: SUBJECTS[subjectIndex][0], message: contactMessage.trim() }),
+      });
+      setContactResult(res.status === 401 ? "auth" : res.ok ? "success" : "error");
+    } catch {
+      setContactResult("error");
+    } finally {
+      setContactLoading(false);
+    }
+  };
 
-  const whatsappLink = normalizeWhatsappLink(contactInfo.whatsapp);
+  const quick = [
+    { key: "call", icon: "phone", label: t("اتصلي بينا", "Call us"), sub: phone, href: `tel:${phone}`, tone: "pink" },
+    { key: "wa", icon: "whatsapp", label: t("واتساب", "WhatsApp"), sub: t("رد سريع", "Quick reply"), href: whatsappLink, tone: "green", external: true },
+    { key: "map", icon: "map", label: t("الاتجاهات", "Directions"), sub: t("افتحي الخريطة", "Open the map"), href: CLUB_MAPS_LINK, tone: "rose", external: true },
+    { key: "mail", icon: "mail", label: t("إيميل", "Email"), sub: contactInfo.email || DEFAULT_CONTACT.email, href: `mailto:${contactInfo.email || DEFAULT_CONTACT.email}`, tone: "plum" },
+  ];
 
   return (
-    <div>
+    <div className="fz-ct">
       <section className="fz-pagehead" data-ghost="FIT ZONE">
         <div className="container">
           <h1 className="fz-pagehead-title">
-            {t("تواصلي", "Contact")}{" "}
-            <span style={{ color: C.red }}>{t("معنا", "us")}</span>
+            {t("تواصلي", "Contact")} <span style={{ color: C.red }}>{t("معانا", "us")}</span>
           </h1>
-          <p className="fz-pagehead-sub">
-            {t(
-              "إحنا موجودين عشانك في أي وقت 💪",
-              "We are here for you anytime 💪",
-            )}
-          </p>
+          <p className="fz-pagehead-sub">{t("إحنا موجودين عشانك — اختاري أسهل طريقة توصلي لنا بيها 💪", "We are here for you — pick the easiest way to reach us 💪")}</p>
         </div>
       </section>
+
       <section className="section">
         <div className="container">
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: responsiveColumns("1fr", "1fr", "1fr 1fr"),
-              gap: 48,
-            }}
-          >
-            <div>
-              <h2 className="section-title" style={{ marginBottom: 24 }}>
-                {t("ابعتيلنا", "Send us")}{" "}
-                <span>{t("رسالة", "a message")}</span>
-              </h2>
-              <div className="card" style={{ padding: 28 }}>
-                {contactResult === "success" ? (
-                  <div style={{ textAlign: "center", padding: "32px 0" }}>
-                    <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
-                    <div
-                      style={{
-                        fontWeight: 700,
-                        color: C.white,
-                        fontSize: 16,
-                        marginBottom: 8,
-                      }}
-                    >
-                      {t(
-                        "تم إرسال رسالتك بنجاح!",
-                        "Your message was sent successfully!",
-                      )}
-                    </div>
-                    <div
-                      style={{ color: C.gray, fontSize: 13, marginBottom: 20 }}
-                    >
-                      {t(
-                        "سيتم الرد عليك في أقرب وقت.",
-                        "We will reply as soon as possible.",
-                      )}
-                    </div>
-                    <button
-                      className="btn-primary"
-                      style={{ padding: "8px 24px", fontSize: 13 }}
-                      onClick={() => {
-                        setContactResult(null);
-                        setContactMessage("");
-                        setContactSubject(defaultSubject);
-                      }}
-                    >
-                      {t("إرسال رسالة أخرى", "Send another message")}
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    {contactResult === "auth" && (
-                      <div
-                        style={{
-                          marginBottom: 14,
-                          padding: "10px 14px",
-                          borderRadius: 8,
-                          background: "rgba(234,179,8,.08)",
-                          border: "1px solid rgba(234,179,8,.25)",
-                          color: "#EAB308",
-                          fontSize: 13,
-                        }}
-                      >
-                        {t("يجب", "You must")}{" "}
-                        <a
-                          href="/login"
-                          style={{ color: C.gold, fontWeight: 700 }}
-                        >
-                          {t("تسجيل الدخول", "log in")}
-                        </a>{" "}
-                        {t("أولاً لإرسال رسالة.", "first to send a message.")}
-                      </div>
-                    )}
-                    {contactResult === "error" && (
-                      <div
-                        style={{
-                          marginBottom: 14,
-                          padding: "10px 14px",
-                          borderRadius: 8,
-                          background: "rgba(224,21,111,.08)",
-                          border: "1px solid rgba(224,21,111,.25)",
-                          color: C.red,
-                          fontSize: 13,
-                        }}
-                      >
-                        {t(
-                          "حدث خطأ أثناء الإرسال. حاولي مرة أخرى أو تواصلي عبر واتساب.",
-                          "An error occurred while sending. Try again or contact us on WhatsApp.",
-                        )}
-                      </div>
-                    )}
-                    <div style={{ marginBottom: 14 }}>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: C.gray,
-                          display: "block",
-                          marginBottom: 6,
-                        }}
-                      >
-                        {t("الموضوع", "Subject")}
-                      </label>
-                      <select
-                        className="select"
-                        value={contactSubject}
-                        onChange={(e) => setContactSubject(e.target.value)}
-                      >
-                        <option>{t("استفسار عام", "General inquiry")}</option>
-                        <option>{t("مشكلة في الحجز", "Booking issue")}</option>
-                        <option>{t("اشتراكات", "Memberships")}</option>
-                        <option>{t("شكوى", "Complaint")}</option>
-                      </select>
-                    </div>
-                    <div style={{ marginBottom: 20 }}>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: C.gray,
-                          display: "block",
-                          marginBottom: 6,
-                        }}
-                      >
-                        {t("الرسالة", "Message")}
-                      </label>
-                      <textarea
-                        className="input"
-                        rows={4}
-                        placeholder={t(
-                          "اكتبي رسالتك هنا...",
-                          "Write your message here...",
-                        )}
-                        style={{ resize: "vertical" }}
-                        value={contactMessage}
-                        onChange={(e) => setContactMessage(e.target.value)}
-                      />
-                    </div>
-                    <button
-                      className="btn-primary"
-                      disabled={contactLoading || !contactMessage.trim()}
-                      style={{
-                        width: "100%",
-                        justifyContent: "center",
-                        padding: "13px",
-                        fontSize: 15,
-                        opacity:
-                          contactLoading || !contactMessage.trim() ? 0.6 : 1,
-                      }}
-                      onClick={async () => {
-                        if (!contactMessage.trim()) return;
-                        setContactLoading(true);
-                        setContactResult(null);
-                        try {
-                          const res = await fetch("/api/complaints", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              subject: contactSubject,
-                              message: contactMessage.trim(),
-                            }),
-                          });
-                          if (res.status === 401) {
-                            setContactResult("auth");
-                          } else if (res.ok) {
-                            setContactResult("success");
-                          } else {
-                            setContactResult("error");
-                          }
-                        } catch {
-                          setContactResult("error");
-                        } finally {
-                          setContactLoading(false);
-                        }
-                      }}
-                    >
-                      <I n="mail" s={16} c="#fff" />{" "}
-                      {contactLoading
-                        ? t("جارٍ الإرسال...", "Sending...")
-                        : t("إرسال الرسالة", "Send message")}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-            <div>
-              <h2 className="section-title" style={{ marginBottom: 24 }}>
-                {t("معلومات", "Contact")} <span>{t("التواصل", "info")}</span>
-              </h2>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 12,
-                  marginBottom: 28,
-                }}
-              >
-                {[
-                  ["phone", contactInfo.phone],
-                  ["mail", contactInfo.email],
-                  ["map", contactInfo.address],
-                  ["clock", contactInfo.hours],
-                ].map(([icon, text]) => (
-                  <div
-                    key={icon}
-                    className="card"
-                    style={{
-                      padding: 16,
-                      display: "flex",
-                      gap: 14,
-                      alignItems: "flex-start",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        background: "rgba(224,21,111,.12)",
-                        borderRadius: 8,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <I n={icon} s={18} c={C.red} />
-                    </div>
-                    <span
-                      style={{
-                        color: C.grayLight,
-                        fontSize: 13,
-                        lineHeight: 1.7,
-                      }}
-                    >
-                      {text}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div
-                style={{
-                  background: "rgba(224,21,111,.08)",
-                  border: `1px solid ${C.red}33`,
-                  borderRadius: 10,
-                  padding: 20,
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 10,
-                    alignItems: "center",
-                    marginBottom: 12,
-                  }}
-                >
-                  <span style={{ fontSize: 20 }}>📱</span>
-                  <span style={{ fontWeight: 700, color: C.white }}>
-                    {t("تواصل سريع", "Quick contact")}
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <a
-                    href={`tel:${contactInfo.phone || "01001514535"}`}
-                    style={{
-                      flex: 1,
-                      background: C.red,
-                      color: "#fff",
-                      padding: "10px",
-                      borderRadius: 6,
-                      textAlign: "center",
-                      textDecoration: "none",
-                      fontFamily: "var(--fz-font)",
-                      fontWeight: 700,
-                      fontSize: 13,
-                    }}
-                  >
-                    📞 {t("اتصال", "Call")}
-                  </a>
-                  <a
-                    href={whatsappLink || "#"}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      flex: 1,
-                      background: "#25D366",
-                      color: "#fff",
-                      padding: "10px",
-                      borderRadius: 6,
-                      textAlign: "center",
-                      textDecoration: "none",
-                      fontFamily: "var(--fz-font)",
-                      fontWeight: 700,
-                      fontSize: 13,
-                      pointerEvents: whatsappLink ? "auto" : "none",
-                      opacity: whatsappLink ? 1 : 0.6,
-                    }}
-                  >
-                    💬 {t("واتساب", "WhatsApp")}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-          {/* ── Map section ── */}
-          <div style={{ marginTop: 64 }}>
-            <h2
-              className="section-title"
-              style={{ textAlign: "center", marginBottom: 8 }}
-            >
-              {t("موقعنا", "Our")} <span>{t("", "Location")}</span>
-            </h2>
-            <p
-              style={{
-                textAlign: "center",
-                color: C.gray,
-                fontSize: 14,
-                marginBottom: 32,
-              }}
-            >
-              {t(
-                "هتلاقينا في قلب بني سويف — مقابل بنك القاهرة 📍",
-                "Find us in the heart of Beni Suef — opposite Cairo Bank 📍",
-              )}
-            </p>
-            <div
-              style={{
-                position: "relative",
-                borderRadius: 24,
-                overflow: "hidden",
-                border: "1px solid rgba(224,21,111,.25)",
-                boxShadow:
-                  "0 24px 60px rgba(122,16,72,.12)",
-                background: "#fff",
-              }}
-            >
-              {/* Top accent bar */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 4,
-                  zIndex: 2,
-                  background:
-                    "linear-gradient(90deg, #E0156F, #c2185b, #E0156F)",
-                }}
-              />
-
-              {/* Map iframe */}
-              <iframe
-                title="موقع FitZone"
-                src="https://maps.google.com/maps?q=Fit+Zone+Fitness+Club&ll=29.0760696,31.0986147&z=17&output=embed&hl=ar"
-                width="100%"
-                height="400"
-                style={{
-                  display: "block",
-                  border: "none",
-                  filter: "brightness(0.9) contrast(1.05)",
-                }}
-                loading="lazy"
-                allowFullScreen
-              />
-
-              {/* Bottom overlay with address + button */}
-              <div
-                style={{
-                  background:
-                    "#fff",
-                  borderTop: `1px solid ${C.border}`,
-                  padding: "20px 24px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: 14,
-                }}
-              >
-                <div
-                  style={{ display: "flex", alignItems: "flex-start", gap: 12 }}
-                >
-                  <div
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 10,
-                      flexShrink: 0,
-                      background: "rgba(224,21,111,.15)",
-                      border: "1px solid rgba(224,21,111,.3)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <I n="map" s={18} c={C.red} />
-                  </div>
-                  <div>
-                    <div
-                      style={{
-                        color: C.white,
-                        fontWeight: 700,
-                        fontSize: 14,
-                        marginBottom: 3,
-                      }}
-                    >
-                      {t("FitZone — بني سويف", "FitZone — Beni Suef")}
-                    </div>
-                    <div
-                      style={{ color: C.gray, fontSize: 12, lineHeight: 1.6 }}
-                    >
-                      {t(
-                        "مقبل أمام بنك القاهرة بجوار شام للسياحة فوق كازيون",
-                        "Opposite Cairo Bank, next to Sham Tourism, above Cazino",
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <a
-                  href="https://maps.app.goo.gl/cX9N9JSidgqdLe1h9"
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    background: "linear-gradient(135deg,#E0156F,#c2185b)",
-                    color: "#fff",
-                    fontWeight: 800,
-                    fontSize: 13,
-                    padding: "10px 20px",
-                    borderRadius: 10,
-                    textDecoration: "none",
-                    whiteSpace: "nowrap",
-                    boxShadow: "0 4px 16px rgba(224,21,111,.35)",
-                    fontFamily: "var(--fz-font)",
-                  }}
-                >
-                  📍 {t("افتحي في خرائط Google", "Open in Google Maps")}
-                </a>
-              </div>
-            </div>
+          <div className="fz-ct-quick">
+            {quick.map((q) => (
+              <a key={q.key} className={`fz-ct-q fz-ct-q-${q.tone}`} href={q.href || "#"} target={q.external ? "_blank" : undefined} rel={q.external ? "noreferrer" : undefined} aria-disabled={!q.href}>
+                <span className="fz-ct-q-ic"><I n={q.icon} s={20} c="#fff" /></span>
+                <span className="fz-ct-q-tx"><b>{q.label}</b><small dir={q.key === "call" ? "ltr" : undefined}>{q.sub}</small></span>
+              </a>
+            ))}
           </div>
 
-          <div style={{ marginTop: 72 }}>
-            <h2
-              className="section-title"
-              style={{ textAlign: "center", marginBottom: 36 }}
-            >
-              {t("الأسئلة", "Frequently asked")}{" "}
-              <span>{t("الشائعة", "questions")}</span>
-            </h2>
-            <div style={{ maxWidth: 680, margin: "0 auto" }}>
-              {faqs.map((f, i) => (
-                <div
-                  key={i}
-                  className="card"
-                  style={{ marginBottom: 10, padding: 0 }}
-                >
-                  <button
-                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                    style={{
-                      width: "100%",
-                      background: "none",
-                      border: "none",
-                      padding: "17px 20px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      cursor: "pointer",
-                      fontFamily: "var(--fz-font)",
-                      fontWeight: 600,
-                      fontSize: 14,
-                      color: C.white,
-                      textAlign: "right",
-                    }}
-                  >
-                    {f.q}{" "}
-                    <I n={openFaq === i ? "minus" : "plus"} s={16} c={C.red} />
+          <div className="fz-ct-grid">
+            <div className="fz-ct-info">
+              <div className="fz-ct-card fz-ct-addr">
+                <div className="fz-ct-card-hd"><span className="fz-ct-ic"><I n="map" s={18} c={C.red} /></span><b>{t("العنوان", "Address")}</b></div>
+                <p>{t("بني سويف", "Beni Suef")} — {fullAddress}</p>
+                <div className="fz-ct-row">
+                  <a className="fz-ct-btn" href={CLUB_MAPS_LINK} target="_blank" rel="noreferrer">📍 {t("افتحي في Google Maps", "Open in Google Maps")}</a>
+                  <button type="button" className="fz-ct-btn fz-ct-btn-ghost" onClick={() => void copyAddress()}>{copied ? t("✓ اتنسخ", "✓ Copied") : t("انسخي العنوان", "Copy address")}</button>
+                </div>
+              </div>
+              <div className="fz-ct-card">
+                <div className="fz-ct-card-hd"><span className="fz-ct-ic"><I n="clock" s={18} c={C.red} /></span><b>{t("مواعيد العمل", "Opening hours")}</b></div>
+                <p>{hours}</p>
+              </div>
+              <div className="fz-ct-card fz-ct-two">
+                <a href={`tel:${phone}`}><span className="fz-ct-ic"><I n="phone" s={16} c={C.red} /></span><span><small>{t("تليفون", "Phone")}</small><b dir="ltr">{phone}</b></span></a>
+                <a href={`mailto:${contactInfo.email || DEFAULT_CONTACT.email}`}><span className="fz-ct-ic"><I n="mail" s={16} c={C.red} /></span><span><small>{t("إيميل", "Email")}</small><b dir="ltr">{contactInfo.email || DEFAULT_CONTACT.email}</b></span></a>
+              </div>
+              {socials.length ? (
+                <div className="fz-ct-card">
+                  <div className="fz-ct-card-hd"><b>{t("تابعينا", "Follow us")}</b></div>
+                  <div className="fz-ct-row">
+                    {socials.map((item) => (
+                      <a key={item.key} className="fz-ct-social" href={item.href} target="_blank" rel="noreferrer" style={{ background: item.color }}>
+                        <I n={item.key} s={16} c="#fff" /> {item.label}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="fz-ct-card fz-ct-form">
+              <div className="fz-ct-card-hd"><span className="fz-ct-ic"><I n="mail" s={18} c={C.red} /></span><b>{t("ابعتيلنا رسالة", "Send us a message")}</b></div>
+              {contactResult === "success" ? (
+                <div className="fz-ct-done">
+                  <div className="fz-ct-done-ic">✓</div>
+                  <b>{t("رسالتك وصلت!", "Your message arrived!")}</b>
+                  <p>{t("هنرد عليكي في أقرب وقت، وهتلاقي الرد في حسابك ← الشكاوى.", "We will reply soon; you will find the reply in your account → Complaints.")}</p>
+                  <button type="button" className="fz-ct-btn" onClick={() => { setContactResult(null); setContactMessage(""); setSubjectIndex(0); }}>{t("رسالة تانية", "Another message")}</button>
+                </div>
+              ) : (
+                <>
+                  <small className="fz-ct-label">{t("الموضوع", "Subject")}</small>
+                  <div className="fz-ct-chips">
+                    {SUBJECTS.map(([ar, en], index) => (
+                      <button key={ar} type="button" className={index === subjectIndex ? "on" : ""} onClick={() => setSubjectIndex(index)}>{lang === "en" ? en : ar}</button>
+                    ))}
+                  </div>
+                  <small className="fz-ct-label">{t("رسالتك", "Your message")}</small>
+                  <textarea className="input fz-ct-text" rows={5} maxLength={2000} placeholder={t("اكتبي رسالتك هنا...", "Write your message here...")} value={contactMessage} onChange={(e) => setContactMessage(e.target.value)} />
+                  <div className="fz-ct-count">{contactMessage.length}/2000</div>
+                  {contactResult === "auth" ? (
+                    <div className="fz-ct-note warn">{t("سجّلي دخولك الأول عشان نقدر نرد عليكي في حسابك.", "Please log in first so we can reply in your account.")} <a href="/login">{t("تسجيل الدخول", "Log in")}</a></div>
+                  ) : null}
+                  {contactResult === "error" ? (
+                    <div className="fz-ct-note err">{t("الرسالة ماوصلتش. جربي تاني أو كلمينا واتساب.", "The message did not go through. Try again or message us on WhatsApp.")}</div>
+                  ) : null}
+                  <button type="button" className="btn-primary fz-ct-send" disabled={contactLoading || !contactMessage.trim()} onClick={() => void send()}>
+                    <I n="mail" s={16} c="#fff" /> {contactLoading ? t("جارٍ الإرسال...", "Sending...") : t("إرسال الرسالة", "Send message")}
                   </button>
-                  {openFaq === i && (
-                    <div
-                      style={{
-                        padding: "0 20px 17px",
-                        color: C.gray,
-                        lineHeight: 1.8,
-                        fontSize: 13,
-                      }}
-                    >
-                      {f.a}
-                    </div>
-                  )}
-                </div>
-              ))}
+                  <small className="fz-ct-hint">{t("مستعجلة؟ واتساب أسرع.", "In a hurry? WhatsApp is faster.")}</small>
+                </>
+              )}
             </div>
+          </div>
+
+          <div className="fz-ct-map">
+            <iframe title={t("موقع FitZone", "FitZone location")} src={mapSrc} loading="lazy" allowFullScreen />
+            <div className="fz-ct-map-bar">
+              <div>
+                <b>{t("FitZone — بني سويف", "FitZone — Beni Suef")}</b>
+                <small>{fullAddress}</small>
+              </div>
+              <a className="fz-ct-btn" href={CLUB_MAPS_LINK} target="_blank" rel="noreferrer">📍 {t("الاتجاهات", "Directions")}</a>
+            </div>
+          </div>
+
+          <div className="fz-ct-faq">
+            <h2 className="section-title" style={{ textAlign: "center", marginBottom: 24 }}>
+              {t("الأسئلة", "Frequently asked")} <span>{t("الشائعة", "questions")}</span>
+            </h2>
+            {faqs.map((f, i) => (
+              <div key={f.q} className={`fz-ct-faq-item${openFaq === i ? " open" : ""}`}>
+                <button type="button" onClick={() => setOpenFaq(openFaq === i ? null : i)} aria-expanded={openFaq === i}>
+                  <span>{f.q}</span>
+                  <I n={openFaq === i ? "minus" : "plus"} s={16} c={C.red} />
+                </button>
+                {openFaq === i ? <p>{f.a}</p> : null}
+              </div>
+            ))}
           </div>
         </div>
       </section>
