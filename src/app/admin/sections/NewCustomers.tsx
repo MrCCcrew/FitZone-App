@@ -223,7 +223,7 @@ export default function NewCustomers() {
                   {s.method ? <span className="text-gray-500"> · {METHOD[s.method] ?? s.method}</span> : null}
                 </div>
                 <div className="text-xs text-gray-500">
-                  {s.sessions ? `${s.sessions} حصة · ` : ""}{s.endDate ? `لحد ${new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(s.endDate))}` : "المدة بتبدأ لما تتفعّل"}
+                  {s.sessions ? `${s.sessions} حصة · ` : ""}{s.endDate ? `لحد ${new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "short", year: "numeric" }).format(new Date(s.endDate))}` : "المدة بتبدأ لما تتفعّل"}
                 </div>
                 <Contact phone={s.phone} email={s.email} />
               </div>

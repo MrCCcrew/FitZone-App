@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
+import { parseDateStart } from "@/lib/accounting-report-service";
 import { customerRightKindLabel, loadEverSubscribed, loadRunningRights } from "@/lib/customer-rights";
 
 export const dynamic = "force-dynamic";
@@ -27,19 +28,22 @@ export async function GET(req: Request) {
     const since = new Date(sinceParam);
     // Never look further back than a day for the live alert.
     from = Number.isNaN(since.getTime()) ? now : new Date(Math.max(since.getTime(), now.getTime() - 86_400_000));
-  } else if (params.get("range") === "today") {
-    const cairo = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
-    const offset = now.getTime() - cairo.getTime();
-    cairo.setHours(0, 0, 0, 0);
-    from = new Date(cairo.getTime() + offset);
   } else {
-    from = new Date(now.getTime() - days * 86_400_000);
+    // Calendar days in Cairo: "today" starts at Cairo midnight, "last 7 days" = today and
+    // the 6 days before it (not a rolling 168 hours that cuts a day in half).
+    const back = params.get("range") === "today" ? 0 : days - 1;
+    const todayYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+    const [y, m, d] = todayYmd.split("-").map(Number);
+    const startYmd = new Date(Date.UTC(y, m - 1, d - back)).toISOString().slice(0, 10);
+    from = parseDateStart(startYmd) ?? new Date(now.getTime() - days * 86_400_000);
   }
   const take = sinceParam ? 20 : 300;
+  // Live alert: strictly after the last check. Reports: from the first moment of the day.
+  const after = sinceParam ? { gt: from } : { gte: from };
 
   const [signups, activations] = await Promise.all([
     db.user.findMany({
-      where: { role: "member", adminAccess: false, createdAt: { gt: from } },
+      where: { role: "member", adminAccess: false, createdAt: after },
       orderBy: { createdAt: "desc" },
       take,
       select: {
@@ -51,7 +55,7 @@ export async function GET(req: Request) {
       },
     }),
     db.userMembership.findMany({
-      where: { activatedAt: { gt: from } },
+      where: { activatedAt: after },
       orderBy: { activatedAt: "desc" },
       take,
       select: {
@@ -74,7 +78,7 @@ export async function GET(req: Request) {
   // They are not UserMemberships, so without this they never showed as subscriptions.
   const [friendNew, boxNew] = await Promise.all([
     db.friendOfferEntitlement.findMany({
-      where: { createdAt: { gt: from }, status: { in: ["active", "pending_settlement", "expired"] } },
+      where: { createdAt: after, status: { in: ["active", "pending_settlement", "expired"] } },
       orderBy: { createdAt: "desc" },
       take,
       select: {
@@ -91,7 +95,7 @@ export async function GET(req: Request) {
     }),
     db.offerBoxPurchase.findMany({
       where: {
-        paidAt: { gt: from },
+        paidAt: after,
         status: { in: ["available", "redeemed", "paid_activation_pending", "paid_review"] },
         redeemedUserMembershipId: null,
       },

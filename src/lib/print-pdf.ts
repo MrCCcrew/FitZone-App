@@ -160,7 +160,7 @@ function fmt(n: number) {
 }
 
 function fmtDate(s: string) {
-  return new Date(s).toLocaleDateString("ar-EG");
+  return new Date(s).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo" });
 }
 
 // ─── Store Financial Report ───────────────────────────────────────────────────
@@ -396,10 +396,43 @@ export interface BookingRowForPrint {
   className: string; paymentMethod: string; paidAmount: number;
 }
 
+export interface ClubLedgerRowForPrint {
+  invoiceNo: string; date: string; customerName: string;
+  saleTypeLabel: string; title: string; amount: number;
+  paymentMethod: string; state: "revenue" | "deferred" | "pending"; note: string;
+}
+
+export interface SalesByTypeForPrint {
+  label: string; count: number; collected: number; revenue: number; waiting: number;
+}
+
+const PAYMENT_METHOD_AR: Record<string, string> = {
+  cash: "كاش",
+  paymob: "أونلاين (Paymob)",
+  card: "كارت",
+  wallet: "محفظة الموقع",
+  instapay: "إنستاباي",
+  vodafone_cash: "فودافون كاش",
+  cod: "الدفع عند الاستلام",
+  free: "مجاني",
+  offer: "عرض",
+  points: "فيتزونات",
+  manual: "يدوي",
+};
+
+export function paymentMethodLabel(method: string | null | undefined) {
+  if (!method) return "—";
+  return PAYMENT_METHOD_AR[method.trim().toLowerCase()] ?? method;
+}
+
+const STATE_AR = { revenue: "إيراد", pending: "مستني اكتمال المجموعة", deferred: "مؤجل (متحصّل ومش إيراد لسه)" } as const;
+
 export function printClubReport(opts: {
   summary: ClubSummaryForPrint;
   memberships: MembershipRowForPrint[];
   bookings: BookingRowForPrint[];
+  ledger?: ClubLedgerRowForPrint[];
+  salesByType?: SalesByTypeForPrint[];
   expenses: ExpenseRowForPrint[];
   pointValueEGP: number;
   dateRange: string;
@@ -475,7 +508,7 @@ export function printClubReport(opts: {
           <td>${fmtDate(r.date)}</td>
           <td>${r.customerName}</td>
           <td>${r.offerTitle ?? r.membershipName}</td>
-          <td>${r.paymentMethod}</td>
+          <td>${paymentMethodLabel(r.paymentMethod)}</td>
           <td style="font-weight:700;color:#16a34a">${fmt(r.paymentAmount)} ج</td>
           <td style="color:#d97706">${r.walletBonus > 0 ? `+${fmt(r.walletBonus)} ج` : "—"}</td>
         </tr>`).join("")}
@@ -531,11 +564,56 @@ export function printClubReport(opts: {
     </table>
   `;
 
+  const byType = opts.salesByType ?? [];
+  const byTypeTable = byType.length === 0 ? "" : `
+    <div class="section-title">مبيعات الجيم حسب النوع</div>
+    <table>
+      <thead><tr><th>النوع</th><th>العدد</th><th>المدفوع في الفترة</th><th>محسوب إيراد</th><th>مستني / مؤجل</th></tr></thead>
+      <tbody>
+        ${byType.map(r => `<tr>
+          <td style="font-weight:700">${r.label}</td>
+          <td>${r.count}</td>
+          <td>${fmt(r.collected)} ج</td>
+          <td style="font-weight:700;color:#16a34a">${fmt(r.revenue)} ج</td>
+          <td style="color:#d97706">${r.waiting > 0 ? `${fmt(r.waiting)} ج` : "—"}</td>
+        </tr>`).join("")}
+      </tbody>
+      <tfoot><tr>
+        <td>الإجمالي</td>
+        <td>${byType.reduce((a, r) => a + r.count, 0)}</td>
+        <td>${fmt(byType.reduce((a, r) => a + r.collected, 0))} ج</td>
+        <td>${fmt(byType.reduce((a, r) => a + r.revenue, 0))} ج</td>
+        <td>${fmt(byType.reduce((a, r) => a + r.waiting, 0))} ج</td>
+      </tr></tfoot>
+    </table>
+  `;
+  const ledger = opts.ledger ?? [];
+  const ledgerTable = ledger.length === 0 ? "" : `
+    <div class="section-title">سجل كل مبيعات الجيم</div>
+    <table>
+      <thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميلة</th><th>النوع</th><th>البيان</th><th>الدفع</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+      <tbody>
+        ${ledger.map(r => `<tr>
+          <td style="font-family:monospace">${r.invoiceNo}</td>
+          <td>${fmtDate(r.date)}</td>
+          <td>${r.customerName}</td>
+          <td style="font-weight:700">${r.saleTypeLabel}</td>
+          <td>${r.title}</td>
+          <td>${paymentMethodLabel(r.paymentMethod)}</td>
+          <td style="font-weight:700;color:#16a34a">${fmt(r.amount)} ج</td>
+          <td>${STATE_AR[r.state]}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+  `;
+
   const html = `
     ${header("التقرير المالي — الجيم", "Club Financial Report", opts.dateRange)}
     <div class="report-title">التقرير المالي — الجيم</div>
     <div class="report-sub">ملخص مالي شامل للجيم خلال الفترة المحددة</div>
     ${kpis}
+    ${byTypeTable}
+    ${ledgerTable}
     <div class="section-title">فواتير الاشتراكات</div>
     ${membershipsTable}
     ${bookingsTable}
@@ -544,6 +622,53 @@ export function printClubReport(opts: {
     ${footer()}
   `;
 
+  openPrint(html);
+}
+
+// ─── Club invoice (one gym sale: membership, offer, box, friends, booking) ───
+
+export function printClubInvoice(sale: {
+  invoiceNo: string;
+  date: string;
+  customerName: string;
+  typeLabel: string;
+  title: string;
+  amount: number;
+  paymentMethod: string;
+  stateLabel: string;
+  note: string;
+}) {
+  const html = `
+    ${header("فاتورة الجيم", `رقم الفاتورة: ${sale.invoiceNo}`)}
+    <div class="invoice-header">
+      <div class="invoice-box" style="min-width:280px">
+        <div style="font-size:13px;font-weight:900;margin-bottom:10px;color:#e91e63">بيانات الفاتورة</div>
+        <table class="invoice-info">
+          <tr><td>رقم الفاتورة</td><td style="font-family:monospace;font-weight:700">${sale.invoiceNo}</td></tr>
+          <tr><td>التاريخ</td><td>${fmtDate(sale.date)}</td></tr>
+          <tr><td>العميلة</td><td style="font-weight:700">${sale.customerName}</td></tr>
+          <tr><td>نوع البيع</td><td style="font-weight:700">${sale.typeLabel}</td></tr>
+          <tr><td>طريقة الدفع</td><td>${paymentMethodLabel(sale.paymentMethod)}</td></tr>
+          <tr><td>الحالة المحاسبية</td><td>${sale.stateLabel} — ${sale.note}</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="section-title">البيان</div>
+    <table>
+      <thead><tr><th>البند</th><th>النوع</th><th style="text-align:left">المبلغ</th></tr></thead>
+      <tbody><tr>
+        <td>${sale.title}</td>
+        <td>${sale.typeLabel}</td>
+        <td style="text-align:left;font-weight:700">${fmt(sale.amount)} ج</td>
+      </tr></tbody>
+    </table>
+    <div class="invoice-total">
+      <table>
+        <tr class="total-row"><td>الإجمالي المدفوع</td><td style="text-align:left">${fmt(sale.amount)} ج</td></tr>
+      </table>
+    </div>
+    ${footer()}
+  `;
   openPrint(html);
 }
 

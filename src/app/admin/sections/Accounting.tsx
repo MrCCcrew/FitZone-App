@@ -10,6 +10,8 @@ import {
   printClubReport,
   printSalesInvoice,
   printPurchaseInvoice,
+  printClubInvoice,
+  paymentMethodLabel,
 } from "@/lib/print-pdf";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -42,6 +44,10 @@ interface ClubSummary {
   offerBoxRevenueCount?: number;
   offerBoxUnverifiedCount?: number;
   offerBoxJournalReviewCount?: number;
+  friendOfferRevenue?: number;
+  friendOfferCollected?: number;
+  friendOfferPending?: number;
+  friendOfferCount?: number;
   totalRevenue: number;
   walletTopupCollected: number;
   walletTopupCount: number;
@@ -106,6 +112,45 @@ interface MembershipRow {
   walletBonus: number;
   status: string;
   offerTitle: string | null;
+  invoiceNo?: string;
+  saleType?: string;
+  saleTypeLabel?: string;
+}
+
+interface ClubLedgerRow {
+  id: string;
+  invoiceNo: string;
+  date: string;
+  customerName: string;
+  saleType: string;
+  saleTypeLabel: string;
+  title: string;
+  amount: number;
+  paymentMethod: string;
+  state: "revenue" | "deferred" | "pending";
+  note: string;
+}
+
+interface SalesByTypeRow {
+  type: string;
+  label: string;
+  count: number;
+  collected: number;
+  revenue: number;
+  waiting: number;
+}
+
+interface PaymentAuditRow {
+  id: string;
+  date: string;
+  customerName: string;
+  purpose: string;
+  businessUnit: "store" | "club";
+  amount: number;
+  paymentMethod: string;
+  provider: string;
+  shownIn: string;
+  reason: string;
 }
 
 interface BookingRow {
@@ -157,6 +202,8 @@ interface ReturnRow {
 
 interface AccountingData {
   range: { from: string | null; to: string | null };
+  paymentsAudit?: PaymentAuditRow[];
+  paymentsAuditSummary?: { count: number; total: number; notShownCount: number; notShownTotal: number };
   feeRules: FeeRule[];
   expenses: ExpenseRow[];
   store: {
@@ -171,6 +218,8 @@ interface AccountingData {
     summary: ClubSummary;
     memberships: MembershipRow[];
     bookings: BookingRow[];
+    ledger?: ClubLedgerRow[];
+    salesByType?: SalesByTypeRow[];
     expenses: ExpenseRow[];
     rewards: {
       pointValueEGP: number;
@@ -277,7 +326,40 @@ const fmt = (n: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-const fmtDate = (s: string) => new Date(s).toLocaleDateString("ar-EG");
+// Accounting days are Cairo days everywhere (server filters use Cairo midnight).
+const fmtDate = (s: string) => new Date(s).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo" });
+const fmtDateTime = (s: string) =>
+  new Date(s).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+/** YYYY-MM-DD of a moment, as a Cairo calendar day (never the UTC day). */
+const cairoYmd = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+const ymdShift = (ymd: string, { months = 0, days = 0 }: { months?: number; days?: number }) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + months, d + days));
+  return t.toISOString().slice(0, 10);
+};
+const monthStart = (ymd: string) => `${ymd.slice(0, 7)}-01`;
+const SALE_TYPE_COLOR: Record<string, string> = {
+  membership: "bg-emerald-500/15 text-emerald-200",
+  offer: "bg-teal-500/15 text-teal-200",
+  package: "bg-sky-500/15 text-sky-200",
+  direct_offer: "bg-cyan-500/15 text-cyan-200",
+  offer_box: "bg-fuchsia-500/15 text-fuchsia-200",
+  friend_offer: "bg-pink-500/15 text-pink-200",
+  student_friend_offer: "bg-violet-500/15 text-violet-200",
+  booking: "bg-amber-500/15 text-amber-200",
+  free: "bg-gray-500/20 text-gray-200",
+  wallet_topup: "bg-yellow-500/15 text-yellow-200",
+};
+const STATE_LABEL: Record<ClubLedgerRow["state"], { text: string; cls: string }> = {
+  revenue: { text: "إيراد", cls: "text-emerald-300" },
+  pending: { text: "مستني", cls: "text-sky-300" },
+  deferred: { text: "مؤجل", cls: "text-amber-300" },
+};
+function SaleTypeBadge({ type, label }: { type?: string; label?: string }) {
+  if (!label) return null;
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${SALE_TYPE_COLOR[type ?? ""] ?? "bg-white/10 text-white"}`}>{label}</span>;
+}
 
 function KpiCard({
   label,
@@ -387,7 +469,7 @@ const EMPTY_EXPENSE = {
   amount: "",
   vendor: "",
   referenceNumber: "",
-  expenseDate: new Date().toISOString().slice(0, 10),
+  expenseDate: cairoYmd(new Date()),
   description: "",
 };
 
@@ -880,6 +962,7 @@ function StoreTab({
 
   return (
     <div className="space-y-6">
+      <PaymentsAuditCard data={data} unit="store" />
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <KpiCard
@@ -1021,7 +1104,7 @@ function StoreTab({
                     <td className="py-2 text-[#d7aabd] max-w-[160px] truncate">
                       {row.items}
                     </td>
-                    <td className="py-2 text-[#d7aabd]">{row.paymentMethod}</td>
+                    <td className="py-2 text-[#d7aabd]">{paymentMethodLabel(row.paymentMethod)}</td>
                     <td className="py-2 text-blue-400">
                       {row.vatTotal > 0 ? `${fmt(row.vatTotal)} ج` : "—"}
                     </td>
@@ -1036,7 +1119,7 @@ function StoreTab({
                             id: row.id,
                             date: row.date,
                             customerName: row.customerName,
-                            paymentMethod: row.paymentMethod,
+                            paymentMethod: paymentMethodLabel(row.paymentMethod),
                             subtotal: row.subtotal,
                             shippingFee: row.shippingFee,
                             total: row.total,
@@ -1104,7 +1187,7 @@ function StoreTab({
                         {row.items}
                       </td>
                       <td className="py-2 text-[#d7aabd]">
-                        {row.paymentMethod}
+                        {paymentMethodLabel(row.paymentMethod)}
                       </td>
                       <td className="py-2 font-bold text-red-400">
                         − {fmt(row.total)} ج
@@ -1505,6 +1588,194 @@ function WalletTopupsAudit() {
   );
 }
 
+function PaymentsAuditCard({ data, unit }: { data: AccountingData; unit: "store" | "club" }) {
+  const rows = (data.paymentsAudit ?? []).filter((r) => r.businessUnit === unit);
+  const missing = rows.filter((r) => !r.shownIn);
+  const [open, setOpen] = useState(false);
+  if (!rows.length) return null;
+  const total = rows.reduce((sum, r) => sum + r.amount, 0);
+  return (
+    <div className={`rounded-2xl border p-4 ${missing.length ? "border-amber-500/40 bg-amber-950/20" : "border-emerald-500/30 bg-emerald-950/10"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className={`text-sm font-bold ${missing.length ? "text-amber-300" : "text-emerald-300"}`}>
+            {missing.length
+              ? `⚠️ ${missing.length} دفعة ناجحة مش ظاهرة في فواتير الفترة دي (${fmt(missing.reduce((sum, r) => sum + r.amount, 0))} ج)`
+              : "✓ كل الدفعات الناجحة في الفترة ظاهرة في الحسابات"}
+          </p>
+          <p className="mt-1 text-xs text-[#a07080]">
+            {rows.length} دفعة ناجحة {unit === "store" ? "للمتجر" : "للجيم"} بإجمالي {fmt(total)} ج — مطابقة كل دفعة بمكانها في الحسابات.
+          </p>
+        </div>
+        <button className={BTN_GHOST} onClick={() => setOpen((v) => !v)}>{open ? "إخفاء التفاصيل" : "عرض كل الدفعات"}</button>
+      </div>
+      {open && (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[rgba(255,188,219,0.12)] text-[#d7aabd]">
+                <th className="py-2 text-right">وقت الدفع</th>
+                <th className="py-2 text-right">العميل</th>
+                <th className="py-2 text-right">النوع</th>
+                <th className="py-2 text-right">الطريقة</th>
+                <th className="py-2 text-right">المبلغ</th>
+                <th className="py-2 text-right">ظاهرة في</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...missing, ...rows.filter((r) => r.shownIn)].map((r) => (
+                <tr key={r.id} className={`border-b border-[rgba(255,188,219,0.07)] ${r.shownIn ? "" : "bg-amber-500/5"}`}>
+                  <td className="py-1.5 text-[#d7aabd]">{fmtDateTime(r.date)}</td>
+                  <td className="py-1.5 font-bold text-[#fff4f8]">{r.customerName}</td>
+                  <td className="py-1.5 text-[#d7aabd]">{r.purpose}</td>
+                  <td className="py-1.5 text-[#d7aabd]">{paymentMethodLabel(r.paymentMethod)}</td>
+                  <td className="py-1.5 font-bold text-emerald-400">{fmt(r.amount)} ج</td>
+                  <td className={`py-1.5 ${r.shownIn ? "text-emerald-300" : "text-amber-300"}`}>{r.shownIn || r.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ClubSalesRegister({ data, dateRange }: { data: AccountingData; dateRange: string }) {
+  const ledger = data.club.ledger ?? [];
+  const byType = data.club.salesByType ?? [];
+  const [type, setTypeRaw] = useState("all");
+  const [page, setPage] = useState(1);
+  const setType = (next: string) => {
+    setTypeRaw(next);
+    setPage(1);
+  };
+  const rows = type === "all" ? ledger : ledger.filter((r) => r.saleType === type);
+  const paged = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const totals = byType.reduce(
+    (acc, r) => ({ count: acc.count + r.count, collected: acc.collected + r.collected, revenue: acc.revenue + r.revenue, waiting: acc.waiting + r.waiting }),
+    { count: 0, collected: 0, revenue: 0, waiting: 0 },
+  );
+  return (
+    <>
+      <SectionDivider title="مبيعات الجيم حسب النوع" />
+      <AdminCard>
+        {byType.length === 0 ? (
+          <AdminEmptyState title="لا توجد مبيعات" description="مفيش أي مبيعات للجيم في الفترة دي" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[rgba(255,188,219,0.12)] text-[#d7aabd]">
+                  <th className="py-2 text-right font-bold">النوع</th>
+                  <th className="py-2 text-right font-bold">العدد</th>
+                  <th className="py-2 text-right font-bold">المدفوع في الفترة</th>
+                  <th className="py-2 text-right font-bold">محسوب إيراد</th>
+                  <th className="py-2 text-right font-bold">مستني / مؤجل</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byType.map((r) => (
+                  <tr key={r.type} className="border-b border-[rgba(255,188,219,0.07)] hover:bg-white/5 cursor-pointer" onClick={() => setType(r.type)}>
+                    <td className="py-2"><SaleTypeBadge type={r.type} label={r.label} /></td>
+                    <td className="py-2 text-[#fff4f8]">{r.count}</td>
+                    <td className="py-2 font-bold text-[#fff4f8]">{fmt(r.collected)} ج</td>
+                    <td className="py-2 font-bold text-emerald-400">{fmt(r.revenue)} ج</td>
+                    <td className="py-2 text-amber-300">{r.waiting > 0 ? `${fmt(r.waiting)} ج` : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="text-[#fff4f8] font-black">
+                  <td className="py-2">الإجمالي</td>
+                  <td className="py-2">{totals.count}</td>
+                  <td className="py-2">{fmt(totals.collected)} ج</td>
+                  <td className="py-2 text-emerald-400">{fmt(totals.revenue)} ج</td>
+                  <td className="py-2 text-amber-300">{fmt(totals.waiting)} ج</td>
+                </tr>
+              </tfoot>
+            </table>
+            <p className="mt-2 text-xs text-[#a07080]">
+              «مستني» = عرض صحاب مدفوع والمجموعة لسه ماكملتش. «مؤجل» = بوكس مدفوع لسه ماتفعّلش، أو شحن محفظة. الاتنين فلوس متحصّلة بس مش إيراد لسه.
+            </p>
+          </div>
+        )}
+      </AdminCard>
+
+      <SectionDivider title="سجل كل مبيعات الجيم (كل فاتورة بنوعها)" />
+      <div className="flex flex-wrap gap-2">
+        {[{ type: "all", label: `الكل (${ledger.length})` }, ...byType.map((r) => ({ type: r.type, label: `${r.label} (${r.count})` }))].map((chip) => (
+          <button key={chip.type} onClick={() => setType(chip.type)} className={`rounded-xl px-3 py-1.5 text-xs font-bold ${type === chip.type ? "bg-[#E91E63] text-white" : "border border-[rgba(255,188,219,0.2)] text-[#d7aabd]"}`}>
+            {chip.label}
+          </button>
+        ))}
+      </div>
+      <AdminCard>
+        {rows.length === 0 ? (
+          <AdminEmptyState title="لا توجد فواتير" description="مفيش فواتير من النوع ده في الفترة دي" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[rgba(255,188,219,0.12)] text-[#d7aabd]">
+                  <th className="py-2 text-right font-bold">رقم الفاتورة</th>
+                  <th className="py-2 text-right font-bold">التاريخ</th>
+                  <th className="py-2 text-right font-bold">العميلة</th>
+                  <th className="py-2 text-right font-bold">النوع</th>
+                  <th className="py-2 text-right font-bold">البيان</th>
+                  <th className="py-2 text-right font-bold">الدفع</th>
+                  <th className="py-2 text-right font-bold">المبلغ</th>
+                  <th className="py-2 text-right font-bold">الحالة المحاسبية</th>
+                  <th className="py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.map((r) => (
+                  <tr key={r.id} className="border-b border-[rgba(255,188,219,0.07)] hover:bg-white/5">
+                    <td className="py-2 font-mono text-xs text-[#d7aabd]">{r.invoiceNo}</td>
+                    <td className="py-2 text-[#d7aabd]">{fmtDate(r.date)}</td>
+                    <td className="py-2 font-bold text-[#fff4f8]">{r.customerName}</td>
+                    <td className="py-2"><SaleTypeBadge type={r.saleType} label={r.saleTypeLabel} /></td>
+                    <td className="py-2 text-[#d7aabd]">{r.title}</td>
+                    <td className="py-2 text-[#d7aabd]">{paymentMethodLabel(r.paymentMethod)}</td>
+                    <td className="py-2 font-bold text-emerald-400">{fmt(r.amount)} ج</td>
+                    <td className="py-2 text-xs">
+                      <span className={`font-black ${STATE_LABEL[r.state].cls}`}>{STATE_LABEL[r.state].text}</span>
+                      <div className="text-[#a07080]">{r.note}</div>
+                    </td>
+                    <td className="py-2">
+                      <button
+                        className={BTN_GHOST}
+                        onClick={() =>
+                          printClubInvoice({
+                            invoiceNo: r.invoiceNo,
+                            date: r.date,
+                            customerName: r.customerName,
+                            typeLabel: r.saleTypeLabel,
+                            title: r.title,
+                            amount: r.amount,
+                            paymentMethod: r.paymentMethod,
+                            stateLabel: STATE_LABEL[r.state].text,
+                            note: r.note,
+                          })
+                        }
+                      >
+                        🧾 فاتورة
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <PaginationBar page={page} total={rows.length} onPage={setPage} />
+            <p className="mt-2 text-xs text-[#a07080]">الفترة: {dateRange}</p>
+          </div>
+        )}
+      </AdminCard>
+    </>
+  );
+}
+
 function ClubTab({
   data,
   onRefresh,
@@ -1627,6 +1898,8 @@ function ClubTab({
       summary: s,
       memberships: data.club.memberships,
       bookings: data.club.bookings,
+      ledger: data.club.ledger ?? [],
+      salesByType: data.club.salesByType ?? [],
       expenses: data.club.expenses.map((e) => ({
         ...e,
         vendor: e.vendor ?? null,
@@ -1677,7 +1950,15 @@ function ClubTab({
           value={`${fmt(s.offerBoxRevenue ?? 0)} ج`}
           sub={`${s.offerBoxRevenueCount ?? 0} قيد تفعيل`}
         />
+        <KpiCard
+          label="عروض الصحاب (كل صاحبة دفعت نصيبها)"
+          value={`${fmt(s.friendOfferRevenue ?? 0)} ج`}
+          sub={`${s.friendOfferCount ?? 0} دفعة · ${fmt(s.friendOfferCollected ?? 0)} ج متحصّل${(s.friendOfferPending ?? 0) > 0 ? ` · ${fmt(s.friendOfferPending ?? 0)} ج مستني اكتمال المجموعة` : ""}`}
+        />
       </div>
+
+      <PaymentsAuditCard data={data} unit="club" />
+      <ClubSalesRegister data={data} dateRange={dateRange} />
 
       {(
         (s.offerBoxUnverifiedCount ?? 0) > 0 ||
@@ -1865,8 +2146,10 @@ function ClubTab({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[rgba(255,188,219,0.12)] text-[#d7aabd]">
+                  <th className="py-2 text-right font-bold">رقم الفاتورة</th>
                   <th className="py-2 text-right font-bold">التاريخ</th>
                   <th className="py-2 text-right font-bold">العضوة</th>
+                  <th className="py-2 text-right font-bold">النوع</th>
                   <th className="py-2 text-right font-bold">الباقة</th>
                   <th className="py-2 text-right font-bold">الدفع</th>
                   <th className="py-2 text-right font-bold">المبلغ</th>
@@ -1888,14 +2171,16 @@ function ClubTab({
                     key={row.id}
                     className={`border-b border-[rgba(255,188,219,0.07)] hover:bg-white/5 ${selMemberships.has(row.id) ? "bg-rose-950/20" : ""}`}
                   >
+                    <td className="py-2 font-mono text-xs text-[#d7aabd]">{row.invoiceNo ?? "—"}</td>
                     <td className="py-2 text-[#d7aabd]">{fmtDate(row.date)}</td>
                     <td className="py-2 font-bold text-[#fff4f8]">
                       {row.customerName}
                     </td>
+                    <td className="py-2"><SaleTypeBadge type={row.saleType} label={row.saleTypeLabel} /></td>
                     <td className="py-2 text-[#d7aabd]">
                       {row.offerTitle ?? row.membershipName}
                     </td>
-                    <td className="py-2 text-[#d7aabd]">{row.paymentMethod}</td>
+                    <td className="py-2 text-[#d7aabd]">{paymentMethodLabel(row.paymentMethod)}</td>
                     <td className="py-2 font-bold text-emerald-400">
                       {fmt(row.paymentAmount)} ج
                     </td>
@@ -1976,7 +2261,7 @@ function ClubTab({
                       </td>
                       <td className="py-2 text-[#d7aabd]">{row.className}</td>
                       <td className="py-2 text-[#d7aabd]">
-                        {row.paymentMethod}
+                        {paymentMethodLabel(row.paymentMethod)}
                       </td>
                       <td className="py-2 font-bold text-emerald-400">
                         {fmt(row.paidAmount)} ج
@@ -3819,17 +4104,14 @@ function CustomerStatementTab({ from, to }: { from: string; to: string }) {
   );
 }
 
-const THIS_MONTH_START = new Date();
-THIS_MONTH_START.setDate(1);
-THIS_MONTH_START.setHours(0, 0, 0, 0);
 
 export default function Accounting() {
   const [tab, setTab] = useState<MainTab>("store");
   const [data, setData] = useState<AccountingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [from, setFrom] = useState(THIS_MONTH_START.toISOString().slice(0, 10));
-  const [to, setTo] = useState(new Date().toISOString().slice(0, 10));
+  const [from, setFrom] = useState(() => monthStart(cairoYmd(new Date())));
+  const [to, setTo] = useState(() => cairoYmd(new Date()));
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -3907,31 +4189,25 @@ export default function Accounting() {
               {
                 label: "هذا الشهر",
                 fn: () => {
-                  const s = new Date();
-                  s.setDate(1);
-                  setFrom(s.toISOString().slice(0, 10));
-                  setTo(new Date().toISOString().slice(0, 10));
+                  const today = cairoYmd(new Date());
+                  setFrom(monthStart(today));
+                  setTo(today);
                 },
               },
               {
                 label: "الشهر الماضي",
                 fn: () => {
-                  const s = new Date();
-                  s.setDate(1);
-                  s.setMonth(s.getMonth() - 1);
-                  const e = new Date(s);
-                  e.setMonth(e.getMonth() + 1);
-                  e.setDate(0);
-                  setFrom(s.toISOString().slice(0, 10));
-                  setTo(e.toISOString().slice(0, 10));
+                  const thisMonth = monthStart(cairoYmd(new Date()));
+                  setFrom(ymdShift(thisMonth, { months: -1 }));
+                  setTo(ymdShift(thisMonth, { days: -1 }));
                 },
               },
               {
                 label: "هذا العام",
                 fn: () => {
-                  const s = new Date(new Date().getFullYear(), 0, 1);
-                  setFrom(s.toISOString().slice(0, 10));
-                  setTo(new Date().toISOString().slice(0, 10));
+                  const today = cairoYmd(new Date());
+                  setFrom(`${today.slice(0, 4)}-01-01`);
+                  setTo(today);
                 },
               },
               {

@@ -16,6 +16,55 @@ const dbx = db as any;
 type BusinessUnit = "store" | "club";
 type FeeRuleCategory = "platform" | "external_service" | "other";
 
+type ClubSaleType =
+  | "membership"
+  | "offer"
+  | "package"
+  | "direct_offer"
+  | "offer_box"
+  | "friend_offer"
+  | "student_friend_offer"
+  | "booking"
+  | "free"
+  | "wallet_topup";
+
+const CLUB_SALE_LABEL: Record<ClubSaleType, string> = {
+  membership: "اشتراك عادي",
+  offer: "اشتراك بعرض",
+  package: "باقة",
+  direct_offer: "عرض مباشر",
+  offer_box: "بوكس العروض",
+  friend_offer: "عرض الصحاب",
+  student_friend_offer: "عرض صحاب الطلبة",
+  booking: "حجز حصة",
+  free: "مجاني / هدية",
+  wallet_topup: "شحن محفظة",
+};
+
+const CLUB_SALE_PREFIX: Record<ClubSaleType, string> = {
+  membership: "MS",
+  offer: "OF",
+  package: "PK",
+  direct_offer: "DO",
+  offer_box: "BX",
+  friend_offer: "FR",
+  student_friend_offer: "ST",
+  booking: "BK",
+  free: "GF",
+  wallet_topup: "WL",
+};
+
+function invoiceNo(type: ClubSaleType, id: string) {
+  return `${CLUB_SALE_PREFIX[type]}-${id.slice(-6).toUpperCase()}`;
+}
+
+function boxKindToSaleType(kind: string | null | undefined): ClubSaleType {
+  if (kind === "package") return "package";
+  if (kind === "direct_offer") return "direct_offer";
+  if (kind === "friend_offer") return "friend_offer";
+  return "offer_box";
+}
+
 function round2(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
@@ -218,6 +267,7 @@ export async function GET(request: Request) {
         membership: {
           select: {
             name: true,
+            kind: true,
             walletBonus: true,
             price: true,
             priceAfter: true,
@@ -229,6 +279,11 @@ export async function GET(request: Request) {
     db.booking.findMany({
       where: {
         status: { in: ["confirmed", "attended"] },
+        // Sessions booked from a membership / box / friends right are not a second sale.
+        userMembershipId: null,
+        offerBoxEntitlementId: null,
+        friendOfferEntitlementId: null,
+        isMakeup: false,
         ...createDateRangeFilter("createdAt", from, to),
       },
       include: {
@@ -247,10 +302,14 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
+    // Every successful payment of the period, by the moment it was paid.
     db.paymentTransaction.findMany({
       where: {
         status: "paid",
-        ...createDateRangeFilter("createdAt", from, to),
+        OR: [
+          createDateRangeFilter("paidAt", from, to) ?? { paidAt: { not: null } },
+          { paidAt: null, ...(createDateRangeFilter("createdAt", from, to) ?? {}) },
+        ],
       },
       orderBy: { createdAt: "desc" },
       select: {
@@ -261,6 +320,13 @@ export async function GET(request: Request) {
         amount: true,
         businessUnit: true,
         createdAt: true,
+        paidAt: true,
+        orderId: true,
+        membershipId: true,
+        user: { select: { name: true } },
+        independentFriendEntitlement: { select: { id: true } },
+        offerBoxPurchase: { select: { id: true, status: true, commercialKind: true } },
+        order: { select: { status: true } },
       },
     }),
     getPointValue(),
@@ -541,19 +607,56 @@ export async function GET(request: Request) {
         Math.abs(Number(payment.amount) - paymentAmount) < 0.000001,
     );
   });
-  const membershipRows = accountingMemberships.map((membership) => ({
-    id: membership.id,
-    date: membership.startDate.toISOString(),
-    customerName: membership.user.name ?? "مشتركة",
-    membershipName: membership.membership.name,
-    paymentAmount: membership.paymentAmount,
-    paymentMethod: membership.paymentMethod ?? "cash",
-    walletBonus: membership.membership.walletBonus ?? 0,
-    status: membership.status,
-    offerTitle: membership.offerTitle,
-  }));
+  // What kind of sale each membership invoice is, so the reviewer sees it at a glance.
+  const accountingMembershipIds = accountingMemberships.map((m) => m.id);
+  const [friendMembershipLinks, boxMembershipLinks] = accountingMembershipIds.length
+    ? await Promise.all([
+        db.friendOfferParticipant.findMany({
+          where: { userMembershipId: { in: accountingMembershipIds } },
+          select: {
+            userMembershipId: true,
+            group: { select: { config: { select: { offer: { select: { title: true, requiresEgyptianNationalId: true } } } } } },
+          },
+        }),
+        db.offerBoxPurchase.findMany({
+          where: { redeemedUserMembershipId: { in: accountingMembershipIds } },
+          select: { redeemedUserMembershipId: true, commercialKind: true },
+        }),
+      ])
+    : [[], []];
+  const friendLinkByMembership = new Map(friendMembershipLinks.map((l) => [l.userMembershipId!, l]));
+  const boxLinkByMembership = new Map(boxMembershipLinks.map((l) => [l.redeemedUserMembershipId!, l]));
+  const membershipSaleType = (membership: (typeof accountingMemberships)[number]): ClubSaleType => {
+    const friend = friendLinkByMembership.get(membership.id);
+    if (friend) return friend.group.config.offer.requiresEgyptianNationalId ? "student_friend_offer" : "friend_offer";
+    const box = boxLinkByMembership.get(membership.id);
+    if (box) return boxKindToSaleType(box.commercialKind);
+    if (Number(membership.paymentAmount ?? 0) <= 0) return "free";
+    if (membership.membership.kind === "package") return "package";
+    if (membership.offerId || membership.offerTitle) return "offer";
+    return "membership";
+  };
+
+  const membershipRows = accountingMemberships.map((membership) => {
+    const saleType = membershipSaleType(membership);
+    return {
+      id: membership.id,
+      invoiceNo: invoiceNo(saleType, membership.id),
+      date: membership.startDate.toISOString(),
+      customerName: membership.user.name ?? "مشتركة",
+      membershipName: membership.membership.name,
+      paymentAmount: membership.paymentAmount,
+      paymentMethod: membership.paymentMethod ?? "cash",
+      walletBonus: membership.membership.walletBonus ?? 0,
+      status: membership.status,
+      offerTitle: membership.offerTitle,
+      saleType,
+      saleTypeLabel: CLUB_SALE_LABEL[saleType],
+    };
+  });
   const bookingRows = bookings.map((booking) => ({
     id: booking.id,
+    invoiceNo: invoiceNo("booking", booking.id),
     date: booking.createdAt.toISOString(),
     customerName: booking.user.name ?? "مشتركة",
     className: booking.schedule.class.name,
@@ -586,6 +689,7 @@ export async function GET(request: Request) {
       offerSnapshot: true,
       paymentTransactionId: true,
       redeemedUserMembershipId: true,
+      commercialKind: true,
       paidAt: true,
       createdAt: true,
       user: {
@@ -648,7 +752,7 @@ export async function GET(request: Request) {
 
     if (!Number.isFinite(date.getTime())) return false;
     if (from && date < from) return false;
-    if (to && date > to) return false;
+    if (to && date >= to) return false; // half-open period, same as every query
 
     return true;
   };
@@ -765,10 +869,75 @@ export async function GET(request: Request) {
   const offerBoxJournalReviewCount =
     offerJournals.length - offerRevenueRows.length;
 
+  // ── Friends offer shares where each friend paid her own part (independent groups) ──
+  // They have no UserMembership, so the membership invoices never showed them.
+  // Revenue once the group settled (posted FriendOfferPayment journal); before that it is
+  // money collected and waiting for the group.
+  const friendPayments = await db.paymentTransaction.findMany({
+    where: {
+      status: "paid",
+      purpose: "membership",
+      membershipId: null,
+      independentFriendEntitlement: { isNot: null },
+      ...createDateRangeFilter("paidAt", from, to),
+    },
+    select: {
+      id: true,
+      amount: true,
+      paymentMethod: true,
+      provider: true,
+      paidAt: true,
+      createdAt: true,
+      user: { select: { name: true } },
+      independentFriendEntitlement: {
+        select: {
+          id: true,
+          status: true,
+          participant: {
+            select: {
+              role: true,
+              group: { select: { config: { select: { offer: { select: { title: true, requiresEgyptianNationalId: true } } } } } },
+            },
+          },
+        },
+      },
+    },
+    orderBy: { paidAt: "desc" },
+  });
+  const friendJournals = friendPayments.length
+    ? await db.journal.findMany({
+        where: { referenceType: "FriendOfferPayment", status: "posted", referenceId: { in: friendPayments.map((p) => p.id) } },
+        select: { referenceId: true },
+      })
+    : [];
+  const settledFriendPayments = new Set(friendJournals.map((j) => j.referenceId));
+  const friendRows = friendPayments.map((payment) => {
+    const offer = payment.independentFriendEntitlement?.participant?.group?.config?.offer;
+    const saleType: ClubSaleType = offer?.requiresEgyptianNationalId ? "student_friend_offer" : "friend_offer";
+    const settled = settledFriendPayments.has(payment.id);
+    return {
+      id: payment.id,
+      invoiceNo: invoiceNo(saleType, payment.id),
+      date: (payment.paidAt ?? payment.createdAt).toISOString(),
+      customerName: payment.user?.name ?? "مشتركة",
+      title: offer?.title ?? CLUB_SALE_LABEL[saleType],
+      role: payment.independentFriendEntitlement?.participant?.role === "creator" ? "صاحبة المجموعة" : "صاحبة مدعوة",
+      paymentMethod: payment.paymentMethod,
+      amount: round2(payment.amount),
+      saleType,
+      saleTypeLabel: CLUB_SALE_LABEL[saleType],
+      settled,
+    };
+  });
+  const friendOfferRevenue = round2(friendRows.filter((r) => r.settled).reduce((sum, r) => sum + r.amount, 0));
+  const friendOfferCollected = round2(friendRows.reduce((sum, r) => sum + r.amount, 0));
+  const friendOfferPending = round2(friendOfferCollected - friendOfferRevenue);
+
   const clubRevenue = round2(
     membershipRevenue +
     bookingRevenue +
-    offerBoxRevenue,
+    offerBoxRevenue +
+    friendOfferRevenue,
   );
   const clubSalesAndOfferCollections = calculateClubSalesAndOfferCollections({
     membershipRevenue,
@@ -786,6 +955,203 @@ export async function GET(request: Request) {
   const walletTopupCollected = round2(
     walletTopupRows.reduce((sum, tx) => sum + tx.amount, 0),
   );
+  // ── One register of every gym sale in the period, each line with its kind ──
+  type AccountingState = "revenue" | "deferred" | "pending";
+  type ClubLedgerRow = {
+    id: string;
+    invoiceNo: string;
+    date: string;
+    customerName: string;
+    saleType: ClubSaleType;
+    saleTypeLabel: string;
+    title: string;
+    amount: number;
+    paymentMethod: string;
+    state: AccountingState;
+    note: string;
+  };
+  const purchaseKindById = new Map(offerPurchases.map((p) => [p.id, p.commercialKind]));
+  const recognizedBoxIds = new Set(offerRevenueRows.map((r) => r.id));
+  const clubLedger: ClubLedgerRow[] = [
+    ...membershipRows.map((row) => ({
+      id: `m:${row.id}`,
+      invoiceNo: row.invoiceNo,
+      date: row.date,
+      customerName: row.customerName,
+      saleType: row.saleType,
+      saleTypeLabel: row.saleTypeLabel,
+      title: row.offerTitle ?? row.membershipName,
+      amount: round2(row.paymentAmount),
+      paymentMethod: row.paymentMethod,
+      state: "revenue" as const,
+      note: row.saleType === "free" ? "بدون مقابل" : "اتفعّل واتحسب إيراد",
+    })),
+    ...friendRows.map((row) => ({
+      id: `f:${row.id}`,
+      invoiceNo: row.invoiceNo,
+      date: row.date,
+      customerName: row.customerName,
+      saleType: row.saleType,
+      saleTypeLabel: row.saleTypeLabel,
+      title: row.title,
+      amount: row.amount,
+      paymentMethod: row.paymentMethod,
+      state: row.settled ? ("revenue" as const) : ("pending" as const),
+      note: row.settled ? `${row.role} — المجموعة اكتملت واتحسب إيراد` : `${row.role} — مدفوع، مستني اكتمال المجموعة`,
+    })),
+    ...offerCollectionRows.map((row) => {
+      const saleType = boxKindToSaleType(purchaseKindById.get(row.id));
+      const recognized = recognizedBoxIds.has(row.id);
+      return {
+        id: `b:${row.id}`,
+        invoiceNo: invoiceNo(saleType, row.id),
+        date: row.paidAt ?? row.createdAt,
+        customerName: row.customerName,
+        saleType,
+        saleTypeLabel: CLUB_SALE_LABEL[saleType],
+        title: row.offerTitle ?? CLUB_SALE_LABEL[saleType],
+        amount: round2(row.confirmedPaidAmount),
+        paymentMethod: "paymob",
+        state: recognized ? ("revenue" as const) : row.status === "redeemed" ? ("pending" as const) : ("deferred" as const),
+        note: recognized
+          ? "اتدفع واتفعّل واتحسب إيراد"
+          : row.status === "redeemed"
+            ? "اتفعّل — قيد الإيراد بتاريخ تاني أو محتاج مراجعة"
+            : "مدفوع ولسه ماتفعّلش — بيتحسب إيراد لما العميلة تفعّله",
+      };
+    }),
+    // Boxes paid before this period but activated inside it.
+    ...offerRevenueRows
+      .filter((row) => !offerCollectionRows.some((c) => c.id === row.id))
+      .map((row) => {
+        const saleType = boxKindToSaleType(purchaseKindById.get(row.id));
+        return {
+          id: `r:${row.id}`,
+          invoiceNo: invoiceNo(saleType, row.id),
+          date: row.recognizedAt,
+          customerName: row.customerName,
+          saleType,
+          saleTypeLabel: CLUB_SALE_LABEL[saleType],
+          title: row.offerTitle ?? CLUB_SALE_LABEL[saleType],
+          amount: round2(row.revenue),
+          paymentMethod: "paymob",
+          state: "revenue" as const,
+          note: "اتدفع قبل الفترة واتفعّل فيها — إيراد الفترة دي",
+        };
+      }),
+    ...bookingRows
+      .filter((row) => row.paidAmount > 0)
+      .map((row) => ({
+        id: `k:${row.id}`,
+        invoiceNo: row.invoiceNo,
+        date: row.date,
+        customerName: row.customerName,
+        saleType: "booking" as const,
+        saleTypeLabel: CLUB_SALE_LABEL.booking,
+        title: row.className,
+        amount: round2(row.paidAmount),
+        paymentMethod: row.paymentMethod,
+        state: "revenue" as const,
+        note: "حصة مدفوعة لوحدها",
+      })),
+    ...walletTopupRows.map((tx) => ({
+      id: `w:${tx.id}`,
+      invoiceNo: invoiceNo("wallet_topup", tx.id),
+      date: (tx.paidAt ?? tx.createdAt).toISOString(),
+      customerName: tx.user?.name ?? "عميلة",
+      saleType: "wallet_topup" as const,
+      saleTypeLabel: CLUB_SALE_LABEL.wallet_topup,
+      title: "شحن رصيد",
+      amount: round2(tx.amount),
+      paymentMethod: tx.paymentMethod,
+      state: "deferred" as const,
+      note: "رصيد عند العميلة — مش إيراد لحد ما يتصرف",
+    })),
+  ].sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  const salesByType = (Object.keys(CLUB_SALE_LABEL) as ClubSaleType[])
+    .map((type) => {
+      const rows = clubLedger.filter((r) => r.saleType === type);
+      return {
+        type,
+        label: CLUB_SALE_LABEL[type],
+        count: rows.length,
+        collected: round2(rows.filter((r) => r.id[0] !== "r").reduce((sum, r) => sum + r.amount, 0)),
+        revenue: round2(rows.filter((r) => r.state === "revenue").reduce((sum, r) => sum + r.amount, 0)),
+        waiting: round2(rows.filter((r) => r.state !== "revenue").reduce((sum, r) => sum + r.amount, 0)),
+      };
+    })
+    .filter((row) => row.count > 0);
+
+  // ── Every successful online / recorded payment of the period, and where it shows ──
+  const PURPOSE_LABEL: Record<string, string> = {
+    order: "طلب متجر",
+    membership: "اشتراك / عرض",
+    wallet_topup: "شحن محفظة",
+    offer_box: "بوكس العروض",
+  };
+  const shownMembershipIds = new Set(accountingMemberships.map((m) => m.id));
+  const shownBoxIds = new Set(offerCollectionRows.map((r) => r.id));
+  const shownOrderIds = new Set(storeOrderRows.map((r) => r.id));
+  const paidElsewhereMemberships = await (async () => {
+    const ids = paymentTransactions
+      .filter((tx) => tx.membershipId && !shownMembershipIds.has(tx.membershipId))
+      .map((tx) => tx.membershipId!);
+    if (!ids.length) return new Map<string, { status: string; startDate: Date }>();
+    const rows = await db.userMembership.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, startDate: true } });
+    return new Map(rows.map((r) => [r.id, r]));
+  })();
+  const ORDER_STATUS_AR: Record<string, string> = {
+    pending: "لسه متأكدش",
+    cancelled: "اتلغى",
+    returned: "اترجع",
+  };
+  const paymentsAudit = paymentTransactions.map((tx) => {
+    let shownIn = "";
+    let reason = "";
+    if (tx.purpose === "order" || tx.orderId) {
+      if (tx.orderId && shownOrderIds.has(tx.orderId)) shownIn = "فواتير المتجر";
+      else reason = `طلب المتجر ${ORDER_STATUS_AR[tx.order?.status ?? ""] ?? `حالته ${tx.order?.status ?? "غير معروفة"}`} — بيتحسب لما يتأكد البيع`;
+    } else if (tx.purpose === "wallet_topup") {
+      shownIn = "شحن المحافظ";
+    } else if (tx.independentFriendEntitlement) {
+      shownIn = "عرض الصحاب";
+    } else if (tx.offerBoxPurchase) {
+      if (shownBoxIds.has(tx.offerBoxPurchase.id)) shownIn = CLUB_SALE_LABEL[boxKindToSaleType(tx.offerBoxPurchase.commercialKind)];
+      else reason = `بوكس حالته ${tx.offerBoxPurchase.status} — محتاج مراجعة تحصيل`;
+    } else if (tx.membershipId) {
+      if (shownMembershipIds.has(tx.membershipId)) shownIn = "فواتير الاشتراكات";
+      else {
+        const m = paidElsewhereMemberships.get(tx.membershipId);
+        reason = !m
+          ? "الاشتراك مش موجود"
+          : !["active", "expired"].includes(m.status)
+            ? `الاشتراك حالته ${m.status}`
+            : `الاشتراك بدايته ${m.startDate.toISOString().slice(0, 10)} — بيظهر في فترة البداية`;
+      }
+    } else {
+      reason = "دفعة مش مربوطة بطلب أو اشتراك — راجعها";
+    }
+    return {
+      id: tx.id,
+      date: (tx.paidAt ?? tx.createdAt).toISOString(),
+      customerName: tx.user?.name ?? "—",
+      purpose: PURPOSE_LABEL[tx.purpose] ?? tx.purpose,
+      businessUnit: tx.purpose === "order" || tx.orderId ? "store" : "club",
+      amount: round2(tx.amount),
+      paymentMethod: tx.paymentMethod,
+      provider: tx.provider,
+      shownIn,
+      reason,
+    };
+  });
+  const paymentsAuditSummary = {
+    count: paymentsAudit.length,
+    total: round2(paymentsAudit.reduce((sum, r) => sum + r.amount, 0)),
+    notShownCount: paymentsAudit.filter((r) => !r.shownIn).length,
+    notShownTotal: round2(paymentsAudit.filter((r) => !r.shownIn).reduce((sum, r) => sum + r.amount, 0)),
+  };
+
   const pointsLiability = round2(
     rewardPoints.reduce(
       (sum, reward) => sum + reward.points * pointValueEGP,
@@ -809,6 +1175,13 @@ export async function GET(request: Request) {
       paymentMethod: row.paymentMethod,
       provider: row.paymentMethod,
       amount: row.paymentAmount,
+    })),
+    ...friendRows.map((row) => ({
+      businessUnit: "club" as const,
+      purpose: "membership",
+      paymentMethod: row.paymentMethod,
+      provider: row.paymentMethod,
+      amount: row.amount,
     })),
     ...bookingRows.map((row) => ({
       businessUnit: "club" as const,
@@ -1087,6 +1460,8 @@ export async function GET(request: Request) {
       createdAt: expense.createdAt.toISOString(),
       updatedAt: expense.updatedAt.toISOString(),
     })),
+    paymentsAudit,
+    paymentsAuditSummary,
     store: {
       summary: {
         grossSales: storeGrossSales,
@@ -1145,6 +1520,10 @@ export async function GET(request: Request) {
         offerBoxRevenueCount: offerRevenueRows.length,
         offerBoxUnverifiedCount,
         offerBoxJournalReviewCount,
+        friendOfferRevenue,
+        friendOfferCollected,
+        friendOfferPending,
+        friendOfferCount: friendRows.length,
         totalRevenue: clubRevenue,
         walletTopupCollected,
         walletBonusCost,
@@ -1173,6 +1552,9 @@ export async function GET(request: Request) {
       },
       memberships: membershipRows,
       bookings: bookingRows,
+      friendShares: friendRows,
+      ledger: clubLedger,
+      salesByType,
       offerBoxCollections: offerCollectionRows,
       offerBoxRevenueRows: offerRevenueRows,
       expenses: clubExpenses.map((expense) => ({

@@ -517,7 +517,11 @@ export async function GET() {
     totalMembers,
 
     // This is deliberately named as subscriptions, not people.
-    activeMembers: activeSubscriptions,
+    // Running rights of every kind: memberships, friends-offer shares, activated offer boxes.
+    activeMembers:
+      activeSubscriptions +
+      (await db.friendOfferEntitlement.count({ where: { status: "active", endDate: { gt: now } } })) +
+      (await db.offerBoxEntitlement.count({ where: { status: "active", endDate: { gt: now }, purchase: { status: "redeemed", redeemedUserMembershipId: null } } })),
 
     pendingOrders,
     totalClasses,
