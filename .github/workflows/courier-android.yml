@@ -75,10 +75,10 @@ jobs:
             [ "$try" = 3 ] && exit 1
             echo "Build attempt $try failed, trying again in 30 seconds"; sleep 30
           done
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fitzone-courier-1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/FitZone-Mandoob-1.0.${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: fitzone-courier-apk
-          path: ${{ runner.temp }}/fitzone-courier-*.apk
+          path: ${{ runner.temp }}/FitZone-Mandoob-*.apk
           retention-days: 30
