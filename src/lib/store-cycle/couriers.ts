@@ -18,9 +18,18 @@ export type CourierSettings = {
   feePerDelivery: number;
   /** Cash limit given to a new courier (EGP). */
   defaultCashLimit: number;
+  /** The number the courier app's "call the office" button dials ("" = button hidden). */
+  adminPhone: string;
 };
 
-const DEFAULT_SETTINGS: CourierSettings = { feePerDelivery: 25, defaultCashLimit: 2000 };
+const DEFAULT_SETTINGS: CourierSettings = { feePerDelivery: 25, defaultCashLimit: 2000, adminPhone: "" };
+
+/** A phone number to dial: digits with an optional leading +, 8 to 15 digits; "" when empty or invalid. */
+export function normalizeDialPhone(input: unknown): string {
+  if (typeof input !== "string") return "";
+  const t = input.trim().replace(/[\s\-()]/g, "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  return /^\+?\d{8,15}$/.test(t) ? t : "";
+}
 
 const money = (value: unknown, fallback: number) => {
   const n = Number(value);
@@ -38,6 +47,7 @@ export async function getCourierSettings(): Promise<CourierSettings> {
   return {
     feePerDelivery: money(parsed.feePerDelivery, DEFAULT_SETTINGS.feePerDelivery),
     defaultCashLimit: money(parsed.defaultCashLimit, DEFAULT_SETTINGS.defaultCashLimit),
+    adminPhone: normalizeDialPhone(parsed.adminPhone),
   };
 }
 
@@ -46,6 +56,7 @@ export async function saveCourierSettings(input: Partial<CourierSettings>): Prom
   const next: CourierSettings = {
     feePerDelivery: money(input.feePerDelivery, current.feePerDelivery),
     defaultCashLimit: money(input.defaultCashLimit, current.defaultCashLimit),
+    adminPhone: input.adminPhone === undefined ? current.adminPhone : normalizeDialPhone(input.adminPhone),
   };
   const content = JSON.stringify(next);
   await db.siteContent.upsert({

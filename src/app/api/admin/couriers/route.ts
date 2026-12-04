@@ -9,6 +9,7 @@ import {
   courierCashPositions,
   getCourierSettings,
   normalizeCourierPhone,
+  normalizeDialPhone,
   normalizeNationalId,
   saveCourierSettings,
 } from "@/lib/store-cycle/couriers";
@@ -22,7 +23,7 @@ function view(
     id: string; deliveryCompanyId: string; name: string; phone: string; nationalIdNumber: string | null;
     address: string | null; vehicle: string | null; idFrontKey: string | null; idBackKey: string | null;
     status: string; declarationSignedAt: Date | null; cashLimit: unknown; notes: string | null; createdAt: Date;
-    isOnline: boolean; lastSeenAt: Date | null;
+    isOnline: boolean; lastSeenAt: Date | null; photoUrl: string | null;
   },
   position?: { cashInHand: number; carrying: number; openOrders: number },
 ) {
@@ -36,6 +37,7 @@ function view(
     vehicle: c.vehicle,
     hasIdFront: Boolean(c.idFrontKey),
     hasIdBack: Boolean(c.idBackKey),
+    photoUrl: c.photoUrl,
     status: c.status,
     declarationSignedAt: c.declarationSignedAt?.toISOString() ?? null,
     cashLimit: Number(c.cashLimit ?? 0),
@@ -76,7 +78,8 @@ type Body = {
   notes?: string;
   declarationSigned?: boolean;
   signOut?: boolean;
-  settings?: { feePerDelivery?: number; defaultCashLimit?: number };
+  removePhoto?: boolean;
+  settings?: { feePerDelivery?: number; defaultCashLimit?: number; adminPhone?: string };
 };
 
 const clean = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -89,6 +92,9 @@ export async function POST(req: Request) {
 
   // Settings only
   if (body.settings) {
+    if (typeof body.settings.adminPhone === "string" && body.settings.adminPhone.trim() && !normalizeDialPhone(body.settings.adminPhone)) {
+      return NextResponse.json({ error: "رقم الإدارة غير صحيح (أرقام بس، من 8 لـ 15 رقم)." }, { status: 400 });
+    }
     const settings = await saveCourierSettings(body.settings);
     void logAudit({ action: "update_courier_settings", targetType: "SiteContent", targetId: "courier_settings", details: settings }).catch(() => null);
     return NextResponse.json({ settings }, { headers: NO_STORE });
@@ -173,6 +179,8 @@ export async function PATCH(req: Request) {
     data.sessionVersion = { increment: 1 };
     data.isOnline = false;
   }
+  // The photo he uploaded from the app (he can upload another one).
+  if (body.removePhoto) data.photoUrl = null;
   if (body.notes !== undefined) data.notes = clean(body.notes, 1000) || null;
   if (body.vehicle !== undefined) data.vehicle = COURIER_VEHICLES.includes(body.vehicle as (typeof COURIER_VEHICLES)[number]) ? body.vehicle : null;
   if (body.cashLimit !== undefined) {

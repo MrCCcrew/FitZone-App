@@ -277,9 +277,9 @@ export function CourierDispatch() {
 type Courier = {
   id: string; name: string; phone: string; nationalIdNumber: string | null; address: string | null; vehicle: string | null;
   hasIdFront: boolean; hasIdBack: boolean; status: string; declarationSignedAt: string | null; cashLimit: number; notes: string | null;
-  cashInHand: number; carrying: number; openOrders: number; online?: boolean; lastSeenAt?: string | null;
+  cashInHand: number; carrying: number; openOrders: number; online?: boolean; lastSeenAt?: string | null; photoUrl?: string | null;
 };
-type Settings = { feePerDelivery: number; defaultCashLimit: number };
+type Settings = { feePerDelivery: number; defaultCashLimit: number; adminPhone?: string };
 const VEHICLES: Record<string, string> = { motorcycle: "موتوسيكل", bicycle: "عجلة", car: "عربية", on_foot: "مشي" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: "مستني الورق والتوقيع", cls: "bg-amber-500/15 text-amber-200" },
@@ -356,6 +356,10 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
     <div className={card + " space-y-3"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
+          {c.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.photoUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+          ) : null}
           <b className="text-white">{c.name}</b>
           <span className={`rounded-full px-2.5 py-1 text-xs ${st.cls}`}>{st.label}</span>
           {c.declarationSignedAt ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-200">وقّع الإقرار {when(c.declarationSignedAt)}</span> : null}
@@ -394,6 +398,9 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
         })}
         <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => printDeclaration(c, settings)}><Printer size={15} /> طباعة الإقرار</button>
         <button type="button" disabled={busy} className={`${btn} bg-gray-800 text-gray-400`} onClick={() => { if (confirm("تسجيل خروجه من التطبيق على كل الموبايلات؟")) void run({ signOut: true }); }}>خروج من التطبيق</button>
+        {c.photoUrl ? (
+          <button type="button" disabled={busy} className={`${btn} bg-gray-800 text-gray-400`} onClick={() => { if (confirm("مسح صورة البروفايل اللي رفعها؟")) void run({ removePhoto: true }); }}>مسح صورته</button>
+        ) : null}
       </div>
       <div className="flex flex-wrap gap-2 border-t border-gray-800 pt-3">
         {c.declarationSignedAt ? (
@@ -417,6 +424,7 @@ export function Couriers() {
   const [form, setForm] = useState({ name: "", phone: "", nationalIdNumber: "", address: "", vehicle: "motorcycle" });
   const [fee, setFee] = useState("");
   const [limit, setLimit] = useState("");
+  const [adminPhone, setAdminPhone] = useState("");
   const load = useCallback(async () => {
     setError(null);
     try {
@@ -424,6 +432,7 @@ export function Couriers() {
       setData(d);
       setFee(String(d.settings.feePerDelivery));
       setLimit(String(d.settings.defaultCashLimit));
+      setAdminPhone(d.settings.adminPhone ?? "");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -443,7 +452,7 @@ export function Couriers() {
   const saveSettings = async () => {
     setError(null);
     try {
-      await api("/api/admin/couriers", { method: "POST", body: JSON.stringify({ settings: { feePerDelivery: Number(fee), defaultCashLimit: Number(limit) } }) });
+      await api("/api/admin/couriers", { method: "POST", body: JSON.stringify({ settings: { feePerDelivery: Number(fee), defaultCashLimit: Number(limit), adminPhone } }) });
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -461,6 +470,7 @@ export function Couriers() {
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-gray-400">أجرة المندوب عن كل طلب (ج)<input className={input + " mt-1 block w-40"} type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} /></label>
           <label className="text-xs text-gray-400">أقصى كاش لمندوب جديد (ج)<input className={input + " mt-1 block w-40"} type="number" min={0} value={limit} onChange={(e) => setLimit(e.target.value)} /></label>
+          <label className="text-xs text-gray-400">رقم الإدارة لزرار «اتصل بالإدارة»<input className={input + " mt-1 block w-44"} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={adminPhone} onChange={(e) => setAdminPhone(e.target.value)} /></label>
           <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void saveSettings()}>حفظ</button>
         </div>
         <div className="text-xs text-gray-500">رسوم التوصيل اللي العميلة بتدفعها بتتحدد من «طرق التوصيل». الأجرة هنا هي اللي المندوب بياخدها، وبتتثبت على الطلب وقت التعيين.</div>
@@ -480,7 +490,7 @@ export function Couriers() {
         <div className="text-xs text-gray-500">بعد الإضافة: ارفع صورة البطاقة وش وضهر، اطبع الإقرار وخليه يوقّع عليه في الشركة، دوس «وقّع الإقرار»، وبعدين «تفعيل».</div>
       </div>
       {data === null && !error ? <div className="text-sm text-gray-400">جاري التحميل...</div> : null}
-      {data?.couriers.map((c) => <CourierCard key={`${c.id}-${c.status}-${c.declarationSignedAt}-${c.hasIdFront}-${c.hasIdBack}`} c={c} settings={data.settings} reload={load} />)}
+      {data?.couriers.map((c) => <CourierCard key={`${c.id}-${c.status}-${c.declarationSignedAt}-${c.hasIdFront}-${c.hasIdBack}-${c.photoUrl ?? ""}`} c={c} settings={data.settings} reload={load} />)}
     </div>
   );
 }
