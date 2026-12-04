@@ -1,0 +1,15 @@
+{
+  "name": "FitZone — تطبيق المندوب",
+  "short_name": "FitZone مندوب",
+  "start_url": "/courier",
+  "scope": "/courier",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#1a0812",
+  "theme_color": "#1a0812",
+  "icons": [
+    { "src": "/fitzone-logo-200.jpeg", "sizes": "200x200", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

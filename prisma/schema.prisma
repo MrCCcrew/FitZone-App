@@ -1932,6 +1932,9 @@ model Order {
   // Our own couriers: when the order was handed to a courier and when he picked it up from the shop
   courierAssignedAt     DateTime?
   courierPickedUpAt     DateTime?
+  // Code the customer gives the courier at the door (sent to her by SMS when he picks the order up)
+  deliveryCode          String?
+  deliveryCodeTries     Int       @default(0)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @default(now()) @updatedAt
 
@@ -1946,6 +1949,7 @@ model Order {
   freeGiftsSession     StoreFreeGiftsSession?     @relation("OrderFreeGiftsSession")
   inventoryAllocations OrderInventoryAllocation[]
   supplierFulfillments SupplierFulfillment[]
+  courierOffers        CourierOffer[]
   remittanceLines      CourierRemittanceLine[]
   returnRequests       ReturnRequest[]
 
@@ -3978,12 +3982,39 @@ model Courier {
   // Most cash he may hold before handing it over; no new orders above it
   cashLimit                 Decimal   @default(2000) @db.Decimal(18, 2)
   notes                     String?   @db.Text
+  // Courier app: "available" switch, last known spot, and a counter that signs him out everywhere when raised
+  isOnline                  Boolean   @default(false)
+  lastLat                   Float?
+  lastLng                   Float?
+  lastSeenAt                DateTime?
+  sessionVersion            Int       @default(0)
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
 
   deliveryCompany DeliveryCompany @relation(fields: [deliveryCompanyId], references: [id], onDelete: Restrict)
+  offers          CourierOffer[]
 
   @@index([status])
+  @@index([isOnline, lastSeenAt])
+}
+
+// An order offered to one courier for a short time; if he doesn't accept, the next nearest one gets it.
+model CourierOffer {
+  id          String    @id @default(cuid())
+  orderId     String
+  courierId   String
+  // offered | accepted | declined | expired | cancelled
+  status      String    @default("offered")
+  distanceKm  Float?
+  offeredAt   DateTime  @default(now())
+  expiresAt   DateTime
+  respondedAt DateTime?
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
+  @@index([courierId, status])
 }
 
 // ─── Delivery Zones (price per governorate) ───────────────────────────────────

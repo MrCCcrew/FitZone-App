@@ -164,3 +164,14 @@ export async function checkPhoneOtp(phone: string, code: string): Promise<OtpRes
   else await redis([["SET", key, JSON.stringify({ ...record, t: tries }), "KEEPTTL"]]);
   return "failed";
 }
+
+/**
+ * Send a code WE chose (e.g. the 4-digit delivery code) through the approved SMS Misr OTP template
+ * ("كود التحقق (OTP) الخاص بك هو XXXX"). No Twilio fallback: Twilio Verify can only send its own codes.
+ * Returns true only when SMS Misr accepted the message.
+ */
+export async function sendCodeBySms(phone: string, code: string): Promise<boolean> {
+  if (process.env.APP_ENV === "staging") return false;
+  if (!/^\d{4,10}$/.test(code)) return false;
+  return (await sendWithSmsMisr(phone, code)) === "sent";
+}

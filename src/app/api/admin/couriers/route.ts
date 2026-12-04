@@ -22,6 +22,7 @@ function view(
     id: string; deliveryCompanyId: string; name: string; phone: string; nationalIdNumber: string | null;
     address: string | null; vehicle: string | null; idFrontKey: string | null; idBackKey: string | null;
     status: string; declarationSignedAt: Date | null; cashLimit: unknown; notes: string | null; createdAt: Date;
+    isOnline: boolean; lastSeenAt: Date | null;
   },
   position?: { cashInHand: number; carrying: number; openOrders: number },
 ) {
@@ -40,6 +41,9 @@ function view(
     cashLimit: Number(c.cashLimit ?? 0),
     notes: c.notes,
     createdAt: c.createdAt.toISOString(),
+    // "Available" only counts while his app checked in during the last 3 minutes.
+    online: c.isOnline && Boolean(c.lastSeenAt && Date.now() - c.lastSeenAt.getTime() < 3 * 60 * 1000),
+    lastSeenAt: c.lastSeenAt?.toISOString() ?? null,
     cashInHand: position?.cashInHand ?? 0,
     carrying: position?.carrying ?? 0,
     openOrders: position?.openOrders ?? 0,
@@ -71,6 +75,7 @@ type Body = {
   cashLimit?: number | string;
   notes?: string;
   declarationSigned?: boolean;
+  signOut?: boolean;
   settings?: { feePerDelivery?: number; defaultCashLimit?: number };
 };
 
@@ -163,6 +168,11 @@ export async function PATCH(req: Request) {
     }
   }
   if (body.address !== undefined) data.address = clean(body.address, 500) || null;
+  // Sign him out of the courier app on every phone.
+  if (body.signOut) {
+    data.sessionVersion = { increment: 1 };
+    data.isOnline = false;
+  }
   if (body.notes !== undefined) data.notes = clean(body.notes, 1000) || null;
   if (body.vehicle !== undefined) data.vehicle = COURIER_VEHICLES.includes(body.vehicle as (typeof COURIER_VEHICLES)[number]) ? body.vehicle : null;
   if (body.cashLimit !== undefined) {
@@ -194,6 +204,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "مايتفعّلش غير بعد ما يوقّع الإقرار في الشركة." }, { status: 400 });
     }
     data.status = body.status;
+    if (body.status !== "active") data.isOnline = false;
   }
 
   const updated = await db.$transaction(async (tx) => {

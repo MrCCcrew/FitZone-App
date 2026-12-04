@@ -143,6 +143,7 @@ type DispatchOrder = {
   pickups: Array<{ name: string; phone: string | null; address: string | null; link: string | null }>;
   shopsReady: boolean; courierId: string | null; courierName: string | null; courierFee: number | null;
   assignedAt: string | null; pickedUpAt: string | null; createdAt: string; whatsapp: string | null;
+  offeredTo?: string | null; deliveryCode?: string | null;
 };
 const ORDER_STATUS: Record<string, string> = {
   confirmed: "اتأكد", preparing: "بيتجهّز", ready_to_ship: "جاهز للتوصيل", shipped_to_courier: "مع المندوب", in_transit: "في الطريق للعميلة",
@@ -223,6 +224,8 @@ export function CourierDispatch() {
               <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-300">{ORDER_STATUS[o.status] ?? o.status}</span>
               {o.shopsReady ? <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs text-emerald-200">المحل جهّز</span> : <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200">المحل لسه بيجهّز</span>}
               {o.courierName ? <span className="rounded-full bg-violet-500/15 px-2.5 py-1 text-xs text-violet-200">🛵 {o.courierName}{o.courierFee != null ? ` · أجرته ${money(o.courierFee)}` : ""}</span> : null}
+              {!o.courierName && o.offeredTo ? <span className="rounded-full bg-pink-500/15 px-2.5 py-1 text-xs text-pink-200">📲 معروض على {o.offeredTo} في التطبيق</span> : null}
+              {o.deliveryCode ? <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-mono text-xs text-emerald-200">كود التسليم: {o.deliveryCode}</span> : null}
             </div>
             <b className="text-amber-300">{o.paymentMethod === "cod" ? `تحصيل ${money(o.total)}` : "مدفوع"}</b>
           </div>
@@ -274,7 +277,7 @@ export function CourierDispatch() {
 type Courier = {
   id: string; name: string; phone: string; nationalIdNumber: string | null; address: string | null; vehicle: string | null;
   hasIdFront: boolean; hasIdBack: boolean; status: string; declarationSignedAt: string | null; cashLimit: number; notes: string | null;
-  cashInHand: number; carrying: number; openOrders: number;
+  cashInHand: number; carrying: number; openOrders: number; online?: boolean; lastSeenAt?: string | null;
 };
 type Settings = { feePerDelivery: number; defaultCashLimit: number };
 const VEHICLES: Record<string, string> = { motorcycle: "موتوسيكل", bicycle: "عجلة", car: "عربية", on_foot: "مشي" };
@@ -356,6 +359,7 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
           <b className="text-white">{c.name}</b>
           <span className={`rounded-full px-2.5 py-1 text-xs ${st.cls}`}>{st.label}</span>
           {c.declarationSignedAt ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-200">وقّع الإقرار {when(c.declarationSignedAt)}</span> : null}
+          {c.online ? <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs text-emerald-100">🟢 متاح في التطبيق</span> : c.lastSeenAt ? <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-400">آخر ظهور {when(c.lastSeenAt)}</span> : null}
         </div>
         <div className="text-xs text-gray-400">{c.openOrders} طلب مفتوح · معاه {money(c.cashInHand)} · في الطريق {money(c.carrying)}</div>
       </div>
@@ -389,6 +393,7 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
           );
         })}
         <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => printDeclaration(c, settings)}><Printer size={15} /> طباعة الإقرار</button>
+        <button type="button" disabled={busy} className={`${btn} bg-gray-800 text-gray-400`} onClick={() => { if (confirm("تسجيل خروجه من التطبيق على كل الموبايلات؟")) void run({ signOut: true }); }}>خروج من التطبيق</button>
       </div>
       <div className="flex flex-wrap gap-2 border-t border-gray-800 pt-3">
         {c.declarationSignedAt ? (
@@ -448,6 +453,9 @@ export function Couriers() {
   return (
     <div className="space-y-4">
       <ErrorBox error={error} />
+      <div className={card + " text-sm text-gray-300"}>
+        📲 تطبيق المندوب: <a className="font-mono text-sky-300 underline" href="/courier" target="_blank" rel="noreferrer">fitzoneland.com/courier</a> — المندوب يفتحه من موبايله ويدخل برقمه (بيوصله كود). لازم يكون مفعّل وموقّع الإقرار.
+      </div>
       <div className={card + " space-y-2"}>
         <div className="text-sm font-bold text-white">إعدادات المناديب</div>
         <div className="flex flex-wrap items-end gap-2">

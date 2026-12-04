@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
+import { orderPickups, sweepDispatch, type Pickup } from "@/lib/store-cycle/courier-dispatch";
 import {
   courierAssignBlocker,
   courierCashPositions,
@@ -18,10 +19,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const OPEN_STATUSES = ["confirmed", "preparing", "ready_to_ship", "shipped_to_courier", "in_transit"];
-const CLUB = { name: "FIT ZONE (الجيم)", address: "مقبل أمام بنك القاهرة بجوار شاهر للسياحة فوق كازيون", link: "https://maps.app.goo.gl/cX9N9JSidgqdLe1h9" };
 const shortId = (id: string) => id.slice(-8).toUpperCase();
-
-type Pickup = { name: string; phone: string | null; address: string | null; link: string | null };
 
 async function loadOrders(where: Record<string, unknown>) {
   return db.order.findMany({
@@ -32,7 +30,7 @@ async function loadOrders(where: Record<string, unknown>) {
       id: true, status: true, total: true, shippingFee: true, paymentMethod: true, codStatus: true,
       recipientName: true, recipientPhone: true, address: true, customerLat: true, customerLng: true,
       deliveryCompanyId: true, courierAssignedAt: true, courierPickedUpAt: true, courierShippingCost: true,
-      staffConfirmedAt: true, createdAt: true,
+      staffConfirmedAt: true, createdAt: true, deliveryCode: true,
       user: { select: { name: true, phone: true } },
       items: { select: { quantity: true, product: { select: { name: true, supplierId: true } } } },
       supplierFulfillments: {
@@ -41,24 +39,12 @@ async function loadOrders(where: Record<string, unknown>) {
           supplier: { select: { name: true, phone: true, pickupAddress: true, address: true, pickupLat: true, pickupLng: true } },
         },
       },
+      courierOffers: { where: { status: "offered" }, select: { courierId: true, expiresAt: true } },
     },
   });
 }
 type OrderRow = Awaited<ReturnType<typeof loadOrders>>[number];
-
-function pickupsOf(order: OrderRow): Pickup[] {
-  const shops: Pickup[] = order.supplierFulfillments
-    .filter((f) => f.mode === "courier_pickup")
-    .map((f) => ({
-      name: f.supplier.name,
-      phone: f.supplier.phone,
-      address: f.supplier.pickupAddress || f.supplier.address,
-      link: mapsDirectionsLink(f.supplier.pickupLat, f.supplier.pickupLng, f.supplier.pickupAddress || f.supplier.address),
-    }));
-  // Products a shop brings to the gym, and our own stock, are collected from the gym.
-  const viaClub = order.supplierFulfillments.some((f) => f.mode === "via_club") || order.items.some((i) => !i.product.supplierId || !order.supplierFulfillments.some((f) => f.supplierId === i.product.supplierId)) || shops.length === 0;
-  return viaClub ? [...shops, { name: CLUB.name, phone: null, address: CLUB.address, link: CLUB.link }] : shops;
-}
+const pickupsOf = (order: OrderRow) => orderPickups(order);
 
 function whatsappText(order: OrderRow, pickups: Pickup[], fee: number) {
   const name = order.recipientName || order.user?.name || "العميلة";
@@ -91,6 +77,7 @@ function waLink(phone: string, text: string) {
 export async function GET() {
   const guard = await requireAdminFeature("orders");
   if ("error" in guard) return guard.error;
+  await sweepDispatch();
   const [orders, couriers, settings] = await Promise.all([
     loadOrders({ status: { in: OPEN_STATUSES } }),
     db.courier.findMany({ where: { status: { in: ["active", "suspended"] } }, orderBy: { name: "asc" } }),
@@ -132,7 +119,13 @@ export async function GET() {
           courierFee: o.courierShippingCost === null ? null : Number(o.courierShippingCost),
           assignedAt: o.courierAssignedAt?.toISOString() ?? null,
           pickedUpAt: o.courierPickedUpAt?.toISOString() ?? null,
+          deliveryCode: o.status === "in_transit" ? o.deliveryCode : null,
           createdAt: o.createdAt.toISOString(),
+          offeredTo: (() => {
+            const live = o.courierOffers.find((x) => x.expiresAt > new Date());
+            const c = live ? couriers.find((k) => k.id === live.courierId) : undefined;
+            return c ? c.name : null;
+          })(),
           whatsapp: courier ? waLink(courier.phone, whatsappText(o, pickups, Number(o.courierShippingCost ?? settings.feePerDelivery))) : null,
         };
       }),
@@ -153,6 +146,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: order.status === "pending" ? "الطلب لسه محتاج تأكيد مع العميلة." : "الطلب ده مقفول." }, { status: 400 });
   }
   if (order.courierPickedUpAt) return NextResponse.json({ error: "المندوب استلم الطلب خلاص، ماينفعش يتغير." }, { status: 400 });
+
+  // A staff decision replaces any offer waiting in the courier app.
+  await db.courierOffer.updateMany({ where: { orderId: order.id, status: "offered" }, data: { status: "cancelled" } });
 
   // Unassign
   if (!body.courierId) {

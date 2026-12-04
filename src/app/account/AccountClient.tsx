@@ -172,6 +172,7 @@ interface AccountData {
     shippedAt?: string | null;
     trackingNumber?: string | null;
     courierName?: string | null;
+    deliveryCode?: string | null;
     trackingUrl?: string | null;
     history?: { status: string; at: string }[];
     returns?: {
@@ -4178,6 +4179,12 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
                 </div>
               </div>
 
+              {order.deliveryCode ? (
+                <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 text-center">
+                  <div className="text-sm text-emerald-100">{t("المندوب في الطريق ليكي 🛵 — اديله الكود ده لما يسلّمك الطلب", "The courier is on the way 🛵 — give him this code when he hands you the order")}</div>
+                  <div className="mt-2 font-mono text-3xl font-black tracking-[0.4em] text-white" dir="ltr">{order.deliveryCode}</div>
+                </div>
+              ) : null}
               <OrderTracking
                 order={order}
                 lang={lang}

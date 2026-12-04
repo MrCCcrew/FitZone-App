@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const PROTECTED_MUTATION_PREFIXES = [
   "/api/admin/",
   "/api/chat/admin/",
+  "/api/courier/",
 ];
 
 const PROTECTED_MUTATION_PATHS = new Set([

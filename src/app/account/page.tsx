@@ -556,6 +556,8 @@ async function getAccountData(userId: string) {
         shippedAt: order.shippedAt ? order.shippedAt.toISOString() : null,
         trackingNumber: order.trackingNumber ?? null,
         courierName: order.deliveryCompany?.name ?? null,
+        // Shown only while our courier is on the way: she gives it to him at the door.
+        deliveryCode: order.status === "in_transit" ? order.deliveryCode ?? null : null,
         trackingUrl:
           order.trackingNumber && order.deliveryCompany?.trackingUrlTemplate
             ? order.deliveryCompany.trackingUrlTemplate.replace("{tracking}", encodeURIComponent(order.trackingNumber))

@@ -351,6 +351,8 @@ export async function PATCH(req: Request) {
           const { syncFulfillmentsWithOrderStatus, dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
           await syncFulfillmentsWithOrderStatus(order.id, newStatus).catch((err) => console.error("[SUPPLIER_FULFILLMENT_SYNC]", err));
           void dispatchAndRingSuppliers(order.id);
+          // Offer it to the nearest available courier right away.
+          void import("@/lib/store-cycle/courier-dispatch").then((m) => m.sweepDispatch()).catch(() => null);
         }
 
         // Atomic completion succeeded - return updated order
