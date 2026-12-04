@@ -36,7 +36,10 @@ import { formatTime12Hour } from "@/lib/time-format";
 import { cairoCalendarDateKey, scheduleSlotInstant } from "@/lib/fitzone-time";
 import AccountOfferBoxPurchases from "@/components/AccountOfferBoxPurchases";
 import { resolveBookingPolicy } from "@/lib/booking/booking-policy";
-import { optimizedImageUrl } from "@/lib/optimized-image";
+import { optimizedImageProps, optimizedImageUrl } from "@/lib/optimized-image";
+
+// Widest the hero picture is shown (CSS pixels).
+const HERO_IMAGE_WIDTH = 680;
 
 const FitZoneTour = dynamic(
   () => import("@/components/onboarding/FitZoneTour"),
@@ -330,7 +333,7 @@ const css = `
   .fz-opentime .fz-featured-price{border-color:rgba(255,201,77,.45);background:rgba(255,201,77,.08);}
   .fz-opentime .fz-featured-list li span{color:#FFC94D;}
   /* Gold logo watermark: on laptops it sits in the gap between the price box and the text; on phones behind the price box. */
-  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(340px,30%);aspect-ratio:480/355;top:50%;inset-inline-end:max(300px,24%);transform:translateY(-50%) rotate(-8deg);background:linear-gradient(135deg,#FFF1C2 0%,#FFD66B 35%,#F2B33D 65%,#FFF1C2 100%);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat;opacity:.42;filter:drop-shadow(0 0 22px rgba(255,214,107,.35));}
+  .fz-opentime-mark{position:absolute;z-index:0;pointer-events:none;width:min(340px,30%);aspect-ratio:480/355;top:50%;inset-inline-end:max(300px,24%);transform:translateY(-50%) rotate(-8deg);background:linear-gradient(135deg,#FFF1C2 0%,#FFD66B 35%,#F2B33D 65%,#FFF1C2 100%);-webkit-mask:url(/brand/logo.webp) center/contain no-repeat;mask:url(/brand/logo.webp) center/contain no-repeat;opacity:.42;filter:drop-shadow(0 0 22px rgba(255,214,107,.35));}
   [dir="ltr"] .fz-opentime-mark{transform:translateY(-50%) rotate(8deg);}
   @media(max-width:1100px){.fz-opentime-mark{width:min(300px,34%);inset-inline-end:max(290px,26%);opacity:.32;}}
   @media(max-width:767px){.fz-opentime-mark{width:78%;top:auto;bottom:18px;inset-inline-end:auto;inset-inline-start:50%;transform:translateX(50%) rotate(-6deg);opacity:.2;}[dir="ltr"] .fz-opentime-mark{transform:translateX(-50%) rotate(6deg);}}
@@ -1555,7 +1558,7 @@ const SmartImage = ({
 const FZLogo = ({ size = 40, variant = "color" }: { size?: number; variant?: "color" | "white" }) => (
   // 2027 logo (same identity, cleaner artwork). `size` is the height.
   <img
-    src={variant === "white" ? "/brand/logo-white.png" : "/brand/logo.png"}
+    src={variant === "white" ? "/brand/logo-white.webp" : "/brand/logo.webp"}
     alt="FIT ZONE Fitness Club"
     width={Math.round(size * 1.353)}
     height={size}
@@ -2833,7 +2836,7 @@ const Header = ({
         <div role="dialog" aria-modal="true" aria-label={t("القائمة", "Menu")} className="fz-msheet" dir={lang === "ar" ? "rtl" : "ltr"}>
           <span className="fz-msheet-glow" aria-hidden="true" />
           <div className="fz-msheet-top">
-            <img src="/brand/logo-white.png" alt="FIT ZONE Fitness Club" width={66} height={49} />
+            <img src="/brand/logo-white.webp" alt="FIT ZONE Fitness Club" width={66} height={49} />
             <div className="fz-msheet-top-actions">
               <button type="button" onClick={toggleLang} className="fz-msheet-chip">{lang === "ar" ? "EN" : "ع"}</button>
               <button type="button" onClick={() => setMobileOpen(false)} aria-label={t("إغلاق القائمة", "Close menu")} className="fz-msheet-close">
@@ -6823,8 +6826,12 @@ const HomePage = ({
     )
       return;
     preloadedHeroUrlsRef.current.add(nextUrl);
+    // Same srcset/sizes as the slide itself, so the browser fetches the very copy it will show.
     const image = new Image();
-    image.src = optimizedImageUrl(nextUrl, 1080);
+    const props = optimizedImageProps(nextUrl, HERO_IMAGE_WIDTH);
+    if (props.sizes) image.sizes = props.sizes;
+    if (props.srcSet) image.srcset = props.srcSet;
+    if (props.src) image.src = props.src;
   }, [heroContent.slides, heroSlideIndex]);
   const animatedTodayClasses = useMemo(() => todayClasses, [todayClasses]);
   useEffect(() => {
@@ -6858,8 +6865,25 @@ const HomePage = ({
     if (animatedTodayClasses.length === 0) return;
     let frameId = 0;
     let lastTime = performance.now();
+    // Only move while the strip is on screen: off screen it would keep the phone busy for nothing.
+    let onScreen = true;
+    const box = todayCarouselRef.current;
+    const io =
+      box && typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(([entry]) => {
+            onScreen = Boolean(entry?.isIntersecting);
+            if (onScreen && !frameId) {
+              lastTime = performance.now();
+              frameId = requestAnimationFrame(tick);
+            }
+          })
+        : null;
 
     const tick = (now: number) => {
+      if (!onScreen) {
+        frameId = 0;
+        return;
+      }
       // cap elapsed to 50ms to prevent jump when tab regains focus
       const elapsed = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
@@ -6887,7 +6911,11 @@ const HomePage = ({
     };
 
     frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
+    if (io && box) io.observe(box);
+    return () => {
+      io?.disconnect();
+      cancelAnimationFrame(frameId);
+    };
   }, [animatedTodayClasses.length]);
 
   const moveTodayCarousel = useCallback(
@@ -7184,7 +7212,7 @@ const HomePage = ({
                               }}
                             >
                               <img
-                                src={optimizedImageUrl(slide, 1080)}
+                                {...optimizedImageProps(slide, HERO_IMAGE_WIDTH)}
                                 alt={`hero-slide-${index + 1}`}
                                 style={{
                                   width: "100%",
@@ -20631,15 +20659,39 @@ function NewDropsRail({ children }: { children: React.ReactNode }) {
     let pausedUntil = 0;
     let hovering = false;
     let frame = 0;
-    const tick = (now: number) => {
-      const dt = Math.min(64, now - last);
-      last = now;
+    // Only move while the rail is on screen, and measure the cards only now and then (not every frame).
+    let onScreen = true;
+    let half = 0;
+    let measuredAt = -Infinity;
+    const measure = () => {
       // One full set of cards (the list is rendered twice): distance from the first card to its copy.
       const track = el.firstElementChild as HTMLElement | null;
       const cards = track?.children;
-      const half = cards && cards.length >= 2
-        ? (cards[cards.length / 2] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft
+      half = cards && cards.length >= 2
+        ? (cards[Math.floor(cards.length / 2)] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft
         : el.scrollWidth / 2;
+    };
+    const io = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([entry]) => {
+          onScreen = Boolean(entry?.isIntersecting);
+          if (onScreen && !frame) {
+            last = performance.now();
+            measuredAt = -Infinity;
+            frame = requestAnimationFrame(tick);
+          }
+        })
+      : null;
+    const tick = (now: number) => {
+      if (!onScreen) {
+        frame = 0;
+        return;
+      }
+      const dt = Math.min(64, now - last);
+      last = now;
+      if (now - measuredAt > 1000) {
+        measure();
+        measuredAt = now;
+      }
       if (!hovering && now >= pausedUntil && half > el.clientWidth) {
         pos += (speed * dt) / 1000;
         if (pos >= half) pos -= half;
@@ -20662,7 +20714,9 @@ function NewDropsRail({ children }: { children: React.ReactNode }) {
     el.addEventListener("focusin", enter);
     el.addEventListener("focusout", leave);
     frame = requestAnimationFrame(tick);
+    io?.observe(el);
     return () => {
+      io?.disconnect();
       cancelAnimationFrame(frame);
       el.removeEventListener("touchstart", hold);
       el.removeEventListener("touchend", release);

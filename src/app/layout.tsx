@@ -212,7 +212,6 @@ export default async function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${cairo.variable} ${tajawal.variable} ${fzFont.variable}`}>
       <head>
-        <link rel="preconnect" href="https://pub-0379158b967c4c599f9d754b82418d72.r2.dev" />
         <link rel="dns-prefetch" href="https://pub-0379158b967c4c599f9d754b82418d72.r2.dev" />
         <script
           type="application/ld+json"
