@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { db } from "@/lib/db";
 import { sendCodeBySms } from "@/lib/phone-otp";
-import { sendPush } from "@/lib/fcm";
+import { sendPush, type PushOptions } from "@/lib/fcm";
 import { courierAssignBlocker, courierCashPositions, getCourierSettings, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
 
 /**
@@ -92,11 +92,11 @@ export function pickNearestCourier(origin: { lat: number; lng: number }, candida
 }
 
 /** Ring the courier's Android app (no-op for couriers using the website only). Never throws. */
-export async function notifyCourier(courierId: string, title: string, body: string, data: Record<string, string> = {}) {
+export async function notifyCourier(courierId: string, title: string, body: string, data: Record<string, string> = {}, options: PushOptions = {}) {
   try {
     const courier = await db.courier.findUnique({ where: { id: courierId }, select: { pushToken: true } });
     if (!courier?.pushToken) return;
-    const result = await sendPush(courier.pushToken, title, body, data);
+    const result = await sendPush(courier.pushToken, title, body, data, options);
     if (result === "invalid_token") {
       await db.courier.updateMany({ where: { id: courierId, pushToken: courier.pushToken }, data: { pushToken: null, pushTokenAt: null } });
     }

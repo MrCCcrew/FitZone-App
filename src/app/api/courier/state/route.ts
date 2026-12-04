@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { COURIER_COOKIE, courierCookieOptions, createCourierToken, getCourierFromSession } from "@/lib/courier-session";
 import { orderPickups, sweepDispatch } from "@/lib/store-cycle/courier-dispatch";
 import { getCourierSettings, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
+import { currentCallFor } from "@/lib/courier-calls";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,7 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
   const cairoNow = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
   const todayFrom = new Date(now.getTime() - ((cairoNow.getHours() * 60 + cairoNow.getMinutes()) * 60 + cairoNow.getSeconds()) * 1000);
 
-  const [offer, mine, collected, today, settings] = await Promise.all([
+  const [offer, mine, collected, today, settings, call] = await Promise.all([
     db.courierOffer.findFirst({
       where: { courierId: me.id, status: "offered", expiresAt: { gt: now } },
       orderBy: { offeredAt: "asc" },
@@ -70,6 +71,7 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
       select: { courierShippingCost: true },
     }),
     getCourierSettings(),
+    currentCallFor(me.id).catch(() => null),
   ]);
 
   const cashInHand = round2(collected.reduce((s, o) => s + Number(o.codCollectedAmount ?? 0), 0));
@@ -117,6 +119,7 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
         nationalIdEnd: me.nationalIdNumber ? me.nationalIdNumber.slice(-4) : null,
       },
       office: { phone: settings.adminPhone || null, feePerDelivery: settings.feePerDelivery },
+      call: call ? { id: call.id, status: call.status, from: call.adminName } : null,
       offer: offer
         ? { id: offer.id, distanceKm: offer.distanceKm, secondsLeft: Math.max(0, Math.round((offer.expiresAt.getTime() - now.getTime()) / 1000)), order: view(offer.order, false) }
         : null,

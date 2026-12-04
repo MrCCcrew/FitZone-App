@@ -3998,9 +3998,32 @@ model Courier {
 
   deliveryCompany DeliveryCompany @relation(fields: [deliveryCompanyId], references: [id], onDelete: Restrict)
   offers          CourierOffer[]
+  calls           CourierCall[]
 
   @@index([status])
   @@index([isOnline, lastSeenAt])
+}
+
+// A voice call from the office (admin page) to a courier's app, over WebRTC. The server only passes the two
+// connection descriptions back and forth; the voice itself goes phone-to-browser (relayed by TURN when needed).
+model CourierCall {
+  id          String    @id @default(cuid())
+  courierId   String
+  adminUserId String?
+  adminName   String?   @db.VarChar(120)
+  // ringing | active | ended | missed | declined
+  status      String    @default("ringing")
+  offerSdp    String    @db.MediumText
+  answerSdp   String?   @db.MediumText
+  endedBy     String?   @db.VarChar(20) // admin | courier | timeout
+  createdAt   DateTime  @default(now())
+  answeredAt  DateTime?
+  endedAt     DateTime?
+
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@index([courierId, status])
+  @@index([status, createdAt])
 }
 
 // An order offered to one courier for a short time; if he doesn't accept, the next nearest one gets it.

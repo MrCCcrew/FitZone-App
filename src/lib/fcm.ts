@@ -61,8 +61,16 @@ async function accessToken(sa: ServiceAccount): Promise<string | null> {
 
 export type PushResult = "sent" | "invalid_token" | "failed" | "not_configured";
 
-/** Loud notification on the courier's "orders" channel; `data` lets the app open the right screen. */
-export async function sendPush(deviceToken: string, title: string, body: string, data: Record<string, string> = {}): Promise<PushResult> {
+export type PushOptions = { channelId?: "orders" | "calls"; ttlSeconds?: number };
+
+/** Loud notification on the courier's "orders" channel (or "calls"); `data` lets the app open the right screen. */
+export async function sendPush(
+  deviceToken: string,
+  title: string,
+  body: string,
+  data: Record<string, string> = {},
+  options: PushOptions = {},
+): Promise<PushResult> {
   const sa = await loadAccount();
   if (!sa) return "not_configured";
   try {
@@ -78,8 +86,8 @@ export async function sendPush(deviceToken: string, title: string, body: string,
           data,
           android: {
             priority: "HIGH",
-            ttl: "60s",
-            notification: { channel_id: "orders", sound: "default", default_vibrate_timings: true, notification_priority: "PRIORITY_MAX" },
+            ttl: `${options.ttlSeconds ?? 60}s`,
+            notification: { channel_id: options.channelId ?? "orders", sound: "default", default_vibrate_timings: true, notification_priority: "PRIORITY_MAX" },
           },
         },
       }),

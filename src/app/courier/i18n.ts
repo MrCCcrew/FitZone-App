@@ -148,6 +148,21 @@ const AR = {
   status_refunded: "مرتجع",
   status_failed: "ماتسلّمش",
   status_rejected: "اترفض",
+  // calls
+  incomingCall: "مكالمة من الإدارة",
+  callFrom: "{name} بيتصل بيك",
+  answer: "رد",
+  reject: "رفض",
+  callConnecting: "بيوصّل الصوت...",
+  callActive: "في مكالمة مع الإدارة",
+  callEnded: "المكالمة خلصت",
+  callFailed: "المكالمة اتقطعت. لو محتاج تكلّم الإدارة استخدم زرار «اتصل بالإدارة».",
+  micDenied: "لازم تسمح للتطبيق يستخدم المايك عشان ترد على المكالمة.",
+  mute: "كتم",
+  unmute: "إلغاء الكتم",
+  hangUp: "إنهاء",
+  callsChannelName: "مكالمات الإدارة",
+  callsChannelDesc: "بيرن لما الإدارة تتصل بيك من الموقع",
 };
 
 type Dict = Record<keyof typeof AR, string>;
@@ -286,6 +301,20 @@ const EN: Dict = {
   status_refunded: "Returned",
   status_failed: "Not delivered",
   status_rejected: "Rejected",
+  incomingCall: "Call from the office",
+  callFrom: "{name} is calling you",
+  answer: "Answer",
+  reject: "Decline",
+  callConnecting: "Connecting audio...",
+  callActive: "On a call with the office",
+  callEnded: "Call ended",
+  callFailed: "The call dropped. If you need the office, use the \"Call the office\" button.",
+  micDenied: "Allow the app to use the microphone to answer calls.",
+  mute: "Mute",
+  unmute: "Unmute",
+  hangUp: "Hang up",
+  callsChannelName: "Office calls",
+  callsChannelDesc: "Rings when the office calls you from the website",
 };
 
 export type TKey = keyof typeof AR;

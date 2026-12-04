@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, MessageCircle, Phone, Printer } from "lucide-react";
+import CourierCallButton from "./CourierCallButton";
 
 /**
  * Cash on delivery with our own couriers (phase 1):
@@ -396,6 +397,7 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
             </span>
           );
         })}
+        {c.status === "active" ? <CourierCallButton courierId={c.id} name={c.name} /> : null}
         <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => printDeclaration(c, settings)}><Printer size={15} /> طباعة الإقرار</button>
         <button type="button" disabled={busy} className={`${btn} bg-gray-800 text-gray-400`} onClick={() => { if (confirm("تسجيل خروجه من التطبيق على كل الموبايلات؟")) void run({ signOut: true }); }}>خروج من التطبيق</button>
         {c.photoUrl ? (

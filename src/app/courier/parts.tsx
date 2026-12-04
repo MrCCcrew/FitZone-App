@@ -29,6 +29,7 @@ export type State = {
     phone?: string; photoUrl?: string | null; vehicle?: string | null; since?: string; nationalIdEnd?: string | null;
   };
   office?: { phone: string | null; feePerDelivery: number };
+  call?: { id: string; status: string; from: string | null } | null;
   offer: { id: string; distanceKm: number | null; secondsLeft: number; order: CourierOrder } | null;
   orders: CourierOrder[];
   wallet: { cashInHand: number; feesOnCash: number; toHandOver: number; deliveredToday: number; earnedToday: number };

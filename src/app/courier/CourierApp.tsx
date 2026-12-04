@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { makeT, setLang, useLang, type Lang } from "./i18n";
+import CallLayer from "./call";
 import { Avatar, BottomNav, HomeTab, Login, OrdersTab, ProfileTab, WalletTab, call, type State, type Tab } from "./parts";
 
 /**
@@ -153,6 +154,7 @@ export default function CourierApp() {
     void (async () => {
       try {
         await push.createChannel({ id: "orders", name: tRef.current("channelName"), description: tRef.current("channelDesc"), importance: 5, visibility: 1, vibration: true, lights: true });
+        await settle(() => push.createChannel({ id: "calls", name: tRef.current("callsChannelName"), description: tRef.current("callsChannelDesc"), importance: 5, visibility: 1, vibration: true, lights: true })).catch(() => null);
         const perm = await push.requestPermissions();
         if (perm.receive !== "granted") {
           setPushWarning(tRef.current("pushOff"));
@@ -337,6 +339,7 @@ export default function CourierApp() {
         {tab === "profile" ? <ProfileTab lang={lang} state={state} onLang={chooseLang} onLogout={() => void logout()} onChanged={() => void sync()} /> : null}
       </div>
       <BottomNav tab={tab} setTab={setTab} lang={lang} badge={badge} />
+      <CallLayer lang={lang} call={state.call ?? null} onChange={() => void sync()} />
     </main>
   );
 }
