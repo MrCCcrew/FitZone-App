@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
+import { compressImageUpload } from "@/lib/compress-upload";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getMissingR2Env, getR2Client, R2_BUCKET, R2_PUBLIC_CACHE_CONTROL, R2_PUBLIC_URL } from "@/lib/r2";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -53,14 +54,14 @@ export async function POST(req: Request) {
     }
 
     const ext = file.type === "image/jpeg" ? ".jpg" : file.type === "image/png" ? ".png" : ".webp";
-    const key = `avatars/${user.id}-${Date.now()}-${randomUUID()}${ext}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const stored = await compressImageUpload(Buffer.from(await file.arrayBuffer()), file.type, ext, 512);
+    const key = `avatars/${user.id}-${Date.now()}-${randomUUID()}${stored.extension}`;
 
     await getR2Client().send(new PutObjectCommand({
       Bucket: R2_BUCKET,
       Key: key,
-      Body: buffer,
-      ContentType: file.type,
+      Body: stored.buffer,
+      ContentType: stored.contentType,
       CacheControl: R2_PUBLIC_CACHE_CONTROL,
     }));
 

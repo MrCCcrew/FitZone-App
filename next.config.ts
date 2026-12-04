@@ -49,8 +49,12 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
-    formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 86400,
+    // WebP only: AVIF encoding is too heavy for the shared VPS.
+    formats: ["image/webp"],
+    // Uploaded files get unique names and never change, so a resized copy can be kept for 30 days.
+    minimumCacheTTL: 2592000,
+    // Cap the resized-image cache on disk (bytes).
+    maximumDiskCacheSize: 512 * 1024 * 1024,
   },
   async headers() {
     return [

@@ -36,6 +36,7 @@ import { formatTime12Hour } from "@/lib/time-format";
 import { cairoCalendarDateKey, scheduleSlotInstant } from "@/lib/fitzone-time";
 import AccountOfferBoxPurchases from "@/components/AccountOfferBoxPurchases";
 import { resolveBookingPolicy } from "@/lib/booking/booking-policy";
+import { optimizedImageUrl } from "@/lib/optimized-image";
 
 const FitZoneTour = dynamic(
   () => import("@/components/onboarding/FitZoneTour"),
@@ -1505,7 +1506,7 @@ const SmartImage = ({
     {/* Blurred backdrop — only needed when fixed height */}
     {!natural && (
       <img
-        src={src}
+        src={optimizedImageUrl(src, 256)}
         alt=""
         aria-hidden
         loading="lazy"
@@ -1523,7 +1524,7 @@ const SmartImage = ({
     )}
     {/* Main image */}
     <img
-      src={src}
+      src={optimizedImageUrl(src, 828)}
       alt={alt}
       loading="lazy"
       style={{
@@ -3535,7 +3536,7 @@ const AboutVideoHero = ({ about, navigate }: { about: AboutContent; navigate: (p
 
   return (
     <section ref={boxRef} className={`fz-vhero${ready || !showVideo ? " is-ready" : ""}`} aria-label={t("فيديو النادي", "Club video")}>
-      {about.heroPosterUrl ? <img className="fz-vhero-media" src={about.heroPosterUrl} alt="" aria-hidden="true" /> : null}
+      {about.heroPosterUrl ? <img className="fz-vhero-media" src={optimizedImageUrl(about.heroPosterUrl, 1200)} alt="" aria-hidden="true" /> : null}
       {showVideo ? (
         <video
           key={src}
@@ -4385,7 +4386,7 @@ function FZPlanCard(props: FZPlanCardProps) {
     >
       <div className="fz-pcard-media">
         {props.image ? (
-          <img src={props.image} alt={props.imageAlt} loading="lazy" />
+          <img src={optimizedImageUrl(props.image, 640)} alt={props.imageAlt} loading="lazy" />
         ) : (
           <div className="fz-pcard-fallback">
             <span aria-hidden="true">{props.fallbackIcon}</span>
@@ -6808,7 +6809,7 @@ const HomePage = ({
       return;
     preloadedHeroUrlsRef.current.add(nextUrl);
     const image = new Image();
-    image.src = nextUrl;
+    image.src = optimizedImageUrl(nextUrl, 1080);
   }, [heroContent.slides, heroSlideIndex]);
   const animatedTodayClasses = useMemo(() => todayClasses, [todayClasses]);
   useEffect(() => {
@@ -7168,7 +7169,7 @@ const HomePage = ({
                               }}
                             >
                               <img
-                                src={slide}
+                                src={optimizedImageUrl(slide, 1080)}
                                 alt={`hero-slide-${index + 1}`}
                                 style={{
                                   width: "100%",
@@ -7414,7 +7415,7 @@ const HomePage = ({
                     >
                       <div className="fz-offer-card-media" style={{ background: tone.chip }}>
                         {offer.image ? (
-                          <img src={offer.image} alt={offer.title} loading="lazy" />
+                          <img src={optimizedImageUrl(offer.image, 640)} alt={offer.title} loading="lazy" />
                         ) : (
                           <span aria-hidden="true">{isSpecial ? "⏳" : "🎁"}</span>
                         )}
@@ -8005,7 +8006,7 @@ const HomePage = ({
                         <div className="fz-today-photo">
                           {s.trainerImage ? (
                             <img
-                              src={s.trainerImage}
+                              src={optimizedImageUrl(s.trainerImage, 640)}
                               alt={s.trainer || t("المدربة", "Trainer")}
                               loading="lazy"
                             />
@@ -8266,7 +8267,7 @@ const HomePage = ({
                           }}
                           aria-label={p.name}
                         >
-                          <img src={p.images![0]} alt={p.name} decoding="async" />
+                          <img src={optimizedImageUrl(p.images![0], 640)} alt={p.name} decoding="async" />
                           {i === 0 && <span className="fz-shop-collage-new">{t("جديد", "New")}</span>}
                         </button>
                       );
@@ -8659,7 +8660,7 @@ const HomePage = ({
             <div className="fz-nutri">
               <div className="fz-nutri-photo">
                 {nutritionist.image ? (
-                  <img src={nutritionist.image} alt={nutritionist.name} />
+                  <img src={optimizedImageUrl(nutritionist.image, 828)} alt={nutritionist.name} />
                 ) : (
                   <span aria-hidden="true">🥗</span>
                 )}
@@ -8787,7 +8788,7 @@ const HomePage = ({
                 >
                   {trainer.image ? (
                     <img
-                      src={trainer.image}
+                      src={optimizedImageUrl(trainer.image, 640)}
                       alt={trainer.name}
                       loading="lazy"
                       style={{
@@ -9072,7 +9073,7 @@ const HomePage = ({
             >
               {trainerDetailModal.image ? (
                 <img
-                  src={trainerDetailModal.image}
+                  src={optimizedImageUrl(trainerDetailModal.image, 828)}
                   alt={trainerDetailModal.name}
                   style={{
                     width: "100%",
@@ -16138,7 +16139,7 @@ const MembershipsPage = ({
                         <div style={{ marginBottom: 12 }}>
                           {goal.image ? (
                             <img
-                              src={goal.image}
+                              src={optimizedImageUrl(goal.image, 640)}
                               alt=""
                               loading="lazy"
                               style={{
@@ -18512,7 +18513,7 @@ ${friendInviteUrl(link.token)}`,
                 </div>
                 <div className="fz-offers-hero-media">
                   {heroOffer.image ? (
-                    <img src={heroOffer.image} alt={heroOffer.title} />
+                    <img src={optimizedImageUrl(heroOffer.image, 828)} alt={heroOffer.title} />
                   ) : (
                     <span aria-hidden="true">{heroOffer.type === "special" ? "⏳" : "🎁"}</span>
                   )}
@@ -19912,7 +19913,7 @@ const SchedulePage = () => {
                               {e.trainer ? (
                                 <span className="fz-sch-coach">
                                   {e.trainerImage ? (
-                                    <img src={e.trainerImage} alt="" loading="lazy" />
+                                    <img src={optimizedImageUrl(e.trainerImage, 128)} alt="" loading="lazy" />
                                   ) : (
                                     <i style={{ background: tone.soft }}>{e.trainer.trim().charAt(0)}</i>
                                   )}
@@ -20153,7 +20154,7 @@ const ProductVisual = ({
   if (firstImage) {
     return (
       <img
-        src={firstImage}
+        src={optimizedImageUrl(firstImage, 640)}
         alt={product.name}
         style={{
           width: "100%",
@@ -20911,7 +20912,7 @@ const ShopPage = ({
                       }}
                     >
                       <span className="fz-newdrop-img">
-                        <img src={p.images![0]} alt={p.name} loading="lazy" />
+                        <img src={optimizedImageUrl(p.images![0], 640)} alt={p.name} loading="lazy" />
                         <i className="fz-newdrop-badge">
                           {off > 0 ? t(`خصم ${off}%`, `${off}% off`) : t("جديد", "New")}
                         </i>
@@ -21728,7 +21729,7 @@ const ProductDetailPage = ({
             >
               {product.images && product.images.length > 0 ? (
                 <img
-                  src={product.images[selectedImage]}
+                  src={optimizedImageUrl(product.images[selectedImage], 1080)}
                   alt={product.name}
                   style={{
                     width: "100%",
@@ -21799,7 +21800,7 @@ const ProductDetailPage = ({
                 >
                   {product.images && product.images.length > 0 ? (
                     <img
-                      src={String(item)}
+                      src={optimizedImageUrl(String(item), 256)}
                       alt={`${product.name}-${i + 1}`}
                       style={{
                         width: "100%",
@@ -26441,7 +26442,7 @@ const TrainersPage = ({
                 >
                   {tr.image ? (
                     <img
-                      src={tr.image}
+                      src={optimizedImageUrl(tr.image, 640)}
                       alt={tr.name}
                       loading="lazy"
                       style={{
@@ -26698,7 +26699,7 @@ const TrainersPage = ({
             >
               {trainerDetailModal.image ? (
                 <img
-                  src={trainerDetailModal.image}
+                  src={optimizedImageUrl(trainerDetailModal.image, 828)}
                   alt={trainerDetailModal.name}
                   style={{
                     width: "100%",
@@ -27100,7 +27101,7 @@ const PartnersPage = ({
                 const deal = formatDiscount(p);
                 return (
                   <span key={`${p.id}-${i}`} className="fz-ptn-marq-item" aria-hidden={i >= base.length}>
-                    <i>{p.logoUrl ? <img src={p.logoUrl} alt="" loading="lazy" /> : name.charAt(0)}</i>
+                    <i>{p.logoUrl ? <img src={optimizedImageUrl(p.logoUrl, 256)} alt="" loading="lazy" /> : name.charAt(0)}</i>
                     {name}
                     {deal ? <em>{deal}</em> : null}
                     <b aria-hidden="true">✦</b>
@@ -27166,7 +27167,7 @@ const PartnersPage = ({
                       {catLabel ? <span className="fz-ptn-cat">{catLabel}</span> : null}
                       <div className="fz-ptn-logo">
                         {partner.logoUrl ? (
-                          <img src={partner.logoUrl} alt={displayName} loading="lazy" />
+                          <img src={optimizedImageUrl(partner.logoUrl, 256)} alt={displayName} loading="lazy" />
                         ) : (
                           <span>{displayName.charAt(0)}</span>
                         )}
@@ -27336,7 +27337,7 @@ const BlogPage = () => {
     if (posterUrl) {
       return (
         <img
-          src={posterUrl}
+          src={optimizedImageUrl(posterUrl, 1200)}
           alt={post.title}
           style={{
             width: "100%",
@@ -27357,7 +27358,7 @@ const BlogPage = () => {
     // Header shows coverImage only — video plays in content below
     const headerMedia = a.coverImage ? (
       <img
-        src={a.coverImage}
+        src={optimizedImageUrl(a.coverImage, 828)}
         alt={a.title}
         style={{ width: "100%", height: 300, objectFit: "cover" }}
       />

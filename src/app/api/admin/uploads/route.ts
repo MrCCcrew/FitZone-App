@@ -3,6 +3,7 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getAdminSession } from "@/lib/admin-session";
+import { compressImageUpload } from "@/lib/compress-upload";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   getMissingR2Env,
@@ -218,22 +219,24 @@ if (folder === "popup") {
       );
     }
 
-    const fileName = `${Date.now()}-${randomUUID()}${extension}`;
-    const key = `${folder}/${fileName}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (!contentMatchesType(buffer, file.type)) {
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    if (!contentMatchesType(rawBuffer, file.type)) {
       return NextResponse.json(
         { error: "محتوى الملف لا يطابق نوعه. ارفع صورة أو فيديو حقيقي." },
         { status: 400 },
       );
     }
+    // Photos are stored as a WebP of at most 1920px, so pages stay light.
+    const stored = await compressImageUpload(rawBuffer, file.type, extension);
+    const fileName = `${Date.now()}-${randomUUID()}${stored.extension}`;
+    const key = `${folder}/${fileName}`;
 
     await getR2Client().send(
       new PutObjectCommand({
         Bucket: R2_BUCKET,
         Key: key,
-        Body: buffer,
-        ContentType: file.type,
+        Body: stored.buffer,
+        ContentType: stored.contentType,
         CacheControl: R2_PUBLIC_CACHE_CONTROL,
       }),
     );

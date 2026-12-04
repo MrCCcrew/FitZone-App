@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from "@/lib/optimized-image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SeoShell, JsonLd } from "@/components/seo/SeoShell";
@@ -67,14 +68,14 @@ export default async function ProductPage({ params }: Props) {
           <div className="aspect-square overflow-hidden rounded-[28px] border border-[#F5D0E0] bg-white">
             {p.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+              <img src={optimizedImageUrl(p.image, 1080)} alt={p.name} className="h-full w-full object-cover" />
             )}
           </div>
           {p.images.length > 1 && (
             <div className="grid grid-cols-4 gap-2">
               {p.images.slice(1, 5).map((src) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={src} src={src} alt={p.name} loading="lazy" className="aspect-square rounded-2xl border border-[#F5D0E0] object-cover" />
+                <img key={src} src={optimizedImageUrl(src, 384)} alt={p.name} loading="lazy" className="aspect-square rounded-2xl border border-[#F5D0E0] object-cover" />
               ))}
             </div>
           )}

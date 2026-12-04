@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from "@/lib/optimized-image";
 import type { Metadata } from "next";
 import { SeoShell, PageHero } from "@/components/seo/SeoShell";
 import { getSeoClasses, SITE } from "@/lib/seo-catalog";
@@ -37,7 +38,7 @@ export default async function ClassesPage() {
                 <article key={c.id} className="overflow-hidden rounded-3xl border border-[#F5D0E0] bg-white shadow-sm">
                   {c.image && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.image} alt={c.name} loading="lazy" className="h-40 w-full object-cover" />
+                    <img src={optimizedImageUrl(c.image, 640)} alt={c.name} loading="lazy" className="h-40 w-full object-cover" />
                   )}
                   <div className="p-5">
                     <h3 className="text-lg font-black">{c.name}</h3>

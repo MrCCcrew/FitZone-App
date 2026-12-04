@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from "@/lib/optimized-image";
 import type { Metadata } from "next";
 import { SeoShell, PageHero, JsonLd } from "@/components/seo/SeoShell";
 import { getSeoProducts, money, SITE } from "@/lib/seo-catalog";
@@ -37,7 +38,7 @@ export default async function ShopPage() {
                   <div className="aspect-square bg-[#FFF0F6]">
                     {p.image && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.image} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
+                      <img src={optimizedImageUrl(p.image, 640)} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
                     )}
                   </div>
                   <div className="p-3">

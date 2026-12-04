@@ -1,3 +1,4 @@
+import { optimizedImageUrl } from "@/lib/optimized-image";
 import type { Metadata } from "next";
 import { SeoShell, PageHero } from "@/components/seo/SeoShell";
 import { getSeoTrainers, SITE } from "@/lib/seo-catalog";
@@ -21,7 +22,7 @@ export default async function TrainersPage() {
           <article key={t.id} className="flex gap-4 rounded-3xl border border-[#F5D0E0] bg-white p-5 shadow-sm">
             {t.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={t.image} alt={t.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+              <img src={optimizedImageUrl(t.image, 256)} alt={t.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
             ) : (
               <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[#FFE1EE] text-3xl">💪</span>
             )}

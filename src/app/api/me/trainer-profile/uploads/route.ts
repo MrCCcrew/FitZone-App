@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import path from "path";
 import { NextResponse } from "next/server";
+import { compressImageUpload } from "@/lib/compress-upload";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
@@ -57,15 +58,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "امتداد الملف غير صالح." }, { status: 400 });
   }
 
-  const key = `trainers/${linkedTrainer.id}/${Date.now()}-${randomUUID()}${extension}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const stored = await compressImageUpload(Buffer.from(await file.arrayBuffer()), file.type, extension);
+  const key = `trainers/${linkedTrainer.id}/${Date.now()}-${randomUUID()}${stored.extension}`;
 
   await getR2Client().send(
     new PutObjectCommand({
       Bucket: R2_BUCKET,
       Key: key,
-      Body: buffer,
-      ContentType: file.type,
+      Body: stored.buffer,
+      ContentType: stored.contentType,
       CacheControl: R2_PUBLIC_CACHE_CONTROL,
     }),
   );
