@@ -26,6 +26,11 @@ function fmtOrder(o: {
   deliveryCompanyId: string | null; trackingNumber: string | null;
   inventoryDeducted: boolean; cancelledAt: Date | null; deliveredAt: Date | null;
   createdAt: Date; updatedAt: Date;
+  isClubPickup: boolean; codStatus: string | null;
+  customerLat: number | null; customerLng: number | null;
+  staffConfirmedAt: Date | null; staffCallNote: string | null;
+  courierAssignedAt: Date | null; courierPickedUpAt: Date | null;
+  courierShippingCost: { toString(): string } | null;
   user: { id: string; name: string | null; email: string | null; phone: string | null } | null;
   items: {
     id: string; quantity: number; price: number; costPrice: number | null;
@@ -67,6 +72,15 @@ function fmtOrder(o: {
     deliveredAt: o.deliveredAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
+    isClubPickup: o.isClubPickup,
+    codStatus: o.codStatus,
+    customerLat: o.customerLat,
+    customerLng: o.customerLng,
+    staffConfirmedAt: o.staffConfirmedAt?.toISOString() ?? null,
+    staffCallNote: o.staffCallNote,
+    courierAssignedAt: o.courierAssignedAt?.toISOString() ?? null,
+    courierPickedUpAt: o.courierPickedUpAt?.toISOString() ?? null,
+    courierFee: o.courierShippingCost === null ? null : Number(o.courierShippingCost.toString()),
     customer: o.user,
     items: o.items.map((i) => ({
       id: i.id,
@@ -208,6 +222,7 @@ export async function PATCH(req: Request) {
     deliveryCompanyId?: string;
     adminNotes?: string;
     shippingFee?: number;
+    staffCallNote?: string;
   };
 
   if (!body.id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
@@ -314,6 +329,9 @@ export async function PATCH(req: Request) {
               inventoryDeducted: true,
               confirmedAt: saleCompletionTime,
               status: newStatus,
+              // A staff member confirmed this cash-on-delivery order with the customer.
+              ...(order.staffConfirmedAt ? {} : { staffConfirmedAt: saleCompletionTime, staffConfirmedByUserId: userId ?? null }),
+              ...(body.staffCallNote !== undefined ? { staffCallNote: String(body.staffCallNote ?? "").trim().slice(0, 2000) || null } : {}),
             },
           });
 
@@ -327,6 +345,13 @@ export async function PATCH(req: Request) {
             },
           });
         });
+
+        // Confirmed: now the shops that prepare the products get the order.
+        {
+          const { syncFulfillmentsWithOrderStatus, dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
+          await syncFulfillmentsWithOrderStatus(order.id, newStatus).catch((err) => console.error("[SUPPLIER_FULFILLMENT_SYNC]", err));
+          void dispatchAndRingSuppliers(order.id);
+        }
 
         // Atomic completion succeeded - return updated order
         const completedOrder = await db.order.findUnique({
@@ -397,6 +422,13 @@ export async function PATCH(req: Request) {
       updateData.cancelledAt = new Date(); // Immutable: set once at cancellation
     }
     if (newStatus === "delivered") updateData.deliveredAt = new Date();
+    // Cash on delivery: confirming the order means a staff member called the customer.
+    if (order.paymentMethod === "cod" && prevStatus === "pending" && ["confirmed", "preparing"].includes(newStatus) && !order.staffConfirmedAt) {
+      updateData.staffConfirmedAt = new Date();
+      updateData.staffConfirmedByUserId = userId ?? null;
+    }
+    // Our own courier left the shop with the order.
+    if (newStatus === "in_transit" && order.courierAssignedAt && !order.courierPickedUpAt) updateData.courierPickedUpAt = new Date();
     if ((newStatus === "shipped_to_courier" || newStatus === "in_transit") && !order.shippedAt) updateData.shippedAt = new Date();
     // Cash on delivery: once delivered, the cash is with the courier (or already at the club for pickup).
     if (order.paymentMethod === "cod") {
@@ -423,6 +455,7 @@ export async function PATCH(req: Request) {
   if (body.trackingNumber !== undefined) updateData.trackingNumber = body.trackingNumber || null;
   if (body.deliveryCompanyId !== undefined) updateData.deliveryCompanyId = body.deliveryCompanyId || null;
   if (body.adminNotes !== undefined) updateData.adminNotes = body.adminNotes || null;
+  if (body.staffCallNote !== undefined) updateData.staffCallNote = String(body.staffCallNote ?? "").trim().slice(0, 2000) || null;
   if (body.shippingFee !== undefined) {
     updateData.shippingFee = body.shippingFee;
     updateData.total = order.subtotal - order.discountTotal + body.shippingFee;

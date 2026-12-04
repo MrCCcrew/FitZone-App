@@ -50,7 +50,7 @@ export async function PATCH(req: Request) {
   if (!canShopMove(row.status, target)) {
     return NextResponse.json({ error: "مش ممكن تغيّر حالة الطلب ده دلوقتي" }, { status: 409 });
   }
-  if (target === "handed_over" && row.mode !== "ship_direct") {
+  if (target === "handed_over" && row.mode !== "ship_direct" && row.mode !== "courier_pickup") {
     return NextResponse.json({ error: "الطلب ده بيتسلّم للنادي، والنادي هو اللي بيسلّمه لشركة الشحن" }, { status: 409 });
   }
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";

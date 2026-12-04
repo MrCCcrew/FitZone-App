@@ -60,6 +60,7 @@ export async function dispatchSupplierFulfillments(orderId: string): Promise<str
     select: {
       id: true,
       status: true,
+      paymentMethod: true,
       items: {
         select: {
           id: true,
@@ -90,6 +91,8 @@ export async function dispatchSupplierFulfillments(orderId: string): Promise<str
     },
   });
   if (!order || order.status === "cancelled") return [];
+  // Cash on delivery: the shop only sees the order after a staff member confirmed it with the customer.
+  if (order.paymentMethod === "cod" && order.status === "pending") return [];
 
   const existing = new Set(order.supplierFulfillments.map((f: { supplierId: string }) => f.supplierId));
   type Item = (typeof order.items)[number];
@@ -132,7 +135,7 @@ export async function dispatchSupplierFulfillments(orderId: string): Promise<str
         data: {
           orderId: order.id,
           supplierId: supplier.id,
-          mode: supplier.fulfillmentMode === "ship_direct" ? "ship_direct" : "via_club",
+          mode: supplier.fulfillmentMode === "ship_direct" || supplier.fulfillmentMode === "courier_pickup" ? supplier.fulfillmentMode : "via_club",
           settlementMode: supplier.settlementMode === "commission" ? "commission" : "cost_price",
           salesTotal: round2(salesTotal),
           supplierTotal: round2(supplierTotal),

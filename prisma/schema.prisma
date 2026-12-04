@@ -1922,6 +1922,16 @@ model Order {
   courierShippingCost   Decimal?  @db.Decimal(18, 2)
   courierCodFee         Decimal?  @db.Decimal(18, 2)
   shippedAt             DateTime?
+  // Where the customer pinned her location at checkout (for the courier's map link)
+  customerLat           Float?
+  customerLng           Float?
+  // Cash on delivery: a staff member calls the customer before the order goes to the shop
+  staffConfirmedAt       DateTime?
+  staffConfirmedByUserId String?
+  staffCallNote          String?   @db.Text
+  // Our own couriers: when the order was handed to a courier and when he picked it up from the shop
+  courierAssignedAt     DateTime?
+  courierPickedUpAt     DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @default(now()) @updatedAt
 
@@ -3570,6 +3580,9 @@ model Supplier {
   // Store cycle: how the shop's orders reach the customer and how the shop is paid
   email                String?
   pickupAddress        String?  @db.Text
+  // Shop location on the map (couriers get a Google Maps link to it)
+  pickupLat            Float?
+  pickupLng            Float?
   fulfillmentMode      String   @default("via_club") // ship_direct | via_club
   settlementMode       String   @default("cost_price") // cost_price | commission
   portalEnabled        Boolean  @default(false)
@@ -3939,8 +3952,38 @@ model DeliveryCompany {
   zones       DeliveryZone[]
   orders      Order[]             @relation("OrderDeliveryCompany")
   remittances CourierRemittance[]
+  courier     Courier?
 
   @@index([isActive])
+}
+
+// ─── Our own couriers ─────────────────────────────────────────────────────────
+// Each courier is also a DeliveryCompany (type "internal_courier"), so order assignment,
+// cash-on-delivery follow-up and cash handovers (CourierRemittance) work exactly as for a courier company.
+model Courier {
+  id                        String    @id @default(cuid())
+  deliveryCompanyId         String    @unique
+  name                      String
+  phone                     String    @unique
+  nationalIdNumber          String?
+  address                   String?   @db.Text
+  vehicle                   String? // motorcycle | bicycle | car | on_foot
+  // Private storage keys of the ID card photos (never public URLs)
+  idFrontKey                String?
+  idBackKey                 String?
+  // pending (waiting for papers / signature) | active | suspended
+  status                    String    @default("pending")
+  declarationSignedAt       DateTime?
+  declarationSignedByUserId String?
+  // Most cash he may hold before handing it over; no new orders above it
+  cashLimit                 Decimal   @default(2000) @db.Decimal(18, 2)
+  notes                     String?   @db.Text
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  deliveryCompany DeliveryCompany @relation(fields: [deliveryCompanyId], references: [id], onDelete: Restrict)
+
+  @@index([status])
 }
 
 // ─── Delivery Zones (price per governorate) ───────────────────────────────────

@@ -23125,6 +23125,10 @@ const CartPage = ({
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [locating, setLocating] = useState(false);
+  // Exact spot from "use my location", sent with the order so the courier gets a map link.
+  const [customerCoords, setCustomerCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // Cash on delivery for a signed-in customer whose phone isn't verified yet: the server asks for a code.
+  const [codPhoneCheck, setCodPhoneCheck] = useState(false);
   const [orderMsg, setOrderMsg] = useState<{
     text: string;
     ok: boolean;
@@ -23433,6 +23437,7 @@ const CartPage = ({
     setOrderMsg(null);
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
+        setCustomerCoords({ lat: coords.latitude, lng: coords.longitude });
         const locationText =
           lang === "en"
             ? `Auto-detected location - Latitude: ${coords.latitude.toFixed(6)}, Longitude: ${coords.longitude.toFixed(6)}`
@@ -23589,6 +23594,8 @@ const CartPage = ({
           isClubPickup: selectedDelivery?.type === "pickup",
           walletDeduct: !guestCheckout && walletDiscount > 0 ? walletDiscount : undefined,
           pointsDeduct: !guestCheckout && pointsToDeduct > 0 ? pointsToDeduct : undefined,
+          customerLat: customerCoords?.lat,
+          customerLng: customerCoords?.lng,
         }),
       });
 
@@ -23602,6 +23609,17 @@ const CartPage = ({
       if (!res.ok) {
         if (res.status === 401 && !guestCheckout) {
           window.location.href = `/login?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          return;
+        }
+        if (data.error === "COD_PHONE_VERIFICATION_REQUIRED") {
+          setCodPhoneCheck(true);
+          setOrderMsg({
+            text: t(
+              "للدفع عند الاستلام لازم نتأكد من رقم الاستلام. ابعتي رمز التحقق تحت وأكديه، وبعدين اضغطي تأكيد الطلب تاني.",
+              "For cash on delivery we need to verify the delivery phone. Send the code below, verify it, then confirm the order again.",
+            ),
+            ok: false,
+          });
           return;
         }
         setOrderMsg({
@@ -24380,16 +24398,23 @@ const CartPage = ({
                   {t("طريقة الدفع", "Payment method")}
                 </h2>
                 <div className="card" style={{ padding: 20 }}>
-                  {guestCheckout && (
+                  {(guestCheckout || (codPhoneCheck && payMethod === "cod")) && (
                     <div className="card" style={{ padding: 18, marginBottom: 16 }}>
                       <h3 style={{ color: C.white, fontWeight: 800, marginBottom: 8 }}>
-                        {t("تأكيد رقم الهاتف للشراء بدون حساب", "Verify phone for guest checkout")}
+                        {guestCheckout
+                          ? t("تأكيد رقم الهاتف للشراء بدون حساب", "Verify phone for guest checkout")
+                          : t("تأكيد رقم الاستلام للدفع عند الاستلام", "Verify the delivery phone for cash on delivery")}
                       </h3>
                       <p style={{ color: C.gray, fontSize: 12, marginBottom: 12 }}>
-                        {t(
-                          "سيتم إرسال الرمز إلى رقم الهاتف الموجود في بيانات الاستلام. الشراء متاح بالدفع عند الاستلام فقط.",
-                          "The verification code is sent to the delivery contact phone. Guest checkout supports cash on delivery only."
-                        )}
+                        {guestCheckout
+                          ? t(
+                              "سيتم إرسال الرمز إلى رقم الهاتف الموجود في بيانات الاستلام. الشراء متاح بالدفع عند الاستلام فقط.",
+                              "The verification code is sent to the delivery contact phone. Guest checkout supports cash on delivery only."
+                            )
+                          : t(
+                              "هنبعت الرمز لرقم الهاتف اللي في بيانات الاستلام.",
+                              "The code is sent to the delivery contact phone."
+                            )}
                       </p>
                       <p style={{ color: C.grayLight, fontSize: 13, marginBottom: 10 }}>
                         {address.phone || t("أدخلي الهاتف في خطوة العنوان", "Enter your phone in the address step")}

@@ -1,3 +1,4 @@
+import { parseMapSpot } from "@/lib/store-cycle/couriers";
 import { NextResponse } from "next/server";
 import bcryptjs from "bcryptjs";
 import { db } from "@/lib/db";
@@ -22,6 +23,8 @@ export async function GET() {
       email: true,
       isActive: true,
       pickupAddress: true,
+      pickupLat: true,
+      pickupLng: true,
       fulfillmentMode: true,
       settlementMode: true,
       commissionRate: true,
@@ -69,7 +72,7 @@ export async function PATCH(req: Request) {
   const id = typeof body?.id === "string" ? body.id : "";
   if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
   const data: Record<string, unknown> = {};
-  if (body?.fulfillmentMode === "ship_direct" || body?.fulfillmentMode === "via_club") data.fulfillmentMode = body.fulfillmentMode;
+  if (body?.fulfillmentMode === "ship_direct" || body?.fulfillmentMode === "via_club" || body?.fulfillmentMode === "courier_pickup") data.fulfillmentMode = body.fulfillmentMode;
   if (body?.settlementMode === "cost_price" || body?.settlementMode === "commission") data.settlementMode = body.settlementMode;
   if (body?.commissionType === "percentage" || body?.commissionType === "fixed") data.commissionType = body.commissionType;
   if (body?.commissionRate !== undefined) {
@@ -82,6 +85,18 @@ export async function PATCH(req: Request) {
   }
   if (typeof body?.email === "string") data.email = body.email.trim().slice(0, 190) || null;
   if (typeof body?.pickupAddress === "string") data.pickupAddress = body.pickupAddress.trim().slice(0, 1000) || null;
+  // Shop location for our couriers: a Google Maps link or "lat,lng"; empty clears it.
+  if (typeof body?.pickupLocation === "string") {
+    if (!body.pickupLocation.trim()) {
+      data.pickupLat = null;
+      data.pickupLng = null;
+    } else {
+      const spot = parseMapSpot(body.pickupLocation);
+      if (!spot) return NextResponse.json({ error: "مش قادر أقرا المكان. انسخ لينك Google Maps للمحل (اللي فيه الإحداثيات) أو اكتب lat,lng." }, { status: 400 });
+      data.pickupLat = spot.lat;
+      data.pickupLng = spot.lng;
+    }
+  }
   const current = await db.supplier.findFirst({ where: { id, deletedAt: null }, select: { id: true, settlementMode: true, commissionRate: true, commissionType: true } });
   if (!current) return NextResponse.json({ error: "المحل مش موجود" }, { status: 404 });
   if (data.settlementMode === "commission") {

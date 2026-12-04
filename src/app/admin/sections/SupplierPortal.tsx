@@ -240,7 +240,7 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
                 <div className="flex flex-wrap items-center gap-2">
                   <b className="font-mono text-white">{order.orderNumber}</b>
                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS[order.status]?.cls ?? "bg-white/10 text-gray-200"}`}>{STATUS[order.status]?.label ?? order.status}</span>
-                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-gray-300">{order.mode === "ship_direct" ? "إنت بتشحنه للعميلة" : "بيتسلّم للنادي"}</span>
+                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-gray-300">{order.mode === "ship_direct" ? "إنت بتشحنه للعميلة" : order.mode === "courier_pickup" ? "مندوب FitZone هيستلمه منك" : "بيتسلّم للنادي"}</span>
                 </div>
                 <div className="mt-1 text-xs text-gray-500">{when(order.createdAt)}</div>
               </div>
@@ -289,7 +289,10 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
               {order.status === "ready" && order.mode === "ship_direct" ? (
                 <button type="button" disabled={busy === order.id} onClick={() => void act(order, "handed_over")} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-50"><Truck size={16} /> سلّمته لشركة الشحن</button>
               ) : null}
-              {order.status === "ready" && order.mode !== "ship_direct" ? <div className="text-xs text-gray-400">النادي هيستلمه منك.</div> : null}
+              {order.status === "ready" && order.mode === "courier_pickup" ? (
+                <button type="button" disabled={busy === order.id} onClick={() => void act(order, "handed_over")} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-50"><Truck size={16} /> سلّمته لمندوب FitZone</button>
+              ) : null}
+              {order.status === "ready" && order.mode === "via_club" ? <div className="text-xs text-gray-400">النادي هيستلمه منك.</div> : null}
             </div>
           </article>
         ))
@@ -543,7 +546,7 @@ export default function SupplierPortal() {
           <div className="flex items-center gap-2 text-xs text-pink-200"><Store size={14} /> بوابة المحل</div>
           <h1 className="mt-1 text-2xl font-black text-white">{me.supplier.name}</h1>
           <p className="mt-1 text-xs text-gray-300">
-            {me.supplier.fulfillmentMode === "ship_direct" ? "بتجهّز الطلب وتسلّمه لشركة الشحن بنفسك" : "بتجهّز الطلب والنادي بيستلمه منك"} ·{" "}
+            {me.supplier.fulfillmentMode === "ship_direct" ? "بتجهّز الطلب وتسلّمه لشركة الشحن بنفسك" : me.supplier.fulfillmentMode === "courier_pickup" ? "بتجهّز الطلب ومندوب FitZone بيستلمه منك" : "بتجهّز الطلب والنادي بيستلمه منك"} ·{" "}
             {me.supplier.settlementMode === "commission" ? "حسابك بالعمولة" : "حسابك بسعر التوريد"}
           </p>
         </div>

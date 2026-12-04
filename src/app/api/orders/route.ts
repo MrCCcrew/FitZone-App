@@ -162,6 +162,8 @@ export async function POST(req: Request) {
       recipientPhone?: string | null;
       walletDeduct?: number;
       pointsDeduct?: number;
+      customerLat?: number | null;
+      customerLng?: number | null;
     };
 
     const isGuest = !userId;
@@ -499,6 +501,36 @@ export async function POST(req: Request) {
         );
       }
     }
+
+    // Cash on delivery for a signed-in customer: the delivery phone must be verified too —
+    // either it is her own already-verified account phone, or she just confirmed it with a code.
+    if (!isGuest && paymentMethod === "cod" && total > 0) {
+      const account = await db.user.findUnique({
+        where: { id: userId! },
+        select: { phone: true, phoneVerifiedAt: true },
+      });
+      const accountPhone = normalizeGuestPhone(account?.phone ?? "");
+      const deliveryPhone = normalizeGuestPhone(body.recipientPhone ?? account?.phone ?? "");
+      const ownVerifiedPhone = Boolean(account?.phoneVerifiedAt) && accountPhone !== null && deliveryPhone === accountPhone;
+      if (!ownVerifiedPhone) {
+        const provenPhone = readGuestPhoneGrant(cookieStore.get(GUEST_OTP_COOKIE)?.value ?? null)?.phone;
+        if (!deliveryPhone || provenPhone !== deliveryPhone) {
+          return NextResponse.json(
+            { error: "COD_PHONE_VERIFICATION_REQUIRED" },
+            { status: 403 },
+          );
+        }
+      }
+    }
+
+    const customerLat = Number(body.customerLat);
+    const customerLng = Number(body.customerLng);
+    // Only a real spot in Egypt is kept (rough box around the country).
+    const customerSpot =
+      Number.isFinite(customerLat) && Number.isFinite(customerLng) &&
+      customerLat >= 21 && customerLat <= 32 && customerLng >= 24 && customerLng <= 37
+        ? { customerLat: Math.round(customerLat * 1e6) / 1e6, customerLng: Math.round(customerLng * 1e6) / 1e6 }
+        : {};
         // ── Phase 2C: Atomic order creation + inventory reservation ────────
     const order = await db.$transaction(async (tx) => {
       // 1. Create order + items
@@ -519,6 +551,7 @@ export async function POST(req: Request) {
           isClubPickup,
           recipientName: body.recipientName?.trim() || null,
           recipientPhone: body.recipientPhone?.trim() || null,
+          ...customerSpot,
           items: {
             create: items.map((item) => {
               const product = products.find((entry) => entry.id === item.productId)!;
@@ -745,12 +778,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: message }, { status: 502 });
       }
     } else if (total > 0 && paymentMethod === "cod") {
-      // COD: Reserve inventory only, do NOT set confirmedAt yet
-      // confirmedAt must be set only at actual stock conversion event (future workflow)
-      await db.order.update({
-        where: { id: order.id },
-        data: { status: "confirmed" }
-      });
+      // COD: the order stays "pending" (awaiting a staff call) with its stock reserved.
+      // A staff member confirms it from the admin; only then does it reach the shop.
     } else if (total <= 0) {
       // Zero-total: Reserve inventory only, do NOT set confirmedAt yet
       // confirmedAt must be set only at actual stock conversion event (if applicable)
@@ -760,12 +789,12 @@ export async function POST(req: Request) {
       });
     }
 
-    // Shops that prepare their own products get the order now (cash on delivery and free orders);
-    // online orders reach them once the payment is confirmed.
-    if (total <= 0 || paymentMethod === "cod") {
-      if (paymentMethod === "cod" && total > 0) {
-        await db.order.update({ where: { id: order.id }, data: { codStatus: "pending" } }).catch(() => null);
-      }
+    // Free orders reach the shops now; online orders once the payment is confirmed;
+    // cash-on-delivery orders once a staff member has confirmed them with the customer.
+    if (paymentMethod === "cod" && total > 0) {
+      await db.order.update({ where: { id: order.id }, data: { codStatus: "pending" } }).catch(() => null);
+    }
+    if (total <= 0) {
       void (async () => {
         const { dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
         await dispatchAndRingSuppliers(order.id);
@@ -841,7 +870,9 @@ export async function POST(req: Request) {
       total: order.total,
       checkoutUrl,
       transactionId,
-      message: "تم حفظ طلبك بنجاح.",
+      message: paymentMethod === "cod" && total > 0
+        ? "تم تسجيل طلبك بنجاح. هنكلمك قريب نأكد معاكي الطلب قبل ما نجهّزه."
+        : "تم حفظ طلبك بنجاح.",
     });
   } catch (error) {
     console.error("[ORDERS_POST]", error);

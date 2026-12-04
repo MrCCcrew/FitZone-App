@@ -13,7 +13,11 @@ import {
   RotateCcw,
   Store,
   Truck,
+  PhoneCall,
+  Bike,
+  IdCard,
 } from "lucide-react";
+import { CodConfirmations, CourierDispatch, Couriers } from "./StoreCouriers";
 
 /**
  * Store operations: the whole store cycle in one place —
@@ -112,7 +116,7 @@ function ShopOrders() {
               <b className="font-mono text-white">{f.orderNumber}</b>
               <span className="text-sm text-gray-300">{f.supplier.name}</span>
               <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${F_STATUS[f.status]?.cls}`}>{F_STATUS[f.status]?.label ?? f.status}</span>
-              <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-300">{f.mode === "ship_direct" ? "المحل بيشحن" : "عن طريق النادي"}</span>
+              <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-300">{f.mode === "ship_direct" ? "المحل بيشحن" : f.mode === "courier_pickup" ? "مندوبنا يستلم من المحل" : "عن طريق النادي"}</span>
               {f.status === "new" && minutes(f.createdAt) > 30 ? <span className="rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200">متأخر {minutes(f.createdAt)} دقيقة</span> : null}
             </div>
             <div className="text-sm text-gray-300">بيع {money(f.salesTotal)} · للمحل <b className="text-emerald-300">{money(f.supplierTotal)}</b></div>
@@ -143,6 +147,8 @@ type Shop = {
   email: string | null;
   isActive: boolean;
   pickupAddress: string | null;
+  pickupLat?: number | null;
+  pickupLng?: number | null;
   fulfillmentMode: string;
   settlementMode: string;
   commissionRate: number | null;
@@ -206,6 +212,24 @@ function ShopSettlement({ shop, save }: { shop: Shop; save: (id: string, body: R
   );
 }
 
+/** Shop address + map spot, so our courier gets a Google Maps link straight to the shop. */
+function ShopLocation({ shop, save }: { shop: Shop; save: (id: string, body: Record<string, unknown>) => Promise<void> }) {
+  const [address, setAddress] = useState(shop.pickupAddress ?? "");
+  const [spot, setSpot] = useState(shop.pickupLat != null && shop.pickupLng != null ? `${shop.pickupLat},${shop.pickupLng}` : "");
+  const pinned = shop.pickupLat != null && shop.pickupLng != null;
+  return (
+    <div className="space-y-1 text-xs text-gray-400 md:col-span-3">
+      <div>مكان المحل (للمندوب)</div>
+      <div className="flex flex-wrap gap-2">
+        <input className={input + " min-w-[220px] flex-1"} placeholder="العنوان بالتفصيل" value={address} onChange={(e) => setAddress(e.target.value)} />
+        <input className={input + " min-w-[220px] flex-1"} dir="ltr" placeholder="لينك Google Maps أو lat,lng" value={spot} onChange={(e) => setSpot(e.target.value)} />
+        <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void save(shop.id, { pickupAddress: address, pickupLocation: spot })}>حفظ المكان</button>
+        {pinned ? <a className={`${btn} bg-emerald-600/20 text-emerald-200`} href={`https://www.google.com/maps/search/?api=1&query=${shop.pickupLat},${shop.pickupLng}`} target="_blank" rel="noreferrer">📍 شوف على الخريطة</a> : <span className="self-center text-amber-300">لسه مالوش مكان على الخريطة</span>}
+      </div>
+    </div>
+  );
+}
+
 function Shops() {
   const { data, error, setError, load } = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
   const [newLogin, setNewLogin] = useState<Record<string, { login: string; password: string }>>({});
@@ -260,8 +284,10 @@ function Shops() {
               <select className={input + " mt-1 w-full"} value={s.fulfillmentMode} onChange={(e) => void save(s.id, { fulfillmentMode: e.target.value })}>
                 <option value="via_club">المحل يسلّم للنادي، والنادي يشحن</option>
                 <option value="ship_direct">المحل يشحن للعميلة على طول</option>
+                <option value="courier_pickup">مندوب FitZone يستلم من المحل ويوصّل للعميلة</option>
               </select>
             </label>
+            <ShopLocation key={`${s.id}-${s.pickupLat}-${s.pickupLng}-${s.pickupAddress}`} shop={s} save={save} />
             <ShopSettlement key={`${s.id}-${s.settlementMode}-${s.commissionRate}-${s.commissionType}`} shop={s} save={save} />
           </div>
           {s.settlementMode === "cost_price" && (s.productsWithoutSupplyPrice ?? 0) > 0 ? (
@@ -799,11 +825,14 @@ function Profit() {
 }
 
 const TABS = [
+  { key: "confirm", label: "تأكيد طلبات الاستلام", Icon: PhoneCall, C: CodConfirmations, feature: "orders" },
+  { key: "dispatch", label: "التوصيل بالمناديب", Icon: Bike, C: CourierDispatch, feature: "orders" },
   { key: "orders", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders, feature: "store-ops" },
   { key: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops, feature: "store-ops-shops" },
   { key: "approvals", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals, feature: "store-ops-shops" },
   { key: "cod", label: "التحصيل عند الاستلام", Icon: Banknote, C: CashOnDelivery, feature: "store-ops-finance" },
   { key: "courier", label: "كشوف شركات الشحن", Icon: Truck, C: CourierStatements, feature: "store-ops-finance" },
+  { key: "couriers", label: "المناديب", Icon: IdCard, C: Couriers, feature: "store-ops-shops" },
   { key: "statements", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements, feature: "store-ops-finance" },
   { key: "returns", label: "المرتجعات", Icon: RotateCcw, C: Returns, feature: "store-ops-returns" },
   { key: "profit", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit, feature: "store-ops-finance" },
