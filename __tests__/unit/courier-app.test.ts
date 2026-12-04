@@ -36,6 +36,10 @@ describe("courier dispatch helpers", () => {
     const now = Date.now();
     expect(pickNearestCourier(origin, [near], [{ courierId: "near", status: "expired", offeredAt: new Date(now - 30_000) }], now)).toBeNull();
     expect(pickNearestCourier(origin, [near], [{ courierId: "near", status: "expired", offeredAt: new Date(now - 10 * 60_000) }], now)?.id).toBe("near");
+    // Location unknown: still offered, but only after couriers whose location is known.
+    const unknown = { id: "unknown", lat: null, lng: null, ...base };
+    expect(pickNearestCourier(origin, [unknown, far], [])?.id).toBe("far");
+    expect(pickNearestCourier(origin, [unknown], [])).toEqual({ id: "unknown", km: null });
   });
 
   it("collects from courier-pickup shops, and from the gym for the rest", async () => {

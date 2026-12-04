@@ -256,14 +256,19 @@ export default function CourierApp() {
       setGeoError("الموبايل ده مش بيدعم تحديد المكان.");
       return;
     }
-    watchId.current = navigator.geolocation.watchPosition(
-      (p) => {
-        coords.current = { lat: p.coords.latitude, lng: p.coords.longitude };
-        setGeoError(null);
-      },
-      () => setGeoError("لازم تسمح للتطبيق يعرف مكانك عشان الطلبات توصلك."),
-      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
-    );
+    const onSpot = (p: GeolocationPosition) => {
+      coords.current = { lat: p.coords.latitude, lng: p.coords.longitude };
+      setGeoError(null);
+    };
+    const onFail = (e: GeolocationPositionError) => {
+      if (e.code === e.PERMISSION_DENIED) {
+        setGeoError("الموقع مقفول. دوس على القفل 🔒 جنب العنوان ← الأذونات ← الموقع: سماح، وبعدين اقفل «متاح» وافتحه تاني.");
+        return;
+      }
+      // GPS is slow indoors: take the rough (network) location instead of waiting.
+      navigator.geolocation.getCurrentPosition(onSpot, () => setGeoError("مش قادر أعرف مكانك. شغّل الـ GPS من الإعدادات السريعة."), { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 });
+    };
+    watchId.current = navigator.geolocation.watchPosition(onSpot, onFail, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
     nav.wakeLock?.request("screen").then((l) => { wakeLock.current = l; }).catch(() => null);
     return () => {
@@ -333,6 +338,9 @@ export default function CourierApp() {
         </button>
         {online ? <div className="text-center text-xs text-gray-400">سيب الصفحة مفتوحة والشاشة منوّرة عشان الطلبات توصلك.</div> : null}
         {geoError ? <div className="rounded-2xl bg-red-500/15 p-3 text-sm text-red-200">{geoError}</div> : null}
+        {online && !geoError && !courier.hasLocation ? (
+          <div className="rounded-2xl bg-amber-500/15 p-3 text-sm text-amber-100">لسه مكانك ماوصلش. اتأكد إن الـ GPS شغال وإنك سمحت للصفحة بالموقع — الطلبات بتروح للأقرب الأول.</div>
+        ) : null}
         {error ? <div className="rounded-2xl bg-red-500/15 p-3 text-sm text-red-200">{error}</div> : null}
 
         {offer && offerLeft > 0 ? (

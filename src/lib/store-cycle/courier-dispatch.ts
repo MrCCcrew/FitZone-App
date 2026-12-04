@@ -69,21 +69,25 @@ export function pickupOrigin(order: OriginOrder) {
   return shop ? { lat: shop.supplier.pickupLat!, lng: shop.supplier.pickupLng! } : CLUB_SPOT;
 }
 
-type Candidate = { id: string; lat: number; lng: number; busyWithOffer: boolean; openOrders: number; blocked: boolean };
+type Candidate = { id: string; lat: number | null; lng: number | null; busyWithOffer: boolean; openOrders: number; blocked: boolean };
 type PastOffer = { courierId: string; status: string; offeredAt: Date };
 
-/** Nearest courier who may get this order now, or null. Pure, so it can be tested. */
+/**
+ * Nearest courier who may get this order now, or null. Pure, so it can be tested.
+ * A courier whose location is unknown still counts, after everyone whose location is known.
+ */
 export function pickNearestCourier(origin: { lat: number; lng: number }, candidates: Candidate[], past: PastOffer[], now = Date.now()) {
-  let best: { id: string; km: number } | null = null;
+  let best: { id: string; km: number | null; rank: number } | null = null;
   for (const c of candidates) {
     if (c.busyWithOffer || c.blocked || c.openOrders >= MAX_OPEN_PER_COURIER) continue;
     const mine = past.filter((p) => p.courierId === c.id);
     if (mine.some((p) => p.status === "declined" || p.status === "accepted")) continue;
     if (mine.some((p) => now - p.offeredAt.getTime() < REOFFER_AFTER_MS)) continue;
-    const km = distanceKm(origin, { lat: c.lat, lng: c.lng });
-    if (!best || km < best.km) best = { id: c.id, km };
+    const km = c.lat != null && c.lng != null ? distanceKm(origin, { lat: c.lat, lng: c.lng }) : null;
+    const rank = km ?? Number.POSITIVE_INFINITY;
+    if (!best || rank < best.rank) best = { id: c.id, km, rank };
   }
-  return best;
+  return best ? { id: best.id, km: best.km } : null;
 }
 
 let sweeping: Promise<void> | null = null;
@@ -115,8 +119,6 @@ export async function sweepDispatch(): Promise<void> {
           declarationSignedAt: { not: null },
           isOnline: true,
           lastSeenAt: { gt: new Date(now.getTime() - ONLINE_FRESH_MS) },
-          lastLat: { not: null },
-          lastLng: { not: null },
         },
         select: { id: true, deliveryCompanyId: true, lastLat: true, lastLng: true, status: true, declarationSignedAt: true, cashLimit: true },
       });
@@ -132,8 +134,8 @@ export async function sweepDispatch(): Promise<void> {
           const pos = positions.get(c.deliveryCompanyId);
           return {
             id: c.id,
-            lat: c.lastLat!,
-            lng: c.lastLng!,
+            lat: c.lastLat,
+            lng: c.lastLng,
             busyWithOffer: busy.has(c.id),
             openOrders: pos?.openOrders ?? 0,
             blocked: courierAssignBlocker(c, pos, cash) !== null,

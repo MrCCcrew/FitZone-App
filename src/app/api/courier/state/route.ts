@@ -37,7 +37,8 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
   if (typeof update?.online === "boolean") data.isOnline = update.online;
   const lat = Number(update?.lat);
   const lng = Number(update?.lng);
-  if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= 21 && lat <= 32 && lng >= 24 && lng <= 37) {
+  // Any real spot is kept (a courier testing from abroad still works); distance decides who is nearest.
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0)) {
     data.lastLat = Math.round(lat * 1e6) / 1e6;
     data.lastLng = Math.round(lng * 1e6) / 1e6;
   }
