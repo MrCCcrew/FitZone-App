@@ -6,7 +6,7 @@ import ProfileJourney from "./ProfileJourney";
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { buildFriendOfferAccountCheckoutPayload } from "@/lib/friend-offer-account-checkout";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { format, differenceInDays } from "date-fns";
 import { ar, enUS } from "date-fns/locale";
 import { useLang } from "@/lib/language";
@@ -3832,10 +3832,28 @@ function BookingsTab({ bookings }: {
   );
 }
 
+// Orders still moving: the page refreshes itself so she sees "delivered" without reloading.
+const LIVE_ORDER_STATUSES = new Set(["pending", "confirmed", "preparing", "ready_to_ship", "shipped_to_courier", "in_transit"]);
+
 function OrdersTab({ orders }: { orders: AccountData["orders"] }) {
   const { lang } = useLang();
   const t = (arText: string, enText: string) => (lang === "ar" ? arText : enText);
+  const router = useRouter();
   const [items, setItems] = useState(orders);
+  // Fresh data from the server (after a refresh) replaces the list.
+  const [shownOrders, setShownOrders] = useState(orders);
+  if (orders !== shownOrders) {
+    setShownOrders(orders);
+    setItems(orders);
+  }
+  const hasLiveOrder = orders.some((order) => LIVE_ORDER_STATUSES.has(order.status));
+  useEffect(() => {
+    if (!hasLiveOrder) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [hasLiveOrder, router]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const cancelOrder = async (orderId: string) => {
