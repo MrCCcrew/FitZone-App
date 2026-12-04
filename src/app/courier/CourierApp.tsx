@@ -33,7 +33,17 @@ type State = {
 };
 
 // Inside the Android app (Capacitor) the page gets native plugins: location with the screen off, and push.
-type Listener = { remove: () => Promise<void> };
+type Listener = { remove: () => Promise<void> | void };
+// The app's plugins are called through window.Capacitor.Plugins: there a method that keeps calling back
+// (addWatcher, addListener) hands back its id or handle directly instead of a promise, and any call can throw.
+// Every native call goes through this so a plugin surprise shows a message instead of breaking the page.
+const settle = <T,>(fn: () => T | Promise<T>): Promise<T> => {
+  try {
+    return Promise.resolve(fn());
+  } catch (e) {
+    return Promise.reject(e);
+  }
+};
 type NativeBridge = {
   isNativePlatform?: () => boolean;
   Plugins: {
@@ -41,13 +51,13 @@ type NativeBridge = {
       createChannel: (c: Record<string, unknown>) => Promise<void>;
       requestPermissions: () => Promise<{ receive: string }>;
       register: () => Promise<void>;
-      addListener: (event: string, cb: (data: { value?: string }) => void) => Promise<Listener>;
+      addListener: (event: string, cb: (data: { value?: string }) => void) => Promise<Listener> | Listener;
     };
     BackgroundGeolocation?: {
       addWatcher: (
         options: Record<string, unknown>,
         cb: (loc?: { latitude: number; longitude: number }, err?: { code?: string; message?: string }) => void,
-      ) => Promise<string>;
+      ) => Promise<string> | string;
       removeWatcher: (o: { id: string }) => Promise<void>;
       openSettings: () => Promise<void>;
     };
@@ -290,15 +300,15 @@ export default function CourierApp() {
           setPushWarning("الإشعارات مقفولة — مش هتعرف بالطلبات والتطبيق مقفول. افتحها من إعدادات التطبيق.");
           return;
         }
-        listeners.push(await push.addListener("registration", (t) => { if (t.value) void call("/api/courier/push-token", { token: t.value }); }));
-        listeners.push(await push.addListener("pushNotificationReceived", () => void sync()));
-        listeners.push(await push.addListener("pushNotificationActionPerformed", () => void sync()));
+        listeners.push(await settle(() => push.addListener("registration", (t) => { if (t.value) void call("/api/courier/push-token", { token: t.value }); })));
+        listeners.push(await settle(() => push.addListener("pushNotificationReceived", () => void sync())));
+        listeners.push(await settle(() => push.addListener("pushNotificationActionPerformed", () => void sync())));
         await push.register();
       } catch {
         setPushWarning("مقدرناش نفعّل الإشعارات على الموبايل ده.");
       }
     })();
-    return () => { for (const l of listeners) void l.remove(); };
+    return () => { for (const l of listeners) void settle(() => l?.remove?.()).catch(() => null); };
   }, [signedIn, sync]);
 
   // Android app: location keeps coming with the screen off (a "available for delivery" notification shows).
@@ -306,13 +316,13 @@ export default function CourierApp() {
     const geo = native()?.Plugins.BackgroundGeolocation;
     if (!geo) return;
     if (!online) {
-      if (bgWatcher.current) void geo.removeWatcher({ id: bgWatcher.current }).catch(() => null);
+      const id = bgWatcher.current;
+      if (id) void settle(() => geo.removeWatcher({ id })).catch(() => null);
       bgWatcher.current = null;
       return;
     }
     let cancelled = false;
-    void geo
-      .addWatcher(
+    void settle(() => geo.addWatcher(
         { backgroundTitle: "FitZone: متاح للتوصيل", backgroundMessage: "التطبيق بيبعت مكانك عشان الطلبات توصلك", requestPermissions: true, stale: false, distanceFilter: 0 },
         (loc, err) => {
           if (err) {
@@ -328,15 +338,16 @@ export default function CourierApp() {
             void sync();
           }
         },
-      )
+      ))
       .then((id) => {
-        if (cancelled) void geo.removeWatcher({ id }).catch(() => null);
+        if (cancelled) void settle(() => geo.removeWatcher({ id })).catch(() => null);
         else bgWatcher.current = id;
       })
       .catch(() => setGeoError("مقدرناش نشغّل تتبع الموقع."));
     return () => {
       cancelled = true;
-      if (bgWatcher.current) void geo.removeWatcher({ id: bgWatcher.current }).catch(() => null);
+      const id = bgWatcher.current;
+      if (id) void settle(() => geo.removeWatcher({ id })).catch(() => null);
       bgWatcher.current = null;
     };
   }, [online, sync]);
@@ -437,7 +448,7 @@ export default function CourierApp() {
         </button>
         {online ? <div className="text-center text-xs text-gray-400">سيب الصفحة مفتوحة والشاشة منوّرة عشان الطلبات توصلك.</div> : null}
         {geoError ? (
-          <button type="button" onClick={() => void native()?.Plugins.BackgroundGeolocation?.openSettings().catch(() => null)} className="w-full rounded-2xl bg-red-500/15 p-3 text-start text-sm text-red-200">{geoError}</button>
+          <button type="button" onClick={() => void settle(() => native()?.Plugins.BackgroundGeolocation?.openSettings()).catch(() => null)} className="w-full rounded-2xl bg-red-500/15 p-3 text-start text-sm text-red-200">{geoError}</button>
         ) : null}
         {pushWarning ? <div className="rounded-2xl bg-amber-500/15 p-3 text-sm text-amber-100">{pushWarning}</div> : null}
         {online && !geoError && !courier.hasLocation ? (
