@@ -1114,9 +1114,17 @@ const publicApiCache: Record<string, Promise<Record<string, unknown>> | null> =
 // Match the public endpoint's 30-second cache window.
 const PUBLIC_API_CLIENT_TTL_MS = 30_000;
 const publicApiCacheExpiry: Record<string, number> = {};
+// Several parts of one page ask for fresh data at the same moment; a request started
+// in the last few seconds is fresh enough, so they share it instead of fetching again.
+const PUBLIC_API_SHARE_MS = 5_000;
+const publicApiStartedAt: Record<string, number> = {};
+function publicApiJustStarted(key: string) {
+  return Boolean(publicApiCache[key]) && Date.now() - (publicApiStartedAt[key] ?? 0) < PUBLIC_API_SHARE_MS;
+}
 
 function resetPublicApiCache() {
   Object.keys(publicApiCache).forEach((key) => {
+    if (publicApiJustStarted(key)) return;
     publicApiCache[key] = null;
     delete publicApiCacheExpiry[key];
   });
@@ -1132,12 +1140,16 @@ function loadPublicApi(force = false, offerId?: string | null) {
   const lang = getUiLang();
   const cacheKey = offerId ? `${lang}:offer:${offerId}` : lang;
 
-  if (force || (publicApiCacheExpiry[cacheKey] ?? 0) <= Date.now()) {
+  if (
+    (force && !publicApiJustStarted(cacheKey)) ||
+    (publicApiCacheExpiry[cacheKey] ?? 0) <= Date.now()
+  ) {
     publicApiCache[cacheKey] = null;
     delete publicApiCacheExpiry[cacheKey];
   }
 
   if (!publicApiCache[cacheKey]) {
+    publicApiStartedAt[cacheKey] = Date.now();
     publicApiCacheExpiry[cacheKey] =
       Date.now() + PUBLIC_API_CLIENT_TTL_MS;
     const url = offerId
@@ -4057,6 +4069,7 @@ export type InitialHomeData = {
   hero: Partial<HomeHeroContent> | null;
   announcements: string[];
   storeEnabled?: boolean;
+  classNames?: string[];
 };
 
 type PublicHealthQuestion = {
@@ -6524,7 +6537,9 @@ const HomePage = ({
   >([]);
   const [todayIndex, setTodayIndex] = useState(0);
   // Class names for the hero marquee (from the admin's classes, not a fixed list).
-  const [heroClassNames, setHeroClassNames] = useState<string[]>([]);
+  const [heroClassNames, setHeroClassNames] = useState<string[]>(() =>
+    Array.isArray(initialHomeData?.classNames) ? initialHomeData.classNames : [],
+  );
   const todayCarouselRef = useRef<HTMLDivElement | null>(null);
   const todayTrackRef = useRef<HTMLDivElement | null>(null);
   const todayOffsetRef = useRef(0);

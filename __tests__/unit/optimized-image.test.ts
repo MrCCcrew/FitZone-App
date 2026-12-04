@@ -34,7 +34,7 @@ describe("optimizedImageUrl", () => {
 describe("compressImageUpload", () => {
   it("turns a big PNG into a WebP no larger than 1920px", async () => {
     const png = await sharp({
-      create: { width: 3000, height: 1500, channels: 3, noise: { type: "gaussian", mean: 128, sigma: 40 } },
+      create: { width: 3000, height: 1500, channels: 3, background: "#808080", noise: { type: "gaussian", mean: 128, sigma: 40 } },
     })
       .png()
       .toBuffer();

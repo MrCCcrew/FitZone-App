@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { visibleClassScheduleWhere } from "@/lib/public-catalog";
 
 export type InitialHomeData = {
   memberships: Array<{
@@ -46,6 +47,8 @@ export type InitialHomeData = {
   hero: Record<string, unknown> | null;
   announcements: string[];
   storeEnabled?: boolean;
+  /** Names for the home class ribbon, same list /api/public gives (so the page doesn't jump when it loads). */
+  classNames?: string[];
 };
 
 const parseArray = (value: string | null) => {
@@ -58,7 +61,7 @@ const parseArray = (value: string | null) => {
 };
 
 export async function getInitialHomeData(): Promise<InitialHomeData> {
-  const [memberships, offers, siteContent] = await Promise.all([
+  const [memberships, offers, siteContent, classes] = await Promise.all([
     db.membership.findMany({
       where: { isActive: true },
       include: { goals: { select: { goalId: true } } },
@@ -69,6 +72,7 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       orderBy: { expiresAt: "asc" },
     }),
     db.siteContent.findMany({ where: { section: { in: ["hero", "announcements", "store_settings"] } }, select: { section: true, content: true } }),
+    db.class.findMany({ where: visibleClassScheduleWhere(new Date()), select: { name: true }, orderBy: { name: "asc" } }).catch(() => []),
   ]);
 
   const heroRecord = siteContent.find((record) => record.section === "hero");
@@ -98,6 +102,7 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
     hero,
     announcements,
     storeEnabled,
+    classNames: Array.from(new Set(classes.map((gymClass) => gymClass.name).filter(Boolean))).slice(0, 12),
     memberships: memberships.filter((membership) => membership.kind !== "trial").map((membership) => ({
       id: membership.id,
       name: membership.name,
