@@ -66,7 +66,7 @@ async function call<T>(url: string, body?: unknown): Promise<{ ok: boolean; stat
   const res = await fetch(url, {
     method: body === undefined ? "GET" : "POST",
     cache: "no-store",
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: body === undefined ? undefined : { "Content-Type": "application/json", "X-FZ-Courier-App": "1" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };

@@ -25,7 +25,15 @@ function isProtectedMutation(request: NextRequest) {
   return PROTECTED_MUTATION_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+// The courier Android app sends its calls natively (no Origin/Referer). Its page adds this header,
+// and a browser on another site cannot add a custom header without a CORS preflight this site never allows.
+const COURIER_APP_HEADER = "x-fz-courier-app";
+
 function isTrustedRequest(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/courier/") && request.headers.get(COURIER_APP_HEADER) === "1") {
+    return true;
+  }
+
   // Use x-forwarded-host so we work correctly behind nginx / reverse proxies
   const host =
     request.headers.get("x-forwarded-host") ??
