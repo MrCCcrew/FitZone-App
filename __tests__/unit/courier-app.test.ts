@@ -69,7 +69,7 @@ describe("courier session token", () => {
     const forged = Buffer.from(JSON.stringify({ c: "other", v: 2, e: now + 1e9 })).toString("base64url");
     expect(readCourierToken(`${forged}.${mac}`, now)).toBeNull();
     expect(readCourierToken(`${payload}.x${mac.slice(1)}`, now)).toBeNull();
-    expect(readCourierToken(token, now + 31 * 24 * 3600 * 1000)).toBeNull();
+    expect(readCourierToken(token, now + 366 * 24 * 3600 * 1000)).toBeNull();
     expect(readCourierToken(undefined)).toBeNull();
   });
 });

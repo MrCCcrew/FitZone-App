@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { db } from "@/lib/db";
 import { sendCodeBySms } from "@/lib/phone-otp";
+import { sendPush } from "@/lib/fcm";
 import { courierAssignBlocker, courierCashPositions, getCourierSettings, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
 
 /**
@@ -90,6 +91,20 @@ export function pickNearestCourier(origin: { lat: number; lng: number }, candida
   return best ? { id: best.id, km: best.km } : null;
 }
 
+/** Ring the courier's Android app (no-op for couriers using the website only). Never throws. */
+export async function notifyCourier(courierId: string, title: string, body: string, data: Record<string, string> = {}) {
+  try {
+    const courier = await db.courier.findUnique({ where: { id: courierId }, select: { pushToken: true } });
+    if (!courier?.pushToken) return;
+    const result = await sendPush(courier.pushToken, title, body, data);
+    if (result === "invalid_token") {
+      await db.courier.updateMany({ where: { id: courierId, pushToken: courier.pushToken }, data: { pushToken: null, pushTokenAt: null } });
+    }
+  } catch (error) {
+    console.error("[COURIER_PUSH]", error instanceof Error ? error.message : "unknown");
+  }
+}
+
 let sweeping: Promise<void> | null = null;
 
 /** Expire old offers and offer every waiting order to the nearest available courier. Never throws. */
@@ -146,10 +161,16 @@ export async function sweepDispatch(): Promise<void> {
         // Re-check right before offering (another sweep may have just offered it).
         const live = await db.courierOffer.count({ where: { orderId: order.id, status: "offered", expiresAt: { gt: new Date() } } });
         if (live > 0) continue;
-        await db.courierOffer.create({
+        const offer = await db.courierOffer.create({
           data: { orderId: order.id, courierId: best.id, distanceKm: best.km, expiresAt: new Date(Date.now() + OFFER_SECONDS * 1000) },
         });
         busy.add(best.id);
+        void notifyCourier(
+          best.id,
+          "🔔 طلب توصيل جديد",
+          `${order.paymentMethod === "cod" ? `تحصيل ${order.total} ج` : "مدفوع"}${best.km != null ? ` · ${best.km} كم` : ""} — افتح التطبيق واقبله خلال دقيقة`,
+          { type: "offer", offerId: offer.id },
+        );
       }
     } catch (error) {
       console.error("[COURIER_DISPATCH_SWEEP]", error instanceof Error ? error.message : "unknown");

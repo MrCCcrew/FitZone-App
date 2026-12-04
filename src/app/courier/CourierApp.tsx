@@ -32,6 +32,33 @@ type State = {
   wallet: { cashInHand: number; feesOnCash: number; toHandOver: number; deliveredToday: number; earnedToday: number };
 };
 
+// Inside the Android app (Capacitor) the page gets native plugins: location with the screen off, and push.
+type Listener = { remove: () => Promise<void> };
+type NativeBridge = {
+  isNativePlatform?: () => boolean;
+  Plugins: {
+    PushNotifications?: {
+      createChannel: (c: Record<string, unknown>) => Promise<void>;
+      requestPermissions: () => Promise<{ receive: string }>;
+      register: () => Promise<void>;
+      addListener: (event: string, cb: (data: { value?: string }) => void) => Promise<Listener>;
+    };
+    BackgroundGeolocation?: {
+      addWatcher: (
+        options: Record<string, unknown>,
+        cb: (loc?: { latitude: number; longitude: number }, err?: { code?: string; message?: string }) => void,
+      ) => Promise<string>;
+      removeWatcher: (o: { id: string }) => Promise<void>;
+      openSettings: () => Promise<void>;
+    };
+  };
+};
+const native = (): NativeBridge | null => {
+  if (typeof window === "undefined") return null;
+  const cap = (window as unknown as { Capacitor?: NativeBridge }).Capacitor;
+  return cap?.isNativePlatform?.() ? cap : null;
+};
+
 const money = (n: number | null | undefined) => `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(Number(n ?? 0))} ج`;
 const POLL_MS = 10_000;
 
@@ -197,7 +224,12 @@ export default function CourierApp() {
   const audio = useRef<AudioContext | null>(null);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
   const lastOfferId = useRef<string | null>(null);
+  const bgWatcher = useRef<string | null>(null);
+  const lastBgSync = useRef(0);
+  const pushReady = useRef(false);
+  const [pushWarning, setPushWarning] = useState<string | null>(null);
   const online = state?.courier.online ?? false;
+  const signedIn = state !== null;
 
   const sync = useCallback(async (update?: { online?: boolean }) => {
     const body = { ...(update ?? {}), ...(coords.current ?? {}) };
@@ -243,8 +275,75 @@ export default function CourierApp() {
     return () => clearTimeout(t);
   }, [offerLeft]);
 
-  // Location + keep the screen on while available.
+  // Android app: ask once for notifications and send the phone's token to the server.
   useEffect(() => {
+    const cap = native();
+    const push = cap?.Plugins.PushNotifications;
+    if (!signedIn || !push || pushReady.current) return;
+    pushReady.current = true;
+    const listeners: Listener[] = [];
+    void (async () => {
+      try {
+        await push.createChannel({ id: "orders", name: "طلبات جديدة", description: "تنبيه لما يجيلك طلب توصيل", importance: 5, visibility: 1, vibration: true, lights: true });
+        const perm = await push.requestPermissions();
+        if (perm.receive !== "granted") {
+          setPushWarning("الإشعارات مقفولة — مش هتعرف بالطلبات والتطبيق مقفول. افتحها من إعدادات التطبيق.");
+          return;
+        }
+        listeners.push(await push.addListener("registration", (t) => { if (t.value) void call("/api/courier/push-token", { token: t.value }); }));
+        listeners.push(await push.addListener("pushNotificationReceived", () => void sync()));
+        listeners.push(await push.addListener("pushNotificationActionPerformed", () => void sync()));
+        await push.register();
+      } catch {
+        setPushWarning("مقدرناش نفعّل الإشعارات على الموبايل ده.");
+      }
+    })();
+    return () => { for (const l of listeners) void l.remove(); };
+  }, [signedIn, sync]);
+
+  // Android app: location keeps coming with the screen off (a "available for delivery" notification shows).
+  useEffect(() => {
+    const geo = native()?.Plugins.BackgroundGeolocation;
+    if (!geo) return;
+    if (!online) {
+      if (bgWatcher.current) void geo.removeWatcher({ id: bgWatcher.current }).catch(() => null);
+      bgWatcher.current = null;
+      return;
+    }
+    let cancelled = false;
+    void geo
+      .addWatcher(
+        { backgroundTitle: "FitZone: متاح للتوصيل", backgroundMessage: "التطبيق بيبعت مكانك عشان الطلبات توصلك", requestPermissions: true, stale: false, distanceFilter: 0 },
+        (loc, err) => {
+          if (err) {
+            if (err.code === "NOT_AUTHORIZED") setGeoError("الموقع مقفول للتطبيق. اسمح بيه من الإعدادات (دوس هنا).");
+            return;
+          }
+          if (!loc) return;
+          coords.current = { lat: loc.latitude, lng: loc.longitude };
+          setGeoError(null);
+          // Check in at most every 30 seconds: keeps him "available" and runs the dispatch.
+          if (Date.now() - lastBgSync.current > 30_000) {
+            lastBgSync.current = Date.now();
+            void sync();
+          }
+        },
+      )
+      .then((id) => {
+        if (cancelled) void geo.removeWatcher({ id }).catch(() => null);
+        else bgWatcher.current = id;
+      })
+      .catch(() => setGeoError("مقدرناش نشغّل تتبع الموقع."));
+    return () => {
+      cancelled = true;
+      if (bgWatcher.current) void geo.removeWatcher({ id: bgWatcher.current }).catch(() => null);
+      bgWatcher.current = null;
+    };
+  }, [online, sync]);
+
+  // Location + keep the screen on while available (browser; the Android app uses the watcher above).
+  useEffect(() => {
+    if (native()?.Plugins.BackgroundGeolocation) return;
     if (!online) {
       if (watchId.current !== null) navigator.geolocation?.clearWatch(watchId.current);
       watchId.current = null;
@@ -337,7 +436,10 @@ export default function CourierApp() {
           {online ? "🟢 متاح للتوصيل — دوس عشان تقفل" : "⚪ مش متاح — دوس عشان تبدأ"}
         </button>
         {online ? <div className="text-center text-xs text-gray-400">سيب الصفحة مفتوحة والشاشة منوّرة عشان الطلبات توصلك.</div> : null}
-        {geoError ? <div className="rounded-2xl bg-red-500/15 p-3 text-sm text-red-200">{geoError}</div> : null}
+        {geoError ? (
+          <button type="button" onClick={() => void native()?.Plugins.BackgroundGeolocation?.openSettings().catch(() => null)} className="w-full rounded-2xl bg-red-500/15 p-3 text-start text-sm text-red-200">{geoError}</button>
+        ) : null}
+        {pushWarning ? <div className="rounded-2xl bg-amber-500/15 p-3 text-sm text-amber-100">{pushWarning}</div> : null}
         {online && !geoError && !courier.hasLocation ? (
           <div className="rounded-2xl bg-amber-500/15 p-3 text-sm text-amber-100">لسه مكانك ماوصلش. اتأكد إن الـ GPS شغال وإنك سمحت للصفحة بالموقع — الطلبات بتروح للأقرب الأول.</div>
         ) : null}

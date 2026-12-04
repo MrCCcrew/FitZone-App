@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCourierFromSession } from "@/lib/courier-session";
+import { COURIER_COOKIE, courierCookieOptions, createCourierToken, getCourierFromSession } from "@/lib/courier-session";
 import { orderPickups, sweepDispatch } from "@/lib/store-cycle/courier-dispatch";
 import { mapsDirectionsLink } from "@/lib/store-cycle/couriers";
 
@@ -101,7 +101,7 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
     };
   };
 
-  return NextResponse.json(
+  const response = NextResponse.json(
     {
       courier: { name: me.name, online: me.isOnline, cashLimit: Number(me.cashLimit), hasLocation: me.lastLat !== null },
       offer: offer
@@ -118,6 +118,10 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
     },
     { headers: NO_STORE },
   );
+  // Rolling sign-in: every check-in extends it, so an active courier never has to enter a code again
+  // on the same phone (the admin can still sign him out, and suspending him ends it).
+  response.cookies.set({ name: COURIER_COOKIE, value: createCourierToken(me.id, me.sessionVersion), ...courierCookieOptions });
+  return response;
 }
 
 export async function GET(req: Request) {

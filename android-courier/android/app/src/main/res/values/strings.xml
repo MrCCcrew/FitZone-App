@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FitZone مندوب</string>
+    <string name="title_activity_main">FitZone مندوب</string>
+    <string name="package_name">com.fitzoneland.courier</string>
+    <string name="custom_url_scheme">com.fitzoneland.courier</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">متاح للتوصيل</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
+    <string name="capacitor_background_geolocation_notification_color">#E0156F</string>
+</resources>

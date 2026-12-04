@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
-import { orderPickups, sweepDispatch, type Pickup } from "@/lib/store-cycle/courier-dispatch";
+import { notifyCourier, orderPickups, sweepDispatch, type Pickup } from "@/lib/store-cycle/courier-dispatch";
 import {
   courierAssignBlocker,
   courierCashPositions,
@@ -184,6 +184,7 @@ export async function POST(req: Request) {
       data: { orderId: order.id, fromStatus: order.status, toStatus: order.status, notes: `اتسلم للمندوب: ${courier.name}`, performedByUserId: guard.session.user.id },
     });
     void logAudit({ action: "assign_courier", targetType: "Order", targetId: order.id, details: { courierId: courier.id } }).catch(() => null);
+    void notifyCourier(courier.id, "📦 طلب اتعيّن لك", "الإدارة عيّنت لك طلب توصيل — افتح التطبيق", { type: "assigned", orderId: order.id });
   }
   const text = whatsappText(order, pickupsOf(order), fee);
   return NextResponse.json({ ok: true, whatsapp: waLink(courier.phone, text), text });

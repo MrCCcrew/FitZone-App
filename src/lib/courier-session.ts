@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
  */
 
 export const COURIER_COOKIE = "fz-courier";
-const MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+// Renewed on every check-in (rolling), so it only runs out after this long without opening the app.
+const MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 function key() {
   const secret = process.env.GUEST_CHECKOUT_SIGNING_SECRET ?? "";

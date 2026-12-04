@@ -3988,6 +3988,9 @@ model Courier {
   lastLng                   Float?
   lastSeenAt                DateTime?
   sessionVersion            Int       @default(0)
+  // Android app: Firebase token for new-order notifications
+  pushToken                 String?   @db.Text
+  pushTokenAt               DateTime?
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
 

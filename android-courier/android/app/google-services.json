@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "44484448934",
+    "project_id": "fitzone-8c275",
+    "storage_bucket": "fitzone-8c275.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44484448934:android:71598813692003d1a9da67",
+        "android_client_info": {
+          "package_name": "com.fitzoneland.courier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJL3O6O7aF-B7CgtWaLtgUuZQ_10z_Wgw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

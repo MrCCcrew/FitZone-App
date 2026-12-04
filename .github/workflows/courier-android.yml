@@ -1,0 +1,66 @@
+# Builds the FitZone courier Android app (android-courier/) and keeps the signed APK as a download.
+# Runs when android-courier/ changes, or by hand: GitHub → Actions → "Courier Android app" → Run workflow.
+name: Courier Android app
+
+on:
+  push:
+    paths:
+      - "android-courier/**"
+      - ".github/workflows/courier-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-courier
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install and sync Capacitor
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+
+      - name: Signing key (from repository secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.COURIER_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret COURIER_KEYSTORE_B64 is missing (see android-courier/README.md)"; exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/courier.jks"
+          echo "COURIER_KEYSTORE_FILE=$RUNNER_TEMP/courier.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
+        working-directory: android-courier/android
+        env:
+          COURIER_KEYSTORE_PASSWORD: ${{ secrets.COURIER_KEYSTORE_PASSWORD }}
+          COURIER_KEY_ALIAS: ${{ secrets.COURIER_KEY_ALIAS }}
+          COURIER_KEY_PASSWORD: ${{ secrets.COURIER_KEY_PASSWORD }}
+          COURIER_VERSION_CODE: ${{ github.run_number }}
+          COURIER_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fitzone-courier-1.0.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fitzone-courier-apk
+          path: ${{ runner.temp }}/fitzone-courier-*.apk
+          retention-days: 30
