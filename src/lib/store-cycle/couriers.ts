@@ -154,3 +154,31 @@ export function courierAssignBlocker(
   }
   return null;
 }
+
+const SHORT_MAP_LINK = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\/[A-Za-z0-9_-]+\/?(\?.*)?$/;
+
+/**
+ * Like parseMapSpot, but also follows a Google Maps short link (maps.app.goo.gl/…) to the full link
+ * that carries the coordinates. Only Google's own short-link hosts are fetched.
+ */
+export async function resolveMapSpot(input: string): Promise<{ lat: number; lng: number } | null> {
+  const direct = parseMapSpot(input);
+  if (direct) return direct;
+  let url = input.trim();
+  if (!SHORT_MAP_LINK.test(url)) return null;
+  for (let hop = 0; hop < 4; hop++) {
+    try {
+      const res = await fetch(url, { method: "GET", redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(6000) });
+      const next = res.headers.get("location");
+      if (!next) return null;
+      const spot = parseMapSpot(next);
+      if (spot) return spot;
+      const nextUrl = new URL(next, url);
+      if (!/(^|\.)google\.[a-z.]+$|(^|\.)goo\.gl$/.test(nextUrl.hostname)) return null;
+      url = nextUrl.toString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}

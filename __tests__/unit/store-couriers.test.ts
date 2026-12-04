@@ -1,3 +1,5 @@
+import { vi } from "vitest";
+vi.mock("@/lib/db", () => ({ db: {} }));
 import { describe, expect, it } from "vitest";
 import {
   courierAssignBlocker,
@@ -46,5 +48,25 @@ describe("courier helpers", () => {
     expect(courierAssignBlocker({ ...ok, status: "pending" }, undefined, 0)).toContain("مش مفعّل");
     expect(courierAssignBlocker({ ...ok, declarationSignedAt: null }, undefined, 0)).toContain("الإقرار");
     expect(courierAssignBlocker({ ...ok, cashLimit: 0 }, { cashInHand: 99999, carrying: 0 }, 500)).toBeNull();
+  });
+});
+
+describe("resolveMapSpot", () => {
+  it("follows a Google short link to the coordinates, and fetches nothing else", async () => {
+    const { resolveMapSpot } = await import("@/lib/store-cycle/couriers");
+    const calls: string[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      calls.push(String(url));
+      return new Response(null, { status: 302, headers: { location: "https://www.google.com/maps/place/x/@29.0630132,31.1003691,17z/data=!3d29.0630132!4d31.1003691" } });
+    }) as typeof fetch;
+    try {
+      expect(await resolveMapSpot("https://maps.app.goo.gl/d3Kq6sSUqLNEEBmu5")).toEqual({ lat: 29.063013, lng: 31.100369 });
+      expect(await resolveMapSpot("29.1, 31.1")).toEqual({ lat: 29.1, lng: 31.1 });
+      expect(await resolveMapSpot("https://evil.example/maps")).toBeNull();
+      expect(calls).toEqual(["https://maps.app.goo.gl/d3Kq6sSUqLNEEBmu5"]);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });

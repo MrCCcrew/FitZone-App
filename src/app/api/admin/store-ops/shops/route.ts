@@ -1,4 +1,4 @@
-import { parseMapSpot } from "@/lib/store-cycle/couriers";
+import { resolveMapSpot } from "@/lib/store-cycle/couriers";
 import { NextResponse } from "next/server";
 import bcryptjs from "bcryptjs";
 import { db } from "@/lib/db";
@@ -91,8 +91,8 @@ export async function PATCH(req: Request) {
       data.pickupLat = null;
       data.pickupLng = null;
     } else {
-      const spot = parseMapSpot(body.pickupLocation);
-      if (!spot) return NextResponse.json({ error: "مش قادر أقرا المكان. انسخ لينك Google Maps للمحل (اللي فيه الإحداثيات) أو اكتب lat,lng." }, { status: 400 });
+      const spot = await resolveMapSpot(body.pickupLocation);
+      if (!spot) return NextResponse.json({ error: "مش قادر أقرا المكان. الصق لينك Google Maps للمحل (المختصر أو الكامل) أو اكتب lat,lng." }, { status: 400 });
       data.pickupLat = spot.lat;
       data.pickupLng = spot.lng;
     }

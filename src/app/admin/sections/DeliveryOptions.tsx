@@ -288,7 +288,7 @@ export default function DeliveryOptions() {
                 value={modal.type}
                 onChange={(event) => {
                   const type = event.target.value as DeliveryOption["type"];
-                  setModal({ ...modal, type, showCashOnDelivery: type === "pickup" ? modal.showCashOnDelivery : false });
+                  setModal({ ...modal, type });
                 }}
                 className={INPUT}
               >
@@ -369,10 +369,9 @@ export default function DeliveryOptions() {
                 <input
                   type="checkbox"
                   checked={modal.showCashOnDelivery}
-                  disabled={modal.type !== "pickup"}
                   onChange={(event) => setModal({ ...modal, showCashOnDelivery: event.target.checked })}
                 />
-                إظهار الدفع عند الاستلام (يظهر فقط مع الاستلام من النادي)
+                إظهار الدفع عند الاستلام (مع الاستلام من النادي، أو التوصيل بمناديبنا)
               </label>
             </div>
 
