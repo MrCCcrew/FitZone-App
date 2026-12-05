@@ -4185,6 +4185,8 @@ type PublicDeliveryOption = {
   estimatedDaysMin: number | null;
   estimatedDaysMax: number | null;
   showCashOnDelivery: boolean;
+  area?: string | null;
+  minOrderTotal?: number | null;
   sortOrder: number;
 };
 
@@ -23337,8 +23339,25 @@ const CartPage = ({
   const rewardsValue =
     Math.round((summary?.rewardPoints ?? 0) * pointValueEGP * 100) / 100;
   const walletBalance = summary?.walletBalance ?? 0;
+  // Areas we deliver to come from the delivery options (e.g. Beni Suef 30, East Nile 50 — set in the admin).
+  const deliveryAreas = Array.from(
+    new Set(
+      deliveryOptions
+        .filter((option) => option.type !== "pickup" && option.area)
+        .map((option) => option.area as string),
+    ),
+  );
+  const chosenArea = deliveryAreas.includes(address.city) ? address.city : "";
+  // Pickup always shows; delivery shows when it covers every area or the area she picked.
+  const visibleDeliveryOptions = deliveryOptions.filter(
+    (option) => option.type === "pickup" || !option.area || option.area === chosenArea,
+  );
+  const meetsMinimum = (option: PublicDeliveryOption) =>
+    !option.minOrderTotal || subtotal >= option.minOrderTotal;
   const selectedDelivery =
-    deliveryOptions.find((option) => option.id === selectedDeliveryId) ?? null;
+    visibleDeliveryOptions.find((option) => option.id === selectedDeliveryId && meetsMinimum(option)) ??
+    visibleDeliveryOptions.find(meetsMinimum) ??
+    null;
   const campaignFreeShipping = !guestCheckout && campaignReward?.type === "free_shipping";
   const campaignDiscount =
     !guestCheckout && campaignReward?.type === "discount"
@@ -23565,7 +23584,11 @@ const CartPage = ({
       });
       return;
     }
-    if (!selectedDeliveryId && deliveryOptions.length > 0) {
+    if (deliveryAreas.length > 0 && selectedDelivery?.type !== "pickup" && !chosenArea) {
+      setOrderMsg({ text: t("اختاري منطقتك في خطوة العنوان.", "Choose your area in the address step."), ok: false });
+      return;
+    }
+    if (!selectedDelivery && deliveryOptions.length > 0) {
       setOrderMsg({ text: "يرجى اختيار وسيلة الشحن أو الاستلام.", ok: false });
       return;
     }
@@ -23590,8 +23613,9 @@ const CartPage = ({
           recipientName,
           recipientPhone: address.phone,
           paymentMethod: payMethod,
-          deliveryOptionId: selectedDeliveryId,
+          deliveryOptionId: selectedDelivery?.id ?? null,
           isClubPickup: selectedDelivery?.type === "pickup",
+          area: chosenArea || undefined,
           walletDeduct: !guestCheckout && walletDiscount > 0 ? walletDiscount : undefined,
           pointsDeduct: !guestCheckout && pointsToDeduct > 0 ? pointsToDeduct : undefined,
           customerLat: customerCoords?.lat,
@@ -24156,19 +24180,38 @@ const CartPage = ({
                         marginBottom: 6,
                       }}
                     >
-                      {t("المحافظة", "Governorate")}
+                      {deliveryAreas.length > 0 ? t("المنطقة", "Area") : t("المحافظة", "Governorate")}
                     </label>
-                    <select
-                      className="select"
-                      value={address.city}
-                      onChange={(e) =>
-                        setAddress({ ...address, city: e.target.value })
-                      }
-                    >
-                      <option>{t("بني سويف", "Beni Suef")}</option>
-                      <option>{t("الفيوم", "Faiyum")}</option>
-                      <option>{t("القاهرة", "Cairo")}</option>
-                    </select>
+                    {deliveryAreas.length > 0 ? (
+                      <select
+                        className="select"
+                        value={chosenArea}
+                        onChange={(e) =>
+                          setAddress({ ...address, city: e.target.value })
+                        }
+                      >
+                        <option value="" disabled>
+                          {t("اختاري المنطقة", "Choose your area")}
+                        </option>
+                        {deliveryAreas.map((area) => (
+                          <option key={area} value={area}>
+                            {area}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <select
+                        className="select"
+                        value={address.city}
+                        onChange={(e) =>
+                          setAddress({ ...address, city: e.target.value })
+                        }
+                      >
+                        <option>{t("بني سويف", "Beni Suef")}</option>
+                        <option>{t("الفيوم", "Faiyum")}</option>
+                        <option>{t("القاهرة", "Cairo")}</option>
+                      </select>
+                    )}
                   </div>
                   <div>
                     <div
@@ -24227,7 +24270,14 @@ const CartPage = ({
                   <button
                     className="btn-primary"
                     style={{ flex: 1, justifyContent: "center" }}
-                    onClick={() => setStep("delivery")}
+                    onClick={() => {
+                      if (deliveryAreas.length > 0 && !chosenArea) {
+                        setOrderMsg({ text: t("اختاري منطقتك الأول.", "Choose your area first."), ok: false });
+                        return;
+                      }
+                      setOrderMsg(null);
+                      setStep("delivery");
+                    }}
                   >
                     {t("متابعة إلى الشحن", "Continue to shipping")}
                   </button>
@@ -24248,7 +24298,7 @@ const CartPage = ({
                   {t("وسيلة الشحن أو الاستلام", "Delivery or pickup")}
                 </h2>
                 <div className="card" style={{ padding: 20 }}>
-                  {deliveryOptions.length === 0 ? (
+                  {visibleDeliveryOptions.length === 0 ? (
                     <div style={{ color: C.gray, fontSize: 13 }}>
                       {t(
                         "لا توجد خيارات شحن متاحة حالياً. يمكنك المتابعة وسيتم التواصل معك للتنسيق.",
@@ -24257,8 +24307,9 @@ const CartPage = ({
                     </div>
                   ) : (
                     <div style={{ display: "grid", gap: 12 }}>
-                      {deliveryOptions.map((option) => {
-                        const selected = option.id === selectedDeliveryId;
+                      {visibleDeliveryOptions.map((option) => {
+                        const selected = option.id === selectedDelivery?.id;
+                        const belowMinimum = !meetsMinimum(option);
                         const feeLabel =
                           option.type === "pickup"
                             ? t("استلام من الجيم", "Gym pickup")
@@ -24278,8 +24329,10 @@ const CartPage = ({
                           <button
                             key={option.id}
                             type="button"
+                            disabled={belowMinimum}
                             onClick={() => setSelectedDeliveryId(option.id)}
                             style={{
+                              opacity: belowMinimum ? 0.55 : 1,
                               borderRadius: 12,
                               border: selected
                                 ? `2px solid ${C.red}`
@@ -24289,7 +24342,7 @@ const CartPage = ({
                               background: selected
                                 ? "rgba(224,21,111,.08)"
                                 : "transparent",
-                              cursor: "pointer",
+                              cursor: belowMinimum ? "not-allowed" : "pointer",
                               display: "grid",
                               gap: 6,
                             }}
@@ -24318,6 +24371,25 @@ const CartPage = ({
                             >
                               {feeLabel}
                             </div>
+                            {option.minOrderTotal ? (
+                              <div
+                                style={{
+                                  color: belowMinimum ? C.red : C.gray,
+                                  fontWeight: 700,
+                                  fontSize: 12,
+                                }}
+                              >
+                                {belowMinimum
+                                  ? t(
+                                      `متاح للطلبات من ${formatCurrency(option.minOrderTotal)} — ضيفي منتجات بـ ${formatCurrency(Math.round((option.minOrderTotal - subtotal) * 100) / 100)} كمان`,
+                                      `Available for orders of ${formatCurrency(option.minOrderTotal)} or more — add ${formatCurrency(Math.round((option.minOrderTotal - subtotal) * 100) / 100)} more`,
+                                    )
+                                  : t(
+                                      `للطلبات من ${formatCurrency(option.minOrderTotal)} أو أكتر`,
+                                      `For orders of ${formatCurrency(option.minOrderTotal)} or more`,
+                                    )}
+                              </div>
+                            ) : null}
                           </button>
                         );
                       })}

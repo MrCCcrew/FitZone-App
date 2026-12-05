@@ -19,6 +19,8 @@ const EMPTY_OPTION: Omit<DeliveryOption, "id"> = {
   estimatedDaysMax: 2,
   active: true,
   showCashOnDelivery: false,
+  area: "",
+  minOrderTotal: null,
   sortOrder: 0,
 };
 
@@ -191,10 +193,10 @@ export default function DeliveryOptions() {
             <div className="text-sm text-[#d7aabd]">{options.length.toLocaleString("ar-EG")} وسيلة</div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-sm">
+            <table className="w-full min-w-[1100px] text-sm">
               <thead>
                 <tr className="border-b border-[rgba(255,188,219,0.12)] text-right text-xs text-[#d7aabd]">
-                  {["الاسم", "النوع", "الرسوم", "المدة", "الدفع عند الاستلام", "الحالة", "الإجراءات"].map((header) => (
+                  {["الاسم", "النوع", "المنطقة", "الرسوم", "أقل طلب", "المدة", "الدفع عند الاستلام", "الحالة", "الإجراءات"].map((header) => (
                     <th key={header} className="px-5 py-4 font-medium">
                       {header}
                     </th>
@@ -215,7 +217,13 @@ export default function DeliveryOptions() {
                     <td className="px-5 py-4 text-[#d7aabd]">
                       {option.type === "pickup" ? "استلام من النادي" : "شركة توصيل"}
                     </td>
+                    <td className="px-5 py-4 text-[#d7aabd]">
+                      {option.type === "pickup" ? "—" : option.area || "كل المناطق"}
+                    </td>
                     <td className="px-5 py-4 font-bold text-[#ffd166]">{option.fee.toLocaleString("ar-EG")} ج.م</td>
+                    <td className="px-5 py-4 text-[#d7aabd]">
+                      {option.minOrderTotal ? `${option.minOrderTotal.toLocaleString("ar-EG")} ج.م` : "بدون"}
+                    </td>
                     <td className="px-5 py-4 text-[#d7aabd]">
                       {option.estimatedDaysMin != null || option.estimatedDaysMax != null
                         ? `${option.estimatedDaysMin ?? "-"} - ${option.estimatedDaysMax ?? "-"} يوم`
@@ -316,6 +324,35 @@ export default function DeliveryOptions() {
                 <TranslateButton from={modal.description ?? ""} onTranslated={(t) => setModal({ ...modal, descriptionEn: t })} />
               </div>
             </Field>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {modal.type === "pickup" ? null : (
+                <Field
+                  label="المنطقة اللي بيغطيها"
+                  hint="زي «بني سويف» أو «شرق النيل». المناطق دي هي اللي العميلة بتختار منها في صفحة الشراء. سيبه فاضي لو بيغطي كل المناطق."
+                >
+                  <input
+                    value={modal.area ?? ""}
+                    onChange={(event) => setModal({ ...modal, area: event.target.value })}
+                    className={INPUT}
+                    maxLength={100}
+                  />
+                </Field>
+              )}
+              <Field
+                label="أقل قيمة طلب (ج.م)"
+                hint={modal.type === "pickup" ? "الاستلام من الجيم مش بيتحسب عليه شحن، فحدد أقل قيمة للمشتريات (مثلاً 750). سيبه فاضي لو مفيش حد أدنى." : "سيبه فاضي لو مفيش حد أدنى."}
+              >
+                <input
+                  type="number"
+                  min={0}
+                  value={modal.minOrderTotal ?? ""}
+                  onChange={(event) => setModal({ ...modal, minOrderTotal: event.target.value === "" ? null : Number(event.target.value) })}
+                  className={INPUT}
+                  dir="ltr"
+                />
+              </Field>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="رسوم التوصيل">

@@ -537,6 +537,8 @@ export interface DeliveryOption {
   estimatedDaysMax?: number | null;
   active: boolean;
   showCashOnDelivery: boolean;
+  area?: string | null;
+  minOrderTotal?: number | null;
   sortOrder: number;
   ordersCount?: number;
 }

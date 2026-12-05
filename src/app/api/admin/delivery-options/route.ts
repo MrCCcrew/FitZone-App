@@ -3,6 +3,12 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { clearPublicApiCache } from "@/lib/public-cache";
 
+const cleanArea = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 100) : null);
+const cleanMin = (v: unknown) => {
+  const n = Number(v);
+  return v === null || v === "" || !Number.isFinite(n) || n <= 0 ? null : Math.round(n * 100) / 100;
+};
+
 function mapDeliveryOption(option: {
   id: string;
   name: string;
@@ -15,6 +21,8 @@ function mapDeliveryOption(option: {
   estimatedDaysMax: number | null;
   isActive: boolean;
   showCashOnDelivery: boolean;
+  area: string | null;
+  minOrderTotal: number | null;
   sortOrder: number;
 }) {
   return {
@@ -29,6 +37,8 @@ function mapDeliveryOption(option: {
     estimatedDaysMax: option.estimatedDaysMax,
     active: option.isActive,
     showCashOnDelivery: option.showCashOnDelivery,
+    area: option.area,
+    minOrderTotal: option.minOrderTotal,
     sortOrder: option.sortOrder,
   };
 }
@@ -70,6 +80,8 @@ export async function POST(req: Request) {
       estimatedDaysMax?: number | null;
       active?: boolean;
       showCashOnDelivery?: boolean;
+      area?: string | null;
+      minOrderTotal?: number | string | null;
       sortOrder?: number;
     };
 
@@ -90,6 +102,8 @@ export async function POST(req: Request) {
         estimatedDaysMax: body.estimatedDaysMax == null ? null : Number(body.estimatedDaysMax),
         isActive: body.active ?? true,
         showCashOnDelivery: body.showCashOnDelivery ?? false,
+        area: cleanArea(body.area),
+        minOrderTotal: cleanMin(body.minOrderTotal),
         sortOrder: Number.isFinite(body.sortOrder) ? Number(body.sortOrder) : 0,
       },
     });
@@ -119,6 +133,8 @@ export async function PATCH(req: Request) {
       estimatedDaysMax?: number | null;
       active?: boolean;
       showCashOnDelivery?: boolean;
+      area?: string | null;
+      minOrderTotal?: number | string | null;
       sortOrder?: number;
     };
 
@@ -141,6 +157,8 @@ export async function PATCH(req: Request) {
           body.estimatedDaysMax === undefined ? undefined : body.estimatedDaysMax == null ? null : Number(body.estimatedDaysMax),
         isActive: body.active,
         showCashOnDelivery: body.showCashOnDelivery,
+        area: body.area === undefined ? undefined : cleanArea(body.area),
+        minOrderTotal: body.minOrderTotal === undefined ? undefined : cleanMin(body.minOrderTotal),
         sortOrder: body.sortOrder === undefined ? undefined : Number(body.sortOrder),
       },
     });

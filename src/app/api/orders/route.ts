@@ -44,7 +44,11 @@ type DeliverySnapshot = {
   fee: number;
   estimatedDaysMin: number | null;
   estimatedDaysMax: number | null;
+  area: string | null;
+  minOrderTotal: number | null;
 };
+
+const sameArea = (a: string, b: string) => a.trim().replace(/\s+/g, " ") === b.trim().replace(/\s+/g, " ");
 
 function sanitizeMethod(value: unknown) {
   const raw = String(value ?? "").toLowerCase().trim();
@@ -158,6 +162,7 @@ export async function POST(req: Request) {
       paymentMethod?: string;
       deliveryOptionId?: string | null;
       isClubPickup?: boolean;
+      area?: string | null;
       recipientName?: string | null;
       recipientPhone?: string | null;
       walletDeduct?: number;
@@ -415,11 +420,42 @@ export async function POST(req: Request) {
           fee: true,
           estimatedDaysMin: true,
           estimatedDaysMax: true,
+          area: true,
+          minOrderTotal: true,
         },
       });
     }
 
     const isClubPickup = deliveryOption?.type === "pickup" ? true : Boolean(body.isClubPickup);
+
+    // Delivery that covers only one area (e.g. East Nile at its own price) must match the area she picked.
+    if (deliveryOption && deliveryOption.type !== "pickup" && deliveryOption.area) {
+      const area = typeof body.area === "string" ? body.area : "";
+      if (!area || !sameArea(area, deliveryOption.area)) {
+        return NextResponse.json(
+          { error: `«${deliveryOption.name}» للتوصيل في ${deliveryOption.area} بس. اختاري المنطقة الصح أو وسيلة توصيل تانية.` },
+          { status: 400 },
+        );
+      }
+    }
+
+    // Minimum cart for an option (e.g. gym pickup has no shipping charge, so it needs a bigger order).
+    let minRequired = deliveryOption?.minOrderTotal ?? 0;
+    if (!deliveryOption && isClubPickup) {
+      const pickup = await db.deliveryOption.findFirst({
+        where: { type: "pickup", isActive: true },
+        orderBy: { sortOrder: "asc" },
+        select: { minOrderTotal: true },
+      });
+      minRequired = pickup?.minOrderTotal ?? 0;
+    }
+    if (minRequired > 0 && subtotal < minRequired) {
+      const label = isClubPickup ? "الاستلام من الجيم" : `«${deliveryOption?.name ?? "التوصيل ده"}»`;
+      return NextResponse.json(
+        { error: `${label} متاح للطلبات من ${minRequired.toLocaleString("ar-EG")} ج.م أو أكتر. ضيفي منتجات بـ ${(Math.round((minRequired - subtotal) * 100) / 100).toLocaleString("ar-EG")} ج.م كمان أو اختاري التوصيل.` },
+        { status: 400 },
+      );
+    }
     const shippingFee = (deliveryOption?.type === "pickup" || gameFreeShipping || campaignFreeShipping) ? 0 : deliveryOption?.fee ?? 0;
     const baseTotal = Math.max(0, subtotal - gameDiscountAmount - campaignDiscount + shippingFee);
 

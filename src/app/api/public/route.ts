@@ -239,6 +239,8 @@ type PublicPayload = {
     estimatedDaysMin: number | null;
     estimatedDaysMax: number | null;
     showCashOnDelivery: boolean;
+    area: string | null;
+    minOrderTotal: number | null;
     sortOrder: number;
   }>;
   paymentSettings: {
@@ -1168,6 +1170,8 @@ export async function GET(request: Request) {
         estimatedDaysMin: option.estimatedDaysMin,
         estimatedDaysMax: option.estimatedDaysMax,
         showCashOnDelivery: option.showCashOnDelivery,
+        area: option.area,
+        minOrderTotal: option.minOrderTotal,
         sortOrder: option.sortOrder,
       })),
       paymentSettings: {

@@ -2481,6 +2481,11 @@ model DeliveryOption {
   estimatedDaysMax   Int?
   isActive           Boolean  @default(true)
   showCashOnDelivery Boolean  @default(false)
+  // Area this delivery covers (e.g. "بني سويف", "شرق النيل"); the checkout's area list is built from these.
+  // Empty = any area.
+  area               String?  @db.VarChar(100)
+  // Smallest cart (items, before shipping and discounts) allowed with this option; empty = no minimum.
+  minOrderTotal      Float?
   sortOrder          Int      @default(0)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
