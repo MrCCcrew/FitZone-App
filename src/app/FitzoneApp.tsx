@@ -24396,7 +24396,7 @@ const CartPage = ({
                     </div>
                   )}
                 </div>
-                {selectedDelivery?.type === "pickup" ? (
+                {selectedDelivery?.showCashOnDelivery && paymentSettings.cashOnDeliveryEnabled ? (
                   <div
                     className="card"
                     style={{
@@ -24413,10 +24413,15 @@ const CartPage = ({
                         fontSize: 12,
                       }}
                     >
-                      {t(
-                        "الدفع عند الاستلام متاح عند الاستلام من الجيم فقط.",
-                        "Cash on delivery is available only for gym pickup.",
-                      )}
+                      {selectedDelivery.type === "pickup"
+                        ? t(
+                            "تقدري تدفعي عند الاستلام من الجيم، أو إلكترونياً.",
+                            "You can pay when you pick up at the gym, or online.",
+                          )
+                        : t(
+                            "تقدري تدفعي كاش للمندوب عند الاستلام، أو إلكترونياً.",
+                            "You can pay the courier in cash on delivery, or online.",
+                          )}
                     </div>
                   </div>
                 ) : (
@@ -24433,8 +24438,8 @@ const CartPage = ({
                       style={{ color: C.red, fontWeight: 700, fontSize: 12 }}
                     >
                       {t(
-                        "عند اختيار شركة شحن، يتم الدفع إلكترونياً عبر Paymob قبل تأكيد الطلب.",
-                        "When shipping is selected, payment is completed electronically through Paymob before the order is confirmed.",
+                        "مع الاختيار ده الدفع إلكتروني عبر Paymob قبل تأكيد الطلب.",
+                        "With this option, payment is made online through Paymob before the order is confirmed.",
                       )}
                     </div>
                   </div>

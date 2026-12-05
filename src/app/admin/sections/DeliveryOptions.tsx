@@ -408,7 +408,7 @@ export default function DeliveryOptions() {
                   checked={modal.showCashOnDelivery}
                   onChange={(event) => setModal({ ...modal, showCashOnDelivery: event.target.checked })}
                 />
-                إظهار الدفع عند الاستلام (مع الاستلام من النادي، أو التوصيل بمناديبنا)
+                إظهار الدفع عند الاستلام مع وسيلة التوصيل دي
               </label>
             </div>
 

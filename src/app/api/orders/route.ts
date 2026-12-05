@@ -46,6 +46,7 @@ type DeliverySnapshot = {
   estimatedDaysMax: number | null;
   area: string | null;
   minOrderTotal: number | null;
+  showCashOnDelivery: boolean;
 };
 
 const sameArea = (a: string, b: string) => a.trim().replace(/\s+/g, " ") === b.trim().replace(/\s+/g, " ");
@@ -422,8 +423,17 @@ export async function POST(req: Request) {
           estimatedDaysMax: true,
           area: true,
           minOrderTotal: true,
+          showCashOnDelivery: true,
         },
       });
+    }
+
+    // Cash on delivery only with the options the admin allowed it for.
+    if (paymentMethod === "cod" && deliveryOption && !deliveryOption.showCashOnDelivery) {
+      return NextResponse.json(
+        { error: `الدفع عند الاستلام مش متاح مع «${deliveryOption.name}». اختاري الدفع الإلكتروني أو وسيلة توصيل تانية.` },
+        { status: 400 },
+      );
     }
 
     const isClubPickup = deliveryOption?.type === "pickup" ? true : Boolean(body.isClubPickup);
