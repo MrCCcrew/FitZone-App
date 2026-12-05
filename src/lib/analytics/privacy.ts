@@ -102,20 +102,24 @@ export function getAnalyticsRequestContext(
       "x-vercel-ip-country",
     ]);
 
+    // XX = unknown, T1 = Tor (Cloudflare's special codes).
     countryCode =
-      countryCodeRaw && /^[A-Za-z]{2}$/.test(countryCodeRaw)
+      countryCodeRaw && /^[A-Za-z]{2}$/.test(countryCodeRaw) && !/^(xx|t1)$/i.test(countryCodeRaw)
         ? countryCodeRaw.toUpperCase()
         : undefined;
 
     countryName = firstHeader(headers, [
       "x-vercel-ip-country-name",
-    ]);
+    ]) ?? (countryCode ? arabicCountryName(countryCode) : undefined);
 
+    // cf-region / cf-ipcity come from Cloudflare's "Add visitor location headers" managed transform.
     region = firstHeader(headers, [
+      "cf-region",
       "x-vercel-ip-country-region",
     ]);
 
     const cityRaw = firstHeader(headers, [
+      "cf-ipcity",
       "x-vercel-ip-city",
     ]);
 
@@ -135,6 +139,49 @@ export function getAnalyticsRequestContext(
     ...(city ? { city } : {}),
     ...parseAnalyticsUserAgent(headers.get("user-agent")),
   };
+}
+
+/** Arabic country name from a 2-letter code ("EG" → "مصر"); undefined when unknown. */
+export function arabicCountryName(code: string): string | undefined {
+  try {
+    const name = new Intl.DisplayNames(["ar"], { type: "region" }).of(code.toUpperCase());
+    return name && name !== code.toUpperCase() ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Where a visit came from, read once when the session starts: the other site's host only (never its full
+ * address) and the campaign tags in the landing link. Visits from our own site count as no referrer.
+ */
+export function analyticsSessionSource(referrer: string | null | undefined, rawPath: string, siteHosts: string[] = ["fitzoneland.com"]) {
+  const out: { referrer?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string } = {};
+  try {
+    if (referrer) {
+      const host = new URL(referrer).hostname.toLowerCase().replace(/^www\./, "");
+      const own = siteHosts.some((site) => host === site || host.endsWith(`.${site}`));
+      if (host && !own && host !== "localhost") out.referrer = host.slice(0, 120);
+    }
+  } catch {
+    /* not a web address */
+  }
+  try {
+    const params = new URL(rawPath, "https://fitzone.local").searchParams;
+    const tag = (name: string) => {
+      const value = params.get(name)?.trim();
+      return value ? value.slice(0, 80) : undefined;
+    };
+    const source = tag("utm_source") ?? (params.has("fbclid") ? "facebook" : params.has("gclid") || params.has("gbraid") || params.has("wbraid") ? "google" : params.has("ttclid") ? "tiktok" : undefined);
+    if (source) out.utmSource = source;
+    const medium = tag("utm_medium") ?? (params.has("gclid") || params.has("gbraid") || params.has("wbraid") ? "cpc" : params.has("fbclid") ? "social" : undefined);
+    if (medium) out.utmMedium = medium;
+    const campaign = tag("utm_campaign");
+    if (campaign) out.utmCampaign = campaign;
+  } catch {
+    /* bad path */
+  }
+  return out;
 }
 
 export function sanitizeAnalyticsMetadata(value: unknown) {

@@ -79,3 +79,37 @@ describe("analytics request context", () => {
     expect(result.city).toBeUndefined();
   });
 });
+
+import { analyticsSessionSource, arabicCountryName } from "@/lib/analytics/privacy";
+
+describe("analytics geo from Cloudflare (trusted mode)", () => {
+  it("reads country, region and city and names the country in Arabic", () => {
+    process.env.ANALYTICS_TRUST_PROXY_GEO = "true";
+    const result = getAnalyticsRequestContext(
+      new Headers({ "cf-ipcountry": "EG", "cf-region": "Beni Suweif", "cf-ipcity": "Beni Suef" }),
+    );
+    expect(result.countryCode).toBe("EG");
+    expect(result.countryName).toBe(arabicCountryName("EG"));
+    expect(result.region).toBe("Beni Suweif");
+    expect(result.city).toBe("Beni Suef");
+  });
+  it("drops Cloudflare's unknown and Tor codes", () => {
+    process.env.ANALYTICS_TRUST_PROXY_GEO = "true";
+    expect(getAnalyticsRequestContext(new Headers({ "cf-ipcountry": "XX" })).countryCode).toBeUndefined();
+    expect(getAnalyticsRequestContext(new Headers({ "cf-ipcountry": "T1" })).countryCode).toBeUndefined();
+  });
+});
+
+describe("where a visit came from", () => {
+  it("keeps only the other site's host and ignores our own site", () => {
+    expect(analyticsSessionSource("https://www.google.com/search?q=gym", "/").referrer).toBe("google.com");
+    expect(analyticsSessionSource("https://fitzoneland.com/shop", "/").referrer).toBeUndefined();
+    expect(analyticsSessionSource("https://www.fitzoneland.com/", "/").referrer).toBeUndefined();
+    expect(analyticsSessionSource("", "/").referrer).toBeUndefined();
+  });
+  it("reads campaign tags and ad click ids from the landing link", () => {
+    expect(analyticsSessionSource("", "/?utm_source=facebook&utm_medium=paid&utm_campaign=pink")).toEqual({ utmSource: "facebook", utmMedium: "paid", utmCampaign: "pink" });
+    expect(analyticsSessionSource("", "/shop?fbclid=" + "a".repeat(120))).toEqual({ utmSource: "facebook", utmMedium: "social" });
+    expect(analyticsSessionSource("", "/?gclid=abc")).toEqual({ utmSource: "google", utmMedium: "cpc" });
+  });
+});

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
+  analyticsSessionSource,
   getAnalyticsRequestContext,
   isAnalyticsBot,
   sanitizeAnalyticsPath,
@@ -107,6 +108,13 @@ export async function POST(req: Request) {
     now,
     requestContext,
   );
+  // A new visit: remember where it came from (other site / campaign link) and where the visitor is.
+  if (sessionResult.created) {
+    const source = analyticsSessionSource(parsed.data.referrer, parsed.data.path);
+    if (Object.keys(source).length) {
+      await db.analyticsSession.update({ where: { id: sessionResult.session.id }, data: source }).catch(() => null);
+    }
+  }
   const open = await db.analyticsPageView.findFirst({ where: { sessionId: sessionResult.session.id, exitedAt: null }, orderBy: { enteredAt: "desc" } });
   let reused = false;
   if (open?.path === path && now.getTime() - open.enteredAt.getTime() < STRICT_WINDOW_MS) reused = true;

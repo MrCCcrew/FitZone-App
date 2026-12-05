@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, ArrowDownRight, ArrowUpRight, Download, Flame, Globe2, MapPin, Radio, Smartphone, Sparkles, Target, Users } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, Download, Flame, Globe2, Laptop, MapPin, Monitor, Radio, Smartphone, Sparkles, Tablet, Target, Users } from "lucide-react";
 import { analyticsDisplayNumber, analyticsQuery, analyticsSectionErrorLabels, loadAdminAnalytics, normalizeAnalyticsFilters, resolveAdminAnalyticsLoad, type AnalyticsFilters } from "@/lib/analytics/admin-client";
 import { AdminCard, AdminEmptyState, AdminSectionShell } from "./shared";
 
@@ -79,10 +79,11 @@ type Traffic = {
   topReferrers: { referrer: string; count: number }[];
   deviceBreakdown: TrafficBreakdown[];
   browserBreakdown: TrafficBreakdown[];
+  platformBreakdown?: TrafficBreakdown[];
   countryBreakdown: TrafficBreakdown[];
 };
 type Events = { totalsByEventName: { eventName: string; count: number }[]; topEntities: { entityType: string | null; entityName: string | null; count: number; successfulValue: number }[]; paymentMethodBreakdown: { paymentMethodType: string; count: number }[]; failureCategoryBreakdown: { failureCategory: string; count: number }[] };
-type Conversions = { definition: string; membershipFunnel: { views: number; checkoutStarted: number; paymentSucceeded: number; membershipActivated: number; viewToCheckoutRate: number; checkoutToPaymentRate: number; paymentToActivationRate: number }; storeFunnel: { checkoutStarted: number; paymentSucceeded: number; totalRate: number } };
+type Conversions = { definition: string; membershipFunnel: { views: number; checkoutStarted: number; paymentSucceeded: number; membershipActivated: number; viewToCheckoutRate: number; checkoutToPaymentRate: number; paymentToActivationRate: number }; storeFunnel: { checkoutStarted: number; paymentSucceeded: number; totalRate: number }; storeOrders?: { placed: number; confirmed: number; delivered: number; cancelled: number } };
 
 const dateInput = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 const today = () => dateInput(new Date());
@@ -182,6 +183,51 @@ const DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", 
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "ص" : "م"}`;
 const money = (n: number) => `${Math.round(n).toLocaleString("ar-EG")} ج.م`;
 const shortDate = (d: string) => { const [, m, day] = d.split("-"); return `${Number(day)}/${Number(m)}`; };
+/** "mobile|iOS" → iPhone with a phone icon, "desktop|Windows" → laptop/computer with a laptop icon, etc. */
+function platformInfo(key: string): { label: string; icon: React.ReactNode; color: string } {
+  const [device, os] = key.split("|");
+  const phone = (c: string) => <Smartphone size={18} style={{ color: c }} />;
+  if (device === "mobile") {
+    if (os === "iOS") return { label: "آيفون", icon: phone("#e5e7eb"), color: "#e5e7eb" };
+    if (os === "Android") return { label: "موبايل أندرويد", icon: phone("#34d399"), color: "#34d399" };
+    return { label: "موبايل", icon: phone("#f8b94d"), color: "#f8b94d" };
+  }
+  if (device === "tablet") {
+    const c = os === "iOS" ? "#e5e7eb" : "#a78bfa";
+    return { label: os === "iOS" ? "آيباد" : os === "Android" ? "تابلت أندرويد" : "تابلت", icon: <Tablet size={18} style={{ color: c }} />, color: c };
+  }
+  if (device === "desktop") {
+    const c = "#22d3ee";
+    const label = os === "Windows" ? "لابتوب / كمبيوتر (ويندوز)" : os === "macOS" ? "ماك بوك / ماك" : os === "Linux" ? "لابتوب / كمبيوتر (لينكس)" : "لابتوب / كمبيوتر";
+    return { label, icon: <Laptop size={18} style={{ color: c }} />, color: c };
+  }
+  return { label: "غير معروف", icon: <Monitor size={18} className="text-gray-400" />, color: "#94a3b8" };
+}
+
+function PlatformList({ rows }: { rows: TrafficBreakdown[] }) {
+  const total = rows.reduce((a, r) => a + r.visitors, 0);
+  if (!rows.length) return <AdminEmptyState title="لا توجد بيانات" description="لا توجد بيانات ضمن الفترة المختارة." />;
+  return (
+    <ul className="mt-4 space-y-2">
+      {rows.map((r) => {
+        const info = platformInfo(r.name);
+        const share = total ? Math.round((r.visitors / total) * 100) : 0;
+        return (
+          <li key={r.name} className="relative overflow-hidden rounded-xl bg-white/5 px-3 py-2 text-sm">
+            <div className="absolute inset-y-0 right-0 rounded-xl opacity-20" style={{ width: `${share}%`, background: info.color }} />
+            <div className="relative flex items-center gap-3">
+              {info.icon}
+              <span className="flex-1 truncate text-[#fff4f8]">{info.label}</span>
+              <span className="shrink-0 font-bold text-white">{r.visitors.toLocaleString("ar-EG")}</span>
+              <span className="w-10 shrink-0 text-left text-xs text-[#d7aabd]">{share.toLocaleString("ar-EG")}%</span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 const deviceLabel = (name: string) => ({ mobile: "موبايل", desktop: "كمبيوتر", tablet: "تابلت", Unknown: "غير معروف", unknown: "غير معروف" }[name] ?? name);
 
 
@@ -541,6 +587,7 @@ export default function Analytics() {
           </Panel>
           <Panel title="الأجهزة" icon={<Smartphone size={18} className="text-[#f8b94d]" />}>
             <Donut center={count(traffic?.deviceBreakdown.reduce((a, d) => a + d.visitors, 0) ?? 0)} sub="زائرة" data={(traffic?.deviceBreakdown ?? []).map((d, i) => ({ name: deviceLabel(d.name), value: d.visitors, color: PALETTE[i % PALETTE.length] }))} />
+            {traffic?.platformBreakdown ? <PlatformList rows={traffic.platformBreakdown} /> : null}
           </Panel>
         </div>
         {channels.length ? <SimpleTable title="جودة كل مصدر" columns={["المصدر", "الجلسات", "الزوار", "الارتداد", "متوسط المدة"]} rows={channels.map((c) => [CHANNEL[c.channel]?.label ?? c.channel, count(c.sessions), count(c.visitors), rate(c.bounceRate), duration(c.averageDuration)])} /> : null}
@@ -567,7 +614,7 @@ export default function Analytics() {
         <div className="grid gap-4 xl:grid-cols-2">
           {conversions ? <Panel title="رحلة الاشتراك" subtitle="من أول ما تشوف الاشتراك لحد ما يتفعّل، وفين بتقف" icon={<Target size={18} className="text-[#ff97bf]" />}><Funnel steps={funnel} /></Panel> : null}
           <div className="space-y-4">
-            {conversions ? <Panel title="رحلة المتجر"><Funnel steps={[{ name: "بدأوا طلب", count: conversions.storeFunnel.checkoutStarted }, { name: "دفعوا بنجاح", count: conversions.storeFunnel.paymentSucceeded }]} /></Panel> : null}
+            {conversions ? <Panel title="رحلة المتجر" subtitle="الطلبات اللي اتعملت في الفترة دي (أونلاين ودفع عند الاستلام)"><Funnel steps={conversions.storeOrders ? [{ name: "عملوا طلب", count: conversions.storeOrders.placed }, { name: "اتأكد", count: conversions.storeOrders.confirmed }, { name: "اتسلّم", count: conversions.storeOrders.delivered }] : [{ name: "بدأوا طلب", count: conversions.storeFunnel.checkoutStarted }, { name: "دفعوا بنجاح", count: conversions.storeFunnel.paymentSucceeded }]} /></Panel> : null}
             {overview ? <div className="grid gap-4 sm:grid-cols-2">{overview.revenue.currencyBreakdown.length ? overview.revenue.currencyBreakdown.map((entry) => <Kpi key={entry.currency} label={`إيراد ناجح (${entry.currency})`} value={`${count(analyticsDisplayNumber(entry.value))} ${entry.currency}`} hint={`${count(entry.payments)} دفعة · المتوسط ${count(analyticsDisplayNumber(entry.averageValue))}`} />) : <AdminCard><AdminEmptyState title="لا توجد إيرادات" description="لا توجد مدفوعات ناجحة ضمن الفترة." /></AdminCard>}</div> : null}
           </div>
         </div>

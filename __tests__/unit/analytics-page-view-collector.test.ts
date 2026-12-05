@@ -8,6 +8,7 @@ vi.mock("@/lib/app-session", () => ({
 }));
 vi.mock("@/lib/analytics/privacy", () => ({
   isAnalyticsBot: vi.fn(() => false),
+  analyticsSessionSource: vi.fn(() => ({})),
   sanitizeAnalyticsPath: vi.fn((value: string) =>
     value.startsWith("/admin") ? null : value.split("?")[0]
   ),

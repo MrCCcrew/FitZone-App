@@ -23,6 +23,15 @@ function pageViewActorKey(entry: {
 }
 
 
+/** Sessions keep only the other site's host; older rows may hold a full address, so reduce those too. */
+function referrerHost(value: string) {
+  try {
+    return new URL(value.startsWith("http") ? value : `https://${value}`).hostname.replace(/^www\./, "").slice(0, 120) || "external";
+  } catch {
+    return "external";
+  }
+}
+
 async function loadBase(filters: AdminAnalyticsFilters) {
   const range = dateRange(filters);
   const eventWhere = { createdAt: range, ...(filters.eventName ? { eventName: filters.eventName } : {}), ...(filters.entityType ? { entityType: filters.entityType } : {}) };
@@ -44,6 +53,7 @@ async function loadBase(filters: AdminAnalyticsFilters) {
             countryName: true,
             deviceType: true,
             browser: true,
+            operatingSystem: true,
           },
         },
       },
@@ -251,10 +261,12 @@ export async function getAnalyticsTraffic(filters: AdminAnalyticsFilters) {
   for (const entry of pageViews) { const path = sanitizeAnalyticsPath(entry.path) ?? "/"; const item = pages.get(path) ?? { path, views: 0, visitors: new Set(), duration: 0, exits: 0 }; item.views++; item.visitors.add(pageViewActorKey(entry)); item.duration += entry.durationSeconds; item.exits += entry.exitedAt ? 1 : 0; pages.set(path, item); }
   const top = [...pages.values()].map((item) => ({ path: item.path, views: item.views, uniqueVisitors: item.visitors.size, averageDuration: item.views ? item.duration / item.views : 0, exits: item.exits })).sort((a, b) => b.views - a.views).slice(0, TOP_LIMIT);
   const landing = new Map<string, number>(), exit = new Map<string, number>(), referrer = new Map<string, number>();
-  for (const entry of sessions) { if (entry.landingPage) add(landing, sanitizeAnalyticsPath(entry.landingPage) ?? "/"); if (entry.exitPage) add(exit, sanitizeAnalyticsPath(entry.exitPage) ?? "/"); if (entry.referrer) add(referrer, sanitizeAnalyticsPath(entry.referrer) ?? "external"); }
+  for (const entry of sessions) { if (entry.landingPage) add(landing, sanitizeAnalyticsPath(entry.landingPage) ?? "/"); if (entry.exitPage) add(exit, sanitizeAnalyticsPath(entry.exitPage) ?? "/"); if (entry.referrer) add(referrer, referrerHost(entry.referrer)); }
   const devices = new Map<string, Set<string>>();
   const browsers = new Map<string, Set<string>>();
   const countries = new Map<string, Set<string>>();
+  // Device + system together ("mobile|iOS", "desktop|Windows") so the page can say iPhone / Android / laptop.
+  const platforms = new Map<string, Set<string>>();
 
   for (const entry of pageViews) {
     const visitor = entry.visitor;
@@ -274,6 +286,10 @@ export async function getAnalyticsTraffic(filters: AdminAnalyticsFilters) {
 
     if (!countries.has(country)) countries.set(country, new Set());
     countries.get(country)!.add(pageViewActorKey(entry));
+
+    const platform = `${device}|${visitor?.operatingSystem ?? "Unknown"}`;
+    if (!platforms.has(platform)) platforms.set(platform, new Set());
+    platforms.get(platform)!.add(pageViewActorKey(entry));
   }
 
   const breakdown = (map: Map<string, Set<string>>) =>
@@ -314,6 +330,7 @@ export async function getAnalyticsTraffic(filters: AdminAnalyticsFilters) {
     deviceBreakdown: breakdown(devices),
     browserBreakdown: breakdown(browsers),
     countryBreakdown: breakdown(countries),
+    platformBreakdown: breakdown(platforms),
   };
 }
 
@@ -327,5 +344,27 @@ export async function getAnalyticsEvents(filters: AdminAnalyticsFilters) {
 export async function getAnalyticsConversions(filters: AdminAnalyticsFilters) {
   const { events } = await loadBase(filters);
   const funnel = (entityType?: string, includeOrders = false) => { const subset = events.filter((entry) => !entityType || entry.entityType === entityType); const views = subset.filter((entry) => VIEW_EVENTS.has(entry.eventName)).length; const checkoutStarted = subset.filter((entry) => entry.eventName === "checkout_started").length; const paymentSucceeded = subset.filter((entry) => entry.eventName === "payment_succeeded").length; const membershipActivated = includeOrders ? 0 : subset.filter((entry) => entry.eventName === "membership_activated").length; return { views, checkoutStarted, paymentSucceeded, membershipActivated, viewToCheckoutRate: safeRate(checkoutStarted, views), checkoutToPaymentRate: safeRate(paymentSucceeded, checkoutStarted), paymentToActivationRate: includeOrders ? 0 : safeRate(membershipActivated, paymentSucceeded), totalRate: includeOrders ? safeRate(paymentSucceeded, checkoutStarted) : safeRate(membershipActivated, views) }; };
-  return { definition: "event-based", membershipFunnel: funnel(), byEntityType: ["subscription", "package", "offer"].map((entityType) => ({ entityType, ...funnel(entityType) })), storeFunnel: { entityType: "order", ...funnel("order", true) } };
+  // Store orders straight from the orders table, so cash-on-delivery orders count too (they never go through
+  // online payment, so the payment events alone miss them). Cohort: orders placed in the period.
+  const range = dateRange(filters);
+  const storeWhere = { businessUnit: "store", createdAt: range };
+  let storeOrders: { placed: number; confirmed: number; delivered: number; cancelled: number } | null = null;
+  try {
+    const [placed, confirmed, delivered, cancelled] = await Promise.all([
+      db.order.count({ where: storeWhere }),
+      db.order.count({ where: { ...storeWhere, confirmedAt: { not: null } } }),
+      db.order.count({ where: { ...storeWhere, status: "delivered" } }),
+      db.order.count({ where: { ...storeWhere, status: { in: ["cancelled", "returned"] } } }),
+    ]);
+    storeOrders = { placed, confirmed, delivered, cancelled };
+  } catch {
+    storeOrders = null;
+  }
+  return {
+    definition: "event-based",
+    membershipFunnel: funnel(),
+    byEntityType: ["subscription", "package", "offer"].map((entityType) => ({ entityType, ...funnel(entityType) })),
+    storeFunnel: { entityType: "order", ...funnel("order", true) },
+    ...(storeOrders ? { storeOrders } : {}),
+  };
 }
