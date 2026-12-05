@@ -553,6 +553,10 @@ export async function GET(request: Request) {
       db.deliveryOption.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true, name: true, nameEn: true, type: true, description: true, descriptionEn: true, fee: true,
+          estimatedDaysMin: true, estimatedDaysMax: true, showCashOnDelivery: true, sortOrder: true,
+        },
       }),
       getPaymentSettings(),
       db.nutritionistProfile.findFirst({
@@ -560,6 +564,16 @@ export async function GET(request: Request) {
         orderBy: { createdAt: "asc" },
       }),
     ]);
+
+    // Area and minimum order are read on their own so the page still works for the moments the new build
+    // runs before its database step (and on an older database).
+    const deliveryExtras = new Map(
+      (
+        await db.deliveryOption
+          .findMany({ where: { isActive: true }, select: { id: true, area: true, minOrderTotal: true } })
+          .catch(() => [] as { id: string; area: string | null; minOrderTotal: number | null }[])
+      ).map((x) => [x.id, { area: x.area, minOrderTotal: x.minOrderTotal }] as const),
+    );
 
     const offerAgeRows =
       await db.$queryRaw<
@@ -1159,6 +1173,7 @@ export async function GET(request: Request) {
         ),
       })),
       deliveryOptions: deliveryOptions.map((option) => ({
+        ...(deliveryExtras.get(option.id) ?? { area: null, minOrderTotal: null }),
         id: option.id,
         name: lang === "en" ? option.nameEn || option.name : option.name,
         type: option.type,
@@ -1170,8 +1185,6 @@ export async function GET(request: Request) {
         estimatedDaysMin: option.estimatedDaysMin,
         estimatedDaysMax: option.estimatedDaysMax,
         showCashOnDelivery: option.showCashOnDelivery,
-        area: option.area,
-        minOrderTotal: option.minOrderTotal,
         sortOrder: option.sortOrder,
       })),
       paymentSettings: {
