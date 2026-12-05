@@ -1,3 +1,4 @@
+import { isShopHeld } from "@/lib/saleable-stock-service";
 import { db } from "@/lib/db";
 
 type TransactionClient =
@@ -72,6 +73,8 @@ export async function reserveOrderInventoryOwnedFirst(
         stock: true,
         reservedStock: true,
         trackInventory: true,
+        supplierId: true,
+        supplierAvailable: true,
       },
     });
 
@@ -215,6 +218,12 @@ export async function reserveOrderInventoryOwnedFirst(
         consignmentQuantity += quantity;
         remaining -= quantity;
       }
+    }
+
+    // A shop's product: what the gym holds (owned or consignment) is used first; the rest stays at the
+    // shop, which confirms the order from its portal — nothing to reserve here.
+    if (remaining > 0 && isShopHeld(product)) {
+      remaining = 0;
     }
 
     if (remaining > 0) {
@@ -414,6 +423,16 @@ export async function confirmOrderInventoryAllocationSale(
   });
 
   if (allocations.length === 0) {
+    // Nothing reserved is normal when every item stays at its shop or isn't stock-tracked;
+    // otherwise a reservation went missing and the sale must not go through.
+    const items = await tx.orderItem.findMany({
+      where: { orderId },
+      select: { product: { select: { trackInventory: true, supplierId: true, supplierAvailable: true } } },
+    });
+    const nothingToConvert =
+      items.length > 0 &&
+      items.every((item) => !item.product.trackInventory || isShopHeld(item.product));
+    if (nothingToConvert) return [];
     throw new Error(
       `لا توجد حجوزات مخزون قابلة للتحويل للطلب ${orderId}`
     );
@@ -739,6 +758,15 @@ export async function returnOrderInventoryAllocations(
     });
 
   if (allocations.length === 0) {
+    // Items that stayed at their shop (or aren't stock-tracked) have nothing to put back into the gym.
+    const items = await tx.orderItem.findMany({
+      where: { orderId },
+      select: { product: { select: { trackInventory: true, supplierId: true, supplierAvailable: true } } },
+    });
+    const nothingToReturn =
+      items.length > 0 &&
+      items.every((item) => !item.product.trackInventory || isShopHeld(item.product));
+    if (nothingToReturn) return [];
     throw new Error(
       `لا توجد مبيعات مخزون قابلة للإرجاع للطلب ${orderId}`
     );

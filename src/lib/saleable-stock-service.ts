@@ -19,6 +19,15 @@ function key(productId: string, variantId: string | null) {
 }
 
 /**
+ * A shop's product whose goods stay at the shop (consignment is the exception: goods the admin received
+ * into the gym). The shop confirms each order from its portal, so the gym's count never limits it;
+ * the shop marks it out of stock there (supplierAvailable = false) when it runs out.
+ */
+export function isShopHeld(product: { supplierId?: string | null; supplierAvailable?: boolean | null }) {
+  return Boolean(product.supplierId) && product.supplierAvailable !== false;
+}
+
+/**
  * Product-card availability.
  *
  * Owned stock keeps its existing Product-level semantics.
@@ -43,6 +52,8 @@ export async function getSaleableStockByProductIds(
         stock: true,
         reservedStock: true,
         trackInventory: true,
+        supplierId: true,
+        supplierAvailable: true,
       },
     }),
 
@@ -89,10 +100,10 @@ export async function getSaleableStockByProductIds(
       variantId: null,
       ownedAvailable,
       consignmentAvailable,
-      totalAvailable: product.trackInventory
+      totalAvailable: product.trackInventory && !isShopHeld(product)
         ? ownedAvailable + consignmentAvailable
         : Number.MAX_SAFE_INTEGER,
-      trackInventory: product.trackInventory,
+      trackInventory: product.trackInventory && !isShopHeld(product),
     });
   }
 
@@ -124,6 +135,8 @@ export async function getCatalogStockByProductIds(
         id: true,
         stock: true,
         trackInventory: true,
+        supplierId: true,
+        supplierAvailable: true,
       },
     }),
 
@@ -169,10 +182,10 @@ export async function getCatalogStockByProductIds(
       variantId: null,
       ownedAvailable,
       consignmentAvailable,
-      totalAvailable: product.trackInventory
+      totalAvailable: product.trackInventory && !isShopHeld(product)
         ? ownedAvailable + consignmentAvailable
         : Number.MAX_SAFE_INTEGER,
-      trackInventory: product.trackInventory,
+      trackInventory: product.trackInventory && !isShopHeld(product),
     });
   }
 
@@ -211,6 +224,8 @@ export async function getCatalogStockForItems(
         id: true,
         stock: true,
         trackInventory: true,
+        supplierId: true,
+        supplierAvailable: true,
       },
     }),
 
@@ -260,10 +275,10 @@ export async function getCatalogStockForItems(
       variantId: item.variantId,
       ownedAvailable,
       consignmentAvailable,
-      totalAvailable: product.trackInventory
+      totalAvailable: product.trackInventory && !isShopHeld(product)
         ? ownedAvailable + consignmentAvailable
         : Number.MAX_SAFE_INTEGER,
-      trackInventory: product.trackInventory,
+      trackInventory: product.trackInventory && !isShopHeld(product),
     });
   }
 
@@ -313,6 +328,8 @@ export async function getSaleableStockForItems(
         stock: true,
         reservedStock: true,
         trackInventory: true,
+        supplierId: true,
+        supplierAvailable: true,
       },
     }),
 
@@ -367,10 +384,10 @@ export async function getSaleableStockForItems(
       variantId: item.variantId,
       ownedAvailable,
       consignmentAvailable,
-      totalAvailable: product.trackInventory
+      totalAvailable: product.trackInventory && !isShopHeld(product)
         ? ownedAvailable + consignmentAvailable
         : Number.MAX_SAFE_INTEGER,
-      trackInventory: product.trackInventory,
+      trackInventory: product.trackInventory && !isShopHeld(product),
     });
   }
 
