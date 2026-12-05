@@ -167,8 +167,8 @@
   transition: transform 0.25s, background 0.25s;
 }
 .fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.16) !important; }
-.fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85 .text-xl { color: #fff !important; font-family: var(--fz-display, inherit); font-size: 26px; }
-.fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85 .text-gray-400 { color: #ffc6de !important; }
+.fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85 .text-xl { color: #fff !important; font-family: var(--fz-display, inherit); font-size: 26px; line-height: 1.45; margin-top: 4px; }
+.fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85 .text-gray-400 { color: #ffc6de !important; margin-top: 6px; line-height: 1.5; }
 .fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85 .text-gray-600 { color: rgba(255, 214, 231, 0.75) !important; }
 .fz-acct .fz-acct-head .rounded-2xl.bg-\[\#3f1426\]\/85 a { background: rgba(255, 255, 255, 0.16) !important; color: #fff !important; border-color: rgba(255, 255, 255, 0.3) !important; }
 
@@ -266,7 +266,9 @@
 .fz-wallet-balance { display: flex; align-items: baseline; gap: 8px; }
 .fz-wallet-balance b { font-family: var(--fz-display, inherit); font-size: clamp(40px, 6vw, 56px); font-weight: 900; line-height: 1; }
 .fz-wallet-balance em { font-style: normal; font-size: 16px; opacity: 0.85; }
-.fz-wallet-card-foot { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; opacity: 0.9; }
+/* Room under the in/out line so the "FIT ZONE" mark in the corner doesn't sit on it. */
+.fz-wallet-card-foot { display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: 12px; line-height: 1.6; opacity: 0.9; margin-bottom: 22px; }
+.fz-wallet-balance { margin: 10px 0 8px; }
 .fz-wallet-chip { position: absolute; top: 64px; inset-inline-end: 26px; width: 44px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #ffe7a3, #d9a521); opacity: 0.9; }
 .fz-points-card {
   text-align: start; border-radius: 30px; padding: 22px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
