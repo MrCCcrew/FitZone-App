@@ -2,6 +2,8 @@ export type ClubSalesCollectionInput = {
   membershipRevenue: number;
   bookingRevenue: number;
   offerBoxCollected: number;
+  /** Friends-offer shares paid (each friend pays herself) — money in, even before the group completes. */
+  friendOfferCollected?: number;
 };
 
 /**
@@ -18,6 +20,7 @@ export function calculateClubSalesAndOfferCollections(
     input.membershipRevenue,
     input.bookingRevenue,
     input.offerBoxCollected,
+    input.friendOfferCollected ?? 0,
   ];
 
   if (values.some((value) => !Number.isFinite(value))) {

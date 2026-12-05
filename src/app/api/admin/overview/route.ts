@@ -4,6 +4,7 @@ import { readOfferBoxCollection } from "@/lib/offer-box/collection-read-model";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { localMonthUtcRange } from "@/lib/analytics/admin-filters";
+import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
 
 async function checkAdmin() {
   const guard = await requireAdminFeature("overview");
@@ -340,6 +341,72 @@ async function getOperationalRevenue(period: RevenuePeriod) {
   };
 }
 
+const STORE_PURPOSES = ["order", "store_guest_checkout"];
+
+/**
+ * Money actually taken this month, split by drawer, for the gym and for the store.
+ *  - Gym online  = every successful Paymob payment that isn't a store order (matches the Paymob dashboard).
+ *  - Gym cash    = subscriptions / paid classes taken by hand (cash, InstaPay, manual).
+ *  - Store       = standing store sales of the month by their payment method (COD = cash).
+ */
+async function getCollections(period: RevenuePeriod) {
+  const [gymOnline, manualMemberships, cashBookings, storeOrders] = await Promise.all([
+    db.paymentTransaction.aggregate({
+      where: {
+        status: "paid",
+        provider: "paymob",
+        purpose: { notIn: [...STORE_PURPOSES, "wallet_topup"] },
+        paidAt: { gte: period.from, lt: period.to },
+      },
+      _sum: { amount: true },
+    }),
+    db.userMembership.findMany({
+      where: {
+        status: { in: ["active", "expired"] },
+        startDate: { gte: period.from, lt: period.to },
+        paymentAmount: { gt: 0 },
+      },
+      select: { paymentAmount: true, paymentMethod: true },
+    }),
+    db.booking.findMany({
+      where: {
+        status: { in: ["confirmed", "attended"] },
+        paidAmount: { gt: 0 },
+        userMembershipId: null,
+        offerBoxEntitlementId: null,
+        friendOfferEntitlementId: null,
+        isMakeup: false,
+        createdAt: { gte: period.from, lt: period.to },
+      },
+      select: { paidAmount: true, paymentMethod: true },
+    }),
+    db.order.findMany({
+      where: {
+        businessUnit: "store",
+        confirmedAt: { not: null, gte: period.from, lt: period.to },
+        inventoryDeducted: true,
+        status: { notIn: ["pending", "cancelled", "returned"] },
+      },
+      select: { total: true, paymentMethod: true, paymentTransactions: { where: { status: "paid" }, take: 1, select: { provider: true } } },
+    }),
+  ]);
+
+  const gymCash =
+    splitByChannel(manualMemberships, (m) => Number(m.paymentAmount ?? 0), (m) => collectionChannel(m.paymentMethod)).cash +
+    splitByChannel(cashBookings, (b) => b.paidAmount, (b) => collectionChannel(b.paymentMethod)).cash;
+  const store = splitByChannel(
+    storeOrders,
+    (o) => o.total,
+    (o) => collectionChannel(o.paymentMethod, o.paymentTransactions[0]?.provider),
+  );
+  const r = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const gymOnlineTotal = r(gymOnline._sum.amount ?? 0);
+  return {
+    gym: { cash: r(gymCash), online: gymOnlineTotal, total: r(gymCash + gymOnlineTotal) },
+    store,
+  };
+}
+
 /** An extra count must never take the whole dashboard down. */
 async function countOrZero(read: () => Promise<number>) {
   try {
@@ -444,6 +511,8 @@ export async function GET() {
       },
     }),
   ]);
+
+  const collections = await getCollections(currentPeriod).catch(() => null);
 
   // Last 6 complete/current calendar months.
   const monthlyData: {
@@ -552,6 +621,7 @@ export async function GET() {
       friendOfferRevenue: currentRevenue.friendOfferRevenue,
     },
 
+    collections,
     monthlyData,
     planDistribution,
 

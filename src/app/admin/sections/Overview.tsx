@@ -21,6 +21,10 @@ interface OverviewData {
     offerBoxCollected?: number;
     friendOfferRevenue?: number;
   };
+  collections?: {
+    gym: { cash: number; online: number; total: number };
+    store: { cash: number; online: number; total: number };
+  } | null;
   monthlyData: { month: string; revenue: number }[];
   planDistribution: { name: string; count: number }[];
   activity: { type: string; text: string; time: string }[];
@@ -168,6 +172,31 @@ export default function Overview() {
           </AdminCard>
         ))}
       </div>
+
+      {data.collections && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {([
+            { key: "gym", title: "الإيراد التشغيلي للجيم هذا الشهر", note: "الأونلاين = كل عمليات Paymob الناجحة للجيم", v: data.collections.gym },
+            { key: "store", title: "الإيراد التشغيلي للمتجر هذا الشهر", note: "النقدي = الدفع عند الاستلام والكاش", v: data.collections.store },
+          ] as const).map((block) => (
+            <AdminCard key={block.key}>
+              <div className="text-sm font-bold text-[#fff4f8]">{block.title}</div>
+              <div className="mt-2 text-2xl font-black text-[#4ade80]">{block.v.total.toLocaleString("ar-EG")} ج.م</div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
+                  <div className="text-xs text-[#d7aabd]">نقدي</div>
+                  <div className="mt-1 text-lg font-black text-[#ffd166]">{block.v.cash.toLocaleString("ar-EG")} ج.م</div>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
+                  <div className="text-xs text-[#d7aabd]">أونلاين (Paymob)</div>
+                  <div className="mt-1 text-lg font-black text-[#7dd3fc]">{block.v.online.toLocaleString("ar-EG")} ج.م</div>
+                </div>
+              </div>
+              <div className="mt-2 text-xs text-[#d7aabd]">{block.note}</div>
+            </AdminCard>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[1.75fr,1fr]">
         <AdminCard>

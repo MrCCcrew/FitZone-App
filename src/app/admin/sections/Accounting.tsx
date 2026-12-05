@@ -27,6 +27,8 @@ interface StoreSummary {
   cogs: number;
   shopDue?: number;
   deliveryCost?: number;
+  collectedCash?: number;
+  collectedOnline?: number;
   expenseTotal: number;
   feeTotal: number;
   grossProfit: number;
@@ -41,6 +43,8 @@ interface ClubSummary {
   bookingRevenue: number;
   offerBoxCollected?: number;
   clubSalesAndOfferCollections?: number;
+  collectedCash?: number;
+  collectedOnline?: number;
   offerBoxRevenue?: number;
   offerBoxCollectionCount?: number;
   offerBoxRevenueCount?: number;
@@ -1030,6 +1034,18 @@ function StoreTab({
           color="text-red-400"
           sub="أجرة المناديب وشركات الشحن"
         />
+        <KpiCard
+          label="مبيعات اتحصلت نقدي"
+          value={`${fmt(s.collectedCash ?? 0)} ج`}
+          color="text-emerald-300"
+          sub="دفع عند الاستلام / كاش"
+        />
+        <KpiCard
+          label="مبيعات اتحصلت أونلاين"
+          value={`${fmt(s.collectedOnline ?? 0)} ج`}
+          color="text-sky-300"
+          sub="Paymob (كروت ومحافظ)"
+        />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-[rgba(255,188,219,0.2)] bg-[rgba(255,255,255,.04)] p-5">
@@ -1960,7 +1976,19 @@ function ClubTab({
         <KpiCard
           label="إجمالي مبيعات النادي وتحصيلات بوكس العروض"
           value={`${fmt(s.clubSalesAndOfferCollections ?? 0)} ج`}
-          sub="مؤشر تشغيلي يشمل التحصيل قبل التفعيل، وليس إيرادًا محاسبيًا أو صافي نقدية الموقع"
+          sub="مؤشر تشغيلي يشمل التحصيل قبل التفعيل وعروض الصحاب، وليس إيرادًا محاسبيًا"
+        />
+        <KpiCard
+          label="تحصيل النادي نقدي"
+          value={`${fmt(s.collectedCash ?? 0)} ج`}
+          color="text-emerald-300"
+          sub="كاش في الجيم / تحويل يدوي"
+        />
+        <KpiCard
+          label="تحصيل النادي أونلاين"
+          value={`${fmt(s.collectedOnline ?? 0)} ج`}
+          color="text-sky-300"
+          sub="Paymob (كروت ومحافظ) — لازم يطابق لوحة Paymob"
         />
         <KpiCard
           label="إيرادات بوكس العروض المعترف بها"

@@ -1,4 +1,5 @@
 import { calculateClubSalesAndOfferCollections } from "@/lib/accounting/club-sales-collection-summary";
+import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
 import { readOfferBoxCollection } from "@/lib/offer-box/collection-read-model";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -596,6 +597,7 @@ export async function GET(request: Request) {
             membershipId: true,
             purpose: true,
             amount: true,
+            provider: true,
           },
         })
       : [];
@@ -675,7 +677,12 @@ export async function GET(request: Request) {
       customerName: membership.user.name ?? "مشتركة",
       membershipName: membership.membership.name,
       paymentAmount: membership.paymentAmount,
-      paymentMethod: membership.paymentMethod ?? "cash",
+      // An offer/online subscription shows the real channel it was paid through (Paymob), not «عرض».
+      paymentMethod: (paidMembershipEvidenceById.get(membership.id) ?? []).some(
+        (p) => p.provider === "paymob" && Math.abs(Number(p.amount) - Number(membership.paymentAmount ?? 0)) < 0.000001,
+      )
+        ? "paymob"
+        : membership.paymentMethod ?? "cash",
       walletBonus: membership.membership.walletBonus ?? 0,
       status: membership.status,
       offerTitle: membership.offerTitle,
@@ -951,7 +958,7 @@ export async function GET(request: Request) {
       customerName: payment.user?.name ?? "مشتركة",
       title: offer?.title ?? CLUB_SALE_LABEL[saleType],
       role: payment.independentFriendEntitlement?.participant?.role === "creator" ? "صاحبة المجموعة" : "صاحبة مدعوة",
-      paymentMethod: payment.paymentMethod,
+      paymentMethod: payment.provider === "paymob" ? "paymob" : payment.paymentMethod,
       amount: round2(payment.amount),
       saleType,
       saleTypeLabel: CLUB_SALE_LABEL[saleType],
@@ -972,6 +979,7 @@ export async function GET(request: Request) {
     membershipRevenue,
     bookingRevenue,
     offerBoxCollected,
+    friendOfferCollected,
   });
   const walletBonusCost = round2(
     membershipRows.reduce((sum, row) => sum + row.walletBonus, 0),
@@ -1097,6 +1105,20 @@ export async function GET(request: Request) {
       note: "رصيد عند العميلة — مش إيراد لحد ما يتصرف",
     })),
   ].sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  // ── Money in, split by drawer: cash at the gym vs online (Paymob) ──
+  // Every collection of the period once (boxes activated from an earlier period are skipped);
+  // wallet top-ups are left out — they are customer balance, not a sale.
+  const clubCollections = splitByChannel(
+    clubLedger.filter((r) => r.id[0] !== "r" && r.saleType !== "wallet_topup"),
+    (r) => r.amount,
+    (r) => collectionChannel(r.paymentMethod),
+  );
+  const storeCollections = splitByChannel(
+    storeOrderRows.filter((r) => r.status !== "cancelled" && r.status !== "returned"),
+    (r) => r.total,
+    (r) => collectionChannel(r.paymentMethod, r.provider),
+  );
 
   const salesByType = (Object.keys(CLUB_SALE_LABEL) as ClubSaleType[])
     .map((type) => {
@@ -1503,6 +1525,8 @@ export async function GET(request: Request) {
         cogs: storeCOGS,
         shopDue: storeShopDue,
         deliveryCost: storeDeliveryCost,
+        collectedCash: storeCollections.cash,
+        collectedOnline: storeCollections.online,
         expenseTotal: storeExpensesTotal,
         feeTotal: storeFeeTotal,
         grossProfit: storeGrossProfit,
@@ -1546,6 +1570,8 @@ export async function GET(request: Request) {
         bookingRevenue,
         offerBoxCollected,
         clubSalesAndOfferCollections,
+        collectedCash: clubCollections.cash,
+        collectedOnline: clubCollections.online,
         offerBoxRevenue,
         offerBoxCollectionCount: offerCollectionRows.length,
         offerBoxRevenueCount: offerRevenueRows.length,
