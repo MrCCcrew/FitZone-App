@@ -435,7 +435,7 @@ export function paymentMethodLabel(method: string | null | undefined) {
   return PAYMENT_METHOD_AR[method.trim().toLowerCase()] ?? method;
 }
 
-const STATE_AR = { revenue: "إيراد", pending: "مستني اكتمال المجموعة", deferred: "مؤجل (متحصّل ومش إيراد لسه)" } as const;
+const STATE_AR = { revenue: "إيراد", pending: "مستني", deferred: "مؤجل (رصيد محفظة)" } as const;
 
 export function printClubReport(opts: {
   summary: ClubSummaryForPrint;

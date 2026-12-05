@@ -108,7 +108,7 @@ export default function Overview() {
       {
         label: "الإيراد التشغيلي هذا الشهر",
         value: `${data.monthlyRevenue.toLocaleString("ar-EG")} ج.م`,
-        sub: `النادي ${data.revenueBreakdown.clubRevenue.toLocaleString("ar-EG")} ج.م · المتجر ${data.revenueBreakdown.storeRevenue.toLocaleString("ar-EG")} ج.م · بوكس العروض (تحصيل مؤكد): ${(data.revenueBreakdown.offerBoxCollected ?? 0).toLocaleString("ar-EG")} ج.م · بوكس العروض (إيراد معترف به): ${(data.revenueBreakdown.offerBoxRevenue ?? 0).toLocaleString("ar-EG")} ج.م · عروض الصحاب: ${(data.revenueBreakdown.friendOfferRevenue ?? 0).toLocaleString("ar-EG")} ج.م`,
+        sub: `النادي ${data.revenueBreakdown.clubRevenue.toLocaleString("ar-EG")} ج.م · المتجر ${data.revenueBreakdown.storeRevenue.toLocaleString("ar-EG")} ج.م · بوكس العروض: ${(data.revenueBreakdown.offerBoxCollected ?? 0).toLocaleString("ar-EG")} ج.م · عروض الصحاب: ${(data.revenueBreakdown.friendOfferRevenue ?? 0).toLocaleString("ar-EG")} ج.م`,
         accent: "text-[#4ade80]",
         icon: <WalletCards size={23} strokeWidth={2} className="text-emerald-400" />,
       },

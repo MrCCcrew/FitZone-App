@@ -379,8 +379,10 @@ describe("admin overview route", () => {
 
     expect(payload.revenueBreakdown.offerBoxCollected).toBe(444);
     expect(payload.revenueBreakdown.offerBoxRevenue).toBe(expectedRevenue);
-    expect(payload.revenueBreakdown.clubRevenue).toBe(200 + expectedRevenue);
-    expect(payload.monthlyRevenue).toBe(1200 + expectedRevenue);
+    // Paid = revenue (owner's rule): the box counts once, on payment, even when its
+    // activation journals need review.
+    expect(payload.revenueBreakdown.clubRevenue).toBe(200 + 444);
+    expect(payload.monthlyRevenue).toBe(1200 + 444);
   });
 
   // D262: booking revenue isolation

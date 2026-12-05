@@ -1730,7 +1730,7 @@ function ClubSalesRegister({ data, dateRange }: { data: AccountingData; dateRang
               </tfoot>
             </table>
             <p className="mt-2 text-xs text-[#a07080]">
-              «مستني» = عرض صحاب مدفوع والمجموعة لسه ماكملتش. «مؤجل» = بوكس مدفوع لسه ماتفعّلش، أو شحن محفظة. الاتنين فلوس متحصّلة بس مش إيراد لسه.
+              أي فلوس اتدفعت (اشتراك، باقة، بوكس، عرض صحاب) بتتحسب إيراد يوم الدفع، حتى لو البوكس لسه ماتفعّلش أو مجموعة الصحاب لسه ماكملتش. «مؤجل» = شحن محفظة بس، لأنه رصيد عند العميلة ولسه ماتصرفش.
             </p>
           </div>
         )}
@@ -1992,14 +1992,14 @@ function ClubTab({
           sub="Paymob (كروت ومحافظ) — لازم يطابق لوحة Paymob"
         />
         <KpiCard
-          label="إيرادات بوكس العروض المعترف بها"
+          label="بوكس العروض اللي اتفعّل في الفترة"
           value={`${fmt(s.offerBoxRevenue ?? 0)} ج`}
-          sub={`${s.offerBoxRevenueCount ?? 0} قيد تفعيل`}
+          sub={`${s.offerBoxRevenueCount ?? 0} تفعيل — للحجز والحضور بس، الإيراد اتحسب يوم الدفع`}
         />
         <KpiCard
           label="عروض الصحاب (كل صاحبة دفعت نصيبها)"
           value={`${fmt(s.friendOfferRevenue ?? 0)} ج`}
-          sub={`${s.friendOfferCount ?? 0} دفعة · ${fmt(s.friendOfferCollected ?? 0)} ج متحصّل${(s.friendOfferPending ?? 0) > 0 ? ` · ${fmt(s.friendOfferPending ?? 0)} ج مستني اكتمال المجموعة` : ""}`}
+          sub={`${s.friendOfferCount ?? 0} دفعة · محسوبة إيراد يوم الدفع${(s.friendOfferPending ?? 0) > 0 ? ` · منها ${fmt(s.friendOfferPending ?? 0)} ج مجموعاتها لسه ماكملتش` : ""}`}
         />
       </div>
 

@@ -229,7 +229,7 @@ async function getVerifiedMembershipPeriod(period: RevenuePeriod) {
 /**
  * Friend-offer shares where each friend pays herself (independent groups).
  * They have no UserMembership, so the membership revenue above never sees them.
- * Counted only once the group settled (posted FriendOfferPayment journal), by payment date.
+ * Counted on the payment date (paid = revenue).
  */
 async function getVerifiedFriendOfferPeriod(period: RevenuePeriod) {
   const payments = await db.paymentTransaction.findMany({
@@ -242,17 +242,8 @@ async function getVerifiedFriendOfferPeriod(period: RevenuePeriod) {
     },
     select: { id: true, amount: true },
   });
-  if (payments.length === 0) return 0;
-  const journals = await db.journal.findMany({
-    where: {
-      referenceType: "FriendOfferPayment",
-      status: "posted",
-      referenceId: { in: payments.map((p) => p.id) },
-    },
-    select: { referenceId: true },
-  });
-  const settled = new Set(journals.map((j) => j.referenceId));
-  const total = payments.filter((p) => settled.has(p.id)).reduce((sum, p) => sum + p.amount, 0);
+  // A paid share is revenue the day it is paid, whether or not the group is complete.
+  const total = payments.reduce((sum, p) => sum + p.amount, 0);
   return Math.round(total * 100) / 100;
 }
 
@@ -325,8 +316,9 @@ async function getOperationalRevenue(period: RevenuePeriod) {
   const membershipRevenue = await getVerifiedMembershipPeriod(period);
   const friendOfferRevenue = await getVerifiedFriendOfferPeriod(period);
 
+  // Paid = revenue: the box counts the day it's paid (activation is only for bookings/attendance).
   const clubRevenue =
-    membershipRevenue + bookingRevenue + offerBox.revenue + friendOfferRevenue;
+    membershipRevenue + bookingRevenue + offerBox.collected + friendOfferRevenue;
 
   return {
     storeRevenue,

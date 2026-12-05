@@ -32,9 +32,9 @@ describe("R19 independent Offer Box KPI wiring", () => {
     );
   });
 
-  it("keeps accounting revenue separate", () => {
+  it("counts the box and friend offers on payment (paid = revenue)", () => {
     expect(api).toMatch(
-      /const clubRevenue = round2\(\s*membershipRevenue \+\s*bookingRevenue \+\s*offerBoxRevenue/,
+      /const clubRevenue = round2\(\s*membershipRevenue \+\s*bookingRevenue \+\s*offerBoxCollected \+\s*friendOfferRevenue/,
     );
     expect(helper).not.toContain("offerBoxRevenue");
   });

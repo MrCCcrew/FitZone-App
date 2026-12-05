@@ -22,26 +22,22 @@ describe("R19 overview Offer Box financial presentation", () => {
     );
   });
 
-  it("displays both financial categories in the overview", () => {
-    expect(ui).toContain("بوكس العروض (تحصيل مؤكد)");
-    expect(ui).toContain("بوكس العروض (إيراد معترف به)");
+  it("shows the box once, as the money paid", () => {
+    expect(ui).toContain("بوكس العروض: ");
     expect(ui).toContain(
       "data.revenueBreakdown.offerBoxCollected ?? 0",
     );
-    expect(ui).toContain(
-      "data.revenueBreakdown.offerBoxRevenue ?? 0",
-    );
   });
 
-  it("does not add collection again to operating revenue", () => {
+  it("counts the box on payment, never again on activation (paid = revenue)", () => {
     expect(api).toContain(
       "monthlyRevenue: currentRevenue.totalRevenue",
     );
     expect(api).toContain(
-      "membershipRevenue + bookingRevenue + offerBox.revenue",
+      "membershipRevenue + bookingRevenue + offerBox.collected",
     );
     expect(api).not.toContain(
-      "membershipRevenue + bookingRevenue + offerBox.collected",
+      "membershipRevenue + bookingRevenue + offerBox.revenue",
     );
   });
 });

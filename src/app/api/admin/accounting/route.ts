@@ -965,14 +965,20 @@ export async function GET(request: Request) {
       settled,
     };
   });
-  const friendOfferRevenue = round2(friendRows.filter((r) => r.settled).reduce((sum, r) => sum + r.amount, 0));
+  // Paid = revenue (the owner's rule): a friend's share counts the day she pays,
+  // whether or not the group is complete yet. "Pending" is kept only as information.
   const friendOfferCollected = round2(friendRows.reduce((sum, r) => sum + r.amount, 0));
-  const friendOfferPending = round2(friendOfferCollected - friendOfferRevenue);
+  const friendOfferRevenue = friendOfferCollected;
+  const friendOfferPending = round2(friendRows.filter((r) => !r.settled).reduce((sum, r) => sum + r.amount, 0));
 
+  // Same for the offer box: the money is the gym's the day it is paid. Activation only opens
+  // her bookings/attendance, so it no longer moves revenue (and a box activated now but paid
+  // earlier is not counted a second time).
+  const offerBoxActivated = offerBoxRevenue;
   const clubRevenue = round2(
     membershipRevenue +
     bookingRevenue +
-    offerBoxRevenue +
+    offerBoxCollected +
     friendOfferRevenue,
   );
   const clubSalesAndOfferCollections = calculateClubSalesAndOfferCollections({
@@ -1033,8 +1039,8 @@ export async function GET(request: Request) {
       title: row.title,
       amount: row.amount,
       paymentMethod: row.paymentMethod,
-      state: row.settled ? ("revenue" as const) : ("pending" as const),
-      note: row.settled ? `${row.role} — المجموعة اكتملت واتحسب إيراد` : `${row.role} — مدفوع، مستني اكتمال المجموعة`,
+      state: "revenue" as const,
+      note: row.settled ? `${row.role} — مدفوع والمجموعة اكتملت` : `${row.role} — مدفوع واتحسب إيراد (المجموعة لسه ماكملتش)`,
     })),
     ...offerCollectionRows.map((row) => {
       const saleType = boxKindToSaleType(purchaseKindById.get(row.id));
@@ -1049,33 +1055,12 @@ export async function GET(request: Request) {
         title: row.offerTitle ?? CLUB_SALE_LABEL[saleType],
         amount: round2(row.confirmedPaidAmount),
         paymentMethod: "paymob",
-        state: recognized ? ("revenue" as const) : row.status === "redeemed" ? ("pending" as const) : ("deferred" as const),
-        note: recognized
-          ? "اتدفع واتفعّل واتحسب إيراد"
-          : row.status === "redeemed"
-            ? "اتفعّل — قيد الإيراد بتاريخ تاني أو محتاج مراجعة"
-            : "مدفوع ولسه ماتفعّلش — بيتحسب إيراد لما العميلة تفعّله",
+        state: "revenue" as const,
+        note: recognized || row.status === "redeemed"
+          ? "مدفوع واتفعّل"
+          : "مدفوع واتحسب إيراد — لسه ماتفعّلش (التفعيل للحجز والحضور بس)",
       };
     }),
-    // Boxes paid before this period but activated inside it.
-    ...offerRevenueRows
-      .filter((row) => !offerCollectionRows.some((c) => c.id === row.id))
-      .map((row) => {
-        const saleType = boxKindToSaleType(purchaseKindById.get(row.id));
-        return {
-          id: `r:${row.id}`,
-          invoiceNo: invoiceNo(saleType, row.id),
-          date: row.recognizedAt,
-          customerName: row.customerName,
-          saleType,
-          saleTypeLabel: CLUB_SALE_LABEL[saleType],
-          title: row.offerTitle ?? CLUB_SALE_LABEL[saleType],
-          amount: round2(row.revenue),
-          paymentMethod: "paymob",
-          state: "revenue" as const,
-          note: "اتدفع قبل الفترة واتفعّل فيها — إيراد الفترة دي",
-        };
-      }),
     ...bookingRows
       .filter((row) => row.paidAmount > 0)
       .map((row) => ({
@@ -1572,7 +1557,8 @@ export async function GET(request: Request) {
         clubSalesAndOfferCollections,
         collectedCash: clubCollections.cash,
         collectedOnline: clubCollections.online,
-        offerBoxRevenue,
+        // Shown as "boxes activated in the period" (attendance only); the box's revenue is its collection.
+        offerBoxRevenue: offerBoxActivated,
         offerBoxCollectionCount: offerCollectionRows.length,
         offerBoxRevenueCount: offerRevenueRows.length,
         offerBoxUnverifiedCount,
