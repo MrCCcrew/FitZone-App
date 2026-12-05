@@ -25,6 +25,8 @@ interface StoreSummary {
   discountsGranted: number;
   purchaseInvoicesTotal: number;
   cogs: number;
+  shopDue?: number;
+  deliveryCost?: number;
   expenseTotal: number;
   feeTotal: number;
   grossProfit: number;
@@ -1015,6 +1017,20 @@ function StoreTab({
           color="text-orange-300"
         />
       </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <KpiCard
+          label="مستحقات المحلات"
+          value={`${fmt(s.shopDue ?? 0)} ج`}
+          color="text-yellow-400"
+          sub="حق المحل من منتجاته المباعة"
+        />
+        <KpiCard
+          label="تكلفة الشحن"
+          value={`${fmt(s.deliveryCost ?? 0)} ج`}
+          color="text-red-400"
+          sub="أجرة المناديب وشركات الشحن"
+        />
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-[rgba(255,188,219,0.2)] bg-[rgba(255,255,255,.04)] p-5">
           <p className="mb-1 text-sm text-[#d7aabd]">إجمالي الربح</p>
@@ -1024,7 +1040,8 @@ function StoreTab({
             {fmt(s.grossProfit)} ج
           </p>
           <p className="mt-1 text-xs text-[#a07080]">
-            = {fmt(s.salesRevenue)} صافي إيرادات − {fmt(s.cogs)} تكلفة بضاعة
+            = {fmt(s.salesRevenue)} صافي إيرادات − {fmt(s.cogs)} تكلفة بضاعة −{" "}
+            {fmt(s.shopDue ?? 0)} مستحقات محلات
           </p>
         </div>
         <div className="rounded-2xl border-2 border-[rgba(255,188,219,0.25)] bg-[rgba(255,255,255,.04)] p-5">
@@ -1036,7 +1053,7 @@ function StoreTab({
           </p>
           <p className="mt-1 text-xs text-[#a07080]">
             = {fmt(s.grossProfit)} إجمالي − {fmt(s.expenseTotal)} مصاريف −{" "}
-            {fmt(s.feeTotal)} عمولات
+            {fmt(s.feeTotal)} عمولات − {fmt(s.deliveryCost ?? 0)} شحن
           </p>
         </div>
       </div>

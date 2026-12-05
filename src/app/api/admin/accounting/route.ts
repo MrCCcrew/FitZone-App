@@ -186,7 +186,9 @@ export async function GET(request: Request) {
         businessUnit: "store",
         confirmedAt: { not: null }, // Must have completion event timestamp
         inventoryDeducted: true, // Must have converted stock
-        status: { notIn: ["pending", "cancelled", "returned"] },
+        // A sale later cancelled stays a sale on its own day; the cancellation is counted as a return on its day
+        // (same rule as calculateStoreAccounting), so cancelled orders are not left out here.
+        status: { notIn: ["pending", "returned"] },
         ...createDateRangeFilter("confirmedAt", from, to), // EVENT-BASED recognition
       },
       include: {
@@ -552,9 +554,32 @@ export async function GET(request: Request) {
   const storeFeeTotal = round2(
     storeFeeEntries.reduce((sum, item) => sum + item.amount, 0),
   );
-  const storeGrossProfit = round2(storeSalesRevenue - storeCOGS);
+  // ── What we owe the shops (marketplace products) ─────────────────────────
+  // A shop's share is a cost of the sale, counted on the sale day like stock cost (paying the shop later in a
+  // settlement only clears that debt, so it is not counted again). A cancelled order gives it back on its return day.
+  // A shop that turned an order down ("rejected") is not owed anything for it.
+  const sumShopDue = async (orderIds: string[]) => {
+    if (orderIds.length === 0) return 0;
+    const agg = await db.supplierFulfillment.aggregate({
+      where: { orderId: { in: orderIds }, status: { not: "rejected" } },
+      _sum: { supplierTotal: true },
+    });
+    return Number(agg._sum.supplierTotal ?? 0);
+  };
+  const storeShopDue = round2(
+    (await sumShopDue(orders.map((order) => order.id))) -
+      (await sumShopDue(cancelledOrders.map((order) => order.id))),
+  );
+
+  // ── Delivery cost: our couriers' fee / the shipping company's charge per order ──
+  // Counted on the sale day; it stays even if the order is later cancelled (the trip was paid for).
+  const storeDeliveryCost = round2(
+    orders.reduce((sum, order) => sum + Number(order.courierShippingCost ?? 0), 0),
+  );
+
+  const storeGrossProfit = round2(storeSalesRevenue - storeCOGS - storeShopDue);
   const storeNetProfit = round2(
-    storeGrossProfit - storeExpensesTotal - storeFeeTotal,
+    storeGrossProfit - storeExpensesTotal - storeFeeTotal - storeDeliveryCost,
   );
 
   const paidMembershipEvidence =
@@ -1476,6 +1501,8 @@ export async function GET(request: Request) {
         discountsGranted: storeDiscounts,
         purchaseInvoicesTotal: storePurchaseInvoicesTotal,
         cogs: storeCOGS,
+        shopDue: storeShopDue,
+        deliveryCost: storeDeliveryCost,
         expenseTotal: storeExpensesTotal,
         feeTotal: storeFeeTotal,
         grossProfit: storeGrossProfit,

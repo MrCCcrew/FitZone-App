@@ -173,6 +173,8 @@ export interface StoreSummaryForPrint {
   discountsGranted: number;
   purchaseInvoicesTotal: number;
   cogs: number;
+  shopDue?: number;
+  deliveryCost?: number;
   expenseTotal: number;
   feeTotal: number;
   grossProfit: number;
@@ -251,6 +253,14 @@ export function printStoreReport(opts: {
         <div class="kpi-value orange">${fmt(s.feeTotal)} ج</div>
       </div>
       <div class="kpi-card">
+        <div class="kpi-label">مستحقات المحلات</div>
+        <div class="kpi-value orange">${fmt(s.shopDue ?? 0)} ج</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">تكلفة الشحن (المناديب وشركات الشحن)</div>
+        <div class="kpi-value red">${fmt(s.deliveryCost ?? 0)} ج</div>
+      </div>
+      <div class="kpi-card">
         <div class="kpi-label">إجمالي الربح</div>
         <div class="kpi-value ${s.grossProfit >= 0 ? "green" : "red"}">${fmt(s.grossProfit)} ج</div>
       </div>
@@ -258,7 +268,7 @@ export function printStoreReport(opts: {
     <div class="net-profit-box">
       <div>
         <div class="net-profit-label">صافي الربح</div>
-        <div class="net-profit-formula">= ${fmt(s.salesRevenue)} إيرادات − ${fmt(s.cogs)} تكلفة − ${fmt(s.expenseTotal)} مصاريف − ${fmt(s.feeTotal)} عمولات</div>
+        <div class="net-profit-formula">= ${fmt(s.salesRevenue)} إيرادات − ${fmt(s.cogs)} تكلفة − ${fmt(s.shopDue ?? 0)} مستحقات محلات − ${fmt(s.expenseTotal)} مصاريف − ${fmt(s.feeTotal)} عمولات − ${fmt(s.deliveryCost ?? 0)} شحن</div>
       </div>
       <div class="net-profit-value ${s.netProfit >= 0 ? "green" : "red"}">${fmt(s.netProfit)} ج</div>
     </div>
