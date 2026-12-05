@@ -27189,6 +27189,8 @@ const PartnersPage = ({
   const [partners, setPartners] = useState<PublicPartner[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState("all");
+  // Names the admin set for each category (falls back to the built-in list).
+  const [catNames, setCatNames] = useState<Record<string, { ar: string; en: string }>>(PARTNER_CATEGORY_LABELS);
 
   const hasActiveMembership =
     summary?.authenticated &&
@@ -27197,6 +27199,15 @@ const PartnersPage = ({
     new Date(summary.membership.endDate) > new Date();
 
   useEffect(() => {
+    fetch("/api/public/partner-categories", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((rows: { key: string; nameAr: string; nameEn: string | null }[]) => {
+        if (!Array.isArray(rows)) return;
+        const next = { ...PARTNER_CATEGORY_LABELS };
+        for (const c of rows) next[c.key] = { ar: c.nameAr, en: c.nameEn || c.nameAr };
+        setCatNames(next);
+      })
+      .catch(() => {});
     fetch("/api/public/partners", { cache: "no-store" })
       .then((r) => r.json())
       .then((data: PublicPartner[]) =>
@@ -27299,8 +27310,8 @@ const PartnersPage = ({
                   cat === "all"
                     ? t("الكل", "All")
                     : ((lang === "ar"
-                        ? PARTNER_CATEGORY_LABELS[cat]?.ar
-                        : PARTNER_CATEGORY_LABELS[cat]?.en) ?? cat);
+                        ? catNames[cat]?.ar
+                        : catNames[cat]?.en) ?? cat);
                 return (
                   <button key={cat} type="button" onClick={() => setActiveCategory(cat)} className={activeCategory === cat ? "is-on" : ""}>
                     {label}
@@ -27326,8 +27337,8 @@ const PartnersPage = ({
                 const discount = formatDiscount(partner);
                 const catLabel =
                   lang === "ar"
-                    ? PARTNER_CATEGORY_LABELS[partner.category]?.ar
-                    : PARTNER_CATEGORY_LABELS[partner.category]?.en;
+                    ? catNames[partner.category]?.ar
+                    : catNames[partner.category]?.en;
                 const displayName =
                   lang === "en" && partner.nameEn
                     ? partner.nameEn

@@ -1,28 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePartnerCategories } from "../partner-categories-client";
 import type { SalesAgentRow, SalesAgentCommissionRow, ContractsManagerRow, ManagerCommissionRow, Partner, PartnerManagerCommissionRow } from "../types";
 
 const INPUT = "w-full rounded-xl border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-pink-500 focus:outline-none";
 const CARD = "rounded-2xl border border-[rgba(255,188,219,0.12)] bg-[rgba(56,18,34,0.6)] p-5";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  beauty_center: "سنتر تجميل",
-  salon: "كوافير",
-  pharmacy: "صيدلية",
-  clinic: "عيادة",
-  physiotherapy: "علاج طبيعي",
-  nutrition: "دكتور تغذية",
-  nursery: "حضانة",
-  education: "مركز تعليم أطفال",
-  clothing: "محل ملابس نسائية",
-  spa: "سبا وعافية",
-  restaurant: "مطعم صحي",
-  sports: "مركز رياضي",
-  supplement: "مكملات غذائية",
-  services: "خدمات أخرى",
-  other: "خدمات نسائية أخرى",
-};
 
 function generatePartnerBenefitCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -180,6 +164,7 @@ type ManagerSelfData = {
 };
 
 function ManagerDashboard() {
+  const { options: categoryOptions } = usePartnerCategories();
   const [data, setData] = useState<ManagerSelfData | null>(null);
   const [loading, setLoading] = useState(true);
   const [agentComms, setAgentComms] = useState<SalesAgentCommissionRow[]>([]);
@@ -546,7 +531,7 @@ function ManagerDashboard() {
                 <label className="block text-xs font-bold text-gray-400">الفئة *</label>
                 <select value={partnerForm.category} onChange={(e) => setPartnerForm({ ...partnerForm, category: e.target.value })} className={INPUT}>
                   <option value="">اختر الفئة...</option>
-                  {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {categoryOptions(partnerForm.category).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </div>
               {/* Contact Phone */}
@@ -769,6 +754,7 @@ function ManagerDashboard() {
 
 // ─── Admin View ───────────────────────────────────────────────────────────────
 export default function Contracts() {
+  const { options: categoryOptions } = usePartnerCategories();
   const [userRole, setUserRole] = useState<string | null>(null);
   const [roleLoaded, setRoleLoaded] = useState(false);
 
@@ -1436,7 +1422,7 @@ export default function Contracts() {
               <div className="col-span-2"><label className="block text-xs font-bold text-gray-400 mb-1">الفئة</label>
                 <select value={editPartnerForm.category} onChange={(e) => setEditPartnerForm({ ...editPartnerForm, category: e.target.value })} className={INPUT}>
                   <option value="">اختر الفئة...</option>
-                  {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {categoryOptions(editPartnerForm.category).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </div>
               <div className="col-span-2"><label className="block text-xs font-bold text-gray-400 mb-1">مدير التعاقدات</label><select value={editPartnerForm.managerId} onChange={(e) => setEditPartnerForm({ ...editPartnerForm, managerId: e.target.value })} className={INPUT}><option value="">بدون مدير</option>{managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>

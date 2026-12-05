@@ -5,6 +5,7 @@ import PaidRenewalsReport from "@/components/reports/PaidRenewalsReport";
 
 import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { AdminSectionShell, AdminCard, AdminEmptyState } from "./shared";
+import { usePartnerCategories } from "../partner-categories-client";
 import {
   printStoreReport,
   printClubReport,
@@ -2557,20 +2558,9 @@ type CommissionsData = {
   summary: { pending: number; paid: number; total: number; count: number };
 };
 
-const PARTNER_CAT_LABELS: Record<string, string> = {
-  beauty_center: "سنتر تجميل",
-  salon: "كوافير",
-  pharmacy: "صيدلية",
-  clinic: "عيادة",
-  physiotherapy: "علاج طبيعي",
-  nutrition: "تغذية",
-  nursery: "حضانة",
-  education: "تعليم أطفال",
-  clothing: "ملابس نسائية",
-  other: "أخرى",
-};
 
 function PartnerCommissionsTab({ from, to }: { from: string; to: string }) {
+  const { labels: PARTNER_CAT_LABELS } = usePartnerCategories();
   const [data, setData] = useState<CommissionsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [patching, setPatching] = useState<string | null>(null);

@@ -5113,3 +5113,15 @@ model ReturnItem {
   @@index([returnId])
   @@index([orderItemId])
 }
+
+// Partner categories the admin manages (add / rename / hide). Partner.category holds the key.
+model PartnerCategory {
+  id        String   @id @default(cuid())
+  key       String   @unique @db.VarChar(60)
+  nameAr    String   @db.VarChar(100)
+  nameEn    String?  @db.VarChar(100)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

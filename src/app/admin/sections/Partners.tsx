@@ -4,24 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { Partner, PartnerCode, PartnerAffiliateLink, PartnerWithdrawalRequest } from "../types";
 import { printPartnersReport } from "@/lib/print-pdf";
 import { TranslateButton } from "./TranslateButton";
+import PartnerCategoriesModal from "./PartnerCategories";
+import { usePartnerCategories } from "../partner-categories-client";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  beauty_center: "سنتر تجميل",
-  salon: "كوافير",
-  pharmacy: "صيدلية",
-  clinic: "عيادة",
-  physiotherapy: "علاج طبيعي",
-  nutrition: "دكتور تغذية",
-  nursery: "حضانة",
-  education: "مركز تعليم أطفال",
-  clothing: "محل ملابس نسائية",
-  spa: "سبا وعافية",
-  restaurant: "مطعم صحي",
-  sports: "مركز رياضي",
-  supplement: "مكملات غذائية",
-  services: "خدمات أخرى",
-  other: "خدمات نسائية أخرى",
-};
 
 const INPUT = "w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-2.5 text-sm text-white outline-none focus:border-pink-500";
 
@@ -73,6 +58,8 @@ type AdminCommission = {
 };
 
 export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }) {
+  const { labels: CATEGORY_LABELS, options: categoryOptions } = usePartnerCategories();
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   // ── Admin State ────────────────────────────────────────────────────────────
   const [partners, setPartners] = useState<Partner[]>([]);
   const [commissions, setCommissions] = useState<AdminCommission[]>([]);
@@ -775,7 +762,10 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
         <section className="space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-black text-white">إدارة الشركاء ({activePartners.length})</h3>
-            <button onClick={() => openModal()} className="rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold text-white">+ شريك جديد</button>
+            <div className="flex gap-2">
+              <button onClick={() => setCategoriesOpen(true)} className="rounded-xl border border-gray-700 bg-gray-800 px-4 py-2 text-sm font-bold text-gray-200">فئات الشركاء</button>
+              <button onClick={() => openModal()} className="rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold text-white">+ شريك جديد</button>
+            </div>
           </div>
 
           {activePartners.length === 0 && <div className="py-16 text-center text-sm text-gray-500">لا يوجد شركاء بعد.</div>}
@@ -1046,6 +1036,8 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
         </section>
       )}
 
+      {categoriesOpen && <PartnerCategoriesModal onClose={() => setCategoriesOpen(false)} />}
+
       {/* ── Add/Edit Modal ── */}
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -1072,7 +1064,7 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
                 <span className="text-xs font-bold text-gray-400">الفئة *</span>
                 <select value={modal.category ?? ""} onChange={(e) => setModal({ ...modal, category: e.target.value })} className={INPUT}>
                   <option value="">اختر الفئة...</option>
-                  {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {categoryOptions(modal.category).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </label>
 
