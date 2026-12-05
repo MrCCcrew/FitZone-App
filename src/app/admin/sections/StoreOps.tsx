@@ -16,8 +16,11 @@ import {
   PhoneCall,
   Bike,
   IdCard,
+  ListChecks,
+  HandCoins,
 } from "lucide-react";
 import { CodConfirmations, CourierDispatch, Couriers } from "./StoreCouriers";
+import { CancelledRefunds, StoreTasks } from "./StoreOpsTasks";
 
 /**
  * Store operations: the whole store cycle in one place —
@@ -75,6 +78,7 @@ const F_STATUS: Record<string, { label: string; cls: string }> = {
 
 type Fulfillment = {
   id: string;
+  orderId: string;
   orderNumber: string;
   orderStatus: string;
   status: string;
@@ -100,6 +104,14 @@ function ShopOrders() {
     }
   };
   const minutes = (at: string) => Math.round((Date.now() - new Date(at).getTime()) / 60000);
+  const cancelOrder = async (orderId: string) => {
+    try {
+      await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: orderId, status: "cancelled" }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error && e.message === "Forbidden" ? "إلغاء الطلب محتاج صلاحية «الطلبات». كلّم موظف الطلبات." : e instanceof Error ? e.message : String(e));
+    }
+  };
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -131,7 +143,10 @@ function ShopOrders() {
             {["new", "accepted"].includes(f.status) ? <button type="button" className={`${btn} bg-sky-600/20 text-sky-200`} onClick={() => void act(f.id, "ready")}>جاهز</button> : null}
             {["accepted", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-violet-600/20 text-violet-200`} onClick={() => void act(f.id, "handed_over")}>اتسلّم للشحن</button> : null}
             {["rejected", "cancelled"].includes(f.status) ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void act(f.id, "reopen")}>ابعته للمحل تاني</button> : null}
-            {["new", "accepted", "rejected", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { if (confirm("إلغاء نصيب المحل ده من الطلب؟")) void act(f.id, "cancel"); }}>إلغاء</button> : null}
+            {["new", "accepted", "rejected", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { if (confirm("إلغاء نصيب المحل ده من الطلب؟ (الطلب نفسه بيفضل شغال لباقي المنتجات)")) void act(f.id, "cancel"); }}>إلغاء نصيب المحل</button> : null}
+            {f.status === "rejected" && !["cancelled", "delivered", "returned"].includes(f.orderStatus) ? (
+              <button type="button" className={`${btn} bg-red-600 text-white`} onClick={() => { if (confirm("إلغاء الطلب كله؟ العميلة هيوصلها إشعار، المندوب هيتبلّغ، ولو كانت دافعة هيظهر في «استرداد الملغي».")) void cancelOrder(f.orderId); }}>الغي الطلب كله وبلّغ العميلة</button>
+            ) : null}
           </div>
         </div>
       ))}
@@ -684,15 +699,29 @@ type ReturnRow = {
   refundAmount: number;
   supplierDeduction: number;
   createdAt: string;
+  pickupBy?: string | null;
+  pickupCourier?: string | null;
+  pickedFromCustomerAt?: string | null;
   order: { total: number; paymentMethod: string; recipientName: string | null; recipientPhone: string | null; userId: string | null; user: { name: string | null; phone: string | null } | null };
   items: Array<{ id: string; quantity: number; unitPrice: number; restocked: boolean; orderItem: { size: string | null; color: string | null; product: { name: string } } }>;
 };
-const R_STATUS: Record<string, string> = { requested: "جديد", approved: "اتوافق — مستني الاستلام", rejected: "مرفوض", received: "اتستلم — مستني الاسترداد", refunded: "اتسترد", closed: "مقفول" };
+const R_STATUS: Record<string, string> = { requested: "جديد", approved: "اتوافق — مستني الاستلام", rejected: "مرفوض", received: "اتستلم — مستني الاسترداد", refunding: "الاسترداد بيتنفذ", refunded: "اتسترد", closed: "مقفول" };
 const REASON: Record<string, string> = { wrong_size: "المقاس", damaged: "فيه عيب", not_as_described: "مش زي الوصف", wrong_item: "منتج غلط", changed_mind: "غيّرت رأيها", other: "سبب تاني" };
 
 function Returns() {
   const [status, setStatus] = useState("");
-  const { data, error, setError, load } = useLoader<{ returns: ReturnRow[] }>(`/api/admin/store-ops/returns${status ? `?status=${status}` : ""}`);
+  const { data, error, setError, load } = useLoader<{ returns: ReturnRow[]; couriers?: Array<{ id: string; name: string }> }>(`/api/admin/store-ops/returns${status ? `?status=${status}` : ""}`);
+  const pickCourier = (r: ReturnRow) => {
+    const list = data?.couriers ?? [];
+    if (list.length === 0) {
+      alert("مفيش مناديب مفعّلين.");
+      return;
+    }
+    const choice = prompt(`مين يستلم المرتجع ${r.number} من العميلة؟ اكتب الرقم:\n${list.map((c, i) => `${i + 1}. ${c.name}`).join("\n")}`);
+    const n = Number(choice);
+    if (!choice || !Number.isInteger(n) || n < 1 || n > list.length) return;
+    void post({ action: "pickup", id: r.id, courierId: list[n - 1].id });
+  };
   const post = async (body: Record<string, unknown>) => {
     try {
       setError(null);
@@ -727,11 +756,26 @@ function Returns() {
           <div className="text-xs text-gray-400">السبب: {REASON[r.reason] ?? r.reason}{r.customerNote ? ` — «${r.customerNote}»` : ""}</div>
           {r.supplierDeduction > 0 ? <div className="text-xs text-amber-300">هيتخصم من المحل في الكشف الجاي: {money(r.supplierDeduction)}</div> : null}
           {r.adminNote ? <div className="text-xs text-gray-400">ملاحظة: {r.adminNote}</div> : null}
+          {r.status === "approved" ? (
+            <div className="text-xs text-sky-200">
+              {r.pickupBy === "courier"
+                ? `المندوب ${r.pickupCourier ?? ""} ${r.pickedFromCustomerAt ? "استلم المرتجع من العميلة — استلمه منه" : "رايح يستلمه من العميلة"}`
+                : r.pickupBy === "dropoff"
+                  ? "العميلة هتسلّمه في الجيم"
+                  : "لسه ماتحددش المرتجع هيرجع إزاي"}
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {r.status === "requested" ? (
               <>
                 <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void post({ action: "approve", id: r.id })}>موافقة</button>
                 <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { const note = prompt("سبب الرفض (العميلة هتشوفه)"); if (note) void post({ action: "reject", id: r.id, note }); }}>رفض</button>
+              </>
+            ) : null}
+            {r.status === "approved" && !r.pickedFromCustomerAt ? (
+              <>
+                <button type="button" className={`${btn} bg-sky-600/20 text-sky-200`} onClick={() => pickCourier(r)}>مندوب يستلمه من العميلة</button>
+                <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void post({ action: "pickup", id: r.id, courierId: null })}>العميلة تسلّمه في الجيم</button>
               </>
             ) : null}
             {r.status === "approved" ? (
@@ -745,7 +789,7 @@ function Returns() {
               <>
                 {r.order.userId ? <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void post({ action: "refund", id: r.id, method: "wallet" })}>رجّع الفلوس على المحفظة</button> : null}
                 <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => { const v = prompt("مبلغ الاسترداد كاش", String(r.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0))); if (v) void post({ action: "refund", id: r.id, method: "cash", amount: Number(v) }); }}>استرداد كاش</button>
-                {r.order.paymentMethod !== "cod" ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void post({ action: "refund", id: r.id, method: "original" })}>لنفس طريقة الدفع</button> : null}
+                {r.order.paymentMethod !== "cod" ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => { if (confirm("هيترجع المبلغ لكارت/محفظة العميلة عن طريق Paymob (لازم يكون فيه رصيد كفاية في Paymob). متأكد؟")) void post({ action: "refund", id: r.id, method: "original" }); }}>رجّع على Paymob</button> : null}
                 <button type="button" className={`${btn} bg-gray-800 text-gray-400`} onClick={() => void post({ action: "refund", id: r.id, method: "none" })}>استبدال من غير فلوس</button>
               </>
             ) : null}
@@ -825,6 +869,7 @@ function Profit() {
 }
 
 const TABS = [
+  { key: "tasks", label: "المهام", Icon: ListChecks, C: null, feature: "*" },
   { key: "confirm", label: "تأكيد طلبات الاستلام", Icon: PhoneCall, C: CodConfirmations, feature: "orders" },
   { key: "dispatch", label: "التوصيل بالمناديب", Icon: Bike, C: CourierDispatch, feature: "orders" },
   { key: "orders", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders, feature: "store-ops" },
@@ -835,6 +880,7 @@ const TABS = [
   { key: "couriers", label: "المناديب", Icon: IdCard, C: Couriers, feature: "store-ops-shops" },
   { key: "statements", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements, feature: "store-ops-finance" },
   { key: "returns", label: "المرتجعات", Icon: RotateCcw, C: Returns, feature: "store-ops-returns" },
+  { key: "refunds", label: "استرداد الملغي", Icon: HandCoins, C: CancelledRefunds, feature: "store-ops-finance|store-ops-returns" },
   { key: "profit", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit, feature: "store-ops-finance" },
 ] as const;
 
@@ -851,7 +897,24 @@ export default function StoreOps() {
       setAllowed(normalizeAdminPermissions(role, perms));
     })();
   }, []);
-  const tabs = useMemo(() => (allowed ? TABS.filter((t) => allowed.includes(t.feature)) : []), [allowed]);
+  const STORE = ["orders", "store-ops", "store-ops-shops", "store-ops-finance", "store-ops-returns"];
+  const tabs = useMemo(
+    () =>
+      allowed
+        ? TABS.filter((t) => (t.feature === "*" ? STORE.some((f) => allowed.includes(f)) : t.feature.split("|").some((f) => allowed.includes(f))))
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allowed],
+  );
+  // Links from alerts/pushes open a tab: /admin?section=store-ops&tab=returns
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    if (fromUrl && TABS.some((t) => t.key === fromUrl)) {
+      window.history.replaceState(null, "", "/admin");
+      const timer = setTimeout(() => setTab(fromUrl as (typeof TABS)[number]["key"]), 0);
+      return () => clearTimeout(timer);
+    }
+  }, []);
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
   if (!allowed) return <div className="text-sm text-gray-400">جاري التحميل...</div>;
   if (!current) return <div className={card + " text-sm text-gray-400"}>مفيش صلاحيات على أي جزء من عمليات المتجر.</div>;
@@ -866,7 +929,7 @@ export default function StoreOps() {
           </button>
         ))}
       </nav>
-      <Active />
+      {Active ? <Active /> : <StoreTasks allowed={allowed} openTab={(k) => setTab(k as (typeof TABS)[number]["key"])} />}
     </div>
   );
 }

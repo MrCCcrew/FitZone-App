@@ -170,7 +170,8 @@ export async function syncFulfillmentsWithOrderStatus(orderId: string, orderStat
   const now = new Date();
   if (orderStatus === "cancelled") {
     await db.supplierFulfillment.updateMany({
-      where: { orderId, status: { notIn: ["delivered", "returned", "cancelled", "rejected"] } },
+      // A refused part is closed too: the whole order is off.
+      where: { orderId, status: { notIn: ["delivered", "returned", "cancelled"] } },
       data: { status: "cancelled", cancelledAt: now },
     });
   } else if (orderStatus === "delivered") {
@@ -320,3 +321,58 @@ export const SHOP_FULFILLMENT_INCLUDE = {
     },
   },
 } as const;
+
+/**
+ * A shop refused its part: nothing moves until the office decides. Offers waiting in couriers' apps are
+ * withdrawn, a courier already on his way is told to wait, and the office is alerted (store-ops + orders).
+ */
+export async function afterShopRejected(fulfillmentId: string, by: "shop" | "admin") {
+  try {
+    const { db } = await import("@/lib/db");
+    const f = await db.supplierFulfillment.findUnique({
+      where: { id: fulfillmentId },
+      select: { id: true, orderId: true, rejectReason: true, supplier: { select: { name: true } }, order: { select: { status: true, deliveryCompanyId: true, courierPickedUpAt: true, total: true } } },
+    });
+    if (!f) return;
+    const { orderRef, raiseStaffAlert } = await import("@/lib/store-cycle/staff-alerts");
+    await db.courierOffer.updateMany({ where: { orderId: f.orderId, status: "offered" }, data: { status: "cancelled" } });
+    await db.orderStatusHistory.create({
+      data: { orderId: f.orderId, fromStatus: f.order.status, toStatus: f.order.status, notes: `🚫 ${f.supplier.name} رفض نصيبه${f.rejectReason ? `: ${f.rejectReason}` : ""}` },
+    });
+    if (f.order.deliveryCompanyId && !f.order.courierPickedUpAt) {
+      const courier = await db.courier.findUnique({ where: { deliveryCompanyId: f.order.deliveryCompanyId }, select: { id: true } });
+      if (courier) {
+        const { notifyCourier } = await import("@/lib/store-cycle/courier-dispatch");
+        void notifyCourier(courier.id, "⏸️ الطلب اتوقف", `${orderRef(f.orderId)}: المحل رفض. ماتروحش لحد ما الإدارة تكلمك.`, { type: "paused", orderId: f.orderId });
+      }
+    }
+    await raiseStaffAlert({
+      kind: "shop_rejected",
+      features: ["store-ops", "orders"],
+      severity: "urgent",
+      title: `🚫 ${f.supplier.name} رفض ${orderRef(f.orderId)}`,
+      body: `${f.rejectReason ? `السبب: ${f.rejectReason}. ` : ""}الطلب واقف. من «طلبات المحلات»: أكّد نيابة عن المحل لو اتحلت، أو الغي نصيبه، أو الغي الطلب كله وبلّغ العميلة.`,
+      orderId: f.orderId,
+      dedupeKey: `shop_rejected:${f.id}:${Date.now()}`,
+      url: "/admin?section=store-ops&tab=orders",
+    });
+    void by;
+  } catch (error) {
+    console.error("[SHOP_REJECTED_FOLLOWUP]", error instanceof Error ? error.message : "unknown");
+  }
+}
+
+/** The shop answered / the office re-opened: close shop alerts of the order and let dispatch run. */
+export async function afterShopMoved(orderId: string) {
+  try {
+    const { db } = await import("@/lib/db");
+    const rows = await db.supplierFulfillment.findMany({ where: { orderId }, select: { status: true } });
+    const { resolveStaffAlerts } = await import("@/lib/store-cycle/staff-alerts");
+    if (!rows.some((r) => r.status === "new")) await resolveStaffAlerts({ orderId, kinds: ["shop_late"] });
+    if (!rows.some((r) => r.status === "rejected")) await resolveStaffAlerts({ orderId, kinds: ["shop_rejected", "shop_missing"] });
+    const { sweepDispatch } = await import("@/lib/store-cycle/courier-dispatch");
+    void sweepDispatch();
+  } catch (error) {
+    console.error("[SHOP_MOVED_FOLLOWUP]", error instanceof Error ? error.message : "unknown");
+  }
+}

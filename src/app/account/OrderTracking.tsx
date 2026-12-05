@@ -52,6 +52,7 @@ const RETURN_STATUS: Record<string, { ar: string; en: string; tone: string }> = 
   approved: { ar: "اتوافق — هنكلمك للاستلام", en: "Approved — we will arrange pickup", tone: "is-ok" },
   rejected: { ar: "اترفض", en: "Rejected", tone: "is-no" },
   received: { ar: "استلمنا المرتجع", en: "Return received", tone: "is-ok" },
+  refunding: { ar: "بنرجّعلك الفلوس", en: "Refund in progress", tone: "is-ok" },
   refunded: { ar: "رجعنالك الفلوس", en: "Refunded", tone: "is-done" },
   closed: { ar: "خلص", en: "Closed", tone: "is-done" },
 };

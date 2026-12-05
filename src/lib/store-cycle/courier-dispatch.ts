@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { sendCodeBySms } from "@/lib/phone-otp";
 import { sendPush, type PushOptions } from "@/lib/fcm";
 import { courierAssignBlocker, courierCashPositions, getCourierSettings, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
+import { dispatchBlocker, pickupBlocker } from "@/lib/store-cycle/dispatch-rules";
+import { orderRef, raiseStaffAlert, resolveStaffAlerts } from "@/lib/store-cycle/staff-alerts";
 
 /**
  * Courier app dispatch: a confirmed order is offered to the nearest available courier for a short time;
@@ -121,11 +123,13 @@ export async function sweepDispatch(): Promise<void> {
         take: 20,
         select: {
           id: true, total: true, paymentMethod: true,
-          supplierFulfillments: { select: { mode: true, supplier: { select: { pickupLat: true, pickupLng: true } } } },
+          items: { select: { product: { select: { supplierId: true } } } },
+          supplierFulfillments: { select: { mode: true, status: true, supplierId: true, supplier: { select: { pickupLat: true, pickupLng: true } } } },
           courierOffers: { select: { courierId: true, status: true, offeredAt: true, expiresAt: true } },
         },
       });
-      const waiting = orders.filter((o) => !o.courierOffers.some((x) => x.status === "offered" && x.expiresAt > now));
+      // A shop that hasn't confirmed (or refused) holds the order back: no courier trip for nothing.
+      const waiting = orders.filter((o) => !dispatchBlocker(o) && !o.courierOffers.some((x) => x.status === "offered" && x.expiresAt > now));
       if (waiting.length === 0) return;
 
       const couriers = await db.courier.findMany({
@@ -176,6 +180,8 @@ export async function sweepDispatch(): Promise<void> {
       console.error("[COURIER_DISPATCH_SWEEP]", error instanceof Error ? error.message : "unknown");
     } finally {
       sweeping = null;
+      // Time-based follow-up (late shops, stalled couriers...), at most once a minute.
+      void import("@/lib/store-cycle/store-ops-checks").then((m) => m.runStoreOpsChecks()).catch(() => null);
     }
   })();
   return sweeping;
@@ -190,11 +196,26 @@ export async function acceptOffer(offerId: string, courier: CourierRef) {
   const now = new Date();
   const offer = await db.courierOffer.findUnique({
     where: { id: offerId },
-    select: { id: true, status: true, courierId: true, expiresAt: true, order: { select: { id: true, status: true, total: true, paymentMethod: true, deliveryCompanyId: true } } },
+    select: {
+      id: true, status: true, courierId: true, expiresAt: true,
+      order: {
+        select: {
+          id: true, status: true, total: true, paymentMethod: true, deliveryCompanyId: true,
+          items: { select: { product: { select: { supplierId: true } } } },
+          supplierFulfillments: { select: { mode: true, status: true, supplierId: true } },
+        },
+      },
+    },
   });
   if (!offer || offer.courierId !== courier.id) throw new CourierActionError("الطلب ده مش ليك.");
   if (offer.status !== "offered" || offer.expiresAt < now) throw new CourierActionError("وقت الطلب ده خلص.");
+  if (offer.order.status === "cancelled") throw new CourierActionError("الطلب ده اتلغى من الإدارة.");
   if (offer.order.deliveryCompanyId || !DISPATCHABLE.includes(offer.order.status)) throw new CourierActionError("الطلب ده اتاخد خلاص.");
+  const blocked = dispatchBlocker(offer.order);
+  if (blocked) {
+    await db.courierOffer.updateMany({ where: { id: offer.id, status: "offered" }, data: { status: "cancelled" } });
+    throw new CourierActionError(`الطلب اتوقف: ${blocked}.`);
+  }
   const positions = await courierCashPositions([courier.deliveryCompanyId]);
   const blocker = courierAssignBlocker(courier, positions.get(courier.deliveryCompanyId), offer.order.paymentMethod === "cod" ? Number(offer.order.total) : 0);
   if (blocker) throw new CourierActionError(blocker);
@@ -212,6 +233,7 @@ export async function acceptOffer(offerId: string, courier: CourierRef) {
       data: { orderId: offer.order.id, fromStatus: offer.order.status, toStatus: offer.order.status, notes: `المندوب ${courier.name} قبل الطلب من التطبيق` },
     });
   });
+  await resolveStaffAlerts({ orderId: offer.order.id, kinds: ["no_courier"] });
 }
 
 export async function declineOffer(offerId: string, courierId: string) {
@@ -236,10 +258,17 @@ async function syncShops(orderId: string, status: string) {
 export async function markPickedUp(orderId: string, courier: CourierRef) {
   const order = await db.order.findUnique({
     where: { id: orderId },
-    select: { id: true, status: true, deliveryCompanyId: true, courierPickedUpAt: true, inventoryDeducted: true, shippedAt: true, recipientPhone: true, user: { select: { phone: true } } },
+    select: {
+      id: true, status: true, deliveryCompanyId: true, courierPickedUpAt: true, inventoryDeducted: true, shippedAt: true, recipientPhone: true,
+      user: { select: { phone: true } },
+      supplierFulfillments: { select: { mode: true, status: true } },
+    },
   });
   if (!order || order.deliveryCompanyId !== courier.deliveryCompanyId) throw new CourierActionError("الطلب ده مش ليك.");
   if (order.courierPickedUpAt) return { codeSent: true };
+  if (order.status === "cancelled") throw new CourierActionError("الطلب ده اتلغى. ماتستلمش حاجة.");
+  const blocked = pickupBlocker(order.supplierFulfillments);
+  if (blocked) throw new CourierActionError(blocked);
   if (!["confirmed", "preparing", "ready_to_ship", "shipped_to_courier"].includes(order.status)) throw new CourierActionError("حالة الطلب ماتسمحش.");
   if (!order.inventoryDeducted) throw new CourierActionError("الطلب لسه ماتأكدش من الإدارة. كلّمهم.");
   const code = String(randomInt(0, 10000)).padStart(4, "0");
@@ -254,6 +283,7 @@ export async function markPickedUp(orderId: string, courier: CourierRef) {
     });
   });
   await syncShops(order.id, "in_transit");
+  await resolveStaffAlerts({ orderId: order.id, kinds: ["courier_stalled", "no_courier"] });
   const phone = egyptE164(order.recipientPhone || order.user?.phone);
   const codeSent = phone ? await sendCodeBySms(phone, code).catch(() => false) : false;
   return { codeSent };
@@ -289,15 +319,86 @@ export async function markDelivered(orderId: string, courier: CourierRef, givenC
     });
   });
   await syncShops(order.id, "delivered");
+  await resolveStaffAlerts({ orderId: order.id });
 }
 
-/** Something went wrong at the door (no answer, refused...): the admin sees it in the order history. */
-export async function reportProblem(orderId: string, courier: CourierRef, reason: string) {
-  const order = await db.order.findUnique({ where: { id: orderId }, select: { id: true, status: true, deliveryCompanyId: true } });
+export const PROBLEM_KINDS = {
+  shop_missing: "الطلب مش موجود عند المحل",
+  shop_closed: "المحل مقفول",
+  customer_no_answer: "العميلة مابتردش",
+  customer_refused: "العميلة رفضت الاستلام",
+  wrong_address: "العنوان غلط أو ناقص",
+  other: "مشكلة تانية",
+} as const;
+export type ProblemKind = keyof typeof PROBLEM_KINDS;
+
+/**
+ * Something went wrong (at the shop or at the door): it goes in the order history and the office is
+ * alerted right away. "Not at the shop" also stops the order and tells the shop team.
+ */
+export async function reportProblem(orderId: string, courier: CourierRef, reason: string, kind: string = "other") {
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, status: true, deliveryCompanyId: true, courierPickedUpAt: true, supplierFulfillments: { select: { id: true, status: true, mode: true, supplier: { select: { name: true } } } } },
+  });
   if (!order || order.deliveryCompanyId !== courier.deliveryCompanyId) throw new CourierActionError("الطلب ده مش ليك.");
+  const k: ProblemKind = kind in PROBLEM_KINDS ? (kind as ProblemKind) : "other";
   const text = reason.trim().slice(0, 500);
-  if (!text) throw new CourierActionError("اكتب المشكلة.");
+  if (k === "other" && !text) throw new CourierActionError("اكتب المشكلة.");
+  const label = PROBLEM_KINDS[k];
+  const full = text ? `${label}: ${text}` : label;
   await db.orderStatusHistory.create({
-    data: { orderId: order.id, fromStatus: order.status, toStatus: order.status, notes: `⚠️ مشكلة من المندوب ${courier.name}: ${text}` },
+    data: { orderId: order.id, fromStatus: order.status, toStatus: order.status, notes: `⚠️ مشكلة من المندوب ${courier.name}: ${full}` },
+  });
+  const ref = orderRef(order.id);
+  if ((k === "shop_missing" || k === "shop_closed") && !order.courierPickedUpAt) {
+    // The shop's part goes back to "refused" so nothing moves until the office decides.
+    const shopIds = order.supplierFulfillments.filter((f) => f.mode === "courier_pickup" && ["new", "accepted", "ready"].includes(f.status)).map((f) => f.id);
+    if (shopIds.length) {
+      await db.supplierFulfillment.updateMany({
+        where: { id: { in: shopIds } },
+        data: { status: "rejected", rejectReason: `المندوب: ${full}` },
+      });
+    }
+    const shop = order.supplierFulfillments.find((f) => f.mode === "courier_pickup")?.supplier.name ?? "المحل";
+    await raiseStaffAlert({
+      kind: "shop_missing",
+      features: ["orders", "store-ops"],
+      severity: "urgent",
+      title: `🚫 ${ref}: ${label} (${shop})`,
+      body: `المندوب ${courier.name} راح ${shop} و${text ? `قال: ${text}` : "ملقاش الطلب"}. الطلب اتوقف لحد ما تقرر: تأكّد مع المحل، أو حوّله، أو الغيه وبلّغ العميلة.`,
+      orderId: order.id,
+    });
+    return;
+  }
+  await raiseStaffAlert({
+    kind: "courier_problem",
+    features: ["orders"],
+    severity: "urgent",
+    title: `⚠️ ${ref}: ${label}`,
+    body: `المندوب ${courier.name}: ${full}`,
+    orderId: order.id,
+  });
+}
+
+/** After a cancellation, the courier brought the goods back (to the shop or the gym). */
+export async function markGoodsBack(orderId: string, courier: CourierRef) {
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { id: true, status: true, deliveryCompanyId: true, courierPickedUpAt: true, goodsBackAt: true } });
+  if (!order || order.deliveryCompanyId !== courier.deliveryCompanyId) throw new CourierActionError("الطلب ده مش ليك.");
+  if (order.status !== "cancelled" || !order.courierPickedUpAt) throw new CourierActionError("الطلب ده مش محتاج يرجع.");
+  if (order.goodsBackAt) return;
+  await db.order.update({ where: { id: order.id }, data: { goodsBackAt: new Date() } });
+  await db.orderStatusHistory.create({
+    data: { orderId: order.id, fromStatus: "cancelled", toStatus: "cancelled", notes: `المندوب ${courier.name} قال إنه رجّع بضاعة الطلب الملغي` },
+  });
+  await resolveStaffAlerts({ orderId: order.id, kinds: ["cancel_with_courier"] });
+  await raiseStaffAlert({
+    kind: "goods_back",
+    features: ["orders", "store-ops"],
+    severity: "info",
+    title: `📦 ${orderRef(order.id)}: المندوب رجّع البضاعة`,
+    body: "اتأكّد إن البضاعة وصلت المحل أو الجيم سليمة، وبعدين اقفل التنبيه.",
+    orderId: order.id,
+    dedupeKey: `goods_back:${order.id}`,
   });
 }

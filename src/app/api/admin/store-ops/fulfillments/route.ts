@@ -49,6 +49,8 @@ const ADMIN_MOVES: Record<string, { to: string; from: string[]; stamp?: string }
   reopen: { to: "new", from: ["rejected", "cancelled"] },
 };
 
+const ACTION_AR: Record<string, string> = { accept: "أكّد نيابة عن المحل", ready: "جاهز", handed_over: "اتسلّم للشحن", cancel: "إلغاء", reopen: "اتبعت للمحل تاني" };
+
 /** The admin moves a shop order on the shop's behalf (e.g. the shop confirmed by phone). */
 export async function PATCH(req: Request) {
   const guard = await requireAdminFeature("store-ops");
@@ -66,5 +68,13 @@ export async function PATCH(req: Request) {
   if (typeof body.note === "string" && body.note.trim()) data.supplierNote = body.note.trim().slice(0, 1000);
   const updated = await db.supplierFulfillment.updateMany({ where: { id: body.id, status: { in: move.from } }, data });
   if (updated.count !== 1) return NextResponse.json({ error: "الحالة الحالية مش بتسمح بالخطوة دي" }, { status: 409 });
+  const row = await db.supplierFulfillment.findUnique({ where: { id: body.id }, select: { orderId: true, order: { select: { status: true } } } });
+  if (row) {
+    const { afterShopMoved } = await import("@/lib/store-cycle/supplier-fulfillment");
+    await afterShopMoved(row.orderId);
+    await db.orderStatusHistory.create({
+      data: { orderId: row.orderId, fromStatus: row.order.status, toStatus: row.order.status, notes: `الإدارة: ${ACTION_AR[String(body.action)] ?? body.action} (نصيب المحل)`, performedByUserId: guard.session.user.id },
+    }).catch(() => null);
+  }
   return NextResponse.json({ ok: true });
 }

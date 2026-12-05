@@ -1650,3 +1650,43 @@ export const paymobPaymentProvider: PaymentProviderDefinition = {
   verifyTransaction,
   handleWebhook,
 };
+
+export type PaymobRefundResult =
+  | { ok: true; refundTransactionId: string; amountCents: number }
+  | { ok: false; error: string };
+
+/**
+ * Sends money back to the customer's card / mobile wallet for a successful Paymob transaction
+ * (the "transaction id" Paymob shows, stored as PaymentTransaction.externalReference).
+ * Needs enough balance on the Paymob account. Never throws: the caller records the result.
+ */
+export async function refundPaymobTransaction(input: { transactionId: string; amountCents: number }): Promise<PaymobRefundResult> {
+  const transactionId = String(input.transactionId ?? "").trim();
+  const amountCents = Math.round(Number(input.amountCents));
+  if (!/^[1-9][0-9]*$/.test(transactionId)) return { ok: false, error: "رقم عملية Paymob مش معروف للطلب ده." };
+  if (!Number.isFinite(amountCents) || amountCents <= 0) return { ok: false, error: "مبلغ الاسترداد غلط." };
+  try {
+    const token = await authenticate();
+    const response = await fetch(`${getRegionBase()}/api/acceptance/void_refund/refund`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ auth_token: token, transaction_id: Number(transactionId), amount_cents: amountCents }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const payload = (await response.json().catch(() => null)) as
+      | { id?: number; success?: boolean | string; pending?: boolean | string; is_refund?: boolean | string; detail?: string; message?: string; data?: { message?: string } }
+      | null;
+    const yes = (v: unknown) => v === true || v === "true";
+    if (!response.ok || !payload) {
+      const why = payload?.detail || payload?.message || payload?.data?.message || `HTTP ${response.status}`;
+      return { ok: false, error: `Paymob رفض الاسترداد: ${String(why).slice(0, 200)}` };
+    }
+    if (!yes(payload.success) || yes(payload.pending)) {
+      const why = payload.data?.message || payload.message || "العملية ماكملتش";
+      return { ok: false, error: `Paymob ماأكدش الاسترداد: ${String(why).slice(0, 200)}` };
+    }
+    return { ok: true, refundTransactionId: String(payload.id ?? ""), amountCents };
+  } catch (error) {
+    return { ok: false, error: `تعذّر الاتصال بـ Paymob: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}` };
+  }
+}

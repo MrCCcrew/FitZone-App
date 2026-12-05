@@ -1935,6 +1935,17 @@ model Order {
   // Code the customer gives the courier at the door (sent to her by SMS when he picks the order up)
   deliveryCode          String?
   deliveryCodeTries     Int       @default(0)
+  // Store-ops follow-up: when the office was told the courier is slow to pick up / to deliver
+  courierStallAlertedAt DateTime?
+  courierLateAlertedAt  DateTime?
+  // Cancelled after the courier picked it up: when he brought the goods back
+  goodsBackAt           DateTime?
+  // Money back for a cancelled order that was already paid online: needed | done | none
+  refundStatus          String?   @db.VarChar(20)
+  refundMethod          String?   @db.VarChar(20)
+  refundAmount          Decimal?  @db.Decimal(18, 2)
+  refundedAt            DateTime?
+  refundReference       String?   @db.VarChar(100)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @default(now()) @updatedAt
 
@@ -5081,6 +5092,14 @@ model ReturnRequest {
   // Taken off a shop's next statement when the returned goods were already settled to the shop
   supplierDeduction       Decimal @default(0) @db.Decimal(18, 2)
   deductedInSettlementId  String?
+  // How the goods come back: courier (our courier collects from the customer) | dropoff (she brings them)
+  pickupBy               String?   @db.VarChar(20)
+  pickupCompanyId        String?
+  pickupAssignedAt       DateTime?
+  pickedFromCustomerAt   DateTime?
+  pickupFee              Decimal   @default(0) @db.Decimal(18, 2)
+  // Paymob refund transaction id when the money went back to her card/wallet
+  refundReference        String?   @db.VarChar(100)
   handledById    String?
   requestedAt    DateTime  @default(now())
   approvedAt     DateTime?
@@ -5124,4 +5143,26 @@ model PartnerCategory {
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Alerts for the office: shop rejected, courier problem, return requested, refund needed...
+// Shown to every staff member who holds one of the listed permissions.
+model StaffAlert {
+  id           String    @id @default(cuid())
+  kind         String    @db.VarChar(40)
+  // comma-separated admin features that should see it, e.g. "orders,store-ops"
+  features     String    @db.VarChar(120)
+  severity     String    @default("warn") @db.VarChar(10)
+  title        String    @db.VarChar(200)
+  body         String?   @db.Text
+  orderId      String?
+  returnId     String?
+  // same event never alerts twice
+  dedupeKey    String?   @unique @db.VarChar(191)
+  createdAt    DateTime  @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  @@index([resolvedAt, createdAt])
+  @@index([orderId])
 }

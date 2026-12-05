@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { COURIER_COOKIE, courierCookieOptions, createCourierToken, getCourierFromSession } from "@/lib/courier-session";
 import { orderPickups, sweepDispatch } from "@/lib/store-cycle/courier-dispatch";
+import { pickupBlocker } from "@/lib/store-cycle/dispatch-rules";
 import { getCourierSettings, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
 import { currentCallFor } from "@/lib/courier-calls";
 
@@ -15,7 +16,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const ORDER_SELECT = {
   id: true, status: true, total: true, paymentMethod: true, codStatus: true,
   recipientName: true, recipientPhone: true, address: true, customerLat: true, customerLng: true,
-  courierPickedUpAt: true, courierShippingCost: true, deliveredAt: true, createdAt: true, deliveryCodeTries: true,
+  courierPickedUpAt: true, courierShippingCost: true, deliveredAt: true, createdAt: true, deliveryCodeTries: true, goodsBackAt: true,
   user: { select: { name: true, phone: true } },
   items: { select: { quantity: true, product: { select: { name: true, supplierId: true } } } },
   supplierFulfillments: {
@@ -55,7 +56,7 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
   const cairoNow = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
   const todayFrom = new Date(now.getTime() - ((cairoNow.getHours() * 60 + cairoNow.getMinutes()) * 60 + cairoNow.getSeconds()) * 1000);
 
-  const [offer, mine, collected, today, settings, call] = await Promise.all([
+  const [offer, mine, collected, today, settings, call, goodsToReturn, returnPickups, returnFeesToday] = await Promise.all([
     db.courierOffer.findFirst({
       where: { courierId: me.id, status: "offered", expiresAt: { gt: now } },
       orderBy: { offeredAt: "asc" },
@@ -72,6 +73,26 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
     }),
     getCourierSettings(),
     currentCallFor(me.id).catch(() => null),
+    // Cancelled after he collected them: the goods must go back.
+    db.order.findMany({
+      where: { deliveryCompanyId: me.deliveryCompanyId, status: "cancelled", courierPickedUpAt: { not: null }, goodsBackAt: null, cancelledAt: { gte: new Date(now.getTime() - 14 * 86400000) } },
+      orderBy: { cancelledAt: "asc" },
+      select: ORDER_SELECT,
+    }),
+    // Returns he has to collect from the customer.
+    db.returnRequest.findMany({
+      where: { pickupCompanyId: me.deliveryCompanyId, status: "approved" },
+      orderBy: { pickupAssignedAt: "asc" },
+      select: {
+        id: true, number: true, pickedFromCustomerAt: true, pickupFee: true,
+        items: { select: { quantity: true, orderItem: { select: { size: true, product: { select: { name: true } } } } } },
+        order: { select: { recipientName: true, recipientPhone: true, address: true, customerLat: true, customerLng: true, user: { select: { name: true, phone: true } } } },
+      },
+    }),
+    db.returnRequest.findMany({
+      where: { pickupCompanyId: me.deliveryCompanyId, pickedFromCustomerAt: { gte: todayFrom } },
+      select: { pickupFee: true },
+    }),
   ]);
 
   const cashInHand = round2(collected.reduce((s, o) => s + Number(o.codCollectedAmount ?? 0), 0));
@@ -90,6 +111,10 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
       items: o.items.map((i) => `${i.product.name} × ${i.quantity}`),
       pickups: orderPickups(o),
       shopsReady: o.supplierFulfillments.every((f) => f.mode !== "courier_pickup" || ["ready", "handed_over", "delivered"].includes(f.status)),
+      // Stopped by the office/shop: don't go, wait for a call.
+      blocked: o.status === "cancelled" ? null : o.courierPickedUpAt ? null : pickupBlocker(o.supplierFulfillments),
+      // Cancelled while he had the goods: bring them back here.
+      mustReturn: o.status === "cancelled" && Boolean(o.courierPickedUpAt) && !o.goodsBackAt,
       // The customer's details are shown only once the order is his.
       customer: full
         ? {
@@ -123,13 +148,27 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
       offer: offer
         ? { id: offer.id, distanceKm: offer.distanceKm, secondsLeft: Math.max(0, Math.round((offer.expiresAt.getTime() - now.getTime()) / 1000)), order: view(offer.order, false) }
         : null,
-      orders: mine.map((o) => view(o, true)),
+      orders: [...goodsToReturn.map((o) => view(o, true)), ...mine.map((o) => view(o, true))],
+      returnPickups: returnPickups.map((r) => ({
+        id: r.id,
+        number: r.number,
+        pickedUp: Boolean(r.pickedFromCustomerAt),
+        fee: Number(r.pickupFee ?? 0),
+        items: r.items.map((i) => `${i.orderItem.product.name}${i.orderItem.size ? ` (${i.orderItem.size})` : ""} × ${i.quantity}`),
+        customer: {
+          name: r.order.recipientName || r.order.user?.name || "العميلة",
+          phone: r.order.recipientPhone || r.order.user?.phone || null,
+          address: r.order.address,
+          link: mapsDirectionsLink(r.order.customerLat, r.order.customerLng, r.order.address),
+        },
+        deliverTo: { name: "FIT ZONE (الجيم)", link: orderPickups({ items: [], supplierFulfillments: [] })[0]?.link ?? null },
+      })),
       wallet: {
         cashInHand,
         feesOnCash,
         toHandOver: round2(cashInHand - feesOnCash),
         deliveredToday: today.length,
-        earnedToday: round2(today.reduce((s, o) => s + Number(o.courierShippingCost ?? 0), 0)),
+        earnedToday: round2(today.reduce((s, o) => s + Number(o.courierShippingCost ?? 0), 0) + returnFeesToday.reduce((s, r) => s + Number(r.pickupFee ?? 0), 0)),
       },
     },
     { headers: NO_STORE },

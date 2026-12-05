@@ -279,7 +279,11 @@ export default function CourierApp() {
     setRefreshKey((k) => k + 1);
   };
   const act = async (id: string, body: Record<string, unknown>) => {
-    const r = await call<{ codeSent?: boolean }>(`/api/courier/orders/${id}`, body);
+    // Returns he collects go to their own endpoint.
+    const { returnId, ...rest } = body as { returnId?: string } & Record<string, unknown>;
+    const r = returnId
+      ? await call<{ codeSent?: boolean }>(`/api/courier/returns/${returnId}`, rest)
+      : await call<{ codeSent?: boolean }>(`/api/courier/orders/${id}`, body);
     await sync();
     setRefreshKey((k) => k + 1);
     if (!r.ok) return r.data.error ?? t("genericError");

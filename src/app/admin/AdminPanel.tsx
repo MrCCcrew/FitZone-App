@@ -48,6 +48,7 @@ import Suppliers from "./sections/Suppliers";
 import StoreOps from "./sections/StoreOps";
 import NewCustomers from "./sections/NewCustomers";
 import NewCustomerAlert from "./NewCustomerAlert";
+import StoreOpsAlert from "./StoreOpsAlert";
 import SupplierPortal from "./sections/SupplierPortal";
 import Orders from "./sections/Orders";
 import DeliveryCompanies from "./sections/DeliveryCompanies";
@@ -604,6 +605,16 @@ export default function AdminPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, canAnswerChat]);
 
+  // Store alerts (push / toast) open /admin?section=store-ops&tab=…; the store screen reads the tab itself.
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("section") !== "store-ops" || !canAccessAdminSection(role, permissions, "store-ops")) return;
+    const timer = setTimeout(() => navigate("store-ops"), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
   const toggleRail = () => {
     setRailCollapsed((value) => {
       const next = !value;
@@ -1041,6 +1052,7 @@ export default function AdminPanel() {
 
       {canAnswerChat ? <SupportCallRinger onAccept={openChatSession} /> : null}
       {role !== "supplier" && canAccessAdminSection(role, permissions, "new-customers") ? <NewCustomerAlert /> : null}
+      {role !== "supplier" && (canAccessAdminSection(role, permissions, "store-ops") || canAccessAdminSection(role, permissions, "orders")) ? <StoreOpsAlert /> : null}
 
       {paletteOpen && (
         <div className="fz-admin-palette-backdrop" onClick={() => setPaletteOpen(false)}>

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { toNumber } from "@/lib/store-cycle/money";
-import { ReturnError, approveReturn, closeReturn, createReturnRequest, receiveReturn, refundReturn, rejectReturn } from "@/lib/store-cycle/returns";
+import { ReturnError, approveReturn, assignReturnPickup, closeReturn, createReturnRequest, receiveReturn, refundReturn, rejectReturn } from "@/lib/store-cycle/returns";
 
 export const dynamic = "force-dynamic";
 
@@ -11,18 +11,25 @@ export async function GET(req: Request) {
   if ("error" in guard) return guard.error;
   const status = new URL(req.url).searchParams.get("status");
   const rows = await db.returnRequest.findMany({
-    where: status && status !== "all" ? { status } : { status: { in: ["requested", "approved", "received"] } },
+    where: status && status !== "all" ? { status } : { status: { in: ["requested", "approved", "received", "refunding"] } },
     orderBy: { createdAt: "desc" },
     take: 200,
     include: {
       items: { include: { orderItem: { select: { size: true, color: true, product: { select: { name: true, images: true } } } } } },
-      order: { select: { id: true, total: true, paymentMethod: true, recipientName: true, recipientPhone: true, userId: true, user: { select: { name: true, phone: true } } } },
+      order: { select: { id: true, total: true, paymentMethod: true, recipientName: true, recipientPhone: true, address: true, userId: true, user: { select: { name: true, phone: true } } } },
     },
   });
+  const companies = [...new Set(rows.map((r) => r.pickupCompanyId).filter((v): v is string => Boolean(v)))];
+  const couriers = companies.length ? await db.courier.findMany({ where: { deliveryCompanyId: { in: companies } }, select: { deliveryCompanyId: true, name: true } }) : [];
+  const courierName = new Map(couriers.map((c) => [c.deliveryCompanyId, c.name]));
+  const activeCouriers = await db.courier.findMany({ where: { status: "active" }, orderBy: { name: "asc" }, select: { id: true, name: true } });
   return NextResponse.json({
+    couriers: activeCouriers,
     returns: rows.map((row: (typeof rows)[number]) => ({
       ...row,
       orderNumber: `ORD-${row.orderId.slice(-8).toUpperCase()}`,
+      pickupCourier: row.pickupCompanyId ? courierName.get(row.pickupCompanyId) ?? null : null,
+      pickupFee: toNumber(row.pickupFee),
       refundAmount: toNumber(row.refundAmount),
       shippingRefund: toNumber(row.shippingRefund),
       supplierDeduction: toNumber(row.supplierDeduction),
@@ -48,6 +55,7 @@ export async function POST(req: Request) {
     method?: "wallet" | "cash" | "original" | "none";
     amount?: number;
     shippingRefund?: number;
+    courierId?: string | null;
   } | null;
   try {
     switch (body?.action) {
@@ -57,6 +65,11 @@ export async function POST(req: Request) {
       }
       case "approve":
         await approveReturn(String(body.id), userId, body.note);
+        // Optional: decide right away who brings the goods back.
+        if (body.courierId !== undefined) await assignReturnPickup(String(body.id), body.courierId || null, userId);
+        break;
+      case "pickup":
+        await assignReturnPickup(String(body.id), body.courierId || null, userId);
         break;
       case "reject":
         await rejectReturn(String(body.id), userId, String(body.note ?? ""));

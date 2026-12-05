@@ -44,7 +44,7 @@ export async function PATCH(req: Request) {
 
   const row = await db.supplierFulfillment.findFirst({
     where: { id: body.id, supplierId: guard.ctx.supplier.id },
-    select: { id: true, status: true, mode: true },
+    select: { id: true, status: true, mode: true, orderId: true },
   });
   if (!row) return NextResponse.json({ error: "الطلب مش موجود" }, { status: 404 });
   if (!canShopMove(row.status, target)) {
@@ -67,6 +67,10 @@ export async function PATCH(req: Request) {
   // Only move it if nobody else moved it first.
   const updated = await db.supplierFulfillment.updateMany({ where: { id: row.id, status: row.status }, data });
   if (updated.count !== 1) return NextResponse.json({ error: "الطلب اتغيّر من شوية، حدّث الصفحة" }, { status: 409 });
+
+  const { afterShopRejected, afterShopMoved } = await import("@/lib/store-cycle/supplier-fulfillment");
+  if (target === "rejected") await afterShopRejected(row.id, "shop");
+  else await afterShopMoved(row.orderId);
 
   const fresh = await db.supplierFulfillment.findUnique({ where: { id: row.id }, include: SHOP_FULFILLMENT_INCLUDE });
   return NextResponse.json({ order: fresh ? shopView(fresh) : null });

@@ -4,6 +4,11 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit-context";
 
+const STATUS_AR: Record<string, string> = {
+  pending: "مستني التأكيد", confirmed: "مؤكد", preparing: "بيتجهز", ready_to_ship: "جاهز للشحن",
+  shipped_to_courier: "مع شركة الشحن", in_transit: "في الطريق", delivered: "اتسلّم", cancelled: "ملغي", returned: "مرتجع",
+};
+
 const VALID_STATUSES = [
   "pending", "confirmed", "preparing", "ready_to_ship",
   "shipped_to_courier", "in_transit", "delivered", "cancelled", "returned",
@@ -244,6 +249,12 @@ export async function PATCH(req: Request) {
     const prevStatus = order.status;
     const newStatus = body.status;
 
+    // Only real moves: a delivered order can only be returned, a cancelled one never comes back, etc.
+    const { canChangeOrderStatus } = await import("@/lib/store-cycle/dispatch-rules");
+    if (!canChangeOrderStatus(prevStatus, newStatus)) {
+      return NextResponse.json({ error: `مينفعش الطلب يتنقل من «${STATUS_AR[prevStatus] ?? prevStatus}» لـ «${STATUS_AR[newStatus] ?? newStatus}».` }, { status: 409 });
+    }
+
     // Phase 2C+: Atomic COD/admin sale completion
     // Convert reservation → physical sale using shared atomic logic
     const shouldConvertToSale = ["confirmed", "preparing"].includes(newStatus) && !order.inventoryDeducted;
@@ -473,6 +484,15 @@ export async function PATCH(req: Request) {
     const { syncFulfillmentsWithOrderStatus, dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
     await syncFulfillmentsWithOrderStatus(body.id, body.status).catch((err) => console.error("[SUPPLIER_FULFILLMENT_SYNC]", err));
     if (["confirmed", "preparing"].includes(body.status)) void dispatchAndRingSuppliers(body.id);
+    if (body.status === "cancelled" && order.status !== "cancelled") {
+      // Courier told, points back, money marked to refund, customer notified.
+      const { afterOrderCancelled } = await import("@/lib/store-cycle/order-cancel");
+      await afterOrderCancelled(body.id, userId);
+    }
+    if (["delivered", "returned"].includes(body.status)) {
+      const { resolveStaffAlerts } = await import("@/lib/store-cycle/staff-alerts");
+      await resolveStaffAlerts({ orderId: body.id }, userId);
+    }
   }
 
   void logAudit({
@@ -491,11 +511,8 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   const { error } = await checkAdmin();
   if (error) return error;
-  const { id } = await req.json() as { id?: string };
+  const { id } = (await req.json().catch(() => ({}))) as { id?: string };
   if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
-  const o = await db.order.findUnique({ where: { id }, select: { id: true } });
-  if (!o) return NextResponse.json({ error: "الطلب غير موجود." }, { status: 404 });
-  await db.order.update({ where: { id }, data: { status: "cancelled", cancelledAt: new Date() } });
-  void logAudit({ action: "delete", targetType: "Order", targetId: id, details: {} });
-  return NextResponse.json({ success: true });
+  // "Delete" is a cancellation: same path as any cancel, so stock, accounting, shops, courier and refund all follow.
+  return PATCH(new Request(req.url, { method: "PATCH", headers: req.headers, body: JSON.stringify({ id, status: "cancelled" }) }));
 }

@@ -79,7 +79,7 @@ export async function createReturnRequest(input: {
   }
 
   const count = await db.returnRequest.count();
-  return db.returnRequest.create({
+  const created = await db.returnRequest.create({
     data: {
       number: documentNumber("RT", count + 1),
       orderId: order.id,
@@ -97,6 +97,18 @@ export async function createReturnRequest(input: {
     },
     include: { items: true },
   });
+  const { raiseStaffAlert, orderRef } = await import("@/lib/store-cycle/staff-alerts");
+  await raiseStaffAlert({
+    kind: "return_requested",
+    features: ["store-ops-returns"],
+    title: `↩️ طلب إرجاع ${created.number} (${orderRef(order.id)})`,
+    body: `${input.byAdmin ? "اتسجل من الإدارة" : "من العميلة"} — قيمة ${toNumber(created.refundAmount)} ج. وافق أو ارفض، واختار المرتجع يرجع إزاي.`,
+    orderId: order.id,
+    returnId: created.id,
+    dedupeKey: `return_requested:${created.id}`,
+    url: "/admin?section=store-ops&tab=returns",
+  });
+  return created;
 }
 
 async function loadReturn(id: string) {
@@ -117,6 +129,88 @@ export async function approveReturn(id: string, userId: string | null, note?: st
     data: { status: "approved", approvedAt: new Date(), handledById: userId, adminNote: note?.trim().slice(0, 2000) || undefined },
   });
   if (updated.count !== 1) throw new ReturnError("طلب الإرجاع مش في حالة تسمح بالموافقة", 409);
+  await notifyCustomer(id, "اتوافق على طلب الإرجاع", (n) => `اتوافق على طلب الإرجاع ${n}. هنكلمك نتفق على استلام المنتج.`);
+  const { resolveStaffAlerts } = await import("@/lib/store-cycle/staff-alerts");
+  await resolveStaffAlerts({ returnId: id, kinds: ["return_requested"] }, userId);
+}
+
+/** Tell the customer how her return is going (on her account notifications). Never throws. */
+async function notifyCustomer(id: string, title: string, body: (number: string) => string, type = "info") {
+  try {
+    const row = await db.returnRequest.findUnique({ where: { id }, select: { number: true, userId: true } });
+    if (!row?.userId) return;
+    await db.notification.create({ data: { userId: row.userId, title, body: body(row.number), type } });
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * Who brings the goods back: our courier collects them from the customer (pickupCompanyId = his company),
+ * or she drops them off at the gym (courierId null). Only while the return is approved and not yet received.
+ */
+export async function assignReturnPickup(id: string, courierId: string | null, userId: string | null) {
+  const row = await db.returnRequest.findUnique({ where: { id }, select: { id: true, number: true, status: true, pickedFromCustomerAt: true, pickupCompanyId: true } });
+  if (!row) throw new ReturnError("طلب الإرجاع مش موجود", 404);
+  if (row.status !== "approved") throw new ReturnError("لازم توافق على المرتجع الأول", 409);
+  if (row.pickedFromCustomerAt) throw new ReturnError("المندوب استلم المرتجع خلاص", 409);
+  if (!courierId) {
+    await db.returnRequest.update({ where: { id }, data: { pickupBy: "dropoff", pickupCompanyId: null, pickupAssignedAt: null, pickupFee: 0, handledById: userId } });
+    await notifyCustomer(id, "تسليم المرتجع", (n) => `من فضلك سلّمي منتجات المرتجع ${n} في الجيم.`);
+    return;
+  }
+  const courier = await db.courier.findUnique({ where: { id: courierId }, select: { id: true, name: true, status: true, deliveryCompanyId: true } });
+  if (!courier || courier.status !== "active") throw new ReturnError("المندوب مش متاح");
+  const { getCourierSettings } = await import("@/lib/store-cycle/couriers");
+  const { feePerDelivery } = await getCourierSettings();
+  await db.returnRequest.update({
+    where: { id },
+    data: { pickupBy: "courier", pickupCompanyId: courier.deliveryCompanyId, pickupAssignedAt: new Date(), pickupFee: feePerDelivery, handledById: userId },
+  });
+  const { notifyCourier } = await import("@/lib/store-cycle/courier-dispatch");
+  void notifyCourier(courier.id, "↩️ مرتجع تستلمه", `مرتجع ${row.number}: استلمه من العميلة ووصّله الجيم. التفاصيل في التطبيق.`, { type: "return", returnId: id });
+  await notifyCustomer(id, "مندوب جاي ياخد المرتجع", (n) => `مندوب FitZone هييجي ياخد منتجات المرتجع ${n}.`);
+}
+
+/** The courier took the goods from the customer; the gym receives them from him. */
+export async function courierCollectedReturn(id: string, courier: { name: string; deliveryCompanyId: string }) {
+  const row = await db.returnRequest.findUnique({ where: { id }, select: { id: true, number: true, orderId: true, status: true, pickupCompanyId: true, pickedFromCustomerAt: true } });
+  if (!row || row.pickupCompanyId !== courier.deliveryCompanyId) throw new ReturnError("المرتجع ده مش ليك", 404);
+  if (row.status !== "approved") throw new ReturnError("المرتجع ده اتقفل", 409);
+  if (row.pickedFromCustomerAt) return;
+  await db.returnRequest.update({ where: { id }, data: { pickedFromCustomerAt: new Date() } });
+  const { raiseStaffAlert } = await import("@/lib/store-cycle/staff-alerts");
+  await raiseStaffAlert({
+    kind: "return_picked",
+    features: ["store-ops-returns"],
+    severity: "info",
+    title: `📦 ${courier.name} استلم المرتجع ${row.number} من العميلة`,
+    body: "استلمه منه في الجيم، اتأكّد من المنتجات، ودوس «استلمنا» في شاشة المرتجعات.",
+    orderId: row.orderId,
+    returnId: row.id,
+    dedupeKey: `return_picked:${row.id}`,
+    url: "/admin?section=store-ops&tab=returns",
+  });
+}
+
+/** Problem collecting a return (no answer, she changed her mind...). */
+export async function courierReturnProblem(id: string, courier: { name: string; deliveryCompanyId: string }, reason: string) {
+  const row = await db.returnRequest.findUnique({ where: { id }, select: { id: true, number: true, orderId: true, pickupCompanyId: true } });
+  if (!row || row.pickupCompanyId !== courier.deliveryCompanyId) throw new ReturnError("المرتجع ده مش ليك", 404);
+  const text = reason.trim().slice(0, 500);
+  if (!text) throw new ReturnError("اكتب المشكلة");
+  await db.returnRequest.update({ where: { id }, data: { adminNote: `مشكلة من المندوب ${courier.name}: ${text}` } });
+  const { raiseStaffAlert } = await import("@/lib/store-cycle/staff-alerts");
+  await raiseStaffAlert({
+    kind: "return_pickup_problem",
+    features: ["store-ops-returns"],
+    severity: "urgent",
+    title: `⚠️ مشكلة في استلام المرتجع ${row.number}`,
+    body: `${courier.name}: ${text}`,
+    orderId: row.orderId,
+    returnId: row.id,
+    url: "/admin?section=store-ops&tab=returns",
+  });
 }
 
 export async function rejectReturn(id: string, userId: string | null, note: string) {
@@ -126,6 +220,9 @@ export async function rejectReturn(id: string, userId: string | null, note: stri
     data: { status: "rejected", rejectedAt: new Date(), handledById: userId, adminNote: note.trim().slice(0, 2000) },
   });
   if (updated.count !== 1) throw new ReturnError("طلب الإرجاع مش في حالة تسمح بالرفض", 409);
+  await notifyCustomer(id, "طلب الإرجاع اترفض", (n) => `طلب الإرجاع ${n} اترفض: ${note.trim()}`, "warning");
+  const { resolveStaffAlerts } = await import("@/lib/store-cycle/staff-alerts");
+  await resolveStaffAlerts({ returnId: id }, userId);
 }
 
 /** Is this return every piece of the order (and no other return touched it)? */
@@ -185,6 +282,8 @@ export async function receiveReturn(id: string, userId: string | null, options: 
       await tx.supplierFulfillment.updateMany({ where: { orderId: row.orderId, status: "delivered" }, data: { status: "returned" } });
     }
   }, { timeout: 20000 });
+  const { resolveStaffAlerts } = await import("@/lib/store-cycle/staff-alerts");
+  await resolveStaffAlerts({ returnId: id, kinds: ["return_requested", "return_picked", "return_pickup_problem"] }, userId);
 }
 
 /** The existing full-order return: allocations back to stock/consignment, accounting reversed, order "returned". */
@@ -279,43 +378,94 @@ export async function refundReturn(id: string, userId: string | null, input: { m
   if (amount > round2(Math.min(itemsTotal + shippingRefund, row.order.total + 0.001))) throw new ReturnError("المبلغ أكبر من قيمة المرتجع");
   if (input.method === "wallet" && !row.userId) throw new ReturnError("الطلب ده لضيفة من غير حساب، اختار كاش");
   const wholeOrder = row.order.status === "returned";
+  // Cash on delivery has no card to go back to: "same way she paid" means cash.
+  const method: "wallet" | "cash" | "original" | "none" = input.method === "original" && row.order.paymentMethod === "cod" ? "cash" : input.method;
 
-  await db.$transaction(async (tx: Tx) => {
-    const claimed = await tx.returnRequest.updateMany({
-      where: { id, status: "received" },
-      data: { status: "refunded", refundedAt: new Date(), refundMethod: input.method, refundAmount: input.method === "none" ? 0 : amount, shippingRefund, handledById: userId },
-    });
-    if (claimed.count !== 1) throw new ReturnError("طلب الإرجاع اتغيّر من شوية", 409);
-    if (input.method === "none" || amount <= 0) return;
+  // Claim it before any money moves, so two clicks never pay twice.
+  const locked = await db.returnRequest.updateMany({ where: { id, status: "received" }, data: { status: "refunding" } });
+  if (locked.count !== 1) throw new ReturnError("طلب الإرجاع اتغيّر من شوية", 409);
 
-    if (input.method === "wallet") {
-      const wallet = await tx.wallet.upsert({ where: { userId: row.userId! }, update: {}, create: { userId: row.userId!, balance: 0, referralBalance: 0 } });
-      await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: amount } } });
-      await tx.walletTransaction.create({
-        data: { walletId: wallet.id, amount, type: "credit", source: "return_refund", description: `استرداد مرتجع ${row.number}` },
-      });
+  let reference: string | null = null;
+  try {
+    if (method === "original") {
+      // Online payment: the money goes back to her card / mobile wallet through Paymob.
+      const { paidForOrder, refundedOnline } = await import("@/lib/store-cycle/order-cancel");
+      const paid = await paidForOrder(row.orderId);
+      const left = round2(paid.paymob - (await refundedOnline(row.orderId)));
+      if (paid.paymob <= 0) throw new ReturnError("الطلب ده مااتدفعش بـ Paymob. اختار المحفظة أو كاش.");
+      if (amount > left + 0.001) throw new ReturnError(`المتبقي على Paymob ${left} ج بس. رجّع الباقي على المحفظة.`);
+      const { refundPaymobTransaction } = await import("@/lib/payments/providers/paymob");
+      let remaining = amount;
+      const refs: string[] = [];
+      for (const tx of paid.online) {
+        if (remaining <= 0) break;
+        if (!tx.externalReference) throw new ReturnError("رقم عملية Paymob مش متسجل. استرد من لوحة Paymob واختار «كاش».");
+        const part = round2(Math.min(remaining, Number(tx.amount)));
+        const result = await refundPaymobTransaction({ transactionId: tx.externalReference, amountCents: Math.round(part * 100) });
+        if (!result.ok) throw new ReturnError(result.error);
+        refs.push(result.refundTransactionId || tx.externalReference);
+        remaining = round2(remaining - part);
+      }
+      reference = refs.join(",") || null;
     }
+  } catch (error) {
+    await db.returnRequest.updateMany({ where: { id, status: "refunding" }, data: { status: "received" } });
+    throw error;
+  }
 
-    try {
-      const { postJournal } = await import("@/lib/accounting-service");
-      const refundAccount = input.method === "wallet" ? GL.WALLET_LIABILITY : input.method === "cash" ? GL.CASH : paymentAccount(row.order.paymentMethod);
-      if (wholeOrder) {
-        if (input.method === "wallet") {
-          await postJournal(tx, "ReturnRefund", id, `Return refund to wallet - ${row.number}`, [
-            { accountCode: paymentAccount(row.order.paymentMethod), debit: amount, credit: 0, description: "Return refund moved to wallet" },
-            { accountCode: GL.WALLET_LIABILITY, debit: 0, credit: amount, description: "Customer wallet credit" },
+  try {
+    await db.$transaction(async (tx: Tx) => {
+      const claimed = await tx.returnRequest.updateMany({
+        where: { id, status: "refunding" },
+        data: { status: "refunded", refundedAt: new Date(), refundMethod: method, refundAmount: method === "none" ? 0 : amount, shippingRefund, handledById: userId, refundReference: reference },
+      });
+      if (claimed.count !== 1) throw new ReturnError("طلب الإرجاع اتغيّر من شوية", 409);
+      if (method === "none" || amount <= 0) return;
+
+      if (method === "wallet") {
+        const wallet = await tx.wallet.upsert({ where: { userId: row.userId! }, update: {}, create: { userId: row.userId!, balance: 0, referralBalance: 0 } });
+        await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: amount } } });
+        await tx.walletTransaction.create({
+          data: { walletId: wallet.id, amount, type: "credit", source: "return_refund", description: `استرداد مرتجع ${row.number}` },
+        });
+      }
+
+      try {
+        const { postJournal } = await import("@/lib/accounting-service");
+        const refundAccount = method === "wallet" ? GL.WALLET_LIABILITY : method === "cash" ? GL.CASH : paymentAccount(row.order.paymentMethod);
+        if (wholeOrder) {
+          if (method === "wallet") {
+            await postJournal(tx, "ReturnRefund", id, `Return refund to wallet - ${row.number}`, [
+              { accountCode: paymentAccount(row.order.paymentMethod), debit: amount, credit: 0, description: "Return refund moved to wallet" },
+              { accountCode: GL.WALLET_LIABILITY, debit: 0, credit: amount, description: "Customer wallet credit" },
+            ]);
+          }
+        } else {
+          await postJournal(tx, "ReturnRefund", id, `Partial return refund - ${row.number}`, [
+            { accountCode: GL.SALES_REVENUE, debit: amount, credit: 0, description: "Partial return - revenue reversal" },
+            { accountCode: refundAccount, debit: 0, credit: amount, description: `Refund (${method})` },
           ]);
         }
-      } else {
-        await postJournal(tx, "ReturnRefund", id, `Partial return refund - ${row.number}`, [
-          { accountCode: GL.SALES_REVENUE, debit: amount, credit: 0, description: "Partial return - revenue reversal" },
-          { accountCode: refundAccount, debit: 0, credit: amount, description: `Refund (${input.method})` },
-        ]);
+      } catch (err) {
+        console.error("[GL_RETURN_REFUND]", err);
       }
-    } catch (err) {
-      console.error("[GL_RETURN_REFUND]", err);
+    }, { timeout: 20000 });
+  } catch (error) {
+    if (reference) {
+      // Paymob already sent the money: never leave it looking unpaid.
+      console.error("[RETURN_REFUND_AFTER_PAYMOB]", error);
+      await db.returnRequest.update({ where: { id }, data: { status: "refunded", refundedAt: new Date(), refundMethod: method, refundAmount: amount, shippingRefund, handledById: userId, refundReference: reference } });
+    } else {
+      await db.returnRequest.updateMany({ where: { id, status: "refunding" }, data: { status: "received" } });
+      throw error;
     }
-  }, { timeout: 20000 });
+  }
+  if (method !== "none") {
+    const how = method === "wallet" ? "على محفظتك في الموقع" : method === "original" ? "لنفس الكارت/المحفظة اللي دفعتي بيها (ممكن ياخد كام يوم يظهر)" : "كاش";
+    await notifyCustomer(id, "فلوس المرتجع رجعت", (n) => `اتسترد ${amount} ج للمرتجع ${n} ${how}.`, "success");
+  }
+  const { resolveStaffAlerts } = await import("@/lib/store-cycle/staff-alerts");
+  await resolveStaffAlerts({ returnId: id }, userId);
 }
 
 export async function closeReturn(id: string, userId: string | null) {

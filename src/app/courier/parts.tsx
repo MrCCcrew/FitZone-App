@@ -20,8 +20,21 @@ export type CourierOrder = {
   items: string[];
   pickups: Pickup[];
   shopsReady: boolean;
+  /** Stopped by the shop/office: don't go. */
+  blocked?: string | null;
+  /** Cancelled while he had the goods: bring them back. */
+  mustReturn?: boolean;
   customer: { name: string; phone: string | null; address: string | null; link: string | null; pinned: boolean } | null;
   codeTriesLeft: number;
+};
+export type ReturnPickup = {
+  id: string;
+  number: string;
+  pickedUp: boolean;
+  fee: number;
+  items: string[];
+  customer: { name: string; phone: string | null; address: string | null; link: string | null };
+  deliverTo: { name: string; link: string | null };
 };
 export type State = {
   courier: {
@@ -32,6 +45,7 @@ export type State = {
   call?: { id: string; status: string; from: string | null } | null;
   offer: { id: string; distanceKm: number | null; secondsLeft: number; order: CourierOrder } | null;
   orders: CourierOrder[];
+  returnPickups?: ReturnPickup[];
   wallet: { cashInHand: number; feesOnCash: number; toHandOver: number; deliveredToday: number; earnedToday: number };
 };
 type HistoryOrder = {
@@ -187,6 +201,42 @@ function PickupList({ pickups, t }: { pickups: Pickup[]; t: T }) {
   );
 }
 
+const PROBLEM_KINDS = ["shop_missing", "shop_closed", "customer_no_answer", "customer_refused", "wrong_address", "other"] as const;
+
+/** Pick what went wrong (one tap) and optionally add a line; goes straight to the office. */
+function ProblemPicker({ t, pickedUp, busy, onSend }: { t: T; pickedUp: boolean; busy: boolean; onSend: (kind: string, reason: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<string>("");
+  const [reason, setReason] = useState("");
+  const kinds = PROBLEM_KINDS.filter((k) => (pickedUp ? !k.startsWith("shop_") : true));
+  if (!open) {
+    return (
+      <button type="button" disabled={busy} className="text-sm text-red-300 underline" onClick={() => setOpen(true)}>
+        {t("problem")}
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-2xl border border-red-400/30 bg-red-500/10 p-3">
+      <div className="text-sm font-bold text-red-100">{t("problemTitle")}</div>
+      <div className="grid grid-cols-1 gap-2">
+        {kinds.map((k) => (
+          <button key={k} type="button" onClick={() => setKind(k)} className={`rounded-xl px-3 py-2.5 text-start text-sm font-bold ${kind === k ? "bg-red-500 text-white" : "bg-black/25 text-white/85"}`}>
+            {t(`pk_${k}` as never)}
+          </button>
+        ))}
+      </div>
+      <input className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" placeholder={t("problemDetails")} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <div className="flex gap-2">
+        <button type="button" disabled={busy || !kind || (kind === "other" && !reason.trim())} onClick={() => { onSend(kind, reason); setOpen(false); setKind(""); setReason(""); }} className="flex-1 rounded-xl bg-red-500 py-3 font-black text-white disabled:opacity-50">
+          {t("sendToOffice")}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-xl bg-white/10 px-4 py-3 text-sm text-white/80">{t("close")}</button>
+      </div>
+    </div>
+  );
+}
+
 function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string, body: Record<string, unknown>) => Promise<string | null>; lang: Lang }) {
   const { t, f } = useText(lang);
   const [code, setCode] = useState("");
@@ -200,6 +250,23 @@ function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string
     if (error) setMsg(error);
     return error;
   };
+  if (order.mustReturn) {
+    return (
+      <Card className="space-y-3 border-2 border-red-500/70 bg-red-600/10">
+        <div className="flex items-center justify-between">
+          <b className="font-mono text-white">#{order.ref}</b>
+          <span className="rounded-full bg-red-500/25 px-3 py-1 text-xs font-bold text-red-100">{t("status_cancelled")}</span>
+        </div>
+        <div className="text-sm font-bold text-red-100">{t("cancelledReturn")}</div>
+        <div className="text-sm text-white/70">{order.items.join(" · ")}</div>
+        <PickupList pickups={order.pickups} t={t} />
+        <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmGoodsBack"))) void run({ action: "goods_back" }); }} className="w-full rounded-2xl bg-red-500 py-4 text-lg font-black text-white disabled:opacity-50">
+          {t("goodsBack")}
+        </button>
+        {msg ? <div className="rounded-xl bg-white/10 p-3 text-sm text-white/90">{msg}</div> : null}
+      </Card>
+    );
+  }
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between">
@@ -215,11 +282,20 @@ function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string
       </div>
       {!order.pickedUp ? (
         <>
+          {order.blocked ? (
+            <div className="rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3">
+              <div className="font-black text-amber-100">{t("stoppedTitle")}</div>
+              <div className="mt-1 text-sm text-amber-100/90">{order.blocked}</div>
+              <div className="mt-1 text-xs text-amber-200/80">{t("stoppedHint")}</div>
+            </div>
+          ) : null}
           <PickupList pickups={order.pickups} t={t} />
-          {!order.shopsReady ? <div className="text-xs text-amber-300">{t("shopPreparing")}</div> : null}
-          <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmPickedUp"))) void run({ action: "picked_up" }); }} className="w-full rounded-2xl bg-pink-600 py-4 text-lg font-black text-white disabled:opacity-50">
-            {t("pickedUp")}
-          </button>
+          {!order.blocked && !order.shopsReady ? <div className="text-xs text-amber-300">{t("shopPreparing")}</div> : null}
+          {!order.blocked ? (
+            <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmPickedUp"))) void run({ action: "picked_up" }); }} className="w-full rounded-2xl bg-pink-600 py-4 text-lg font-black text-white disabled:opacity-50">
+              {t("pickedUp")}
+            </button>
+          ) : null}
         </>
       ) : (
         <>
@@ -242,8 +318,57 @@ function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string
           </div>
         </>
       )}
+      <ProblemPicker t={t} pickedUp={order.pickedUp} busy={busy} onSend={(kind, reason) => void run({ action: "problem", kind, reason }).then((e) => { if (!e) setMsg(t("problemSent")); })} />
+      {msg ? <div className="rounded-xl bg-white/10 p-3 text-sm text-white/90">{msg}</div> : null}
+    </Card>
+  );
+}
+
+/** A return he collects from the customer and brings to the gym. */
+function ReturnCard({ ret, act, lang }: { ret: ReturnPickup; act: (id: string, body: Record<string, unknown>) => Promise<string | null>; lang: Lang }) {
+  const { t, f } = useText(lang);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const run = async (body: Record<string, unknown>) => {
+    setBusy(true);
+    setMsg(null);
+    const error = await act(ret.id, { ...body, returnId: ret.id });
+    setBusy(false);
+    if (error) setMsg(error);
+    return error;
+  };
+  return (
+    <Card className="space-y-3 border border-sky-400/40">
+      <div className="flex items-center justify-between">
+        <b className="font-mono text-white">↩️ {ret.number}</b>
+        {ret.fee > 0 ? <span className="rounded-xl bg-white/10 px-3 py-1 text-xs text-white/85">{t("yourFee", { amount: f.money(ret.fee) })}</span> : null}
+      </div>
+      <div className="text-sm text-white/70">{ret.items.join(" · ")}</div>
+      {!ret.pickedUp ? (
+        <>
+          <div className="rounded-2xl bg-black/25 p-3">
+            <div className="text-xs text-white/55">{t("returnFrom")}</div>
+            <div className="flex items-center gap-2 font-bold text-white"><MapPin size={16} className="text-pink-300" />{ret.customer.name}</div>
+            {ret.customer.address ? <div className="mt-0.5 text-sm text-white/55">{ret.customer.address}</div> : null}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {ret.customer.link ? <a href={ret.customer.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white"><Navigation size={15} />{t("openRoute")}</a> : null}
+              {ret.customer.phone ? <a href={`tel:${ret.customer.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-white"><Phone size={15} />{t("callCustomer")}</a> : null}
+            </div>
+          </div>
+          <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmCollectedReturn"))) void run({ action: "collected" }); }} className="w-full rounded-2xl bg-sky-600 py-4 text-lg font-black text-white disabled:opacity-50">
+            {t("collectedReturn")}
+          </button>
+        </>
+      ) : (
+        <div className="rounded-2xl bg-black/25 p-3 text-sm text-white/85">
+          <div className="text-xs text-white/55">{t("returnTo")}</div>
+          <div className="font-bold">{ret.deliverTo.name}</div>
+          <div className="mt-1 text-xs text-white/60">{t("returnCollectedNote")}</div>
+          {ret.deliverTo.link ? <a href={ret.deliverTo.link} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white"><Navigation size={15} />{t("openRoute")}</a> : null}
+        </div>
+      )}
       <button type="button" disabled={busy} className="text-sm text-red-300 underline" onClick={() => { const r = prompt(t("problemPrompt")); if (r) void run({ action: "problem", reason: r }).then((e) => { if (!e) setMsg(t("problemSent")); }); }}>
-        {t("problem")}
+        {t("returnProblem")}
       </button>
       {msg ? <div className="rounded-xl bg-white/10 p-3 text-sm text-white/90">{msg}</div> : null}
     </Card>
@@ -315,8 +440,10 @@ export function HomeTab(props: {
 
       <div className="space-y-3">
         {orders.length > 0 ? <div className="px-1 text-sm font-bold text-white/70">{t("activeOrders")} ({f.num(orders.length)})</div> : null}
-        {orders.map((o) => <OrderCard key={`${o.id}-${o.pickedUp}`} order={o} act={props.act} lang={lang} />)}
-        {orders.length === 0 && !(offer && offerLeft > 0) ? (
+        {orders.map((o) => <OrderCard key={`${o.id}-${o.pickedUp}-${o.mustReturn ? "r" : ""}`} order={o} act={props.act} lang={lang} />)}
+        {(state.returnPickups ?? []).length > 0 ? <div className="px-1 pt-2 text-sm font-bold text-white/70">{t("returnsTitle")} ({f.num((state.returnPickups ?? []).length)})</div> : null}
+        {(state.returnPickups ?? []).map((r) => <ReturnCard key={`${r.id}-${r.pickedUp}`} ret={r} act={props.act} lang={lang} />)}
+        {orders.length === 0 && (state.returnPickups ?? []).length === 0 && !(offer && offerLeft > 0) ? (
           <div className="rounded-3xl bg-white/[.03] p-6 text-center text-sm text-white/50">{online ? t("waiting") : t("noOrdersNow")}</div>
         ) : null}
       </div>

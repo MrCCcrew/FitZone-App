@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { dispatchBlocker } from "@/lib/store-cycle/dispatch-rules";
+import { resolveStaffAlerts } from "@/lib/store-cycle/staff-alerts";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
@@ -114,6 +116,8 @@ export async function GET() {
           items: o.items.reduce((sum, i) => sum + i.quantity, 0),
           pickups,
           shopsReady: o.supplierFulfillments.length === 0 || o.supplierFulfillments.every((f) => ["ready", "handed_over", "shipped", "delivered"].includes(f.status)),
+          // Why it can't go to a courier yet (shop refused / not confirmed...), or null.
+          blocker: dispatchBlocker(o),
           courierId: courier?.id ?? null,
           courierName: courier?.name ?? null,
           courierFee: o.courierShippingCost === null ? null : Number(o.courierShippingCost),
@@ -163,6 +167,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // A shop that refused or hasn't confirmed holds the order: first sort it out in «طلبات المحلات».
+  const blocked = dispatchBlocker(order);
+  if (blocked) return NextResponse.json({ error: `مينفعش يتبعت لمندوب دلوقتي: ${blocked}.` }, { status: 409 });
+
   const courier = await db.courier.findUnique({ where: { id: body.courierId } });
   if (!courier) return NextResponse.json({ error: "المندوب مش موجود." }, { status: 404 });
   const positions = await courierCashPositions([courier.deliveryCompanyId]);
@@ -178,8 +186,9 @@ export async function POST(req: Request) {
   if (!alreadyHis) {
     await db.order.update({
       where: { id: order.id },
-      data: { deliveryCompanyId: courier.deliveryCompanyId, courierAssignedAt: new Date(), courierShippingCost: fee },
+      data: { deliveryCompanyId: courier.deliveryCompanyId, courierAssignedAt: new Date(), courierShippingCost: fee, courierStallAlertedAt: null },
     });
+    await resolveStaffAlerts({ orderId: order.id, kinds: ["no_courier", "courier_stalled"] }, guard.session.user.id);
     await db.orderStatusHistory.create({
       data: { orderId: order.id, fromStatus: order.status, toStatus: order.status, notes: `اتسلم للمندوب: ${courier.name}`, performedByUserId: guard.session.user.id },
     });

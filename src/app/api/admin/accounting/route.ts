@@ -574,8 +574,13 @@ export async function GET(request: Request) {
 
   // ── Delivery cost: our couriers' fee / the shipping company's charge per order ──
   // Counted on the sale day; it stays even if the order is later cancelled (the trip was paid for).
+  // ...plus our couriers' fee for collecting returns from customers (on the day they collected them).
+  const returnPickupFees = await db.returnRequest
+    .aggregate({ where: { pickupFee: { gt: 0 }, pickedFromCustomerAt: { not: null }, ...createDateRangeFilter("pickedFromCustomerAt", from, to) }, _sum: { pickupFee: true } })
+    .then((r) => Number(r._sum.pickupFee ?? 0))
+    .catch(() => 0);
   const storeDeliveryCost = round2(
-    orders.reduce((sum, order) => sum + Number(order.courierShippingCost ?? 0), 0),
+    orders.reduce((sum, order) => sum + Number(order.courierShippingCost ?? 0), 0) + returnPickupFees,
   );
 
   const storeGrossProfit = round2(storeSalesRevenue - storeCOGS - storeShopDue);

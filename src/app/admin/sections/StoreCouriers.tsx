@@ -142,7 +142,7 @@ type DispatchOrder = {
   recipientName: string | null; recipientPhone: string | null; address: string | null;
   dropLink: string | null; hasPin: boolean; items: number;
   pickups: Array<{ name: string; phone: string | null; address: string | null; link: string | null }>;
-  shopsReady: boolean; courierId: string | null; courierName: string | null; courierFee: number | null;
+  shopsReady: boolean; blocker?: string | null; courierId: string | null; courierName: string | null; courierFee: number | null;
   assignedAt: string | null; pickedUpAt: string | null; createdAt: string; whatsapp: string | null;
   offeredTo?: string | null; deliveryCode?: string | null;
 };
@@ -223,7 +223,7 @@ export function CourierDispatch() {
             <div className="flex flex-wrap items-center gap-2">
               <b className="font-mono text-white">#{o.ref}</b>
               <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-300">{ORDER_STATUS[o.status] ?? o.status}</span>
-              {o.shopsReady ? <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs text-emerald-200">المحل جهّز</span> : <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200">المحل لسه بيجهّز</span>}
+              {o.blocker ? <span className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-bold text-red-200">⏸️ {o.blocker}</span> : o.shopsReady ? <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs text-emerald-200">المحل جهّز</span> : <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200">المحل لسه بيجهّز</span>}
               {o.courierName ? <span className="rounded-full bg-violet-500/15 px-2.5 py-1 text-xs text-violet-200">🛵 {o.courierName}{o.courierFee != null ? ` · أجرته ${money(o.courierFee)}` : ""}</span> : null}
               {!o.courierName && o.offeredTo ? <span className="rounded-full bg-pink-500/15 px-2.5 py-1 text-xs text-pink-200">📲 معروض على {o.offeredTo} في التطبيق</span> : null}
               {o.deliveryCode ? <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-mono text-xs text-emerald-200">كود التسليم: {o.deliveryCode}</span> : null}
