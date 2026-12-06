@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { isStoreOnlyUser } from "@/lib/storefitzone/features";
 import AuthArt from "@/components/auth/AuthArt";
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -49,7 +50,9 @@ function AdminLoginForm() {
 
       // Back to where the person came from: the admin, or the store dashboard (/storefitzone). Nothing else.
       const next = new URLSearchParams(window.location.search).get("next") ?? "";
-      window.location.href = /^\/(storefitzone|admin)(\/|$|\?)/.test(next) && !next.startsWith("//") ? next : "/admin";
+      // Store team accounts (store permissions only) land on their own dashboard.
+      const home = isStoreOnlyUser(data?.user?.role, data?.user?.permissions) ? "/storefitzone" : "/admin";
+      window.location.href = /^\/(storefitzone|admin)(\/|$|\?)/.test(next) && !next.startsWith("//") ? next : home;
     } catch {
       setError("تعذر تسجيل دخول الإدارة حاليًا. حاول مرة أخرى بعد قليل.");
     } finally {

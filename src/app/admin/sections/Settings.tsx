@@ -60,6 +60,7 @@ const FEATURE_LABELS: Record<string, string> = {
   "store-ops-shops": "عمليات المتجر: المحلات وحساباتها وموافقة منتجاتها",
   "store-ops-finance": "عمليات المتجر: التحصيل وكشوف الشحن وتسويات المحلات والربحية",
   "store-ops-returns": "عمليات المتجر: المرتجعات واسترداد الفلوس",
+  "store-team": "لوحة تشغيل المتجر: إدارة فريق المتجر وصلاحياته",
   "new-customers": "العميلات الجدد وتنبيه التسجيل والاشتراك",
   "store-campaigns": "حملة هدايا المتجر",
   "store-free-gifts": "لعبة الهدايا المجانية",
@@ -274,6 +275,7 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
       "store-ops-returns",
       "store-campaigns",
       "store-free-gifts",
+      "store-team",
     ],
   },
   {

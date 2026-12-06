@@ -20,6 +20,7 @@ import {
   Radio,
   RotateCcw,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Truck,
@@ -29,6 +30,8 @@ import {
   Layers,
 } from "lucide-react";
 import { normalizeAdminPermissions } from "@/lib/admin-permissions";
+import { STORE_FEATURES } from "@/lib/storefitzone/features";
+import StoreTeam from "./StoreTeam";
 import LiveMap, { STATE, scooterSvg } from "./LiveMap";
 import type { Overview } from "./types";
 import StoreOpsAlert from "../admin/StoreOpsAlert";
@@ -112,8 +115,11 @@ const SECTIONS: SectionDef[] = [
     ],
   },
   {
-    key: "settings", label: "إعدادات التوصيل", short: "الإعدادات", Icon: Settings, color: "#94a3b8", who: "مدير المتجر",
-    tabs: [{ key: "delivery", label: "خيارات التوصيل والمناطق", feature: "orders", C: DeliveryOptions, Icon: MapPin }],
+    key: "settings", label: "الإعدادات والفريق", short: "الإعدادات", Icon: Settings, color: "#94a3b8", who: "مدير المتجر",
+    tabs: [
+      { key: "team", label: "الفريق والصلاحيات", feature: "store-team", C: StoreTeam, Icon: ShieldCheck },
+      { key: "delivery", label: "خيارات التوصيل والمناطق", feature: "orders", C: DeliveryOptions, Icon: MapPin },
+    ],
   },
 ];
 
@@ -130,7 +136,7 @@ const STATUS_AR: Record<string, string> = {
 };
 const money = (n: number) => `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 0 }).format(n)} ج.م`;
 const num = (n: number) => new Intl.NumberFormat("ar-EG").format(n);
-const STORE = ["orders", "store-ops", "store-ops-shops", "store-ops-finance", "store-ops-returns", "products", "inventory", "suppliers", "delivery-companies", "store-campaigns", "store-free-gifts"];
+const STORE = STORE_FEATURES as string[];
 
 export default function StoreDashboard() {
   const [me, setMe] = useState<{ name: string; allowed: string[] } | null>(null);

@@ -51,6 +51,7 @@ export type AdminFeature =
   | "store-ops-shops"
   | "store-ops-finance"
   | "store-ops-returns"
+  | "store-team"
   | "new-customers"
   | "supplier-portal";
 
@@ -108,6 +109,7 @@ export const ADMIN_FEATURES: AdminFeature[] = [
   "store-ops-shops",
   "store-ops-finance",
   "store-ops-returns",
+  "store-team",
   "new-customers",
 ];
 
