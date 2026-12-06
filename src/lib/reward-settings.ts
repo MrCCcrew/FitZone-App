@@ -14,6 +14,10 @@ export const DEFAULT_REWARD_SETTINGS = {
   // Percentage credited in addition to the customer's paid top-up principal.
   walletTopupBonusPercent: 15,
 
+  // Max total referral commissions on one subscription, as % of what the
+  // customer paid. 0 = no cap. Frozen into the commission snapshot.
+  maxTotalCommissionPercent: 0,
+
   tierThresholds: { silver: 500, gold: 1500, platinum: 5000 },
   onboardingProfilePoints: 80,
   onboardingEmailPoints: 20,

@@ -37,6 +37,17 @@ export async function PUT(req: Request) {
       body.walletTopupBonusPercent = walletTopupBonusPercent;
     }
 
+    if ("maxTotalCommissionPercent" in body) {
+      const v = Number(body.maxTotalCommissionPercent);
+      if (!Number.isFinite(v) || v < 0 || v > 100) {
+        return NextResponse.json(
+          { error: "الحد الأقصى للعمولات يجب أن يكون بين 0 و100." },
+          { status: 400 },
+        );
+      }
+      body.maxTotalCommissionPercent = v;
+    }
+
     const merged = { ...current, ...body };
 
     await db.siteContent.upsert({

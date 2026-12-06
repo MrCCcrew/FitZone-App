@@ -82,6 +82,23 @@ interface ClubSummary {
   clubDiscountsGranted: number;
   grossProfit: number;
   netProfit: number;
+  collectedIncome?: number;
+  peopleCostsTotal?: number;
+  peopleCosts?: {
+    commissions: { key: string; label: string; open: number; paid: number; total: number; count: number }[];
+    commissionsTotal: number;
+    commissionsOpen: number;
+    payroll: {
+      months: string[];
+      skippedMonths: string[];
+      salaries: number;
+      classEarnings: number;
+      adjustments: number;
+      attendanceDeductions: number;
+      total: number;
+    };
+    total: number;
+  };
   membershipCount: number;
   bookingCount: number;
 }
@@ -2010,6 +2027,7 @@ function ClubTab({
           label="مكافآت المحافظ الممنوحة"
           value={`${fmt(s.walletBonusCost)} ج`}
           color="text-yellow-400"
+          sub="للمعلومية — مش بتتخصم، لأنها بتقلّل الكاش المحصّل لما تتصرف"
         />
       </div>
 
@@ -2061,16 +2079,17 @@ function ClubTab({
         </div>
       )}
 
-      {/* Wallet Topup — deferred liability */}
+      {/* Wallet top-ups — collected money, counted in profit (h66) */}
       <div className="rounded-2xl border border-yellow-500/30 bg-yellow-950/20 p-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-bold text-yellow-300">
-              💰 أموال محافظ مشحونة (التزام مؤجل)
+              💰 فلوس شحن المحافظ المحصّلة (داخلة في الربح)
             </p>
             <p className="mt-1 text-xs text-[#a07080]">
-              هذا إجمالي شحن المحافظ المدفوع خلال فترة التقرير، وليس الرصيد غير المستخدم
-              حاليًا. يعالج كتحصيل مقابل التزام، وليس إيراد اشتراكات.
+              إجمالي شحن المحافظ اللي اتدفع فعلاً في الفترة (من غير البونص). الحسابات على
+              أساس التحصيل، فالفلوس دي بتتحسب يوم ما تدخل، والاشتراك أو الطلب اللي يتدفع
+              من المحفظة بعد كده ما بيتحسبش تاني.
             </p>
           </div>
           <div className="text-left shrink-0">
@@ -2087,10 +2106,10 @@ function ClubTab({
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <KpiCard
-          label="فيتزونات مستردة (تكلفة)"
+          label="فيتزونات اتصرفت (للمعلومية)"
           value={`${fmt(s.redeemedPointsCost)} ج`}
           color="text-orange-400"
-          sub={`سعر الفيتزونة: ${r.pointValueEGP} ج`}
+          sub={`سعر الفيتزونة: ${r.pointValueEGP} ج — مش بتتخصم تاني، هي أصلاً قلّلت المدفوع`}
         />
         <KpiCard
           label="التزامات الفيتزونات الحالية"
@@ -2109,48 +2128,8 @@ function ClubTab({
         />
       </div>
 
-      {/* Commissions — liability & cost */}
-      {(s.partnerCommissionsTotal > 0 || s.employeeCommissionsTotal > 0) && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 space-y-3">
-          <p className="text-sm font-bold text-amber-300">
-            🤝 العمولات المستحقة (تُخصم من الربح)
-          </p>
-          {s.partnerCommissionsTotal > 0 && (
-            <div className="flex items-center justify-between text-sm">
-              <div>
-                <span className="text-white font-medium">عمولات الشركاء</span>
-                <span className="mx-2 text-[#a07080] text-xs">
-                  ({fmt(s.partnerCommissionsPending)} ج مستحق غير مسوَّى ·{" "}
-                  {fmt(s.partnerCommissionsWithdrawn)} ج مدفوع)
-                </span>
-              </div>
-              <span className="font-black text-amber-300">
-                − {fmt(s.partnerCommissionsTotal)} ج
-              </span>
-            </div>
-          )}
-          {s.employeeCommissionsTotal > 0 && (
-            <div className="flex items-center justify-between text-sm">
-              <div>
-                <span className="text-white font-medium">
-                  عمولات الموظفين والمدربات
-                </span>
-                <span className="mx-2 text-[#a07080] text-xs">
-                  ({fmt(s.employeeCommissionsPending)} ج مستحق غير مسوَّى ·{" "}
-                  {fmt(s.employeeCommissionsSettled)} ج مدفوع)
-                </span>
-              </div>
-              <span className="font-black text-amber-300">
-                − {fmt(s.employeeCommissionsTotal)} ج
-              </span>
-            </div>
-          )}
-          <p className="text-xs text-[#a07080]">
-            تُحتسب بمجرد نشوئها بصرف النظر عن حالة الصرف (أساس الاستحقاق). الجزء
-            المستحق غير المسوَّى هو التزام قائم في ذمة الجيم.
-          </p>
-        </div>
-      )}
+      {/* Commissions + payroll — every people cost of the gym */}
+      {s.peopleCosts && <ClubPeopleCostsCard c={s.peopleCosts} />}
 
       {/* Discounts — memo line */}
       {s.clubDiscountsGranted > 0 && (
@@ -2181,7 +2160,7 @@ function ClubTab({
             {fmt(s.grossProfit)} ج
           </p>
           <p className="mt-1 text-xs text-[#a07080]">
-            = الإيرادات − مكافآت المحفظة − الفيتزونات المستردة
+            = {fmt(s.totalRevenue)} إيرادات محصّلة + {fmt(s.walletTopupCollected)} شحن محافظ
           </p>
         </div>
         <div className="rounded-2xl border-2 border-[rgba(255,188,219,0.25)] bg-[rgba(255,255,255,.04)] p-5">
@@ -2193,12 +2172,7 @@ function ClubTab({
           </p>
           <p className="mt-1 text-xs text-[#a07080]">
             = إجمالي ربح − {fmt(s.expenseTotal)} مصاريف − {fmt(s.feeTotal)} رسوم
-            {s.partnerCommissionsTotal > 0
-              ? ` − ${fmt(s.partnerCommissionsTotal)} ع.شركاء`
-              : ""}
-            {s.employeeCommissionsTotal > 0
-              ? ` − ${fmt(s.employeeCommissionsTotal)} ع.موظفين`
-              : ""}
+            {` − ${fmt(s.peopleCosts?.commissionsTotal ?? 0)} عمولات − ${fmt(s.peopleCosts?.payroll.total ?? 0)} مرتبات`}
           </p>
         </div>
       </div>
@@ -4369,3 +4343,52 @@ export default function Accounting() {
     </AdminSectionShell>
   );
 }
+
+function ClubPeopleCostsCard({ c }: { c: NonNullable<ClubSummary["peopleCosts"]> }) {
+  const rows = c.commissions.filter((l) => l.total > 0);
+  const p = c.payroll;
+  return (
+    <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 space-y-3">
+      <p className="text-sm font-bold text-amber-300">🤝 العمولات والمرتبات (بتتخصم من الربح)</p>
+      {rows.length === 0 && <p className="text-xs text-[#a07080]">مفيش عمولات في الفترة دي.</p>}
+      {rows.map((l) => (
+        <div key={l.key} className="flex items-center justify-between text-sm">
+          <div>
+            <span className="text-white font-medium">{l.label}</span>
+            <span className="mx-2 text-[#a07080] text-xs">
+              ({l.count} · {fmt(l.open)} ج لسه ما اتصرفتش · {fmt(l.paid)} ج اتصرفت)
+            </span>
+          </div>
+          <span className="font-black text-amber-300">− {fmt(l.total)} ج</span>
+        </div>
+      ))}
+      <div className="h-px bg-[rgba(255,188,219,0.12)]" />
+      <div className="flex items-center justify-between text-sm">
+        <div>
+          <span className="text-white font-medium">المرتبات المعتمدة</span>
+          <span className="mx-2 text-[#a07080] text-xs">
+            {p.months.length
+              ? `(${p.months.join("، ")} · مرتب ثابت ${fmt(p.salaries)} · كلاسات وجلسات ${fmt(p.classEarnings)} · بونص وخصومات ${fmt(p.adjustments)} · خصم غياب ${fmt(p.attendanceDeductions)})`
+              : "(مفيش شهر مرتبات معتمد كامل جوه الفترة)"}
+          </span>
+        </div>
+        <span className="font-black text-amber-300">− {fmt(p.total)} ج</span>
+      </div>
+      {p.skippedMonths.length > 0 && (
+        <p className="text-xs text-amber-200">
+          مرتبات {p.skippedMonths.join("، ")} مش محسوبة لأن الشهر مش كامل جوه الفترة. اختار الفترة من أول الشهر لآخره عشان تتحسب.
+        </p>
+      )}
+      <div className="flex items-center justify-between text-sm font-bold">
+        <span className="text-white">الإجمالي</span>
+        <span className="text-amber-300">− {fmt(c.total)} ج</span>
+      </div>
+      <p className="text-xs text-[#a07080]">
+        العمولة بتتحسب في فترة الاشتراك اللي طلعت منه، سواء اتصرفت أو لسه. العمولات الملغية (اشتراك اتلغى أو
+        اترد) مش بتتحسب. عمولات لينكات الموظفين ونصيب المدرب من الاشتراكات بتتحسب هنا مرة واحدة ومش بتتاخد
+        تاني من المرتبات، والسلف مش مصروف.
+      </p>
+    </div>
+  );
+}
+

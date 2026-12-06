@@ -217,6 +217,8 @@ function referralClassificationLabel(value: unknown) {
       return "عودة قصيرة المدة";
     case "long_term":
       return "عودة طويلة المدة";
+    case "policy_unavailable":
+      return "بدون عمولة (إعداد الموظف ناقص)";
     default:
       return "—";
   }

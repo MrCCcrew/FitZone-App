@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
 
   const rows = await Promise.all(links.map(async (l: any) => {
     const agg = await dbx.staffCommission.aggregate({
-      where: { staffReferralLinkId: l.id },
+      where: { staffReferralLinkId: l.id, status: { notIn: ["cancelled", "ineligible"] } },
       _sum: { amount: true },
     });
     const pending = await dbx.staffCommission.aggregate({

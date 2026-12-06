@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
 
   const rows = await Promise.all(links.map(async (l: any) => {
     const agg = await dbx.trainerCommission.aggregate({
-      where: { trainerReferralLinkId: l.id },
+      where: { trainerReferralLinkId: l.id, status: { notIn: ["cancelled", "ineligible"] } },
       _sum: { amount: true },
     });
     const pending = await dbx.trainerCommission.aggregate({

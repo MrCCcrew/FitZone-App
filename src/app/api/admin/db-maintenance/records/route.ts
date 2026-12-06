@@ -1,5 +1,37 @@
 import { NextResponse } from "next/server";
 import { requireAdminFeature, requireAdminMasterAccess } from "@/lib/admin-guard";
+import {
+  isReversedMembershipStatus,
+  reverseMembershipCommissionsTx,
+  type CommissionReversalResult,
+} from "@/lib/commissions/membership-commission-reversal";
+
+/** A membership payment marked refunded/cancelled takes its unpaid commissions back. */
+async function reverseCommissionsForTransaction(transactionId: string, status: string) {
+  if (status !== "refunded" && status !== "cancelled") return null;
+  const t = await db.paymentTransaction.findUnique({
+    where: { id: transactionId },
+    select: { membershipId: true },
+  });
+  if (!t?.membershipId) return null;
+  const m = await db.userMembership.findUnique({ where: { id: t.membershipId }, select: { id: true, activatedAt: true } });
+  if (!m?.activatedAt) return null;
+  return db.$transaction((tx) =>
+    reverseMembershipCommissionsTx(tx, { userMembershipId: m.id, reason: `payment_${status}` }),
+  );
+}
+
+function reversalNote(r: CommissionReversalResult | null): string {
+  if (!r) return "";
+  const n = Object.values(r.cancelled).reduce((a, b) => a + b, 0);
+  const parts: string[] = [];
+  if (n) parts.push(` اتلغت ${n} عمولة/مستحق مش متصرفين.`);
+  if (r.alreadyPaid.length) {
+    const total = r.alreadyPaid.reduce((a, x) => a + x.amount, 0);
+    parts.push(` فيه ${r.alreadyPaid.length} عمولة اتصرفت قبل كده بإجمالي ${total.toFixed(2)} ج ومحتاجة قرار يدوي.`);
+  }
+  return parts.join("");
+}
 import { db } from "@/lib/db";
 
 const MASTER_PASSWORD = process.env.DB_RESET_MASTER_PASSWORD ?? "";
@@ -353,10 +385,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "تم حذف السجل بنجاح." });
     }
 
+    let reversal: CommissionReversalResult | null = null;
     if (action === "update-status") {
       const status = String(body?.status ?? "");
       if (!status) return NextResponse.json({ message: "الحالة مطلوبة." }, { status: 400 });
-      if (type === "transactions") await db.paymentTransaction.update({ where: { id }, data: { status } });
+      if (type === "transactions") {
+        await db.paymentTransaction.update({ where: { id }, data: { status } });
+        reversal = await reverseCommissionsForTransaction(id, status);
+      }
       if (type === "orders") await db.order.update({ where: { id }, data: { status } });
       if (type === "memberships") {
         const currentMembership = await db.userMembership.findUnique({
@@ -373,10 +409,15 @@ export async function POST(req: Request) {
               : {}),
           },
         });
+        if (isReversedMembershipStatus(status)) {
+          reversal = await db.$transaction((tx) =>
+            reverseMembershipCommissionsTx(tx, { userMembershipId: id, reason: `membership_${status}` }),
+          );
+        }
       }
       if (type === "offers") await db.offer.update({ where: { id }, data: { isActive: status === "active" } });
       if (type === "plans") await db.membership.update({ where: { id }, data: { isActive: status === "active" } });
-      return NextResponse.json({ message: "تم تحديث الحالة بنجاح." });
+      return NextResponse.json({ message: "تم تحديث الحالة بنجاح." + reversalNote(reversal), reversal });
     }
 
     if (action === "update") {
@@ -431,6 +472,9 @@ export async function POST(req: Request) {
             amount: typeof payload.amount === "number" ? payload.amount : undefined,
           },
         });
+        if (typeof payload.status === "string") {
+          reversal = await reverseCommissionsForTransaction(id, payload.status);
+        }
       }
 
       if (type === "orders") {
@@ -463,9 +507,14 @@ export async function POST(req: Request) {
             endDate: typeof payload.endDate === "string" ? new Date(payload.endDate) : undefined,
           },
         });
+        if (isReversedMembershipStatus(nextMembershipStatus)) {
+          reversal = await db.$transaction((tx) =>
+            reverseMembershipCommissionsTx(tx, { userMembershipId: id, reason: `membership_${nextMembershipStatus}` }),
+          );
+        }
       }
 
-      return NextResponse.json({ message: "تم تحديث السجل بنجاح." });
+      return NextResponse.json({ message: "تم تحديث السجل بنجاح." + reversalNote(reversal), reversal });
     }
 
     return NextResponse.json({ message: "طلب غير صالح." }, { status: 400 });

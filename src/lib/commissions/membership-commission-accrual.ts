@@ -107,6 +107,60 @@ function assertSnapshotMatchesMembership(
  * A compatibility strategy for pre-cutover pending memberships will be added
  * explicitly when callers are wired.
  */
+type PartnerManagerTerms = NonNullable<
+  NonNullable<MembershipCommissionSnapshotV1["partner"]>["manager"]
+>;
+type SalesManagerTerms = NonNullable<
+  NonNullable<MembershipCommissionSnapshotV1["salesAgent"]>["manager"]
+>;
+
+function partnerManagerAmount(partnerAmount: number, manager: PartnerManagerTerms): number {
+  if (partnerAmount <= 0) return 0;
+  return manager.type === "percentage_of_partner"
+    ? roundCommissionMoney((partnerAmount * manager.rate) / 100)
+    : roundCommissionMoney(manager.rate);
+}
+
+function salesManagerAmount(agentAmount: number, manager: SalesManagerTerms): number {
+  if (agentAmount <= 0) return 0;
+  if (manager.type === "percentage_of_agents") {
+    return roundCommissionMoney((agentAmount * manager.rate) / 100);
+  }
+  if (manager.type === "percentage_of_revenue") {
+    return roundCommissionMoney((manager.revenueBase * manager.rate) / 100);
+  }
+  return roundCommissionMoney(manager.rate);
+}
+
+/**
+ * Factor (0..1) that brings the total of all commissions of this subscription
+ * down to the cap frozen in its snapshot. 1 = no cap or under the cap.
+ */
+export function commissionCapScale(snapshot: MembershipCommissionSnapshotV1): number {
+  const cap = snapshot.cap;
+  if (!cap || !(cap.percent > 0) || cap.percent >= 100) return 1;
+  const limit = roundCommissionMoney((Math.max(0, Number(cap.baseAmount)) * cap.percent) / 100);
+
+  let total = 0;
+  if (snapshot.partner) {
+    const p = calculateCommission(snapshot.partner.terms);
+    total += p;
+    if (snapshot.partner.manager) total += partnerManagerAmount(p, snapshot.partner.manager);
+  }
+  if (snapshot.legacyAgent) total += calculateCommission(snapshot.legacyAgent.terms);
+  if (snapshot.salesAgent) {
+    const a = calculateCommission(snapshot.salesAgent.terms);
+    total += a;
+    if (snapshot.salesAgent.manager) total += salesManagerAmount(a, snapshot.salesAgent.manager);
+  }
+  if (snapshot.staff) total += calculateCommission(snapshot.staff.terms);
+  if (snapshot.trainer) total += calculateCommission(snapshot.trainer.terms);
+  if (snapshot.nutrition) total += calculateCommission(snapshot.nutrition.terms);
+
+  if (total <= limit || total <= 0) return 1;
+  return limit / total;
+}
+
 export async function accrueMembershipCommissionsTx(
   tx: Tx,
   userMembershipId: string,
@@ -173,12 +227,20 @@ export async function accrueMembershipCommissionsTx(
     FOR UPDATE
   `;
 
+  // ── Owner cap on the total of all commissions ───────────────────────
+  // Every amount is computed as usual, then all of them are scaled down by
+  // the same factor when their sum goes over the cap frozen in the snapshot.
+  const scale = commissionCapScale(snapshot);
+  const capped = (amount: number) =>
+    scale >= 1 ? amount : roundCommissionMoney(amount * scale);
+
   // ── Partner commission ──────────────────────────────────────────────
   let partnerCommissionId: string | null = null;
   let partnerCommissionAmount = 0;
 
   if (snapshot.partner) {
-    partnerCommissionAmount = calculateCommission(snapshot.partner.terms);
+    const rawPartnerAmount = calculateCommission(snapshot.partner.terms);
+    partnerCommissionAmount = capped(rawPartnerAmount);
 
     if (partnerCommissionAmount > 0) {
       const commission = await tx.partnerCommission.upsert({
@@ -203,12 +265,9 @@ export async function accrueMembershipCommissionsTx(
     ) {
       const manager = snapshot.partner.manager;
 
-      const managerAmount =
-        manager.type === "percentage_of_partner"
-          ? roundCommissionMoney(
-              (partnerCommissionAmount * manager.rate) / 100,
-            )
-          : roundCommissionMoney(manager.rate);
+      const managerAmount = capped(
+        partnerManagerAmount(rawPartnerAmount, manager),
+      );
 
       if (managerAmount > 0) {
         await tx.managerPartnerCommission.upsert({
@@ -227,7 +286,7 @@ export async function accrueMembershipCommissionsTx(
 
   // ── Legacy User-level agent commission ──────────────────────────────
   if (snapshot.legacyAgent) {
-    const amount = calculateCommission(snapshot.legacyAgent.terms);
+    const amount = capped(calculateCommission(snapshot.legacyAgent.terms));
 
     if (amount > 0) {
       await tx.agentCommission.upsert({
@@ -244,7 +303,8 @@ export async function accrueMembershipCommissionsTx(
 
   // ── SalesAgent + ContractsManager commission ────────────────────────
   if (snapshot.salesAgent) {
-    const salesAgentAmount = calculateCommission(snapshot.salesAgent.terms);
+    const rawSalesAgentAmount = calculateCommission(snapshot.salesAgent.terms);
+    const salesAgentAmount = capped(rawSalesAgentAmount);
 
     let agentCommissionId: string | null = null;
 
@@ -270,19 +330,9 @@ export async function accrueMembershipCommissionsTx(
     ) {
       const manager = snapshot.salesAgent.manager;
 
-      let managerAmount = 0;
-
-      if (manager.type === "percentage_of_agents") {
-        managerAmount = roundCommissionMoney(
-          (salesAgentAmount * manager.rate) / 100,
-        );
-      } else if (manager.type === "percentage_of_revenue") {
-        managerAmount = roundCommissionMoney(
-          (manager.revenueBase * manager.rate) / 100,
-        );
-      } else {
-        managerAmount = roundCommissionMoney(manager.rate);
-      }
+      const managerAmount = capped(
+        salesManagerAmount(rawSalesAgentAmount, manager),
+      );
 
       if (managerAmount > 0) {
         await tx.managerCommission.upsert({
@@ -328,7 +378,7 @@ export async function accrueMembershipCommissionsTx(
 
   // ── Staff referral commission ───────────────────────────────────────
   if (snapshot.staff) {
-    const amount = calculateCommission(snapshot.staff.terms);
+    const amount = capped(calculateCommission(snapshot.staff.terms));
     const policy = snapshot.staff.policy;
 
     /*
@@ -428,7 +478,7 @@ export async function accrueMembershipCommissionsTx(
 
   // ── Trainer referral commission ─────────────────────────────────────
   if (snapshot.trainer) {
-    const amount = calculateCommission(snapshot.trainer.terms);
+    const amount = capped(calculateCommission(snapshot.trainer.terms));
 
     if (amount > 0) {
       await tx.trainerCommission.upsert({
@@ -453,7 +503,7 @@ export async function accrueMembershipCommissionsTx(
   // ── Nutrition referral commission for MEMBERSHIP only ───────────────
   // Nutrition-session commission is a separate business action.
   if (snapshot.nutrition) {
-    const amount = calculateCommission(snapshot.nutrition.terms);
+    const amount = capped(calculateCommission(snapshot.nutrition.terms));
 
     if (amount > 0) {
       await tx.nutritionCommission.upsert({

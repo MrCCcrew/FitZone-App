@@ -3082,13 +3082,9 @@ export async function updatePaymentTransactionStatus(
     }
 
     if (existing?.orderId) {
+      // A store order never unlocks the referral reward: that reward is paid
+      // only when the referred customer subscribes (owner's decision, h66).
       const order = await ensurePaidStoreOrderFinalized(existing.orderId);
-      // Unlock pending referral reward for Paymob-confirmed store orders
-      if (order && existing.userId) {
-        try {
-          await unlockPendingReferralReward(existing.userId);
-        } catch {}
-      }
 
       // Send order emails (fire-and-forget)
       if (order && existing.userId) {

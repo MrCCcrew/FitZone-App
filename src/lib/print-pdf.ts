@@ -396,6 +396,10 @@ export interface ClubSummaryForPrint {
   feeTotal: number;
   grossProfit: number;
   netProfit: number;
+  peopleCosts?: {
+    commissionsTotal: number;
+    payroll: { total: number; months: string[] };
+  };
   membershipCount: number;
   bookingCount: number;
 }
@@ -471,17 +475,17 @@ export function printClubReport(opts: {
         <div class="kpi-value pink">${fmt(s.totalRevenue)} ج</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">أموال محافظ مشحونة (التزام)</div>
+        <div class="kpi-label">شحن محافظ محصّل (داخل في الربح)</div>
         <div class="kpi-value orange">${fmt(s.walletTopupCollected)} ج</div>
         <div style="font-size:11px;color:#888">${s.walletTopupCount} عملية شحن</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">مكافآت محافظ ممنوحة</div>
-        <div class="kpi-value red">${fmt(s.walletBonusCost)} ج</div>
+        <div class="kpi-label">مكافآت محافظ ممنوحة (للمعلومية)</div>
+        <div class="kpi-value orange">${fmt(s.walletBonusCost)} ج</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">فيتزونات مستردة (تكلفة)</div>
-        <div class="kpi-value red">${fmt(s.redeemedPointsCost)} ج</div>
+        <div class="kpi-label">فيتزونات اتصرفت (للمعلومية)</div>
+        <div class="kpi-value orange">${fmt(s.redeemedPointsCost)} ج</div>
         <div style="font-size:11px;color:#888">سعر الفيتزونة: ${opts.pointValueEGP} ج</div>
       </div>
       <div class="kpi-card">
@@ -493,20 +497,29 @@ export function printClubReport(opts: {
         <div class="kpi-value red">${fmt(s.expenseTotal)} ج</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">العمولات والرسوم</div>
+        <div class="kpi-label">رسوم المنصات</div>
         <div class="kpi-value orange">${fmt(s.feeTotal)} ج</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">العمولات</div>
+        <div class="kpi-value red">${fmt(s.peopleCosts?.commissionsTotal ?? 0)} ج</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">المرتبات المعتمدة</div>
+        <div class="kpi-value red">${fmt(s.peopleCosts?.payroll.total ?? 0)} ج</div>
+        <div style="font-size:11px;color:#888">${(s.peopleCosts?.payroll.months ?? []).join("، ") || "مفيش شهر كامل"}</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px">
       <div class="invoice-box">
         <div style="font-size:12px;color:#777;margin-bottom:4px">إجمالي الربح</div>
         <div style="font-size:22px;font-weight:900;color:${s.grossProfit >= 0 ? "#16a34a" : "#dc2626"}">${fmt(s.grossProfit)} ج</div>
-        <div style="font-size:11px;color:#888;margin-top:4px">= إيرادات − مكافآت محفظة − فيتزونات مستردة</div>
+        <div style="font-size:11px;color:#888;margin-top:4px">= ${fmt(s.totalRevenue)} إيرادات محصّلة + ${fmt(s.walletTopupCollected)} شحن محافظ</div>
       </div>
       <div class="net-profit-box" style="margin-bottom:0">
         <div>
           <div class="net-profit-label">صافي الربح</div>
-          <div class="net-profit-formula">= ${fmt(s.grossProfit)} إجمالي − ${fmt(s.expenseTotal)} مصاريف − ${fmt(s.feeTotal)} عمولات</div>
+          <div class="net-profit-formula">= ${fmt(s.grossProfit)} إجمالي − ${fmt(s.expenseTotal)} مصاريف − ${fmt(s.feeTotal)} رسوم − ${fmt(s.peopleCosts?.commissionsTotal ?? 0)} عمولات − ${fmt(s.peopleCosts?.payroll.total ?? 0)} مرتبات</div>
         </div>
         <div class="net-profit-value ${s.netProfit >= 0 ? "green" : "red"}">${fmt(s.netProfit)} ج</div>
       </div>

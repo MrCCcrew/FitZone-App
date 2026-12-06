@@ -186,7 +186,7 @@ export async function GET(req: Request) {
         isActive: manager.isActive, user: manager.user,
         pendingCommission: mgrComms.filter((c: CommRow) => c.status === "earned").reduce((s: number, c: CommRow) => s + c.amount, 0),
         settledCommission: mgrComms.filter((c: CommRow) => c.status === "settled").reduce((s: number, c: CommRow) => s + c.amount, 0),
-        totalEarned: mgrComms.reduce((s: number, c: CommRow) => s + c.amount, 0),
+        totalEarned: mgrComms.filter((c: CommRow) => c.status !== "cancelled").reduce((s: number, c: CommRow) => s + c.amount, 0),
         agents: formatAgentList(manager.agents, manager.name as string).map(
           (entry: { id: string }) => ({
             ...entry,
@@ -247,7 +247,7 @@ export async function GET(req: Request) {
         createdAt: (manager.createdAt as Date).toISOString(),
         pendingCommission: mgrComms.filter((c: CommRow) => c.status === "earned").reduce((s: number, c: CommRow) => s + c.amount, 0),
         settledCommission: mgrComms.filter((c: CommRow) => c.status === "settled").reduce((s: number, c: CommRow) => s + c.amount, 0),
-        totalEarned: mgrComms.reduce((s: number, c: CommRow) => s + c.amount, 0),
+        totalEarned: mgrComms.filter((c: CommRow) => c.status !== "cancelled").reduce((s: number, c: CommRow) => s + c.amount, 0),
         agents: formatAgentList(manager.agents, manager.name as string),
       },
     });
@@ -273,7 +273,7 @@ export async function GET(req: Request) {
         commissionType: m.commissionType, commissionRate: m.commissionRate,
         isActive: m.isActive, notes: m.notes, createdAt: m.createdAt.toISOString(),
         user: m.user, agentsCount: m.agents.length,
-        totalEarned: m.commissions.reduce((s: number, c: CommRow) => s + c.amount, 0),
+        totalEarned: m.commissions.filter((c: CommRow) => c.status !== "cancelled").reduce((s: number, c: CommRow) => s + c.amount, 0),
         pendingCommission: m.commissions.filter((c: CommRow) => c.status === "earned").reduce((s: number, c: CommRow) => s + c.amount, 0),
         settledCommission: m.commissions.filter((c: CommRow) => c.status === "settled").reduce((s: number, c: CommRow) => s + c.amount, 0),
       })),
@@ -1085,7 +1085,7 @@ function formatAgentDetail(agent: any) {
       settledAt: c.settledAt?.toISOString() ?? null,
       createdAt: c.createdAt.toISOString(),
     })),
-    totalEarned: comms.reduce((s: number, c: CommRow) => s + c.amount, 0),
+    totalEarned: comms.filter((c: CommRow) => c.status !== "cancelled").reduce((s: number, c: CommRow) => s + c.amount, 0),
     pendingCommission: comms.filter((c: CommRow) => c.status === "earned").reduce((s: number, c: CommRow) => s + c.amount, 0),
     settledCommission: comms.filter((c: CommRow) => c.status === "settled").reduce((s: number, c: CommRow) => s + c.amount, 0),
   };
@@ -1109,7 +1109,7 @@ function formatAgentRow(a: {
     user: a.user,
     referralsCount: a.referrals.length,
     convertedCount: a.referrals.filter((r: RefRow) => r.convertedAt !== null).length,
-    totalEarned: a.commissions.reduce((s: number, c: CommRow) => s + c.amount, 0),
+    totalEarned: a.commissions.filter((c: CommRow) => c.status !== "cancelled").reduce((s: number, c: CommRow) => s + c.amount, 0),
     pendingCommission: a.commissions.filter((c: CommRow) => c.status === "earned").reduce((s: number, c: CommRow) => s + c.amount, 0),
     settledCommission: a.commissions.filter((c: CommRow) => c.status === "settled").reduce((s: number, c: CommRow) => s + c.amount, 0),
   };

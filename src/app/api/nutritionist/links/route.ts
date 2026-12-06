@@ -56,10 +56,10 @@ export async function GET() {
     }),
   ]);
 
-  const referralCommissions = commissions.filter((c: any) => c.userMembershipId !== null);
-  const sessionCommissions = commissions.filter((c: any) => c.nutritionSessionId !== null);
+  const referralCommissions = commissions.filter((c: any) => c.userMembershipId !== null && c.status !== "cancelled");
+  const sessionCommissions = commissions.filter((c: any) => c.nutritionSessionId !== null && c.status !== "cancelled");
 
-  const totalEarned: number = commissions.reduce((sum: number, c: any) => sum + c.amount, 0);
+  const totalEarned: number = commissions.filter((c: { status: string }) => c.status !== "cancelled").reduce((sum: number, c: { amount: number }) => sum + c.amount, 0);
   const pendingEarned: number = commissions.filter((c: any) => c.status === "earned").reduce((sum: number, c: any) => sum + c.amount, 0);
 
   const referralEarned: number = referralCommissions.reduce((sum: number, c: any) => sum + c.amount, 0);

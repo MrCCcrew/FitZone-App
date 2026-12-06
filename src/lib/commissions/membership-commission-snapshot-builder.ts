@@ -7,6 +7,15 @@ import {
 } from "./membership-commission-contract";
 
 import { resolveStaffReferralPolicyTx } from "./staff-referral-policy";
+import { getRewardSettings } from "@/lib/reward-settings";
+
+/** Errors that mean the employee's referral setup is missing or invalid. */
+export function isStaffReferralSetupError(code: string): boolean {
+  return (
+    code.startsWith("STAFF_REFERRAL_") ||
+    /^INVALID_(UNDER_MINIMUM_GAP|SHORT_TERM|LONG_TERM|NEW_CUSTOMER)[A-Z_]*_BPS$/.test(code)
+  ) && code !== "STAFF_REFERRAL_POLICY_INPUT_INCOMPLETE";
+}
 
 type Tx = Prisma.TransactionClient;
 
@@ -366,13 +375,46 @@ export async function buildMembershipCommissionSnapshotTx(
     }
 
     if (useNewReferralPolicy) {
-      const resolved = await resolveStaffReferralPolicyTx(tx, {
-        customerUserId: input.customerUserId!,
-        staffUserId: link.userId,
-        asOfDate: input.staffReferralAsOfDate!,
-      });
+      let resolved: Awaited<ReturnType<typeof resolveStaffReferralPolicyTx>> | null = null;
+      let unavailableReason: string | null = null;
+      try {
+        resolved = await resolveStaffReferralPolicyTx(tx, {
+          customerUserId: input.customerUserId!,
+          staffUserId: link.userId,
+          asOfDate: input.staffReferralAsOfDate!,
+        });
+      } catch (err) {
+        // A setup problem on the employee's side (not active, no position,
+        // no rate, no policy for the date) must never stop the customer from
+        // subscribing. The referral is kept at 0 and is not payable.
+        const code = err instanceof Error ? err.message : "";
+        if (!isStaffReferralSetupError(code)) throw err;
+        unavailableReason = code;
+        console.warn("[STAFF_REFERRAL_POLICY_UNAVAILABLE]", code, {
+          staffUserId: link.userId,
+          referralLinkId: link.id,
+        });
+      }
 
-      snapshot.staff = {
+      if (!resolved) {
+        snapshot.staff = {
+          staffUserId: link.userId,
+          referralLinkId: link.id,
+          referralToken: link.token,
+          terms: { type: "percentage", rate: 0, baseAmount: customerPaidAmount },
+          policy: {
+            classification: "policy_unavailable",
+            previousMembershipId: null,
+            previousMembershipEndDate: null,
+            gapDays: null,
+            policyId: null,
+            positionId: null,
+            positionCode: null,
+            rateBps: 0,
+            unavailableReason: unavailableReason ?? "STAFF_REFERRAL_POLICY_UNAVAILABLE",
+          },
+        };
+      } else snapshot.staff = {
         staffUserId: link.userId,
         referralLinkId: link.id,
         referralToken: link.token,
@@ -488,6 +530,23 @@ export async function buildMembershipCommissionSnapshotTx(
         baseAmount: customerPaidAmount,
       },
     };
+  }
+
+  // ── Cap on the total of all commissions (owner setting) ────────────────────
+  {
+    const settings = await getRewardSettings(tx);
+    const percent = Number(settings.maxTotalCommissionPercent ?? 0);
+    const hasAny =
+      snapshot.partner || snapshot.legacyAgent || snapshot.salesAgent ||
+      snapshot.staff || snapshot.trainer || snapshot.nutrition;
+    if (hasAny && Number.isFinite(percent) && percent > 0 && percent < 100) {
+      snapshot.cap = {
+        percent,
+        // The subscription's value after its own discount (wallet money is the
+        // customer's money too), never less than the cash she paid.
+        baseAmount: Math.max(partnerCommissionBase, customerPaidAmount),
+      };
+    }
   }
 
   return serializeMembershipCommissionSnapshot(snapshot);

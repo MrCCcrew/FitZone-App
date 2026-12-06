@@ -1,5 +1,6 @@
 import { calculateClubSalesAndOfferCollections } from "@/lib/accounting/club-sales-collection-summary";
 import { paymobCheckForPeriod, storePnlForPeriod } from "@/lib/accounting/store-pnl";
+import { clubPeopleCostsForPeriod } from "@/lib/accounting/club-costs";
 import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
 import { readOfferBoxCollection } from "@/lib/offer-box/collection-read-model";
 import { NextResponse } from "next/server";
@@ -144,7 +145,12 @@ export async function GET(request: Request) {
   const to = parseDateEnd(searchParams.get("to"));
 
   // Store P&L on a collection basis (src/lib/accounting/store-pnl.ts): which sales and reversals count in this period.
-  const [storePnl, paymobCheck] = await Promise.all([storePnlForPeriod({ from, to }), paymobCheckForPeriod({ from, to })]);
+  const [storePnl, paymobCheck, clubPeople] = await Promise.all([
+    storePnlForPeriod({ from, to }),
+    paymobCheckForPeriod({ from, to }),
+    // Every commission + approved payroll of the gym (src/lib/accounting/club-costs.ts).
+    clubPeopleCostsForPeriod({ from, to }),
+  ]);
   const storeSaleById = new Map(storePnl.sales.map((sale) => [sale.orderId, sale]));
 
   const [
@@ -317,8 +323,17 @@ export async function GET(request: Request) {
       },
       select: { amount: true, status: true },
     }),
+    // Same period rule as the totals (club-costs.ts): the subscription's start date,
+    // or the earned date for rows without a subscription.
     db.staffCommission.findMany({
-      where: createDateRangeFilter("createdAt", from, to),
+      where: from || to
+        ? {
+            OR: [
+              { userMembership: createDateRangeFilter("startDate", from, to) },
+              { userMembershipId: null, ...createDateRangeFilter("earnedAt", from, to) },
+            ],
+          }
+        : {},
       select: {
         id: true,
         staffUserId: true,
@@ -337,7 +352,7 @@ export async function GET(request: Request) {
         },
       },
       orderBy: { createdAt: "desc" },
-      take: 300,
+      take: 2000,
     }),
     dbx.salesAgentCommission.findMany({
       where: createDateRangeFilter("createdAt", from, to),
@@ -1034,8 +1049,10 @@ export async function GET(request: Request) {
       title: "شحن رصيد",
       amount: round2(tx.amount),
       paymentMethod: tx.paymentMethod,
-      state: "deferred" as const,
-      note: "رصيد عند العميلة — مش إيراد لحد ما يتصرف",
+      // Collection basis (h66): real money in → counted the day it is paid;
+      // what she buys with it later is not counted a second time.
+      state: "revenue" as const,
+      note: "فلوس دخلت — بتتحسب يوم الشحن، واللي يتدفع منها بعد كده ما بيتحسبش تاني",
     })),
   ].sort((a, b) => (a.date < b.date ? 1 : -1));
 
@@ -1279,15 +1296,19 @@ export async function GET(request: Request) {
     }, 0),
   );
 
-  const clubGrossProfit = round2(
-    clubRevenue - walletBonusCost - redeemedPointsCost,
-  );
+  // Collection basis (owner's rule, h66): what the gym earned = the money that
+  // actually came in. Wallet top-ups are real money collected, so they count
+  // here; a purchase paid later from the wallet or with Fitzones is not counted
+  // again (its paid amount is already only the cash part). Wallet bonuses and
+  // redeemed Fitzones are therefore NOT a second cost — they are shown for
+  // information only.
+  const clubCollectedIncome = round2(clubRevenue + walletTopupCollected);
+  const clubGrossProfit = clubCollectedIncome;
   const clubNetProfit = round2(
     clubGrossProfit -
       clubExpensesTotal -
       clubFeeTotal -
-      partnerCommissionsTotal -
-      employeeCommissionsTotal,
+      clubPeople.total,
   );
 
   const staffCommissionRows = (staffCommissions as any[]).map((c) => ({
@@ -1523,6 +1544,7 @@ export async function GET(request: Request) {
         friendOfferPending,
         friendOfferCount: friendRows.length,
         totalRevenue: clubRevenue,
+        collectedIncome: clubCollectedIncome,
         walletTopupCollected,
         walletBonusCost,
         redeemedPointsCost,
@@ -1544,6 +1566,8 @@ export async function GET(request: Request) {
         clubDiscountsGranted,
         grossProfit: clubGrossProfit,
         netProfit: clubNetProfit,
+        peopleCosts: clubPeople,
+        peopleCostsTotal: clubPeople.total,
         membershipCount: membershipRows.length,
         bookingCount: bookingRows.length,
         walletTopupCount: walletTopupRows.length,

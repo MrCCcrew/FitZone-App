@@ -10,6 +10,13 @@ export type MembershipCommissionSnapshotV1 = {
   version: 1;
   capturedAt: string;
 
+  // Cap on the sum of all referral commissions of this subscription
+  // (owner setting at subscription time). Absent = no cap.
+  cap?: {
+    percent: number;
+    baseAmount: number;
+  };
+
   partner?: {
     partnerId: string;
     source: "partner_code" | "affiliate_link";
@@ -61,17 +68,24 @@ export type MembershipCommissionSnapshotV1 = {
         | "new_customer"
         | "short_term_under_minimum"
         | "short_term"
-        | "long_term";
+        | "long_term"
+        // The link owner had no usable policy (not active, no position,
+        // no rate, no policy for the date): the customer still subscribes,
+        // the referral is recorded at 0 and is not payable.
+        | "policy_unavailable";
 
       previousMembershipId: string | null;
       previousMembershipEndDate: string | null;
       gapDays: number | null;
 
-      policyId: string;
-      positionId: string;
-      positionCode: string;
+      policyId: string | null;
+      positionId: string | null;
+      positionCode: string | null;
 
       rateBps: number;
+
+      // Error code that made the policy unavailable (policy_unavailable only).
+      unavailableReason?: string;
     };
   };
 

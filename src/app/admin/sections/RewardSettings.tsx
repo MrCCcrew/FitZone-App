@@ -10,6 +10,7 @@ interface Settings {
   referralRewardType: "points" | "wallet";
   referralRewardValue: number;
   walletTopupBonusPercent: number;
+  maxTotalCommissionPercent: number;
   tierThresholds: { silver: number; gold: number; platinum: number };
   onboardingProfilePoints: number;
   onboardingEmailPoints: number;
@@ -37,6 +38,7 @@ export default function RewardSettings() {
     referralRewardType: "wallet",
     referralRewardValue: 50,
     walletTopupBonusPercent: 15,
+    maxTotalCommissionPercent: 0,
     tierThresholds: { silver: 500, gold: 1500, platinum: 5000 },
     onboardingProfilePoints: 80,
     onboardingEmailPoints: 20,
@@ -209,6 +211,34 @@ export default function RewardSettings() {
                   <p className="mt-2 text-xs text-[#a07080]">
                     مثال: شحن 100 جنيه مع بونص 15% يضيف 115 جنيه للمحفظة.
                     النسبة تُثبّت وقت إنشاء عملية الدفع ولا تتغير بعد ذلك.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="h-px bg-[rgba(255,188,219,0.12)]" />
+
+            {/* Commission cap per subscription */}
+            <div>
+              <h3 className="mb-3 text-base font-black text-[#fff4f8]">
+                🧮 حد أقصى لمجموع العمولات على الاشتراك
+              </h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={LABEL}>أقصى نسبة من قيمة الاشتراك (%) — 0 يعني من غير حد</label>
+                  <input
+                    className={INPUT}
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value={settings.maxTotalCommissionPercent}
+                    onChange={set("maxTotalCommissionPercent")}
+                  />
+                  <p className="mt-2 text-xs text-[#a07080]">
+                    بيشمل الشريك ومدير الشريك والمندوب ومدير التعاقدات والموظف والمدرب وأخصائي التغذية.
+                    لو مجموعهم عدّى الحد، كل العمولات تتقلص بنفس النسبة. مثال: حد 20% على اشتراك قيمته 1,000 بعد الخصم
+                    = أقصى مجموع 200 ج. النسبة بتتثبت وقت الاشتراك ولا تتغير بعده.
                   </p>
                 </div>
               </div>
