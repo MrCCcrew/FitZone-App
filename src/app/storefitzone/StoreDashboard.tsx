@@ -29,7 +29,7 @@ import {
   Layers,
 } from "lucide-react";
 import { normalizeAdminPermissions } from "@/lib/admin-permissions";
-import LiveMap, { STATE } from "./LiveMap";
+import LiveMap, { STATE, scooterSvg } from "./LiveMap";
 import type { Overview } from "./types";
 import StoreOpsAlert from "../admin/StoreOpsAlert";
 import Orders from "../admin/sections/Orders";
@@ -430,7 +430,7 @@ function HomeView({
             <div className="mb-2 text-center text-sm font-black">دليل الحالات (حالة المناديب)</div>
             {(Object.keys(STATE) as Array<keyof typeof STATE>).map((k) => (
               <div key={k} className="flex items-center gap-2 py-0.5 text-xs">
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: STATE[k].color, boxShadow: `0 0 8px ${STATE[k].color}` }} />
+                <span className="sfz-legend-bike shrink-0" style={{ filter: `drop-shadow(0 0 4px ${STATE[k].color})` }} dangerouslySetInnerHTML={{ __html: scooterSvg(STATE[k].color, { pin: false }) }} />
                 <b>{STATE[k].label}</b>
                 <span className="text-[var(--sfz-muted)]">({STATE[k].hint})</span>
               </div>

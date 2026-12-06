@@ -67,6 +67,64 @@ export const STATE = {
   offline: { color: "#9ca3af", label: "متوقف / غير متصل", hint: "التطبيق مقفول أو مفيش GPS" },
 } as const;
 
+let scooterSeq = 0;
+/** A delivery scooter with its rider, drawn in the courier's state color (3D look with gradients), standing on a glowing map pin. */
+export function scooterSvg(color: string, opts: { pin?: boolean; flip?: boolean } = {}) {
+  const id = `sfzs${++scooterSeq}`;
+  const pin = opts.pin !== false;
+  const h = pin ? 112 : 70;
+  const flip = opts.flip ? ` transform="translate(96 0) scale(-1 1)"` : "";
+  return `<svg viewBox="0 0 96 ${h}" width="96" height="${h}" xmlns="http://www.w3.org/2000/svg" style="--c:${color};overflow:visible">
+  <defs>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb, var(--c) 55%, white)"/><stop offset=".45" stop-color="var(--c)"/><stop offset="1" stop-color="color-mix(in srgb, var(--c) 55%, black)"/></linearGradient>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="color-mix(in srgb, var(--c) 70%, black)"/><stop offset="1" stop-color="color-mix(in srgb, var(--c) 45%, black)"/></linearGradient>
+    <radialGradient id="${id}h" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="color-mix(in srgb, var(--c) 40%, white)"/><stop offset=".55" stop-color="var(--c)"/><stop offset="1" stop-color="color-mix(in srgb, var(--c) 50%, black)"/></radialGradient>
+    <radialGradient id="${id}w" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4b4b55"/><stop offset="1" stop-color="#0d0d12"/></radialGradient>
+    <radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="var(--c)" stop-opacity=".75"/><stop offset="1" stop-color="var(--c)" stop-opacity="0"/></radialGradient>
+  </defs>
+  ${pin ? `<ellipse cx="48" cy="104" rx="34" ry="8" fill="url(#${id}g)"/>
+  <ellipse class="sfz-ring" cx="48" cy="104" rx="20" ry="5" fill="none" stroke="var(--c)" stroke-width="2"/>
+  <path d="M48 106c-7-9-12-14-12-21a12 12 0 0 1 24 0c0 7-5 12-12 21z" fill="url(#${id}b)" stroke="#fff" stroke-width="1.6"/>
+  <circle cx="48" cy="84" r="4.5" fill="#fff"/>` : ""}
+  <g${flip}>
+    <ellipse cx="48" cy="66" rx="36" ry="5" fill="#000" opacity=".35"/>
+    <!-- wheels -->
+    <circle cx="22" cy="58" r="10" fill="url(#${id}w)"/><circle cx="22" cy="58" r="4.5" fill="#c9ccd6"/><circle cx="22" cy="58" r="2" fill="#555"/>
+    <circle cx="74" cy="58" r="10" fill="url(#${id}w)"/><circle cx="74" cy="58" r="4.5" fill="#c9ccd6"/><circle cx="74" cy="58" r="2" fill="#555"/>
+    <!-- scooter body -->
+    <path d="M10 54c0-9 7-15 16-15h22l6 9h12l4-17h6l-3 19c4 2 7 5 7 9H62l-6-6H36c-3 4-8 6-14 6H10z" fill="url(#${id}b)" stroke="color-mix(in srgb, var(--c) 45%, black)" stroke-width="1"/>
+    <path d="M14 46c3-4 7-6 12-6h20" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <path d="M72 31l8-3" stroke="#22232b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="82" cy="40" r="3.2" fill="#ffe27a"/><circle cx="82" cy="40" r="7" fill="#ffe27a" opacity=".25"/>
+    <!-- delivery box (front, top, side faces) -->
+    <path d="M4 18l6-5h22l-6 5z" fill="color-mix(in srgb, var(--c) 45%, white)"/>
+    <path d="M26 18l6-5v22l-6 5z" fill="url(#${id}s)"/>
+    <rect x="4" y="18" width="22" height="22" rx="2" fill="url(#${id}b)" stroke="color-mix(in srgb, var(--c) 45%, black)" stroke-width=".8"/>
+    <path d="M15 23l6 3v7l-6 3-6-3v-7z M9 26l6 3 6-3 M15 29v7" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+    <!-- rider -->
+    <path d="M38 40l-2 12h8l3-10z" fill="#1d1e26"/>
+    <path d="M44 48h12l2 6h-8z" fill="#1d1e26"/>
+    <path d="M57 54h7v3h-8z" fill="#111"/>
+    <path d="M36 22c0-4 4-7 9-7s9 4 9 9l-2 17H38z" fill="url(#${id}b)" stroke="color-mix(in srgb, var(--c) 45%, black)" stroke-width=".8"/>
+    <path d="M50 24c6 2 12 4 20 6" stroke="url(#${id}b)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="71" cy="30.5" r="2.6" fill="#c98b5f"/>
+    <circle cx="48" cy="10" r="5.5" fill="#d79a6c"/>
+    <path d="M39 8a10 10 0 0 1 20 0v3c0 2-1 3-3 3H43c-3 0-4-2-4-4z" fill="url(#${id}h)" stroke="color-mix(in srgb, var(--c) 45%, black)" stroke-width=".8"/>
+    <path d="M50 5c4 0 7 2 8 5H50z" fill="#16161d" opacity=".9"/>
+    <path d="M43 3c2-1.5 4-2 6-2" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+</svg>`;
+}
+
+/** The scooter is drawn facing east; flip it when the courier's next stop (shop first, then the customer) is to the west. */
+function flipFor(c: Overview["couriers"][number]) {
+  if (c.lng == null) return false;
+  const o = c.orders[0];
+  if (!o) return false;
+  const next = !o.pickedUp && o.pickups[0] ? o.pickups[0] : o.customer;
+  return next?.lng != null && next.lng < c.lng;
+}
+
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const ago = (iso: string | null) => {
   if (!iso) return "—";
@@ -171,9 +229,9 @@ export default function LiveMap({ data, showCards, fitKey }: { data: Overview | 
       const marker = L.marker([c.lat, c.lng], {
         icon: L.divIcon({
           className: "",
-          html: `<div class="sfz-pin${c.state !== "offline" ? " is-live" : ""}" style="--c:${st.color}">${face}</div>`,
-          iconSize: [46, 46],
-          iconAnchor: [23, 56],
+          html: `<div class="sfz-bike${c.state !== "offline" ? " is-live" : ""}${c.state === "delivering" ? " is-moving" : ""}" style="--c:${st.color}">${scooterSvg(st.color, { flip: flipFor(c) })}<span class="sfz-bike-face">${face}</span></div>`,
+          iconSize: [96, 112],
+          iconAnchor: [48, 106],
         }),
         zIndexOffset: c.state === "offline" ? 0 : 500,
       });
@@ -185,7 +243,7 @@ export default function LiveMap({ data, showCards, fitKey }: { data: Overview | 
         <div class="sfz-card-row"><i>آخر ظهور</i><span>${esc(ago(c.lastSeenAt))}</span></div>
       </div>`;
       // Cards stay open for couriers at work; an offline courier's card shows on hover (less clutter).
-      marker.bindTooltip(card, { permanent: showCards && c.state !== "offline", direction: "left", offset: [-26, -30], className: "sfz-card-tip", opacity: 1 });
+      marker.bindTooltip(card, { permanent: showCards && c.state !== "offline", direction: "left", offset: [-44, -62], className: "sfz-card-tip", opacity: 1 });
       g.addLayer(marker);
       points.push([c.lat, c.lng]);
     }

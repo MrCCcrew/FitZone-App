@@ -155,6 +155,23 @@
   box-shadow: 0 0 14px var(--c);
 }
 
+/* Courier on the map: 3D-look scooter + rider in the state color, standing on a glowing pin */
+.sfz-bike { position: relative; width: 96px; height: 112px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 10px color-mix(in srgb, var(--c) 45%, transparent)); }
+.sfz-bike svg { display: block; }
+.sfz-bike .sfz-ring { transform-origin: 48px 104px; transform-box: view-box; }
+.sfz-bike.is-live .sfz-ring { animation: sfz-ring 1.8s ease-out infinite; }
+@keyframes sfz-ring { 0% { opacity: 0.95; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.8); } }
+.sfz-bike.is-moving svg > g { animation: sfz-ride 0.9s ease-in-out infinite alternate; }
+@keyframes sfz-ride { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+.sfz-bike:not(.is-live) { filter: grayscale(0.35) brightness(0.85) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
+.sfz-bike-face {
+  position: absolute; top: -10px; inset-inline-end: -4px; width: 24px; height: 24px; border-radius: 9999px;
+  display: grid; place-items: center; overflow: hidden; font-size: 11px; font-weight: 900; color: #fff;
+  background: var(--c); border: 2px solid #fff; box-shadow: 0 0 8px var(--c);
+}
+.sfz-legend-bike svg { width: 30px; height: 22px; display: block; }
+.sfz-bike-face img { width: 100%; height: 100%; object-fit: cover; }
+
 /* The floating info card of each courier on the map */
 .sfz-card {
   min-width: 170px;
