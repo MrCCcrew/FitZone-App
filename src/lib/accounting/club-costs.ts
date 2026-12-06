@@ -11,7 +11,8 @@ import { parseDateStart } from "@/lib/accounting-report-service";
  *   subscription (nutrition sessions, offer box, friend offers, managers) use
  *   the date they were earned.
  * - Cancelled and not-payable (0) rows are never a cost.
- * - Payroll: approved monthly runs whose whole month is inside the period.
+ * - Payroll: only APPROVED (finalized) monthly runs whose whole month is inside
+ *   the period. A calculated-but-not-approved month is never subtracted.
  *   Referral commissions and the coach share of subscriptions are taken from
  *   their own tables above, so they are NOT taken again from payroll; loan
  *   installments are not a cost (the loan itself is money lent, not spent).
@@ -143,8 +144,10 @@ export async function clubPeopleCostsForPeriod(period: Period): Promise<ClubPeop
       where: byDate("calculatedAt"),
       select: { commissionAmountMinor: true, status: true },
     }),
+    // Owner's rule (h68): salaries count only after the month's payroll is approved
+    // (finalized). A month that was not approved is not subtracted at all.
     dbx.payrollRun.findMany({
-      where: { status: { in: ["calculated", "finalized"] } },
+      where: { status: "finalized" },
       select: { id: true, monthKey: true, status: true },
     }),
   ]);

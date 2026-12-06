@@ -4463,7 +4463,7 @@ function ClubPeopleCostsCard({ c }: { c: NonNullable<ClubSummary["peopleCosts"]>
           <span className="mx-2 text-[#a07080] text-xs">
             {p.months.length
               ? `(${p.months.join("، ")} · مرتب ثابت ${fmt(p.salaries)} · كلاسات وجلسات ${fmt(p.classEarnings)} · بونص وخصومات ${fmt(p.adjustments)} · خصم غياب ${fmt(p.attendanceDeductions)})`
-              : "(مفيش شهر مرتبات معتمد كامل جوه الفترة)"}
+              : "(مفيش شهر مرتبات معتمد كامل جوه الفترة — المرتبات مش بتتخصم إلا بعد اعتماد كشف الشهر)"}
           </span>
         </div>
         <span className="font-black text-amber-300">− {fmt(p.total)} ج</span>
