@@ -156,6 +156,7 @@
 }
 
 /* Courier on the map: 3D-look scooter + rider in the state color, standing on a glowing pin */
+.sfz-bike, .sfz-card { cursor: pointer; }
 .sfz-bike { position: relative; width: 96px; height: 112px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 10px color-mix(in srgb, var(--c) 45%, transparent)); }
 .sfz-bike svg { display: block; }
 .sfz-bike .sfz-ring { transform-origin: 48px 104px; transform-box: view-box; }

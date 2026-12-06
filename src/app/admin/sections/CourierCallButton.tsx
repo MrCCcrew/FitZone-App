@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
 import { attachRemoteAudio, closeCall, formatDuration, getMicrophone, waitForCandidates, type IceServer } from "@/lib/webrtc-call";
 
@@ -8,7 +9,7 @@ type Phase = "idle" | "starting" | "ringing" | "connecting" | "active" | "over";
 const POLL_MS = 1500;
 
 /** Voice call from this admin page to the courier's app (he answers inside the app). */
-export default function CourierCallButton({ courierId, name, disabled }: { courierId: string; name: string; disabled?: boolean }) {
+export default function CourierCallButton({ courierId, name, disabled, label, className }: { courierId: string; name: string; disabled?: boolean; label?: string; className?: string }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [note, setNote] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -125,11 +126,12 @@ export default function CourierCallButton({ courierId, name, disabled }: { couri
     note ?? "";
   return (
     <>
-      <button type="button" disabled={disabled || open} onClick={() => void start()} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600/20 px-3 py-2 text-sm font-bold text-emerald-200 disabled:opacity-40">
-        <Phone size={15} /> اتصال من الموقع
+      <button type="button" disabled={disabled || open} onClick={() => void start()} className={className ?? "inline-flex items-center gap-1.5 rounded-xl bg-emerald-600/20 px-3 py-2 text-sm font-bold text-emerald-200 disabled:opacity-40"}>
+        <Phone size={15} /> {label ?? "اتصال من الموقع"}
       </button>
-      {open ? (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" dir="rtl">
+      {/* In a portal so the call screen covers the page even inside blurred/transformed boxes (the store map). */}
+      {open && typeof document !== "undefined" ? createPortal(
+        <div className="fixed inset-0 z-[5000] flex items-center justify-center bg-black/70 p-4" dir="rtl">
           <div className="w-full max-w-xs space-y-5 rounded-3xl border border-white/10 bg-[#1a0812] p-6 text-center text-white">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-600/20">
               <Phone size={34} className={phase === "ringing" ? "animate-pulse text-emerald-300" : "text-emerald-300"} />
@@ -154,7 +156,7 @@ export default function CourierCallButton({ courierId, name, disabled }: { couri
             )}
           </div>
         </div>
-      ) : null}
+      , document.body) : null}
     </>
   );
 }

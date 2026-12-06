@@ -8,6 +8,8 @@ export type Overview = {
     name: string;
     phone: string;
     photoUrl: string | null;
+    /** an app account that can be called (not only a delivery company's name) */
+    active: boolean;
     state: CourierState;
     online: boolean;
     gps: boolean;

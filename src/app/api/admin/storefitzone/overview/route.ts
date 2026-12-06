@@ -117,6 +117,7 @@ export async function GET(req: Request) {
         name: c.name,
         phone: c.phone,
         photoUrl: c.photoUrl,
+        active: c.status === "active",
         state,
         online,
         gps: online && c.lastLat != null && c.lastLng != null,

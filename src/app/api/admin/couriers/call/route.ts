@@ -7,6 +7,13 @@ import { notifyCourier } from "@/lib/store-cycle/courier-dispatch";
 
 export const dynamic = "force-dynamic";
 
+/** Whoever runs couriers (store-ops-shops) or dispatches orders (orders) can call a courier. */
+async function callGuard() {
+  const byShops = await requireAdminFeature("store-ops-shops");
+  if (!("error" in byShops)) return byShops;
+  return requireAdminFeature("orders");
+}
+
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
@@ -15,7 +22,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
  * POST {courierId, offerSdp} → ring him (notification on his phone) · PATCH {id, action:"end"} → hang up
  */
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("store-ops-shops");
+  const guard = await callGuard();
   if ("error" in guard) return guard.error;
   const url = new URL(req.url);
   if (url.searchParams.get("ice")) {
@@ -30,7 +37,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const guard = await requireAdminFeature("store-ops-shops");
+  const guard = await callGuard();
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { courierId?: unknown; offerSdp?: unknown } | null;
   const courierId = typeof body?.courierId === "string" ? body.courierId : "";
@@ -56,7 +63,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const guard = await requireAdminFeature("store-ops-shops");
+  const guard = await callGuard();
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { id?: unknown; action?: unknown } | null;
   const id = typeof body?.id === "string" ? body.id : "";

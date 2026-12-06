@@ -32,6 +32,7 @@ import {
 import { normalizeAdminPermissions } from "@/lib/admin-permissions";
 import { STORE_FEATURES } from "@/lib/storefitzone/features";
 import StoreTeam from "./StoreTeam";
+import CourierCallButton from "../admin/sections/CourierCallButton";
 import LiveMap, { STATE, scooterSvg } from "./LiveMap";
 import type { Overview } from "./types";
 import StoreOpsAlert from "../admin/StoreOpsAlert";
@@ -293,7 +294,7 @@ export default function StoreDashboard() {
         </header>
 
         {current.key === "home" ? (
-          <HomeView data={data} cards={cards} setCards={setCards} fitKey={fitKey} setFitKey={setFitKey} open={open} canMoney={Boolean(me?.allowed.includes("store-ops-finance"))} />
+          <HomeView data={data} cards={cards} setCards={setCards} fitKey={fitKey} setFitKey={setFitKey} open={open} canMoney={Boolean(me?.allowed.includes("store-ops-finance"))} canCall={Boolean(me?.allowed.some((f) => f === "orders" || f === "store-ops-shops"))} />
         ) : (
           <section>
             <div className="sfz-glass mb-4 p-4" style={{ borderColor: `${current.color}55` }}>
@@ -376,6 +377,7 @@ function HomeView({
   setFitKey,
   open,
   canMoney,
+  canCall,
 }: {
   data: Overview | null;
   cards: boolean;
@@ -384,7 +386,10 @@ function HomeView({
   setFitKey: (n: number) => void;
   open: (s: string, t?: string) => void;
   canMoney: boolean;
+  canCall: boolean;
 }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const courier = picked ? data?.couriers.find((c) => c.id === picked) ?? null : null;
   const s = data?.summary;
   const pct = (n: number) => (s && s.couriers ? `${Math.round((n / s.couriers) * 100)}% من الإجمالي` : "");
   const ring = s?.activity ?? 0;
@@ -426,7 +431,8 @@ function HomeView({
 
         {/* Live map */}
         <div className="sfz-glass relative min-h-[560px] p-1.5">
-          <LiveMap data={data} showCards={cards} fitKey={fitKey} />
+          <LiveMap data={data} showCards={cards} fitKey={fitKey} onSelect={setPicked} />
+          {courier && <CourierPanel c={courier} canCall={canCall} onClose={() => setPicked(null)} openDispatch={() => open("couriers", "dispatch")} />}
           <div className="pointer-events-none absolute inset-x-4 top-4 z-[500] flex justify-start gap-2">
             <button type="button" onClick={() => setFitKey(fitKey + 1)} className="sfz-chip pointer-events-auto"><Expand size={16} /> كل المناديب</button>
             <button type="button" onClick={() => setCards(!cards)} className="sfz-chip pointer-events-auto"><Layers size={16} /> {cards ? "إخفاء البطاقات" : "إظهار البطاقات"}</button>
@@ -520,6 +526,78 @@ function HomeView({
           <button type="button" onClick={() => open("money", "profit")} className="mt-3 w-full rounded-xl bg-emerald-600/20 p-2.5 text-sm font-bold text-emerald-200 hover:bg-emerald-600/30">افتح الربحية والتقارير</button>
         </div>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+const AGO = (iso: string | null) => {
+  if (!iso) return "مفيش";
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return "دلوقتي";
+  if (m < 60) return `من ${num(m)} د`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `من ${num(h)} س` : `من ${num(Math.round(h / 24))} يوم`;
+};
+
+/** The panel that opens when you click a courier on the map: who he is, his orders, and calling him. */
+function CourierPanel({ c, canCall, onClose, openDispatch }: { c: Overview["couriers"][number]; canCall: boolean; onClose: () => void; openDispatch: () => void }) {
+  const st = STATE[c.state];
+  const cash = c.orders.reduce((t, o) => t + (o.pickedUp ? o.cash : 0), 0);
+  return (
+    <div className="absolute left-16 top-4 z-[600] w-[330px] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl border bg-[rgba(18,5,24,0.94)] shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl" style={{ borderColor: `${st.color}88` }}>
+      <div className="flex items-center gap-3 p-3" style={{ background: `linear-gradient(135deg, ${st.color}, ${st.color}99)` }}>
+        <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-white/90 bg-black/20 text-lg font-black">
+          {c.photoUrl ? <img src={c.photoUrl} alt="" className="h-full w-full object-cover" /> : c.name.trim().charAt(0) || "؟"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-lg font-black">{c.name}</div>
+          <div className="text-xs font-bold opacity-90">{st.label}</div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="إغلاق" className="grid h-8 w-8 place-items-center rounded-full bg-black/25 text-lg">×</button>
+      </div>
+
+      <div className="space-y-3 p-3">
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">التطبيق</div><b className={c.online ? "text-emerald-300" : "text-zinc-300"}>{c.online ? "متصل" : "غير متصل"}</b></div>
+          <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">آخر ظهور</div><b>{AGO(c.lastSeenAt)}</b></div>
+          <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">الطلبات معاه</div><b>{num(c.orders.length)}</b></div>
+          <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">كاش معاه</div><b>{money(cash)}</b></div>
+        </div>
+
+        {c.orders.length > 0 && (
+          <div className="max-h-36 space-y-1.5 overflow-y-auto">
+            {c.orders.map((o) => (
+              <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--sfz-line)] px-2.5 py-1.5 text-xs">
+                <span className="font-mono font-bold">#{o.ref}</span>
+                <span className="truncate text-[var(--sfz-muted)]">{o.customer.name}</span>
+                <span className={o.pickedUp ? "text-pink-200" : "text-sky-200"}>{o.pickedUp ? "معاه" : "لسه هيستلم"}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-2">
+          {c.active && canCall ? (
+            <CourierCallButton
+              courierId={c.id}
+              name={c.name}
+              label="اتصال على التطبيق"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-emerald-500 to-emerald-700 py-3 text-sm font-black text-white shadow-[0_10px_30px_rgba(16,185,129,0.3)] disabled:opacity-40"
+            />
+          ) : (
+            <div className="rounded-xl bg-white/5 px-3 py-2 text-center text-xs text-[var(--sfz-muted)]">
+              {!c.active ? "ده حساب شركة شحن، مفيش تطبيق نتصل عليه." : "مكالمة المندوب محتاجة صلاحية الطلبات أو المحلات والمناديب."}
+            </div>
+          )}
+          {!c.online && c.active && canCall && <p className="text-center text-[11px] text-[var(--sfz-muted)]">التطبيق مقفول دلوقتي، هيوصله إشعار المكالمة على موبايله.</p>}
+          <div className="flex gap-2">
+            {c.phone && (
+              <a href={`tel:${c.phone}`} className="sfz-chip flex-1 justify-center py-2 text-xs" dir="ltr">📱 {c.phone}</a>
+            )}
+            <button type="button" onClick={openDispatch} className="sfz-chip flex-1 justify-center py-2 text-xs">توزيع الطلبات</button>
+          </div>
+        </div>
       </div>
     </div>
   );

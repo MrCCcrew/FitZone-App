@@ -135,7 +135,11 @@ const ago = (iso: string | null) => {
   return h < 24 ? `من ${h} س` : `من ${Math.round(h / 24)} يوم`;
 };
 
-export default function LiveMap({ data, showCards, fitKey }: { data: Overview | null; showCards: boolean; fitKey: number }) {
+export default function LiveMap({ data, showCards, fitKey, onSelect }: { data: Overview | null; showCards: boolean; fitKey: number; onSelect?: (courierId: string) => void }) {
+  const selectRef = useRef(onSelect);
+  useEffect(() => {
+    selectRef.current = onSelect;
+  }, [onSelect]);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<LMap | null>(null);
   const group = useRef<LGroup | null>(null);
@@ -155,6 +159,11 @@ export default function LiveMap({ data, showCards, fitKey }: { data: Overview | 
         }).addTo(m);
         map.current = m;
         group.current = L.layerGroup().addTo(m);
+        // A click on a courier's scooter or on his card opens his panel (calls etc.).
+        box.current.addEventListener("click", (e) => {
+          const el = (e.target as HTMLElement | null)?.closest?.("[data-courier]") as HTMLElement | null;
+          if (el?.dataset.courier) selectRef.current?.(el.dataset.courier);
+        });
         setTimeout(() => m.invalidateSize(), 200);
       })
       .catch(() => !off && setFailed(true));
@@ -229,13 +238,13 @@ export default function LiveMap({ data, showCards, fitKey }: { data: Overview | 
       const marker = L.marker([c.lat, c.lng], {
         icon: L.divIcon({
           className: "",
-          html: `<div class="sfz-bike${c.state !== "offline" ? " is-live" : ""}${c.state === "delivering" ? " is-moving" : ""}" style="--c:${st.color}">${scooterSvg(st.color, { flip: flipFor(c) })}<span class="sfz-bike-face">${face}</span></div>`,
+          html: `<div data-courier="${esc(c.id)}" class="sfz-bike${c.state !== "offline" ? " is-live" : ""}${c.state === "delivering" ? " is-moving" : ""}" style="--c:${st.color}">${scooterSvg(st.color, { flip: flipFor(c) })}<span class="sfz-bike-face">${face}</span></div>`,
           iconSize: [96, 112],
           iconAnchor: [48, 106],
         }),
         zIndexOffset: c.state === "offline" ? 0 : 500,
       });
-      const card = `<div class="sfz-card" style="--c:${st.color}">
+      const card = `<div class="sfz-card" data-courier="${esc(c.id)}" style="--c:${st.color}">
         <div class="sfz-card-head"><b>${esc(c.name)}</b><span>${esc(st.label)}</span></div>
         <div class="sfz-card-row"><i>الطلبات</i><span>${c.orders.length}</span></div>
         <div class="sfz-card-row"><i>GPS</i><span>${c.gps ? "نشط" : "غير متوفر"}</span></div>
@@ -243,7 +252,7 @@ export default function LiveMap({ data, showCards, fitKey }: { data: Overview | 
         <div class="sfz-card-row"><i>آخر ظهور</i><span>${esc(ago(c.lastSeenAt))}</span></div>
       </div>`;
       // Cards stay open for couriers at work; an offline courier's card shows on hover (less clutter).
-      marker.bindTooltip(card, { permanent: showCards && c.state !== "offline", direction: "left", offset: [-44, -62], className: "sfz-card-tip", opacity: 1 });
+      marker.bindTooltip(card, { permanent: showCards && c.state !== "offline", direction: "left", offset: [-44, -62], className: "sfz-card-tip", opacity: 1, interactive: true });
       g.addLayer(marker);
       points.push([c.lat, c.lng]);
     }
