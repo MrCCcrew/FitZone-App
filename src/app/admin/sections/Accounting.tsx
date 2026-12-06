@@ -511,8 +511,102 @@ const EXPENSE_CATEGORIES = [
   { value: "maintenance", label: "صيانة" },
   { value: "supplies", label: "مستلزمات" },
   { value: "transport", label: "نقل وشحن" },
+  { value: "communications", label: "إنترنت وتليفونات" },
+  { value: "cleaning", label: "نظافة" },
+  { value: "insurance", label: "تأمينات" },
+  { value: "licenses", label: "تراخيص" },
+  { value: "depreciation", label: "إهلاك" },
+  { value: "fees", label: "رسوم بنكية ومنصات" },
   { value: "other", label: "أخرى" },
 ];
+
+const expenseCategoryLabel = (value: string) =>
+  EXPENSE_CATEGORIES.find((c) => c.value === value)?.label ?? value;
+
+/** Amount of an expense line, editable in place (a monthly item can be added at 0 and filled later). */
+function ExpenseAmountCell({
+  id,
+  amount,
+  onSaved,
+}: {
+  id: string;
+  amount: number;
+  onSaved: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(String(amount));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const save = async () => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) {
+      setError("رقم غير صحيح");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    const res = await fetch("/api/admin/accounting", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entityType: "expense", id, payload: { amount: n } }),
+    }).catch(() => null);
+    setSaving(false);
+    if (!res || !res.ok) {
+      setError("ماتحفظش، جرّب تاني");
+      return;
+    }
+    setEditing(false);
+    onSaved();
+  };
+  if (!editing) {
+    return (
+      <span className="inline-flex items-center gap-2">
+        <span className={amount > 0 ? "font-bold text-red-400" : "font-bold text-amber-300"}>
+          {fmt(amount)} ج
+        </span>
+        <button
+          type="button"
+          className="rounded-lg border border-[rgba(255,188,219,0.25)] px-2 py-0.5 text-xs text-[#d7aabd] hover:bg-white/10"
+          onClick={() => {
+            setValue(String(amount));
+            setEditing(true);
+          }}
+        >
+          {amount > 0 ? "تعديل" : "أضف المبلغ"}
+        </button>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <input
+        className="w-28 rounded-lg border border-[rgba(255,188,219,0.3)] bg-[rgba(255,255,255,.06)] px-2 py-1 text-sm text-[#fff4f8] outline-none"
+        type="number"
+        min="0"
+        step="0.01"
+        value={value}
+        autoFocus
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") void save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+      />
+      <button
+        type="button"
+        disabled={saving}
+        className="rounded-lg bg-[#E91E63] px-2 py-1 text-xs font-bold text-white disabled:opacity-50"
+        onClick={() => void save()}
+      >
+        {saving ? "..." : "حفظ"}
+      </button>
+      <button type="button" className="text-xs text-[#a07080]" onClick={() => setEditing(false)}>
+        إلغاء
+      </button>
+      {error && <span className="text-xs text-red-400">{error}</span>}
+    </span>
+  );
+}
 
 function AddExpenseModal({
   onClose,
@@ -1436,10 +1530,10 @@ function StoreTab({
                     <td className="py-2 font-bold text-[#fff4f8]">
                       {row.label}
                     </td>
-                    <td className="py-2 text-[#d7aabd]">{row.category}</td>
+                    <td className="py-2 text-[#d7aabd]">{expenseCategoryLabel(row.category)}</td>
                     <td className="py-2 text-[#d7aabd]">{row.vendor ?? "—"}</td>
-                    <td className="py-2 font-bold text-red-400">
-                      {fmt(row.amount)} ج
+                    <td className="py-2">
+                      <ExpenseAmountCell id={row.id} amount={row.amount} onSaved={onRefresh} />
                     </td>
                   </tr>
                 ))}
@@ -2390,10 +2484,10 @@ function ClubTab({
                     <td className="py-2 font-bold text-[#fff4f8]">
                       {row.label}
                     </td>
-                    <td className="py-2 text-[#d7aabd]">{row.category}</td>
+                    <td className="py-2 text-[#d7aabd]">{expenseCategoryLabel(row.category)}</td>
                     <td className="py-2 text-[#d7aabd]">{row.vendor ?? "—"}</td>
-                    <td className="py-2 font-bold text-red-400">
-                      {fmt(row.amount)} ج
+                    <td className="py-2">
+                      <ExpenseAmountCell id={row.id} amount={row.amount} onSaved={onRefresh} />
                     </td>
                   </tr>
                 ))}

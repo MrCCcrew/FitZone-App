@@ -1194,6 +1194,15 @@ export async function GET(request: Request) {
       provider: row.paymentMethod,
       amount: row.paidAmount,
     })),
+    // Offer-box payments: a confirmed paid amount exists only for a Paymob payment
+    // (collection-read-model.ts), so Paymob's fees apply to it.
+    ...offerCollectionRows.map((row) => ({
+      businessUnit: "club" as const,
+      purpose: "offer_box",
+      paymentMethod: "paymob",
+      provider: "paymob",
+      amount: row.confirmedPaidAmount,
+    })),
     ...paymentTransactions
       .filter((tx) => tx.purpose === "wallet_topup")
       .map((tx) => ({
