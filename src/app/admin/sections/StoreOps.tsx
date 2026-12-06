@@ -92,7 +92,7 @@ type Fulfillment = {
   lines: Array<{ id: string; name: string; quantity: number; size: string | null; color: string | null }>;
 };
 
-function ShopOrders() {
+export function ShopOrders() {
   const [status, setStatus] = useState("");
   const { data, error, setError, load } = useLoader<{ fulfillments: Fulfillment[] }>(`/api/admin/store-ops/fulfillments${status ? `?status=${status}` : ""}`);
   const act = async (id: string, action: string) => {
@@ -245,7 +245,7 @@ function ShopLocation({ shop, save }: { shop: Shop; save: (id: string, body: Rec
   );
 }
 
-function Shops() {
+export function Shops() {
   const { data, error, setError, load } = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
   const [newLogin, setNewLogin] = useState<Record<string, { login: string; password: string }>>({});
   const save = async (id: string, body: Record<string, unknown>) => {
@@ -387,7 +387,7 @@ type PendingProduct = {
   supplier: { id: string; name: string; settlementMode: string } | null;
 };
 
-function Approvals() {
+export function Approvals() {
   const { data, error, setError, load } = useLoader<{ products: PendingProduct[] }>("/api/admin/store-ops/product-approvals");
   const [price, setPrice] = useState<Record<string, string>>({});
   const decide = async (p: PendingProduct, decision: "approve" | "reject") => {
@@ -431,7 +431,7 @@ function Approvals() {
 // ── 4. Cash on delivery ────────────────────────────────────────────────────────
 const COD: Record<string, string> = { pending: "لسه ماوصلش", collected: "مع شركة الشحن", remitted: "وصلنا", short: "ناقص", written_off: "اتشطب", cancelled: "ملغي" };
 
-function CashOnDelivery() {
+export function CashOnDelivery() {
   const [status, setStatus] = useState("collected");
   const { data, error, setError, load } = useLoader<{
     summary: Array<{ status: string; orders: number; expected: number; collected: number }>;
@@ -511,7 +511,7 @@ function parseStatement(text: string) {
     .map((cells) => ({ reference: cells[0], collectedAmount: Number(cells[1] || 0), shippingFee: Number(cells[2] || 0), codFee: Number(cells[3] || 0) }));
 }
 
-function CourierStatements() {
+export function CourierStatements() {
   const { data, error, setError, load } = useLoader<{ remittances: Remittance[]; companies: Array<{ id: string; name: string }> }>("/api/admin/store-ops/remittances");
   const [companyId, setCompanyId] = useState("");
   const [text, setText] = useState("");
@@ -627,7 +627,7 @@ function MatchTable({ lines }: { lines: MatchedLine[] }) {
 // ── 6. Shop statements ─────────────────────────────────────────────────────────
 type Settlement = { id: string; number: string; supplier: { id: string; name: string }; periodFrom: string; periodTo: string; status: string; supplierDue: number; returnsDeduction: number; adjustments: number; netPayable: number; paidAmount: number; orders: number; paymentReference: string | null };
 
-function ShopStatements() {
+export function ShopStatements() {
   const { data, error, setError, load } = useLoader<{ settlements: Settlement[]; shops: Array<{ id: string; name: string; isActive?: boolean; portalEnabled?: boolean }> }>("/api/admin/store-ops/settlements");
   const [supplierId, setSupplierId] = useState("");
   const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
@@ -746,7 +746,7 @@ type ReturnRow = {
 const R_STATUS: Record<string, string> = { requested: "جديد", approved: "اتوافق — مستني الاستلام", rejected: "مرفوض", received: "اتستلم — مستني الاسترداد", refunding: "الاسترداد بيتنفذ", refunded: "اتسترد", closed: "مقفول" };
 const REASON: Record<string, string> = { wrong_size: "المقاس", damaged: "فيه عيب", not_as_described: "مش زي الوصف", wrong_item: "منتج غلط", changed_mind: "غيّرت رأيها", other: "سبب تاني" };
 
-function Returns() {
+export function Returns() {
   const [status, setStatus] = useState("");
   const { data, error, setError, load } = useLoader<{ returns: ReturnRow[]; couriers?: Array<{ id: string; name: string }> }>(`/api/admin/store-ops/returns${status ? `?status=${status}` : ""}`);
   const pickCourier = (r: ReturnRow) => {
@@ -842,7 +842,7 @@ function Returns() {
 // ── 8. Profit ──────────────────────────────────────────────────────────────────
 type ProfitRow = { key: string; label: string; orders: number; pieces: number; revenue: number; cost: number; courier: number; profit: number; margin: number };
 
-function Profit() {
+export function Profit() {
   const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
   const [to, setTo] = useState(isoDay(new Date()));
   const [view, setView] = useState<"byProduct" | "bySupplier" | "byOrder">("byProduct");

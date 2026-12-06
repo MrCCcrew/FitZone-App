@@ -85,7 +85,7 @@ export default function AnalyticsTracker() {
   const leaveGuard = useRef(createPageLeaveGuard(sendAnalyticsPageLeave));
 
   useEffect(() => {
-    const nextPath = pathname && !pathname.startsWith("/admin") ? getAnalyticsPath(pathname, search) : null;
+    const nextPath = pathname && !pathname.startsWith("/admin") && !pathname.startsWith("/storefitzone") ? getAnalyticsPath(pathname, search) : null;
     const previousPath = currentTrackedPath.current;
     desiredPath.current = nextPath;
 

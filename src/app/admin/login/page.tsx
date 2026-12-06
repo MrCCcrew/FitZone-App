@@ -47,7 +47,9 @@ function AdminLoginForm() {
         return;
       }
 
-      window.location.href = "/admin";
+      // Back to where the person came from: the admin, or the store dashboard (/storefitzone). Nothing else.
+      const next = new URLSearchParams(window.location.search).get("next") ?? "";
+      window.location.href = /^\/(storefitzone|admin)(\/|$|\?)/.test(next) && !next.startsWith("//") ? next : "/admin";
     } catch {
       setError("تعذر تسجيل دخول الإدارة حاليًا. حاول مرة أخرى بعد قليل.");
     } finally {

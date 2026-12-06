@@ -8,7 +8,9 @@ import { usePathname } from "next/navigation";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   // The courier app has its own notifications and isn't installed as the shop's app: no shop prompts there.
-  const courierApp = usePathname()?.startsWith("/courier") ?? false;
+  // The store team's dashboard is a work screen too.
+  const path = usePathname() ?? "";
+  const courierApp = path.startsWith("/courier") || path.startsWith("/storefitzone");
   return (
     <LanguageProvider>
       {children}

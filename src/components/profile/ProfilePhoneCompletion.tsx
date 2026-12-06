@@ -76,7 +76,8 @@ export default function ProfilePhoneCompletion() {
 
   const mustVerify = status?.eligible === true && status.required === true && !status.phoneVerified;
   // A new account is locked behind the activation box on every customer page.
-  const open = userOpen || (mustVerify && !pathname?.startsWith("/admin"));
+  const staffScreen = Boolean(pathname?.startsWith("/admin") || pathname?.startsWith("/storefitzone"));
+  const open = userOpen || (mustVerify && !staffScreen);
 
   const signupPhone = status?.phone ?? "";
   const phoneValue = phoneEdited ? phone : phone || signupPhone;
@@ -196,7 +197,7 @@ export default function ProfilePhoneCompletion() {
   if (status.phoneVerified && !open) return null;
   // The account page has its own phone step in the profile journey; staff screens need no reminder.
   if ((pathname?.startsWith("/account") || pathname?.startsWith("/admin")) && !open) return null;
-  if (pathname?.startsWith("/admin")) return null;
+  if (staffScreen) return null;
 
   const showReminder =
     !status.phoneVerified && !dismissed && !open;

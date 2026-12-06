@@ -5,6 +5,7 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { localMonthUtcRange } from "@/lib/analytics/admin-filters";
 import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
+import { storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
 
 async function checkAdmin() {
   const guard = await requireAdminFeature("overview");
@@ -342,7 +343,7 @@ const STORE_PURPOSES = ["order", "store_guest_checkout"];
  *  - Store       = standing store sales of the month by their payment method (COD = cash).
  */
 async function getCollections(period: RevenuePeriod) {
-  const [gymOnline, manualMemberships, cashBookings, storeOrders] = await Promise.all([
+  const [gymOnline, manualMemberships, cashBookings, storeTaken] = await Promise.all([
     db.paymentTransaction.aggregate({
       where: {
         status: "paid",
@@ -372,25 +373,14 @@ async function getCollections(period: RevenuePeriod) {
       },
       select: { paidAmount: true, paymentMethod: true },
     }),
-    db.order.findMany({
-      where: {
-        businessUnit: "store",
-        confirmedAt: { not: null, gte: period.from, lt: period.to },
-        inventoryDeducted: true,
-        status: { notIn: ["pending", "cancelled", "returned"] },
-      },
-      select: { total: true, paymentMethod: true, paymentTransactions: { where: { status: "paid" }, take: 1, select: { provider: true } } },
-    }),
+    // Same function the store dashboard uses, so both show the same store figure.
+    storeCollectionsForPeriod(period),
   ]);
 
   const gymCash =
     splitByChannel(manualMemberships, (m) => Number(m.paymentAmount ?? 0), (m) => collectionChannel(m.paymentMethod)).cash +
     splitByChannel(cashBookings, (b) => b.paidAmount, (b) => collectionChannel(b.paymentMethod)).cash;
-  const store = splitByChannel(
-    storeOrders,
-    (o) => o.total,
-    (o) => collectionChannel(o.paymentMethod, o.paymentTransactions[0]?.provider),
-  );
+  const store = { cash: storeTaken.cash, online: storeTaken.online, total: storeTaken.total };
   const r = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
   const gymOnlineTotal = r(gymOnline._sum.amount ?? 0);
   return {
