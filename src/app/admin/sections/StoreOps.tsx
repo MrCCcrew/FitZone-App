@@ -143,7 +143,6 @@ function ShopOrders() {
             {["new", "accepted"].includes(f.status) ? <button type="button" className={`${btn} bg-sky-600/20 text-sky-200`} onClick={() => void act(f.id, "ready")}>جاهز</button> : null}
             {["accepted", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-violet-600/20 text-violet-200`} onClick={() => void act(f.id, "handed_over")}>اتسلّم للشحن</button> : null}
             {["rejected", "cancelled"].includes(f.status) ? <button type="button" className={`${btn} bg-gray-800 text-gray-200`} onClick={() => void act(f.id, "reopen")}>ابعته للمحل تاني</button> : null}
-            {["new", "accepted", "rejected", "ready"].includes(f.status) ? <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => { if (confirm("إلغاء نصيب المحل ده من الطلب؟ (الطلب نفسه بيفضل شغال لباقي المنتجات)")) void act(f.id, "cancel"); }}>إلغاء نصيب المحل</button> : null}
             {f.status === "rejected" && !["cancelled", "delivered", "returned"].includes(f.orderStatus) ? (
               <button type="button" className={`${btn} bg-red-600 text-white`} onClick={() => { if (confirm("إلغاء الطلب كله؟ العميلة هيوصلها إشعار، المندوب هيتبلّغ، ولو كانت دافعة هيظهر في «استرداد الملغي».")) void cancelOrder(f.orderId); }}>الغي الطلب كله وبلّغ العميلة</button>
             ) : null}

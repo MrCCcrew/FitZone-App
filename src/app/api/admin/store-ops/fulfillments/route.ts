@@ -58,6 +58,18 @@ export async function PATCH(req: Request) {
   const body = (await req.json().catch(() => null)) as { id?: string; action?: string; note?: string } | null;
   const move = body?.action ? ADMIN_MOVES[body.action] : undefined;
   if (!body?.id || !move) return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+  // Cancelling one shop's part of a live order would leave the customer, the courier's cash and the
+  // shop's dues on the old total. Until a part can be taken off the bill properly, the whole order is
+  // cancelled instead (from «طلبات المحلات» → «الغي الطلب كله»), and she can order the rest again.
+  if (body.action === "cancel") {
+    const target = await db.supplierFulfillment.findUnique({ where: { id: body.id }, select: { order: { select: { status: true } } } });
+    if (target && !["cancelled", "returned"].includes(target.order.status)) {
+      return NextResponse.json(
+        { error: "مينفعش تلغي نصيب محل لوحده والطلب شغال: الفاتورة وفلوس المندوب هيفضلوا على الإجمالي القديم. أكّد مع المحل، أو الغي الطلب كله." },
+        { status: 409 },
+      );
+    }
+  }
   const data: Record<string, unknown> = { status: move.to, acknowledgedAt: new Date() };
   if (move.stamp) data[move.stamp] = new Date();
   if (body.action === "reopen") {

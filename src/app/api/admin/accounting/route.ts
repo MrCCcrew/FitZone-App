@@ -562,7 +562,12 @@ export async function GET(request: Request) {
   const sumShopDue = async (orderIds: string[]) => {
     if (orderIds.length === 0) return 0;
     const agg = await db.supplierFulfillment.aggregate({
-      where: { orderId: { in: orderIds }, status: { not: "rejected" } },
+      // ...nor a part cancelled on its own while the order went on (that shop got nothing to sell).
+      where: {
+        orderId: { in: orderIds },
+        status: { not: "rejected" },
+        NOT: { status: "cancelled", order: { status: { notIn: ["cancelled", "returned"] } } },
+      },
       _sum: { supplierTotal: true },
     });
     return Number(agg._sum.supplierTotal ?? 0);

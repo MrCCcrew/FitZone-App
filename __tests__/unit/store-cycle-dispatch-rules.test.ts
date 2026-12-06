@@ -14,8 +14,9 @@ describe("dispatchBlocker", () => {
   it("stops the order when a shop refused", () => {
     expect(dispatchBlocker({ items: [item("s1")], supplierFulfillments: [{ status: "rejected", mode: "courier_pickup", supplierId: "s1" }] })).toMatch(/رفض/);
   });
-  it("ignores a cancelled shop part", () => {
-    expect(dispatchBlocker({ items: [item(null), item("s1")], supplierFulfillments: [{ status: "cancelled", mode: "courier_pickup", supplierId: "s1" }] })).toBeNull();
+  it("holds an order whose shop part was cancelled on its own (bill still has the old total)", () => {
+    expect(dispatchBlocker({ items: [item(null), item("s1")], supplierFulfillments: [{ status: "cancelled", mode: "courier_pickup", supplierId: "s1" }] })).toMatch(/الإجمالي القديم/);
+    expect(pickupBlocker([{ status: "cancelled", mode: "courier_pickup" }])).not.toBeNull();
   });
   it("waits for goods a shop sends to the gym", () => {
     expect(dispatchBlocker({ items: [item("s1")], supplierFulfillments: [{ status: "ready", mode: "via_club", supplierId: "s1" }] })).toMatch(/للجيم/);

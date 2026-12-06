@@ -14,7 +14,10 @@ export type RuleItem = { product: { supplierId: string | null } };
  *  - every product is shipped by the shop itself → no courier from us at all
  */
 export function dispatchBlocker(order: { items?: RuleItem[]; supplierFulfillments: RuleFulfillment[] }): string | null {
-  const live = order.supplierFulfillments.filter((f) => f.status !== "cancelled");
+  // A shop part cancelled while the order is still on: the bill still has its price (older data / outside
+  // tools). Nothing goes out until the office fixes it, so no one collects or pays the old total.
+  if (order.supplierFulfillments.some((f) => f.status === "cancelled")) return "جزء من الطلب اتلغى والحساب لسه على الإجمالي القديم — الإدارة لازم تلغي الطلب كله";
+  const live = order.supplierFulfillments;
   if (live.some((f) => f.status === "rejected")) return "المحل رفض جزء من الطلب — مستني قرار الإدارة";
   if (live.some((f) => f.mode === "courier_pickup" && f.status === "new")) return "مستني المحل يأكد إن المنتج موجود";
   if (live.some((f) => f.mode === "via_club" && ["new", "accepted", "ready"].includes(f.status))) return "مستني المحل يوصّل البضاعة للجيم";
@@ -29,6 +32,7 @@ export function dispatchBlocker(order: { items?: RuleItem[]; supplierFulfillment
 
 /** Why the courier can't mark the order as collected, or null. */
 export function pickupBlocker(fulfillments: RuleFulfillment[]): string | null {
+  if (fulfillments.some((f) => f.status === "cancelled")) return "جزء من الطلب اتلغى. ماتستلمش حاجة وكلّم الإدارة.";
   if (fulfillments.some((f) => f.status === "rejected")) return "المحل رفض الطلب. ماتستلمش حاجة وكلّم الإدارة.";
   if (fulfillments.some((f) => f.mode === "courier_pickup" && f.status === "new")) return "المحل لسه ماأكدش الطلب. كلّم الإدارة.";
   return null;
