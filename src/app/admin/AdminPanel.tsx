@@ -10,6 +10,7 @@ import {
   getDefaultAdminSection,
   isAdminRole,
 } from "@/lib/admin-permissions";
+import { canOpenStoreDashboard } from "@/lib/storefitzone/features";
 import Overview from "./sections/Overview";
 import Approvals from "./sections/Approvals";
 import Analytics from "./sections/Analytics";
@@ -965,6 +966,17 @@ export default function AdminPanel() {
         </nav>
 
         <div className="space-y-1 border-t border-[rgba(255,188,219,0.16)] px-3 py-4">
+          {canOpenStoreDashboard(role, permissions) && (
+            <a
+              href="/storefitzone"
+              title="لوحة تشغيل المتجر: الخريطة والمناديب والطلبات والمحلات"
+              className="flex items-center gap-3 rounded-xl border border-[rgba(255,130,186,0.35)] bg-[rgba(255,45,135,0.12)] px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-[rgba(255,45,135,0.24)]"
+            >
+              <span>🛵</span>
+              <span className="fz-nav-label flex-1">لوحة تشغيل المتجر</span>
+              <span className="text-xs text-[#ff7ab8]">↗</span>
+            </a>
+          )}
           <a
             href="/"
             className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-[#d7aabd] transition-all hover:bg-[rgba(255,130,186,0.14)] hover:text-white"

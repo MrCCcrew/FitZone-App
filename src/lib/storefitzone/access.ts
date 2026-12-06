@@ -1,20 +1,9 @@
 import { getAdminSession } from "@/lib/admin-session";
 import { canAccessAdminFeature, normalizeAdminPermissions, type AdminFeature } from "@/lib/admin-permissions";
+import { STORE_FEATURES } from "./features";
 
-/** Everything that belongs to running the store; a staff member sees the parts his permissions cover. */
-export const STORE_FEATURES: AdminFeature[] = [
-  "orders",
-  "store-ops",
-  "store-ops-shops",
-  "store-ops-finance",
-  "store-ops-returns",
-  "products",
-  "inventory",
-  "suppliers",
-  "delivery-companies",
-  "store-campaigns",
-  "store-free-gifts",
-];
+export { STORE_FEATURES };
+
 
 export async function storeViewer() {
   const session = await getAdminSession();
