@@ -207,7 +207,7 @@ export function CourierDispatch() {
             const near = c.cashLimit > 0 && holding >= c.cashLimit * 0.8;
             return (
               <div key={c.id} className={`rounded-xl border px-3 py-2 text-xs ${c.status !== "active" ? "border-gray-800 text-gray-500" : near ? "border-amber-500/40 text-amber-200" : "border-gray-700 text-gray-300"}`}>
-                <b className="text-white">{c.name}</b> · {c.openOrders} طلب · معاه {money(c.cashInHand)} + في الطريق {money(c.carrying)} / حد {money(c.cashLimit)}
+                <b className="text-white">{c.name}</b> · {c.openOrders} طلب · معاه كاش {money(c.cashInHand)} + طلبات مكلف بيها {money(c.carrying)} / الحد {money(c.cashLimit)}
                 {c.status !== "active" ? " · موقوف" : !c.signed ? " · لسه ماوقّعش" : ""}
               </div>
             );
@@ -366,7 +366,7 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
           {c.declarationSignedAt ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-200">وقّع الإقرار {when(c.declarationSignedAt)}</span> : null}
           {c.online ? <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs text-emerald-100">🟢 متاح في التطبيق</span> : c.lastSeenAt ? <span className="rounded-full bg-gray-800 px-2.5 py-1 text-xs text-gray-400">آخر ظهور {when(c.lastSeenAt)}</span> : null}
         </div>
-        <div className="text-xs text-gray-400">{c.openOrders} طلب مفتوح · معاه {money(c.cashInHand)} · في الطريق {money(c.carrying)}</div>
+        <div className="text-xs text-gray-400">{c.openOrders} طلب مفتوح · معاه كاش {money(c.cashInHand)} · طلبات مكلف بيها {money(c.carrying)}</div>
       </div>
       <ErrorBox error={error} />
       <div className="grid gap-2 md:grid-cols-3">

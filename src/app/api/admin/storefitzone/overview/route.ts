@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { storeViewer } from "@/lib/storefitzone/access";
-import { storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
+import { storeCodPicture, storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
 import { cairoDay, cairoDayStart } from "@/lib/store-cycle/courier-days";
 import { CLUB_SPOT, ONLINE_FRESH_MS } from "@/lib/store-cycle/courier-dispatch";
+import { courierCashPositions } from "@/lib/store-cycle/couriers";
 import { alertVisibleTo } from "@/lib/store-cycle/staff-alerts";
 import { runStoreOpsChecks } from "@/lib/store-cycle/store-ops-checks";
 
@@ -32,16 +33,16 @@ export async function GET(req: Request) {
   const monthStart = cairoDayStart(monthKey) ?? todayStart;
   const areaFilter = area ? { deliveryOption: { area } } : {};
 
-  const [couriers, openOrders, todayOrders, deliveredToday, month, shops, shopQueues, events, areas, alerts, pendingConfirm, late] = await Promise.all([
+  const [couriers, openOrders, todayOrders, deliveredToday, openNow, month, shops, shopQueues, events, areas, alerts, pendingConfirm, late] = await Promise.all([
     db.courier.findMany({
       where: { status: { not: "archived" } },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, phone: true, photoUrl: true, status: true, isOnline: true, lastSeenAt: true, lastLat: true, lastLng: true, deliveryCompanyId: true },
+      select: { id: true, name: true, phone: true, photoUrl: true, status: true, isOnline: true, lastSeenAt: true, lastLat: true, lastLng: true, deliveryCompanyId: true, cashLimit: true },
     }),
     db.order.findMany({
       where: { businessUnit: "store", isClubPickup: false, status: { in: OPEN }, ...areaFilter },
       orderBy: { createdAt: "asc" },
-      take: 200,
+      take: 2000,
       select: {
         id: true, status: true, total: true, paymentMethod: true, createdAt: true, recipientName: true, address: true,
         customerLat: true, customerLng: true, deliveryCompanyId: true, courierAssignedAt: true, courierPickedUpAt: true,
@@ -55,6 +56,12 @@ export async function GET(req: Request) {
       _count: { _all: true },
     }),
     db.order.count({ where: { businessUnit: "store", deliveredAt: { gte: todayStart }, ...areaFilter } }),
+    // Right now, whatever day they were ordered.
+    db.order.groupBy({
+      by: ["status"],
+      where: { businessUnit: "store", status: { in: [...OPEN, "pending"] }, ...areaFilter },
+      _count: { _all: true },
+    }),
     storeCollectionsForPeriod({ from: monthStart, to: new Date(now.getTime() + 60_000) }),
     db.supplier.findMany({ where: { deletedAt: null, isActive: true, portalEnabled: true }, select: { id: true, name: true, pickupLat: true, pickupLng: true } }),
     db.supplierFulfillment.groupBy({
@@ -78,6 +85,16 @@ export async function GET(req: Request) {
       distinct: ["orderId"],
     }),
   ]);
+
+  const cod = me.allowed.includes("store-ops-finance") ? await storeCodPicture() : null;
+
+  // Late orders inside the chosen area only, like the other numbers.
+  const lateCount = area && late.length
+    ? await db.order.count({ where: { id: { in: late.map((l) => l.orderId!).filter(Boolean) }, ...areaFilter } })
+    : late.length;
+
+  // Cash with each courier: same numbers as his app's wallet and the admin's courier screens.
+  const cashOf = await courierCashPositions(couriers.map((c) => c.deliveryCompanyId));
 
   // Couriers with their open orders.
   const byCompany = new Map<string, typeof openOrders>();
@@ -124,6 +141,7 @@ export async function GET(req: Request) {
         lastSeenAt: c.lastSeenAt?.toISOString() ?? null,
         lat: c.lastLat,
         lng: c.lastLng,
+        cash: { ...(cashOf.get(c.deliveryCompanyId) ?? { cashInHand: 0, feesOnCash: 0, toHandOver: 0, carryingNow: 0, carrying: 0, openOrders: 0 }), limit: r2(Number(c.cashLimit ?? 0)) },
         orders: mine.map((o) => ({
           id: o.id,
           ref: o.id.slice(-8).toUpperCase(),
@@ -135,6 +153,7 @@ export async function GET(req: Request) {
       };
     });
 
+  const nowCount = (statuses: string[]) => openNow.filter((g) => statuses.includes(g.status)).reduce((s, g) => s + g._count._all, 0);
   const count = (statuses: string[]) => todayOrders.filter((g) => statuses.includes(g.status)).reduce((s, g) => s + g._count._all, 0);
   const visibleAlerts = alerts.filter((a) => alertVisibleTo(a.features, me.allowed));
   const totalCouriers = courierView.length;
@@ -162,14 +181,14 @@ export async function GET(req: Request) {
       today: {
         total: todayOrders.reduce((s, g) => s + g._count._all, 0),
         delivered: deliveredToday,
-        preparing: count(["confirmed", "preparing", "ready_to_ship"]),
-        inTransit: count(["shipped_to_courier", "in_transit"]),
+        preparing: nowCount(["confirmed", "preparing", "ready_to_ship"]),
+        inTransit: nowCount(["shipped_to_courier", "in_transit"]),
         pending: count(["pending"]),
         cancelled: count(["cancelled"]),
-        late: late.length,
+        late: lateCount,
       },
       // Money only for whoever handles the store's money.
-      month: me.allowed.includes("store-ops-finance") ? { cash: month.cash, online: month.online, total: month.total, orders: month.orders } : null,
+      month: me.allowed.includes("store-ops-finance") && cod ? { cash: month.cash, online: month.online, total: month.total, orders: month.orders, cod } : null,
       queues: {
         confirm: pendingConfirm,
         shopNew: shopCount("new"),

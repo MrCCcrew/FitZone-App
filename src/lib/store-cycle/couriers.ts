@@ -114,38 +114,49 @@ export function mapsDirectionsLink(lat: number | null | undefined, lng: number |
 }
 
 /**
- * Cash each courier is holding: delivered cash-on-delivery orders not yet handed over,
- * plus the cash of orders he is carrying right now (picked up, not delivered).
+ * Cash each courier is holding — one function for the admin, the dispatch screen and the store dashboard,
+ * computed the same way as the courier's own wallet in his app (/api/courier/state):
+ * - cashInHand: cash-on-delivery he collected (delivered) and hasn't handed over yet (codStatus "collected").
+ * - feesOnCash: his delivery fees on those same orders; he keeps them, so toHandOver = cashInHand − feesOnCash.
+ * - carryingNow: cash of orders he has picked up and not delivered yet (he'll collect it at the door).
+ * - carrying: cash of all his open orders, picked up or not — what the cash limit counts before giving him more.
  */
 export async function courierCashPositions(deliveryCompanyIds: string[]) {
-  const result = new Map<string, { cashInHand: number; carrying: number; openOrders: number }>();
+  type Position = { cashInHand: number; feesOnCash: number; toHandOver: number; carryingNow: number; carrying: number; openOrders: number };
+  const result = new Map<string, Position>();
   if (deliveryCompanyIds.length === 0) return result;
-  for (const id of deliveryCompanyIds) result.set(id, { cashInHand: 0, carrying: 0, openOrders: 0 });
+  for (const id of deliveryCompanyIds) result.set(id, { cashInHand: 0, feesOnCash: 0, toHandOver: 0, carryingNow: 0, carrying: 0, openOrders: 0 });
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   const [collected, open] = await Promise.all([
     db.order.groupBy({
       by: ["deliveryCompanyId"],
       where: { deliveryCompanyId: { in: deliveryCompanyIds }, paymentMethod: "cod", codStatus: "collected" },
-      _sum: { codCollectedAmount: true },
+      _sum: { codCollectedAmount: true, courierShippingCost: true },
     }),
     db.order.findMany({
       where: {
         deliveryCompanyId: { in: deliveryCompanyIds },
         status: { notIn: ["delivered", "cancelled", "returned"] },
       },
-      select: { deliveryCompanyId: true, total: true, paymentMethod: true },
+      select: { deliveryCompanyId: true, total: true, paymentMethod: true, courierPickedUpAt: true },
     }),
   ]);
   for (const row of collected) {
     if (!row.deliveryCompanyId) continue;
     const entry = result.get(row.deliveryCompanyId);
-    if (entry) entry.cashInHand = Math.round(Number(row._sum.codCollectedAmount ?? 0) * 100) / 100;
+    if (!entry) continue;
+    entry.cashInHand = r2(Number(row._sum.codCollectedAmount ?? 0));
+    entry.feesOnCash = r2(Number(row._sum.courierShippingCost ?? 0));
+    entry.toHandOver = r2(entry.cashInHand - entry.feesOnCash);
   }
   for (const row of open) {
     if (!row.deliveryCompanyId) continue;
     const entry = result.get(row.deliveryCompanyId);
     if (!entry) continue;
     entry.openOrders += 1;
-    if (row.paymentMethod === "cod") entry.carrying = Math.round((entry.carrying + Number(row.total ?? 0)) * 100) / 100;
+    if (row.paymentMethod !== "cod") continue;
+    entry.carrying = r2(entry.carrying + Number(row.total ?? 0));
+    if (row.courierPickedUpAt) entry.carryingNow = r2(entry.carryingNow + Number(row.total ?? 0));
   }
   return result;
 }

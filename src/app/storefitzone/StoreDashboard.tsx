@@ -484,11 +484,11 @@ function HomeView({
           </div>
         </div>
         {[
-          { label: "إجمالي الطلبات اليوم", v: data?.today.total ?? 0, Icon: Layers, c: "#c4b5fd", go: () => open("orders", "all") },
-          { label: "مسلّمة", v: data?.today.delivered ?? 0, Icon: CheckCircle2, c: "#4ade80", go: () => open("orders", "all") },
-          { label: "قيد التجهيز", v: data?.today.preparing ?? 0, Icon: Package, c: "#60a5fa", go: () => open("shops", "shop-orders") },
-          { label: "قيد التوصيل", v: data?.today.inTransit ?? 0, Icon: MapPin, c: "#ff7ab8", go: () => open("couriers", "dispatch") },
-          { label: "متأخرة", v: data?.today.late ?? 0, Icon: AlertCircle, c: "#f87171", go: () => open("tasks") },
+          { label: "طلبات اتعملت النهارده", v: data?.today.total ?? 0, Icon: Layers, c: "#c4b5fd", go: () => open("orders", "all") },
+          { label: "اتسلّمت النهارده", v: data?.today.delivered ?? 0, Icon: CheckCircle2, c: "#4ade80", go: () => open("orders", "all") },
+          { label: "بتتجهز دلوقتي", v: data?.today.preparing ?? 0, Icon: Package, c: "#60a5fa", go: () => open("shops", "shop-orders") },
+          { label: "في الطريق دلوقتي", v: data?.today.inTransit ?? 0, Icon: MapPin, c: "#ff7ab8", go: () => open("couriers", "dispatch") },
+          { label: "متأخرة دلوقتي", v: data?.today.late ?? 0, Icon: AlertCircle, c: "#f87171", go: () => open("tasks") },
         ].map((x) => (
           <button key={x.label} type="button" onClick={x.go} className="sfz-kpi text-start transition hover:brightness-125">
             <div className="flex items-center justify-between">
@@ -535,14 +535,20 @@ function HomeView({
 
         {canMoney && data?.month ? (
         <div className="sfz-glass p-4">
-          <div className="mb-3 flex items-center gap-2 text-lg font-black"><Wallet size={20} className="text-emerald-300" /> فلوس المتجر الشهر ده</div>
-          <div className="text-xs text-[var(--sfz-muted)]">نفس رقم «الإيراد التشغيلي للمتجر» في لوحة الإدارة</div>
+          <div className="mb-3 flex items-center gap-2 text-lg font-black"><Wallet size={20} className="text-emerald-300" /> مبيعات المتجر الشهر ده</div>
+          <div className="text-xs text-[var(--sfz-muted)]">الطلبات اللي اتأكدت الشهر ده — نفس رقم «الإيراد التشغيلي للمتجر» في لوحة الإدارة. النقدي هنا فيه طلبات لسه ماتحصّلتش.</div>
           <div className="mt-2 text-3xl font-black text-emerald-300">{money(data.month.total)}</div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">نقدي (عند الاستلام)</div><div className="mt-1 text-lg font-black text-amber-300">{money(data.month.cash)}</div></div>
             <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">أونلاين (Paymob)</div><div className="mt-1 text-lg font-black text-sky-300">{money(data.month.online)}</div></div>
           </div>
           <div className="mt-2 text-xs text-[var(--sfz-muted)]">{num(data.month.orders)} طلب اتأكد الشهر ده</div>
+          {/* Where the cash-on-delivery money is right now */}
+          <div className="mt-3 space-y-1.5 rounded-xl border border-[var(--sfz-line)] bg-black/20 p-3 text-xs">
+            <div className="font-black">فلوس الدفع عند الاستلام دلوقتي</div>
+            <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">اتحصّلت ولسه مع المناديب وشركات الشحن ({num(data.month.cod.withCouriersOrders)} طلب)</span><b className="text-amber-300">{money(data.month.cod.withCouriers)}</b></div>
+            <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">لسه ماتحصّلتش — طلبات في الطريق ({num(data.month.cod.notCollectedOrders)} طلب)</span><b>{money(data.month.cod.notCollectedYet)}</b></div>
+          </div>
           <button type="button" onClick={() => open("money", "profit")} className="mt-3 w-full rounded-xl bg-emerald-600/20 p-2.5 text-sm font-bold text-emerald-200 hover:bg-emerald-600/30">افتح الربحية والتقارير</button>
         </div>
         ) : null}
@@ -563,7 +569,9 @@ const AGO = (iso: string | null) => {
 /** The panel that opens when you click a courier on the map: who he is, his orders, and calling him. */
 function CourierPanel({ c, canCall, onClose, openDispatch }: { c: Overview["couriers"][number]; canCall: boolean; onClose: () => void; openDispatch: () => void }) {
   const st = STATE[c.state];
-  const cash = c.orders.reduce((t, o) => t + (o.pickedUp ? o.cash : 0), 0);
+  const k = c.cash;
+  const holding = k.cashInHand + k.carrying;
+  const overLimit = k.limit > 0 && holding > k.limit;
   return (
     <div className="absolute left-16 top-4 z-[600] w-[330px] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl border bg-[rgba(18,5,24,0.94)] shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl" style={{ borderColor: `${st.color}88` }}>
       <div className="flex items-center gap-3 p-3" style={{ background: `linear-gradient(135deg, ${st.color}, ${st.color}99)` }}>
@@ -581,8 +589,22 @@ function CourierPanel({ c, canCall, onClose, openDispatch }: { c: Overview["cour
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">التطبيق</div><b className={c.online ? "text-emerald-300" : "text-zinc-300"}>{c.online ? "متصل" : "غير متصل"}</b></div>
           <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">آخر ظهور</div><b>{AGO(c.lastSeenAt)}</b></div>
-          <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">الطلبات معاه</div><b>{num(c.orders.length)}</b></div>
-          <div className="rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">كاش معاه</div><b>{money(cash)}</b></div>
+          <div className="col-span-2 rounded-xl bg-white/5 p-2"><div className="text-[var(--sfz-muted)]">الطلبات المفتوحة معاه</div><b>{num(k.openOrders)}</b></div>
+        </div>
+
+        {/* Cash: same numbers as his wallet in the courier app */}
+        <div className={`space-y-1 rounded-xl border p-2.5 text-xs ${overLimit ? "border-red-400/50 bg-red-950/30" : "border-[var(--sfz-line)] bg-white/5"}`}>
+          <div className="mb-1 font-black">💵 الكاش مع المندوب</div>
+          <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">حصّله من طلبات اتسلّمت ولسه ماورّدهوش</span><b>{money(k.cashInHand)}</b></div>
+          <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">مستحقاته من التوصيل (بيخصمها)</span><b>− {money(k.feesOnCash)}</b></div>
+          <div className="flex justify-between border-t border-[var(--sfz-line)] pt-1"><span className="font-bold">المطلوب يورّده دلوقتي</span><b className="text-emerald-300">{money(k.toHandOver)}</b></div>
+          <div className="flex justify-between pt-1"><span className="text-[var(--sfz-muted)]">هيحصّله من طلبات استلمها</span><b>{money(k.carryingNow)}</b></div>
+          {k.limit > 0 && (
+            <div className={`flex justify-between ${overLimit ? "text-red-200" : ""}`}>
+              <span className="text-[var(--sfz-muted)]">معاه + المكلف بيه / الحد</span>
+              <b>{money(holding)} / {money(k.limit)}</b>
+            </div>
+          )}
         </div>
 
         {c.orders.length > 0 && (

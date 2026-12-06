@@ -25,3 +25,36 @@ export async function storeCollectionsForPeriod(period: { from: Date; to: Date }
     orders: storeOrders.length,
   };
 }
+
+/**
+ * Where the store's cash-on-delivery money is right now (not tied to a month):
+ * - withCouriers: collected at the door by our couriers or a shipping company and not handed over yet.
+ * - notCollectedYet: confirmed orders still on their way; the customer hasn't paid yet.
+ */
+export async function storeCodPicture() {
+  const [withCouriers, open] = await Promise.all([
+    db.order.aggregate({
+      where: { businessUnit: "store", paymentMethod: "cod", codStatus: "collected" },
+      _sum: { codCollectedAmount: true },
+      _count: { _all: true },
+    }),
+    db.order.aggregate({
+      where: {
+        businessUnit: "store",
+        paymentMethod: "cod",
+        confirmedAt: { not: null },
+        status: { in: ["confirmed", "preparing", "ready_to_ship", "shipped_to_courier", "in_transit"] },
+        OR: [{ codStatus: null }, { codStatus: "pending" }],
+      },
+      _sum: { total: true },
+      _count: { _all: true },
+    }),
+  ]);
+  const r = (n: unknown) => Math.round((Number(n ?? 0) + Number.EPSILON) * 100) / 100;
+  return {
+    withCouriers: r(withCouriers._sum.codCollectedAmount),
+    withCouriersOrders: withCouriers._count._all,
+    notCollectedYet: r(open._sum.total),
+    notCollectedOrders: open._count._all,
+  };
+}
