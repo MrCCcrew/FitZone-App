@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { matchesSearch } from "@/lib/search-match";
 import type { Order, Product, ProductCategory } from "../types";
 import { TranslateButton } from "./TranslateButton";
 import { ShareLinkButtons } from "../ShareLinkButtons";
@@ -183,13 +184,12 @@ export default function Products() {
   const sizeType = productModal ? categoryMap.get(productModal.category)?.sizeType ?? "none" : "none";
 
   const filteredProducts = products.filter((product) => {
-    const query = search.trim().toLowerCase();
-    const searchOk =
-      !query ||
-      product.name.toLowerCase().includes(query) ||
-      (product.nameEn ?? "").toLowerCase().includes(query) ||
-      (product.description ?? "").toLowerCase().includes(query) ||
-      (product.descriptionEn ?? "").toLowerCase().includes(query);
+    // Name, description, or the supplier's name / phone.
+    const searchOk = matchesSearch(
+      search,
+      [product.name, product.nameEn, product.description, product.descriptionEn, product.supplierName],
+      [product.supplierPhone],
+    );
     const filterOk = filter === "all" || product.category === filter;
     return searchOk && filterOk;
   });
@@ -393,7 +393,7 @@ export default function Products() {
             </div>
 
             <div className="rounded-2xl border border-gray-800 bg-gray-900/60 p-5">
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث عن منتج..." className={INPUT} />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث عن منتج، أو باسم المورد أو رقم تليفونه..." className={INPUT} />
               <div className="mt-3 flex flex-wrap gap-2">
                 <button onClick={() => setFilter("all")} className={`rounded-xl px-3 py-2 text-xs font-bold ${filter === "all" ? "bg-yellow-500 text-black" : "bg-gray-800 text-gray-400"}`}>الكل</button>
                 {categories.map((category) => (

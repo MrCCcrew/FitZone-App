@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, MessageCircle, Phone, Printer } from "lucide-react";
 import CourierCallButton from "./CourierCallButton";
+import { matchesSearch } from "@/lib/search-match";
 
 /**
  * Cash on delivery with our own couriers (phase 1):
@@ -427,6 +428,7 @@ export function Couriers() {
   const [fee, setFee] = useState("");
   const [limit, setLimit] = useState("");
   const [adminPhone, setAdminPhone] = useState("");
+  const [search, setSearch] = useState("");
   const load = useCallback(async () => {
     setError(null);
     try {
@@ -464,6 +466,9 @@ export function Couriers() {
   return (
     <div className="space-y-4">
       <ErrorBox error={error} />
+      {data && data.couriers.length > 0 ? (
+        <input className={input + " w-full max-w-md"} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 دوّر على مندوب بالاسم أو رقم التليفون" />
+      ) : null}
       <div className={card + " text-sm text-gray-300"}>
         📲 تطبيق المندوب: <a className="font-mono text-sky-300 underline" href="/courier" target="_blank" rel="noreferrer">fitzoneland.com/courier</a> — المندوب يفتحه من موبايله ويدخل برقمه (بيوصله كود). لازم يكون مفعّل وموقّع الإقرار.
       </div>
@@ -492,7 +497,8 @@ export function Couriers() {
         <div className="text-xs text-gray-500">بعد الإضافة: ارفع صورة البطاقة وش وضهر، اطبع الإقرار وخليه يوقّع عليه في الشركة، دوس «وقّع الإقرار»، وبعدين «تفعيل».</div>
       </div>
       {data === null && !error ? <div className="text-sm text-gray-400">جاري التحميل...</div> : null}
-      {data?.couriers.map((c) => <CourierCard key={`${c.id}-${c.status}-${c.declarationSignedAt}-${c.hasIdFront}-${c.hasIdBack}-${c.photoUrl ?? ""}`} c={c} settings={data.settings} reload={load} />)}
+      {data && search && !data.couriers.some((c) => matchesSearch(search, [c.name], [c.phone])) ? <div className="text-sm text-gray-400">مفيش مندوب بالاسم أو الرقم ده.</div> : null}
+      {data?.couriers.filter((c) => matchesSearch(search, [c.name], [c.phone])).map((c) => <CourierCard key={`${c.id}-${c.status}-${c.declarationSignedAt}-${c.hasIdFront}-${c.hasIdBack}-${c.photoUrl ?? ""}`} c={c} settings={data.settings} reload={load} />)}
     </div>
   );
 }

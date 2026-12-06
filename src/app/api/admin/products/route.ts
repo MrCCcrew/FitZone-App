@@ -36,7 +36,7 @@ export async function GET() {
     db.product.findMany({
       where: { deletedAt: null },
       include: {
-        supplier: { select: { id: true, name: true } },
+        supplier: { select: { id: true, name: true, phone: true } },
         variants: {
           where: { isActive: true },
           select: {
@@ -98,6 +98,7 @@ export async function GET() {
         // Admin-only internal fields
         supplierId: product.supplierId ?? null,
         supplierName: product.supplier?.name ?? null,
+        supplierPhone: product.supplier?.phone ?? null,
         costPrice: product.costPrice ?? null,
         variants: product.variants.map((variant) => ({
           id: variant.id,

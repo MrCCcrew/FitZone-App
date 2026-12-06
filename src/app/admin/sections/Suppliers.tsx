@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { matchesSearch } from "@/lib/search-match";
 
 type Supplier = {
   id: string;
@@ -499,15 +500,7 @@ export default function Suppliers() {
   }
 
   const filtered = suppliers.filter((s) => {
-    const q = search.trim().toLowerCase();
-
-    if (!q) return true;
-
-    return (
-      s.name.toLowerCase().includes(q) ||
-      (s.phone ?? "").toLowerCase().includes(q) ||
-      (s.code ?? "").toLowerCase().includes(q)
-    );
+    return matchesSearch(search, [s.name, s.code], [s.phone]);
   });
 
   return (

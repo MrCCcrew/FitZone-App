@@ -405,6 +405,7 @@ export interface Product {
   // Admin-only internal fields
   supplierId?: string | null;
   supplierName?: string | null;
+  supplierPhone?: string | null;
   costPrice?: number | null;
   variants?: Array<{
     id: string;

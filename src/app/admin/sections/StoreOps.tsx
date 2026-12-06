@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { matchesSearch } from "@/lib/search-match";
 import { normalizeAdminPermissions } from "@/lib/admin-permissions";
 import {
   BadgeCheck,
@@ -248,6 +249,7 @@ function ShopLocation({ shop, save }: { shop: Shop; save: (id: string, body: Rec
 export function Shops() {
   const { data, error, setError, load } = useLoader<{ shops: Shop[] }>("/api/admin/store-ops/shops");
   const [newLogin, setNewLogin] = useState<Record<string, { login: string; password: string }>>({});
+  const [search, setSearch] = useState("");
   const save = async (id: string, body: Record<string, unknown>) => {
     try {
       await api("/api/admin/store-ops/shops", { method: "PATCH", body: JSON.stringify({ id, ...body }) });
@@ -282,7 +284,11 @@ export function Shops() {
     <div className="space-y-3">
       <p className="text-sm text-gray-400">المحلات هنا هي الموردين. فعّل «بوابة المحل» عشان المحل يستلم طلبات منتجاته ويرن عنده الأوردر. المحل يدخل من صفحة دخول الإدارة بالإيميل أو اسم المستخدم.</p>
       <ErrorBox error={error} />
-      {data?.shops.map((s) => (
+      {data && data.shops.length > 0 ? (
+        <input className="w-full max-w-md rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 دوّر على محل بالاسم أو رقم التليفون" />
+      ) : null}
+      {data && search && !data.shops.some((s) => matchesSearch(search, [s.name, s.email], [s.phone])) ? <div className="text-sm text-gray-400">مفيش محل بالاسم أو الرقم ده.</div> : null}
+      {data?.shops.filter((s) => matchesSearch(search, [s.name, s.email], [s.phone])).map((s) => (
         <div key={s.id} className={card + " space-y-3"}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2"><Store size={18} className="text-pink-300" /><b className="text-white">{s.name}</b>{!s.isActive ? <span className="text-xs text-red-300">(موقوف)</span> : null}</div>
