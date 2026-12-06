@@ -155,6 +155,7 @@ function ShopOrders() {
 
 // ── 2. Shops & portal logins ───────────────────────────────────────────────────
 type Shop = {
+  consignment?: { openLots: number; units: number; reservedUnits: number; doubleOrders: Array<{ orderId: string; orderNumber: string; consignment: number; statement: number }> } | null;
   id: string;
   name: string;
   phone: string | null;
@@ -287,6 +288,44 @@ function Shops() {
             <div className="flex items-center gap-2"><Store size={18} className="text-pink-300" /><b className="text-white">{s.name}</b>{!s.isActive ? <span className="text-xs text-red-300">(موقوف)</span> : null}</div>
             <div className="text-xs text-gray-400">{s.productCount} منتج · {s.openOrders} طلب مفتوح · مستحق غير متسوّى <b className="text-emerald-300">{money(s.unsettledDue)}</b></div>
           </div>
+          {s.consignment && s.consignment.units > 0 ? (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+              <b>📦 {s.consignment.units} قطعة مسجّلة «أمانات» للمحل ده</b>
+              {s.portalEnabled ? (
+                <>
+                  <div className="mt-1 text-amber-100/85">
+                    المحل بيبيع من بوابته والبضاعة عنده هو، فالأمانات دي مابقتش بتتخصم ولا بتتحسب مستحق (المحل بياخد حقه من «تسويات المحلات» بس).
+                    اقفلها علشان المخزون يبقى مظبوط.{s.consignment.reservedUnits > 0 ? ` (${s.consignment.reservedUnits} قطعة محجوزة لطلب قديم هتفضل لحد ما يخلص)` : ""}
+                  </div>
+                  <button type="button" className={`${btn} mt-2 bg-amber-500 text-gray-950`} onClick={() => {
+                    if (!confirm(`هتتقفل أمانات ${s.name} على إنها «رجعت للمحل» (البضاعة عنده أصلاً). مفيش فلوس بتتحرك. متأكد؟`)) return;
+                    void (async () => {
+                      try {
+                        const r = await api<{ closed: number; units: number; skipped: number }>("/api/admin/store-ops/shops", { method: "PATCH", body: JSON.stringify({ id: s.id, closeConsignment: true }) });
+                        alert(`اتقفل ${r.closed} دفعة (${r.units} قطعة)${r.skipped ? ` — ${r.skipped} دفعة محجوزة لطلبات لسه شغالة` : ""}.`);
+                        await load();
+                      } catch (e) {
+                        setError(e instanceof Error ? e.message : String(e));
+                      }
+                    })();
+                  }}>اقفل أمانات المحل (البضاعة عنده)</button>
+                </>
+              ) : (
+                <div className="mt-1 text-amber-100/85">البوابة مقفولة: البضاعة دي محسوبة عندنا في الجيم وبتتباع منها.</div>
+              )}
+            </div>
+          ) : null}
+          {s.consignment && s.consignment.doubleOrders.length > 0 ? (
+            <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-100">
+              <b>⚠️ طلبات قديمة اتسجّل فيها مستحق للمحل مرتين</b>
+              <div className="mt-1 text-red-100/85">مرة في حساب الأمانات ومرة في كشف الطلبات. راجعها قبل ما تدفع للمحل علشان ماتدفعش مرتين:</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {s.consignment.doubleOrders.map((d) => (
+                  <span key={d.orderId} className="rounded-lg bg-black/30 px-2 py-1 font-mono text-xs">{d.orderNumber}: أمانات {money(d.consignment)} + كشف {money(d.statement)}</span>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {toggle("بوابة المحل", s.portalEnabled, () => void save(s.id, { portalEnabled: !s.portalEnabled }))}
             {toggle("يضيف منتجات (بموافقة)", s.portalCanAddProducts, () => void save(s.id, { portalCanAddProducts: !s.portalCanAddProducts }))}
@@ -867,20 +906,31 @@ function Profit() {
   );
 }
 
+// Groups of the store cycle, each with its own color, in the order the work happens.
+const GROUPS = {
+  tasks: { title: "المهام", who: "اللي مستنيك دلوقتي", dot: "bg-pink-500", ring: "ring-pink-500/60", on: "bg-pink-600 text-white", soft: "border-pink-500/30 bg-pink-500/[0.07]", text: "text-pink-200" },
+  orders: { title: "١ · الطلبات", who: "موظف الطلبات", dot: "bg-violet-500", ring: "ring-violet-500/60", on: "bg-violet-600 text-white", soft: "border-violet-500/30 bg-violet-500/[0.07]", text: "text-violet-200" },
+  shops: { title: "٢ · المحلات", who: "مسؤول المحلات", dot: "bg-amber-500", ring: "ring-amber-500/60", on: "bg-amber-500 text-gray-950", soft: "border-amber-500/30 bg-amber-500/[0.07]", text: "text-amber-200" },
+  delivery: { title: "٣ · التوصيل والمناديب", who: "مسؤول التوصيل", dot: "bg-sky-500", ring: "ring-sky-500/60", on: "bg-sky-600 text-white", soft: "border-sky-500/30 bg-sky-500/[0.07]", text: "text-sky-200" },
+  returns: { title: "٤ · المرتجعات", who: "مسؤول المرتجعات", dot: "bg-rose-500", ring: "ring-rose-500/60", on: "bg-rose-600 text-white", soft: "border-rose-500/30 bg-rose-500/[0.07]", text: "text-rose-200" },
+  money: { title: "٥ · الفلوس والحسابات", who: "المحاسب", dot: "bg-emerald-500", ring: "ring-emerald-500/60", on: "bg-emerald-600 text-white", soft: "border-emerald-500/30 bg-emerald-500/[0.07]", text: "text-emerald-200" },
+} as const;
+type GroupKey = keyof typeof GROUPS;
+
 const TABS = [
-  { key: "tasks", label: "المهام", Icon: ListChecks, C: null, feature: "*" },
-  { key: "confirm", label: "تأكيد طلبات الاستلام", Icon: PhoneCall, C: CodConfirmations, feature: "orders" },
-  { key: "dispatch", label: "التوصيل بالمناديب", Icon: Bike, C: CourierDispatch, feature: "orders" },
-  { key: "orders", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders, feature: "store-ops" },
-  { key: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops, feature: "store-ops-shops" },
-  { key: "approvals", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals, feature: "store-ops-shops" },
-  { key: "cod", label: "التحصيل عند الاستلام", Icon: Banknote, C: CashOnDelivery, feature: "store-ops-finance" },
-  { key: "courier", label: "كشوف شركات الشحن", Icon: Truck, C: CourierStatements, feature: "store-ops-finance" },
-  { key: "couriers", label: "المناديب", Icon: IdCard, C: Couriers, feature: "store-ops-shops" },
-  { key: "statements", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements, feature: "store-ops-finance" },
-  { key: "returns", label: "المرتجعات", Icon: RotateCcw, C: Returns, feature: "store-ops-returns" },
-  { key: "refunds", label: "استرداد الملغي", Icon: HandCoins, C: CancelledRefunds, feature: "store-ops-finance|store-ops-returns" },
-  { key: "profit", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit, feature: "store-ops-finance" },
+  { key: "tasks", group: "tasks", label: "المهام", Icon: ListChecks, C: null, feature: "*" },
+  { key: "confirm", group: "orders", label: "تأكيد طلبات الدفع عند الاستلام", Icon: PhoneCall, C: CodConfirmations, feature: "orders" },
+  { key: "orders", group: "shops", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders, feature: "store-ops" },
+  { key: "shops", group: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops, feature: "store-ops-shops" },
+  { key: "approvals", group: "shops", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals, feature: "store-ops-shops" },
+  { key: "dispatch", group: "delivery", label: "توزيع الطلبات على المناديب", Icon: Bike, C: CourierDispatch, feature: "orders" },
+  { key: "couriers", group: "delivery", label: "المناديب", Icon: IdCard, C: Couriers, feature: "store-ops-shops" },
+  { key: "returns", group: "returns", label: "طلبات الإرجاع", Icon: RotateCcw, C: Returns, feature: "store-ops-returns" },
+  { key: "refunds", group: "returns", label: "استرداد الطلبات الملغية", Icon: HandCoins, C: CancelledRefunds, feature: "store-ops-finance|store-ops-returns" },
+  { key: "cod", group: "money", label: "تحصيل فلوس المناديب", Icon: Banknote, C: CashOnDelivery, feature: "store-ops-finance" },
+  { key: "statements", group: "money", label: "تسويات المحلات", Icon: Receipt, C: ShopStatements, feature: "store-ops-finance" },
+  { key: "courier", group: "money", label: "كشوف شركات الشحن", Icon: Truck, C: CourierStatements, feature: "store-ops-finance" },
+  { key: "profit", group: "money", label: "الربحية", Icon: ChartNoAxesCombined, C: Profit, feature: "store-ops-finance" },
 ] as const;
 
 export default function StoreOps() {
@@ -907,10 +957,21 @@ export default function StoreOps() {
   );
   // Links from alerts/pushes open a tab: /admin?section=store-ops&tab=returns
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    let fromUrl = new URLSearchParams(window.location.search).get("tab");
+    try {
+      fromUrl = fromUrl || window.sessionStorage.getItem("fz-store-tab");
+    } catch {
+      /* storage unavailable */
+    }
     if (fromUrl && TABS.some((t) => t.key === fromUrl)) {
-      window.history.replaceState(null, "", "/admin");
-      const timer = setTimeout(() => setTab(fromUrl as (typeof TABS)[number]["key"]), 0);
+      const timer = setTimeout(() => {
+        setTab(fromUrl as (typeof TABS)[number]["key"]);
+        try {
+          window.sessionStorage.removeItem("fz-store-tab");
+        } catch {
+          /* storage unavailable */
+        }
+      }, 0);
       return () => clearTimeout(timer);
     }
   }, []);
@@ -918,17 +979,50 @@ export default function StoreOps() {
   if (!allowed) return <div className="text-sm text-gray-400">جاري التحميل...</div>;
   if (!current) return <div className={card + " text-sm text-gray-400"}>مفيش صلاحيات على أي جزء من عمليات المتجر.</div>;
   const Active = current.C;
+  const g = GROUPS[current.group as GroupKey];
+  const groups = (Object.keys(GROUPS) as GroupKey[]).filter((k) => k !== "tasks" && tabs.some((t) => t.group === k));
+  const hasTasks = tabs.some((t) => t.key === "tasks");
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 text-sm text-gray-400"><PackageSearch size={16} /> دورة المتجر كاملة: من طلب العميلة لحد ما الفلوس توصل والمحل ياخد حقه.</div>
-      <nav className="flex gap-2 overflow-x-auto pb-1">
-        {tabs.map(({ key, label, Icon }) => (
-          <button key={key} type="button" onClick={() => setTab(key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${current.key === key ? "bg-white text-gray-900" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}`}>
-            <Icon size={16} /> {label}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm text-gray-400"><PackageSearch size={16} /> دورة المتجر: الطلب ← المحل ← المندوب ← العميلة ← الفلوس.</div>
+        {hasTasks ? (
+          <button type="button" onClick={() => setTab("tasks")} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-black ${current.key === "tasks" ? GROUPS.tasks.on : "bg-pink-600/15 text-pink-200 hover:bg-pink-600/25"}`}>
+            <ListChecks size={16} /> المهام
           </button>
-        ))}
+        ) : null}
+      </div>
+      <nav className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {groups.map((key) => {
+          const G = GROUPS[key];
+          const items = tabs.filter((t) => t.group === key);
+          const active = current.group === key;
+          return (
+            <div key={key} className={`rounded-2xl border p-3 ${G.soft} ${active ? `ring-2 ${G.ring}` : ""}`}>
+              <div className="mb-2 flex items-center gap-2">
+                <span className={`h-2.5 w-2.5 rounded-full ${G.dot}`} />
+                <b className={`text-sm ${G.text}`}>{G.title}</b>
+              </div>
+              <div className="mb-2 text-[11px] text-gray-400">{G.who}</div>
+              <div className="flex flex-col gap-1.5">
+                {items.map(({ key: tk, label, Icon }) => (
+                  <button key={tk} type="button" onClick={() => setTab(tk)} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm font-bold transition ${current.key === tk ? G.on : "bg-black/20 text-gray-200 hover:bg-black/35"}`}>
+                    <Icon size={15} className="shrink-0" /> {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </nav>
-      {Active ? <Active /> : <StoreTasks allowed={allowed} openTab={(k) => setTab(k as (typeof TABS)[number]["key"])} />}
+      <section className={`rounded-2xl border p-4 ${g.soft}`}>
+        <div className="mb-4 flex items-center gap-2">
+          <span className={`h-2.5 w-2.5 rounded-full ${g.dot}`} />
+          <b className={`text-base ${g.text}`}>{current.label}</b>
+          {current.group !== "tasks" ? <span className="text-xs text-gray-400">· {g.title} — {g.who}</span> : null}
+        </div>
+        {Active ? <Active /> : <StoreTasks allowed={allowed} openTab={(k) => setTab(k as (typeof TABS)[number]["key"])} />}
+      </section>
     </div>
   );
 }

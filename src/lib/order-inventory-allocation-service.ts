@@ -1,4 +1,4 @@
-import { isShopHeld } from "@/lib/saleable-stock-service";
+import { LOTS_AT_GYM_ONLY, isShopHeld } from "@/lib/saleable-stock-service";
 import { db } from "@/lib/db";
 
 type TransactionClient =
@@ -75,6 +75,7 @@ export async function reserveOrderInventoryOwnedFirst(
         trackInventory: true,
         supplierId: true,
         supplierAvailable: true,
+        supplier: { select: { portalEnabled: true, isActive: true, deletedAt: true } },
       },
     });
 
@@ -82,6 +83,31 @@ export async function reserveOrderInventoryOwnedFirst(
       throw new Error(
         `المنتج ${item.productId} غير موجود أثناء حجز المخزون`
       );
+    }
+
+    // A shop that works from its portal sends this product itself. The gym only uses units it really holds
+    // (its own stock), and only when they cover the whole line — so each line is either all from the gym
+    // or all from the shop, never split between two places.
+    const portalShop = Boolean(product.supplierId && product.supplier?.portalEnabled && product.supplier.isActive && !product.supplier.deletedAt);
+    if (portalShop && product.trackInventory) {
+      const ownedFree = product.stock - product.reservedStock;
+      if (ownedFree >= item.quantity) {
+        const ownedUpdated = await tx.product.updateMany({
+          where: { id: item.productId, stock: product.stock, reservedStock: product.reservedStock },
+          data: { reservedStock: { increment: item.quantity } },
+        });
+        if (ownedUpdated.count !== 1) throw new InventoryReservationConflictError();
+        await tx.orderInventoryAllocation.create({
+          data: { orderId, orderItemId: item.id, source: "owned", quantity: item.quantity, status: "reserved" },
+        });
+        results.push({ orderItemId: item.id, productId: item.productId, ownedQuantity: item.quantity, consignmentQuantity: 0 });
+        continue;
+      }
+      if (!isShopHeld(product)) {
+        throw new Error(`${item.product.name} خلص عند المحل`);
+      }
+      results.push({ orderItemId: item.id, productId: item.productId, ownedQuantity: 0, consignmentQuantity: 0 });
+      continue;
     }
 
     if (!product.trackInventory) {
@@ -155,6 +181,7 @@ export async function reserveOrderInventoryOwnedFirst(
           productId: item.productId,
           variantId: item.variantId ?? null,
           status: "open",
+          ...LOTS_AT_GYM_ONLY,
         },
         select: {
           id: true,

@@ -4,7 +4,7 @@ import { resolveStaffAlerts } from "@/lib/store-cycle/staff-alerts";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
-import { notifyCourier, orderPickups, sweepDispatch, type Pickup } from "@/lib/store-cycle/courier-dispatch";
+import { ensureShopParts, notifyCourier, orderPickups, sweepDispatch, type Pickup } from "@/lib/store-cycle/courier-dispatch";
 import {
   courierAssignBlocker,
   courierCashPositions,
@@ -34,10 +34,10 @@ async function loadOrders(where: Record<string, unknown>) {
       deliveryCompanyId: true, courierAssignedAt: true, courierPickedUpAt: true, courierShippingCost: true,
       staffConfirmedAt: true, createdAt: true, deliveryCode: true,
       user: { select: { name: true, phone: true } },
-      items: { select: { quantity: true, product: { select: { name: true, supplierId: true } } } },
+      items: { select: { id: true, quantity: true, product: { select: { name: true, supplierId: true } } } },
       supplierFulfillments: {
         select: {
-          status: true, mode: true, supplierId: true,
+          status: true, mode: true, supplierId: true, lines: { select: { orderItemId: true } },
           supplier: { select: { name: true, phone: true, pickupAddress: true, address: true, pickupLat: true, pickupLng: true } },
         },
       },
@@ -168,6 +168,9 @@ export async function POST(req: Request) {
   }
 
   // A shop that refused or hasn't confirmed holds the order: first sort it out in «طلبات المحلات».
+  if ((await ensureShopParts(order.id)) > 0) {
+    return NextResponse.json({ error: "اتبعت للمحل دلوقتي — استنى المحل يأكد إن المنتج موجود." }, { status: 409 });
+  }
   const blocked = dispatchBlocker(order);
   if (blocked) return NextResponse.json({ error: `مينفعش يتبعت لمندوب دلوقتي: ${blocked}.` }, { status: 409 });
 

@@ -45,3 +45,20 @@ describe("order status moves", () => {
     expect(canChangeOrderStatus("in_transit", "cancelled")).toBe(true);
   });
 });
+
+describe("lines decide what the shop sends and what the gym sends", () => {
+  it("a shop product the gym covers from its own stock is not 'shipped by the shop'", () => {
+    expect(
+      dispatchBlocker({
+        items: [{ id: "a", product: { supplierId: "s1" } }, { id: "b", product: { supplierId: "s1" } }],
+        supplierFulfillments: [{ status: "accepted", mode: "ship_direct", supplierId: "s1", lines: [{ orderItemId: "a" }] }],
+      }),
+    ).toBeNull();
+    expect(
+      dispatchBlocker({
+        items: [{ id: "a", product: { supplierId: "s1" } }],
+        supplierFulfillments: [{ status: "accepted", mode: "ship_direct", supplierId: "s1", lines: [{ orderItemId: "a" }] }],
+      }),
+    ).toMatch(/بنفسه/);
+  });
+});

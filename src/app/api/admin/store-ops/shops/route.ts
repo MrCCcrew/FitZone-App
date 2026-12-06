@@ -6,6 +6,7 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
 import { toNumber } from "@/lib/store-cycle/money";
 import { sellingPriceEditors, setSellingPriceEditor } from "@/lib/store-cycle/supplier-selling-price";
+import { closeShopConsignment, shopConsignmentState } from "@/lib/store-cycle/shop-consignment";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +53,11 @@ export async function GET() {
     where: { status: { in: ["new", "accepted", "ready"] } },
     _count: { _all: true },
   });
+  const consignment = await shopConsignmentState(rows.map((r) => r.id)).catch(() => new Map());
   return NextResponse.json({
     shops: rows.map((row: (typeof rows)[number]) => ({
       ...row,
+      consignment: consignment.get(row.id) ?? null,
       portalCanEditSellingPrices: editors.has(row.id),
       productsWithoutSupplyPrice: missingCost.find((m) => m.supplierId === row.id)?._count._all ?? 0,
       productCount: row._count.products,
@@ -71,6 +74,15 @@ export async function PATCH(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const id = typeof body?.id === "string" ? body.id : "";
   if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
+  if (body?.closeConsignment === true) {
+    try {
+      const result = await closeShopConsignment(id, guard.session.user.id);
+      void logAudit({ action: "close_shop_consignment", targetType: "Supplier", targetId: id, details: result });
+      return NextResponse.json({ ok: true, ...result });
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : "تعذّر قفل الأمانات" }, { status: 409 });
+    }
+  }
   const data: Record<string, unknown> = {};
   if (body?.fulfillmentMode === "ship_direct" || body?.fulfillmentMode === "via_club" || body?.fulfillmentMode === "courier_pickup") data.fulfillmentMode = body.fulfillmentMode;
   if (body?.settlementMode === "cost_price" || body?.settlementMode === "commission") data.settlementMode = body.settlementMode;

@@ -80,8 +80,8 @@ async function checks() {
     },
     select: {
       id: true,
-      items: { select: { product: { select: { supplierId: true } } } },
-      supplierFulfillments: { select: { status: true, mode: true, supplierId: true } },
+      items: { select: { id: true, product: { select: { supplierId: true } } } },
+      supplierFulfillments: { select: { status: true, mode: true, supplierId: true, lines: { select: { orderItemId: true } } } },
     },
     take: 50,
   });
@@ -107,8 +107,8 @@ async function checks() {
     },
     select: {
       id: true, deliveryCompanyId: true, courierAssignedAt: true, courierStallAlertedAt: true,
-      items: { select: { product: { select: { supplierId: true } } } },
-      supplierFulfillments: { select: { status: true, mode: true, supplierId: true } },
+      items: { select: { id: true, product: { select: { supplierId: true } } } },
+      supplierFulfillments: { select: { status: true, mode: true, supplierId: true, lines: { select: { orderItemId: true } } } },
     },
     take: 50,
   });

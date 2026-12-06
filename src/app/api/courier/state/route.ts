@@ -18,10 +18,10 @@ const ORDER_SELECT = {
   recipientName: true, recipientPhone: true, address: true, customerLat: true, customerLng: true,
   courierPickedUpAt: true, courierShippingCost: true, deliveredAt: true, createdAt: true, deliveryCodeTries: true, goodsBackAt: true,
   user: { select: { name: true, phone: true } },
-  items: { select: { quantity: true, product: { select: { name: true, supplierId: true } } } },
+  items: { select: { id: true, quantity: true, product: { select: { name: true, supplierId: true } } } },
   supplierFulfillments: {
     select: {
-      status: true, mode: true, supplierId: true,
+      status: true, mode: true, supplierId: true, lines: { select: { orderItemId: true } },
       supplier: { select: { name: true, phone: true, pickupAddress: true, address: true, pickupLat: true, pickupLng: true } },
     },
   },

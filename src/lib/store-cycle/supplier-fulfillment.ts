@@ -88,6 +88,8 @@ export async function dispatchSupplierFulfillments(orderId: string): Promise<str
         },
       },
       supplierFulfillments: { select: { supplierId: true } },
+      // Lines the gym covers from its own stock don't go to the shop.
+      inventoryAllocations: { where: { status: { in: ["reserved", "sold"] } }, select: { orderItemId: true, quantity: true } },
     },
   });
   if (!order || order.status === "cancelled") return [];
@@ -97,10 +99,13 @@ export async function dispatchSupplierFulfillments(orderId: string): Promise<str
   const existing = new Set(order.supplierFulfillments.map((f: { supplierId: string }) => f.supplierId));
   type Item = (typeof order.items)[number];
   const bySupplier = new Map<string, { supplier: NonNullable<Item["product"]["supplier"]>; items: Item[] }>();
+  const fromGym = new Map<string, number>();
+  for (const a of order.inventoryAllocations) fromGym.set(a.orderItemId, (fromGym.get(a.orderItemId) ?? 0) + a.quantity);
   for (const item of order.items) {
     const supplier = item.product?.supplier;
     if (!supplier || !supplier.portalEnabled || !supplier.isActive || supplier.deletedAt) continue;
     if (existing.has(supplier.id)) continue;
+    if ((fromGym.get(item.id) ?? 0) >= item.quantity) continue; // the gym sends it from its own stock
     const group = bySupplier.get(supplier.id) ?? { supplier, items: [] };
     group.items.push(item);
     bySupplier.set(supplier.id, group);

@@ -610,6 +610,13 @@ export default function AdminPanel() {
     if (status !== "authenticated") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("section") !== "store-ops" || !canAccessAdminSection(role, permissions, "store-ops")) return;
+    try {
+      const tab = params.get("tab");
+      if (tab) window.sessionStorage.setItem("fz-store-tab", tab);
+    } catch {
+      /* storage unavailable */
+    }
+    window.history.replaceState(null, "", "/admin");
     const timer = setTimeout(() => navigate("store-ops"), 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

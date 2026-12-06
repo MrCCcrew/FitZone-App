@@ -39,8 +39,8 @@ export async function afterOrderCancelled(orderId: string, userId: string | null
           const full = await db.order.findUnique({
             where: { id: order.id },
             select: {
-              items: { select: { product: { select: { supplierId: true } } } },
-              supplierFulfillments: { select: { mode: true, supplierId: true, supplier: { select: { name: true, phone: true, pickupAddress: true, address: true, pickupLat: true, pickupLng: true } } } },
+              items: { select: { id: true, product: { select: { supplierId: true } } } },
+              supplierFulfillments: { select: { mode: true, supplierId: true, lines: { select: { orderItemId: true } }, supplier: { select: { name: true, phone: true, pickupAddress: true, address: true, pickupLat: true, pickupLng: true } } } },
             },
           });
           const backTo = full ? orderPickups(full).map((p) => p.name).join(" و ") : "الجيم";

@@ -21,10 +21,12 @@ export const CLUB_PICKUP = {
 
 export type Pickup = { name: string; phone: string | null; address: string | null; link: string | null };
 type PickupOrder = {
-  items: Array<{ product: { supplierId: string | null } }>;
+  items: Array<{ id?: string; product: { supplierId: string | null } }>;
   supplierFulfillments: Array<{
     mode: string;
     supplierId: string;
+    /** Which order lines this shop sends (the rest comes from the gym). */
+    lines?: Array<{ orderItemId: string }>;
     supplier: { name: string; phone: string | null; pickupAddress: string | null; address: string | null; pickupLat: number | null; pickupLng: number | null };
   }>;
 };
@@ -39,9 +41,13 @@ export function orderPickups(order: PickupOrder): Pickup[] {
       address: f.supplier.pickupAddress || f.supplier.address,
       link: mapsDirectionsLink(f.supplier.pickupLat, f.supplier.pickupLng, f.supplier.pickupAddress || f.supplier.address),
     }));
+  const byLines = order.items.every((i) => i.id) && order.supplierFulfillments.every((f) => Array.isArray(f.lines));
+  const shopLines = new Set(order.supplierFulfillments.flatMap((f) => f.lines?.map((l) => l.orderItemId) ?? []));
   const viaClub =
     order.supplierFulfillments.some((f) => f.mode === "via_club") ||
-    order.items.some((i) => !i.product.supplierId || !order.supplierFulfillments.some((f) => f.supplierId === i.product.supplierId)) ||
+    (byLines
+      ? order.items.some((i) => !shopLines.has(i.id!))
+      : order.items.some((i) => !i.product.supplierId || !order.supplierFulfillments.some((f) => f.supplierId === i.product.supplierId))) ||
     shops.length === 0;
   return viaClub ? [...shops, { name: CLUB_PICKUP.name, phone: null, address: CLUB_PICKUP.address, link: CLUB_PICKUP.link }] : shops;
 }
@@ -109,6 +115,22 @@ export async function notifyCourier(courierId: string, title: string, body: stri
 
 let sweeping: Promise<void> | null = null;
 
+/** Creates any missing shop part of the order (and rings the shop). Returns how many were created. */
+export async function ensureShopParts(orderId: string): Promise<number> {
+  try {
+    const { dispatchSupplierFulfillments } = await import("@/lib/store-cycle/supplier-fulfillment");
+    const created = await dispatchSupplierFulfillments(orderId);
+    if (created.length > 0) {
+      const { ringSuppliersForFulfillments } = await import("@/lib/store-cycle/supplier-ring");
+      void ringSuppliersForFulfillments(created).catch(() => null);
+    }
+    return created.length;
+  } catch (error) {
+    console.error("[ENSURE_SHOP_PARTS]", error instanceof Error ? error.message : "unknown");
+    return 0;
+  }
+}
+
 /** Expire old offers and offer every waiting order to the nearest available courier. Never throws. */
 export async function sweepDispatch(): Promise<void> {
   if (sweeping) return sweeping;
@@ -123,13 +145,22 @@ export async function sweepDispatch(): Promise<void> {
         take: 20,
         select: {
           id: true, total: true, paymentMethod: true,
-          items: { select: { product: { select: { supplierId: true } } } },
-          supplierFulfillments: { select: { mode: true, status: true, supplierId: true, supplier: { select: { pickupLat: true, pickupLng: true } } } },
+          items: { select: { id: true, product: { select: { supplierId: true } } } },
+          supplierFulfillments: { select: { mode: true, status: true, supplierId: true, lines: { select: { orderItemId: true } }, supplier: { select: { pickupLat: true, pickupLng: true } } } },
           courierOffers: { select: { courierId: true, status: true, offeredAt: true, expiresAt: true } },
         },
       });
+      // The shops' part must exist before a courier is called (it is created right after confirmation,
+      // in the background): if it's missing, create it now and leave the order for the next round.
+      const justSentToShops = new Set<string>();
+      for (const o of orders) {
+        const shops = new Set(o.items.map((i) => i.product.supplierId).filter((v): v is string => Boolean(v)));
+        for (const f of o.supplierFulfillments) shops.delete(f.supplierId);
+        if (shops.size === 0) continue;
+        if ((await ensureShopParts(o.id)) > 0) justSentToShops.add(o.id);
+      }
       // A shop that hasn't confirmed (or refused) holds the order back: no courier trip for nothing.
-      const waiting = orders.filter((o) => !dispatchBlocker(o) && !o.courierOffers.some((x) => x.status === "offered" && x.expiresAt > now));
+      const waiting = orders.filter((o) => !justSentToShops.has(o.id) && !dispatchBlocker(o) && !o.courierOffers.some((x) => x.status === "offered" && x.expiresAt > now));
       if (waiting.length === 0) return;
 
       const couriers = await db.courier.findMany({
@@ -201,8 +232,8 @@ export async function acceptOffer(offerId: string, courier: CourierRef) {
       order: {
         select: {
           id: true, status: true, total: true, paymentMethod: true, deliveryCompanyId: true,
-          items: { select: { product: { select: { supplierId: true } } } },
-          supplierFulfillments: { select: { mode: true, status: true, supplierId: true } },
+          items: { select: { id: true, product: { select: { supplierId: true } } } },
+          supplierFulfillments: { select: { mode: true, status: true, supplierId: true, lines: { select: { orderItemId: true } } } },
         },
       },
     },
@@ -211,6 +242,10 @@ export async function acceptOffer(offerId: string, courier: CourierRef) {
   if (offer.status !== "offered" || offer.expiresAt < now) throw new CourierActionError("وقت الطلب ده خلص.");
   if (offer.order.status === "cancelled") throw new CourierActionError("الطلب ده اتلغى من الإدارة.");
   if (offer.order.deliveryCompanyId || !DISPATCHABLE.includes(offer.order.status)) throw new CourierActionError("الطلب ده اتاخد خلاص.");
+  if ((await ensureShopParts(offer.order.id)) > 0) {
+    await db.courierOffer.updateMany({ where: { id: offer.id, status: "offered" }, data: { status: "cancelled" } });
+    throw new CourierActionError("الطلب اتوقف: مستني المحل يأكد إن المنتج موجود.");
+  }
   const blocked = dispatchBlocker(offer.order);
   if (blocked) {
     await db.courierOffer.updateMany({ where: { id: offer.id, status: "offered" }, data: { status: "cancelled" } });

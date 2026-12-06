@@ -23,6 +23,13 @@ function key(productId: string, variantId: string | null) {
  * into the gym). The shop confirms each order from its portal, so the gym's count never limits it;
  * the shop marks it out of stock there (supplierAvailable = false) when it runs out.
  */
+/**
+ * Consignment lots of a shop that works from its own portal are records of goods that stay at the shop
+ * (older setup), not stock in the gym: the shop's portal is the only stock for those products, and the
+ * shop is paid through its order statement — never also through the consignment ledger.
+ */
+export const LOTS_AT_GYM_ONLY = { NOT: { supplier: { portalEnabled: true, isActive: true, deletedAt: null } } } as const;
+
 export function isShopHeld(product: { supplierId?: string | null; supplierAvailable?: boolean | null }) {
   return Boolean(product.supplierId) && product.supplierAvailable !== false;
 }
@@ -61,6 +68,7 @@ export async function getSaleableStockByProductIds(
       where: {
         productId: { in: ids },
         status: "open",
+        ...LOTS_AT_GYM_ONLY,
       },
       select: {
         productId: true,
@@ -144,6 +152,7 @@ export async function getCatalogStockByProductIds(
       where: {
         productId: { in: ids },
         status: "open",
+        ...LOTS_AT_GYM_ONLY,
       },
       select: {
         productId: true,
@@ -233,6 +242,7 @@ export async function getCatalogStockForItems(
       where: {
         productId: { in: productIds },
         status: "open",
+        ...LOTS_AT_GYM_ONLY,
       },
       select: {
         productId: true,
@@ -337,6 +347,7 @@ export async function getSaleableStockForItems(
       where: {
         productId: { in: productIds },
         status: "open",
+        ...LOTS_AT_GYM_ONLY,
       },
       select: {
         productId: true,

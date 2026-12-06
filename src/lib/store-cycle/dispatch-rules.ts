@@ -3,8 +3,8 @@
  * Pure functions so the rules are tested on their own.
  */
 
-export type RuleFulfillment = { status: string; mode: string; supplierId?: string | null };
-export type RuleItem = { product: { supplierId: string | null } };
+export type RuleFulfillment = { status: string; mode: string; supplierId?: string | null; lines?: Array<{ orderItemId: string }> };
+export type RuleItem = { id?: string; product: { supplierId: string | null } };
 
 /**
  * Why the order can't go to a courier yet, or null when it can.
@@ -22,9 +22,15 @@ export function dispatchBlocker(order: { items?: RuleItem[]; supplierFulfillment
   if (live.some((f) => f.mode === "courier_pickup" && f.status === "new")) return "مستني المحل يأكد إن المنتج موجود";
   if (live.some((f) => f.mode === "via_club" && ["new", "accepted", "ready"].includes(f.status))) return "مستني المحل يوصّل البضاعة للجيم";
   if (order.items && order.items.length > 0 && live.length > 0) {
-    const direct = new Set(live.filter((f) => f.mode === "ship_direct").map((f) => f.supplierId).filter(Boolean));
-    if (direct.size > 0 && order.items.every((i) => i.product.supplierId && direct.has(i.product.supplierId))) {
-      return "المحل بيشحن الطلب بنفسه";
+    const directShops = live.filter((f) => f.mode === "ship_direct");
+    if (directShops.length > 0) {
+      const byLines = order.items.every((i) => i.id) && directShops.every((f) => Array.isArray(f.lines));
+      const directLines = new Set(directShops.flatMap((f) => f.lines?.map((l) => l.orderItemId) ?? []));
+      const direct = new Set(directShops.map((f) => f.supplierId).filter(Boolean));
+      const allDirect = byLines
+        ? order.items.every((i) => directLines.has(i.id!))
+        : order.items.every((i) => i.product.supplierId && direct.has(i.product.supplierId));
+      if (allDirect) return "المحل بيشحن الطلب بنفسه";
     }
   }
   return null;
