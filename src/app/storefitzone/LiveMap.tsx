@@ -135,7 +135,11 @@ const ago = (iso: string | null) => {
   return h < 24 ? `من ${h} س` : `من ${Math.round(h / 24)} يوم`;
 };
 
-export default function LiveMap({ data, showCards, fitKey, onSelect }: { data: Overview | null; showCards: boolean; fitKey: number; onSelect?: (courierId: string) => void }) {
+export default function LiveMap({ data, showCards, fitKey, onSelect, light }: { data: Overview | null; showCards: boolean; fitKey: number; onSelect?: (courierId: string) => void; light?: boolean }) {
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
   const selectRef = useRef(onSelect);
   useEffect(() => {
     selectRef.current = onSelect;
@@ -265,9 +269,10 @@ export default function LiveMap({ data, showCards, fitKey, onSelect }: { data: O
   }, [data, showCards]);
 
   // "show everything" button
+  // Only when the button is pressed: the 10-second refresh must never move the map the person zoomed into.
   useEffect(() => {
     if (!fitKey) return;
-    fitted.current = false;
+    const data = dataRef.current;
     const L = typeof window !== "undefined" ? window.L : undefined;
     if (!L || !map.current || !data) return;
     const pts: [number, number][] = [[data.gym.lat, data.gym.lng]];
@@ -276,10 +281,10 @@ export default function LiveMap({ data, showCards, fitKey, onSelect }: { data: O
     const b = L.latLngBounds(pts);
     if (b.isValid()) map.current.fitBounds(b.pad(0.2), { maxZoom: 15 });
     fitted.current = true;
-  }, [fitKey, data]);
+  }, [fitKey]);
 
   return (
-    <div className="sfz-map relative h-full w-full overflow-hidden rounded-[22px]">
+    <div className={`sfz-map relative h-full w-full overflow-hidden rounded-[22px]${light ? " sfz-map-light" : ""}`}>
       <div ref={box} className="absolute inset-0" />
       {failed ? (
         <div className="absolute inset-0 grid place-items-center text-sm text-[var(--sfz-muted)]">الخريطة ماحمّلتش. اعمل تحديث للصفحة.</div>

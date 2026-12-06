@@ -28,6 +28,8 @@ import {
   Wallet,
   AlertCircle,
   Layers,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { normalizeAdminPermissions } from "@/lib/admin-permissions";
 import { STORE_FEATURES } from "@/lib/storefitzone/features";
@@ -389,6 +391,23 @@ function HomeView({
   canCall: boolean;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  // Light map (original colors) or night map; remembered on this device.
+  const [light, setLight] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        setLight(localStorage.getItem("sfz-map-light") === "1");
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const toggleLight = () => {
+    const next = !light;
+    setLight(next);
+    try {
+      localStorage.setItem("sfz-map-light", next ? "1" : "0");
+    } catch {}
+  };
   const courier = picked ? data?.couriers.find((c) => c.id === picked) ?? null : null;
   const s = data?.summary;
   const pct = (n: number) => (s && s.couriers ? `${Math.round((n / s.couriers) * 100)}% من الإجمالي` : "");
@@ -431,11 +450,12 @@ function HomeView({
 
         {/* Live map */}
         <div className="sfz-glass relative min-h-[560px] p-1.5">
-          <LiveMap data={data} showCards={cards} fitKey={fitKey} onSelect={setPicked} />
+          <LiveMap data={data} showCards={cards} fitKey={fitKey} onSelect={setPicked} light={light} />
           {courier && <CourierPanel c={courier} canCall={canCall} onClose={() => setPicked(null)} openDispatch={() => open("couriers", "dispatch")} />}
           <div className="pointer-events-none absolute inset-x-4 top-4 z-[500] flex justify-start gap-2">
             <button type="button" onClick={() => setFitKey(fitKey + 1)} className="sfz-chip pointer-events-auto"><Expand size={16} /> كل المناديب</button>
             <button type="button" onClick={() => setCards(!cards)} className="sfz-chip pointer-events-auto"><Layers size={16} /> {cards ? "إخفاء البطاقات" : "إظهار البطاقات"}</button>
+            <button type="button" onClick={toggleLight} className="sfz-chip pointer-events-auto">{light ? <Moon size={16} /> : <Sun size={16} />} {light ? "خريطة ليلية" : "خريطة فاتحة"}</button>
           </div>
           {/* Legend */}
           <div className="absolute bottom-4 left-4 z-[500] w-[280px] rounded-2xl border border-[var(--sfz-line)] bg-[rgba(13,4,18,0.85)] p-3 backdrop-blur-xl">
