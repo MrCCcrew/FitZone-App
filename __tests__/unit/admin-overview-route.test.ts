@@ -45,6 +45,14 @@ const {
   offerJournalEntryFindMany: vi.fn(),
 }));
 
+// Store money comes from the collection-basis store P&L (tested on its own); here it is a fixed 1000 a period:
+// 600 paid online + 400 cash on delivery collected, no cancellations/returns.
+const storeNetSalesForPeriod = vi.fn(async (_period: { from: Date; to: Date }) => 1000);
+vi.mock("@/lib/accounting/store-collections", () => ({
+  storeNetSalesForPeriod: (period: { from: Date; to: Date }) => storeNetSalesForPeriod(period),
+  storeCollectionsForPeriod: async () => ({ cash: 400, online: 600, total: 1000, uncollectedCash: 300, uncollectedOrders: 1, orders: 2 }),
+}));
+
 vi.mock("@/lib/admin-guard", () => ({
   requireAdminFeature,
 }));
@@ -120,25 +128,7 @@ describe("admin overview route", () => {
     productCount.mockResolvedValue(7);
     complaintCount.mockResolvedValue(2);
 
-    /*
-     * Store revenue is cash basis (storeCollectionsForPeriod), the same in every period here:
-     *  - confirmed sales of the period: 600 paid online + 300 cash on delivery not collected yet
-     *  - cash on delivery collected in the period: 400
-     * Revenue = 600 + 400 = 1000; the 300 uncollected is shown apart and never counted.
-     */
-    orderFindMany.mockImplementation(async (args: any) => {
-      const where = args?.where ?? {};
-      if (where.businessUnit === "store" && where.codStatus?.in) {
-        return [{ id: "cod-collected", codCollectedAmount: 400, total: 400 }];
-      }
-      if (where.businessUnit === "store" && where.inventoryDeducted === true && where.confirmedAt) {
-        return [
-          { id: "online-1", total: 600, paymentMethod: "paymob", codStatus: null, paymentTransactions: [{ provider: "paymob" }] },
-          { id: "cod-open", total: 300, paymentMethod: "cod", codStatus: "pending", paymentTransactions: [] },
-        ];
-      }
-      return [];
-    });
+    orderFindMany.mockResolvedValue([]);
     userFindMany.mockResolvedValue([]);
     complaintFindMany.mockResolvedValue([]);
 
@@ -218,9 +208,8 @@ describe("admin overview route", () => {
     const payload = await response.json();
 
     /*
-     * Store = 1000: online 600 + cash on delivery collected 400 (cash basis);
-     * the 300 cash-on-delivery sale not collected yet is not revenue, and the
-     * cancelled/returned aggregate (100) is shown for information only.
+     * Store = 1000: net sales on a collection basis (online 600 + cash on delivery
+     * collected 400); the cancelled/returned aggregate (100) is shown for information only.
      * Club = 200 (membership without matching payment is not revenue)
      * Total = 1200
      */
@@ -284,36 +273,12 @@ describe("admin overview route", () => {
   it("uses exclusive month boundaries for all operational revenue queries", async () => {
     await GET();
 
-    const storeRevenueCalls = orderFindMany.mock.calls.filter(
-      ([args]) =>
-        args?.where?.businessUnit === "store" &&
-        args?.where?.inventoryDeducted === true &&
-        args?.where?.confirmedAt,
-    );
-
-    // current month + six chart months (+ the collections card when its other queries are mocked)
-    expect(storeRevenueCalls.length).toBeGreaterThanOrEqual(7);
-
-    const codCollectedCalls = orderFindMany.mock.calls.filter(
-      ([args]) => args?.where?.businessUnit === "store" && args?.where?.codStatus?.in,
-    );
-    expect(codCollectedCalls.length).toBeGreaterThanOrEqual(7);
-    for (const [args] of codCollectedCalls) {
-      const range = args.where.OR[0].codCollectedAt;
-      expect(range.lt.getTime()).toBeGreaterThan(range.gte.getTime());
-      expect(range.lte).toBeUndefined();
-    }
-
-    for (const [args] of storeRevenueCalls) {
-      expect(args.where.confirmedAt.gte).toBeInstanceOf(Date);
-      expect(args.where.confirmedAt.lt).toBeInstanceOf(Date);
-      expect(args.where.confirmedAt.lte).toBeUndefined();
-
-      expect(
-        args.where.confirmedAt.lt.getTime(),
-      ).toBeGreaterThan(
-        args.where.confirmedAt.gte.getTime(),
-      );
+    // current month + six chart months, each a half-open [from, to) month
+    expect(storeNetSalesForPeriod).toHaveBeenCalledTimes(7);
+    for (const [period] of storeNetSalesForPeriod.mock.calls) {
+      expect(period.from).toBeInstanceOf(Date);
+      expect(period.to).toBeInstanceOf(Date);
+      expect(period.to.getTime()).toBeGreaterThan(period.from.getTime());
     }
   });
 

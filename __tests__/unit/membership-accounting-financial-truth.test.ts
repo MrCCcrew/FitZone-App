@@ -34,6 +34,15 @@ vi.mock("@/lib/accounting-report-service", () => ({
   })),
 }));
 
+// The store side has its own P&L module (collection basis); this test is about memberships only.
+vi.mock("@/lib/accounting/store-pnl", () => ({
+  storePnlForPeriod: vi.fn(async () => ({
+    sales: [], reversals: [], saleOrders: [], grossSales: 0, returnsTotal: 0, netSales: 0, cogs: 0, shopDue: 0, deliveryCost: 0,
+    vatCollected: 0, shippingRevenue: 0, discounts: 0, collectedCash: 0, collectedOnline: 0, uncollectedCash: 0, uncollectedOrders: 0,
+  })),
+  paymobCheckForPeriod: vi.fn(async () => ({ paidCount: 0, paidTotal: 0, store: 0, gym: 0, walletTopups: 0, refunds: 0, refundsCount: 0, net: 0 })),
+}));
+
 vi.mock("@/lib/db", () => {
   const emptyModel = new Proxy(
     {},

@@ -177,7 +177,7 @@ export default function Overview() {
         <div className="grid gap-4 sm:grid-cols-2">
           {([
             { key: "gym", title: "الإيراد التشغيلي للجيم هذا الشهر", note: "الأونلاين = كل عمليات Paymob الناجحة للجيم", v: data.collections.gym },
-            { key: "store", title: "الإيراد التشغيلي للمتجر هذا الشهر", note: "الإيراد = الفلوس اللي اتحصّلت فعلاً: الدفع عند الاستلام بيتحسب يوم ما المندوب يحصّله", v: data.collections.store },
+            { key: "store", title: "مبيعات المتجر المحصّلة هذا الشهر", note: "بتتحسب يوم ما الفلوس تدخل: الأونلاين يوم الدفع، والدفع عند الاستلام يوم ما المندوب يحصّله", v: data.collections.store },
           ] as const).map((block) => (
             <AdminCard key={block.key}>
               <div className="text-sm font-bold text-[#fff4f8]">{block.title}</div>
@@ -199,6 +199,12 @@ export default function Overview() {
                     <div className="text-[11px] text-[#d7aabd]/80">{(data.collections.store.uncollectedOrders ?? 0).toLocaleString("ar-EG")} طلب اتأكد الشهر ده ولسه في الطريق — مش داخلة في الإيراد</div>
                   </div>
                   <div className="text-lg font-black text-[#fff4f8]">{data.collections.store.uncollectedCash.toLocaleString("ar-EG")} ج.م</div>
+                </div>
+              ) : null}
+              {block.key === "store" ? (
+                <div className="mt-2 flex items-center justify-between text-sm">
+                  <span className="text-[#d7aabd]">صافي إيراد المتجر بعد الإلغاءات والمرتجعات</span>
+                  <b className="text-[#4ade80]">{data.revenueBreakdown.storeRevenue.toLocaleString("ar-EG")} ج.م</b>
                 </div>
               ) : null}
               <div className="mt-2 text-xs text-[#d7aabd]">{block.note}</div>

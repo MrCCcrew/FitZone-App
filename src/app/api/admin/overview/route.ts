@@ -5,7 +5,7 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { localMonthUtcRange } from "@/lib/analytics/admin-filters";
 import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
-import { storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
+import { storeCollectionsForPeriod, storeNetSalesForPeriod } from "@/lib/accounting/store-collections";
 
 async function checkAdmin() {
   const guard = await requireAdminFeature("overview");
@@ -288,9 +288,9 @@ async function getOperationalRevenue(period: RevenuePeriod) {
   ]);
 
   const storeReturnsTotal = storeReturns._sum.total ?? 0;
-  // Cash basis: only money actually collected (online paid + cash on delivery collected) is store revenue.
-  // Confirmed cash-on-delivery sales still on their way are shown apart, not counted.
-  const storeRevenue = (await storeCollectionsForPeriod(period)).total;
+  // Collection basis (store-pnl.ts): a sale counts when its money came in, less cancellations/returns of counted
+  // sales — the same "net sales" as the accounting report. Uncollected cash-on-delivery sales are shown apart.
+  const storeRevenue = await storeNetSalesForPeriod(period);
 
   const bookingRevenue =
     bookings._sum.paidAmount ?? 0;

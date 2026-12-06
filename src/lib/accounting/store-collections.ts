@@ -1,79 +1,46 @@
 import { db } from "@/lib/db";
-import { collectionChannel } from "@/lib/accounting/collection-channel";
+import { storeReversalsInPeriod, storeSalesInPeriod } from "@/lib/accounting/store-pnl";
 
 /**
- * Store revenue of a period — cash basis, one function for the admin dashboard (cards + 6-month chart),
- * the accounting report's collection cards and the store dashboard, so all show the same figure.
- *
- * Counted as revenue (what was really collected in the period):
- *  - online: standing store orders confirmed in the period and paid through Paymob.
- *  - cash:   cash on delivery the courier/shipping company/club actually collected in the period
- *            (codCollectedAt in the period, the amount really collected), plus orders paid by hand
- *            (cash, InstaPay, transfer) confirmed in the period.
- * Shown apart, NOT revenue:
- *  - uncollectedCash: cash-on-delivery orders confirmed in the period whose money wasn't collected yet.
- * Cancelled and returned orders are never counted.
+ * Store money of a period — collection basis, the same rule as the store P&L (see store-pnl.ts), used by the
+ * admin dashboard cards, the accounting report and the store dashboard so all show the same figure:
+ *  - cash:   cash on delivery collected in the period (amount really collected) + sales paid by hand.
+ *  - online: Paymob amounts of store sales whose payment succeeded in the period.
+ *  - uncollectedCash: cash-on-delivery sales confirmed in the period, money not collected yet — not revenue.
  */
 export async function storeCollectionsForPeriod(period: { from: Date; to: Date }) {
   const r = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-  const [confirmed, codCollected] = await Promise.all([
-    db.order.findMany({
-      where: {
-        businessUnit: "store",
-        confirmedAt: { not: null, gte: period.from, lt: period.to },
-        inventoryDeducted: true,
-        status: { notIn: ["pending", "cancelled", "returned"] },
-      },
-      select: { id: true, total: true, paymentMethod: true, codStatus: true, paymentTransactions: { where: { status: "paid" }, take: 1, select: { provider: true } } },
-    }),
-    db.order.findMany({
+  const [sales, uncollected] = await Promise.all([
+    storeSalesInPeriod(period),
+    db.order.aggregate({
       where: {
         businessUnit: "store",
         paymentMethod: "cod",
-        codStatus: { in: ["collected", "remitted", "short"] },
-        // older rows may lack the collection time: the delivery time stands in for it
-        OR: [{ codCollectedAt: { gte: period.from, lt: period.to } }, { codCollectedAt: null, deliveredAt: { gte: period.from, lt: period.to } }],
-        status: { notIn: ["cancelled", "returned"] },
+        confirmedAt: { not: null, gte: period.from, lt: period.to },
+        status: { notIn: ["pending", "cancelled", "returned"] },
+        OR: [{ codStatus: null }, { codStatus: "pending" }],
       },
-      select: { id: true, codCollectedAmount: true, total: true },
+      _sum: { total: true },
+      _count: { _all: true },
     }),
   ]);
-
-  let online = 0;
-  let cash = 0;
-  let uncollectedCash = 0;
-  let uncollectedOrders = 0;
-  const collectedIds = new Set<string>();
-  for (const o of confirmed) {
-    const channel = collectionChannel(o.paymentMethod, o.paymentTransactions[0]?.provider);
-    const amount = Number(o.total ?? 0);
-    if (channel === "online") {
-      online += amount;
-      collectedIds.add(o.id);
-    } else if (channel === "cash" && o.paymentMethod !== "cod") {
-      cash += amount;
-      collectedIds.add(o.id);
-    } else if (o.paymentMethod === "cod" && (!o.codStatus || o.codStatus === "pending")) {
-      uncollectedCash += amount;
-      uncollectedOrders += 1;
-    }
-  }
-  for (const o of codCollected) {
-    cash += Number(o.codCollectedAmount ?? o.total ?? 0);
-    collectedIds.add(o.id);
-  }
+  const cash = r(sales.reduce((s, x) => s + x.collectedCash, 0));
+  const online = r(sales.reduce((s, x) => s + x.collectedOnline, 0));
   return {
-    cash: r(cash),
-    online: r(online),
+    cash,
+    online,
     total: r(cash + online),
-    /** cash-on-delivery sales of the period not collected yet — shown, not revenue */
-    uncollectedCash: r(uncollectedCash),
-    uncollectedOrders,
-    /** orders whose money counts in this period */
-    orders: collectedIds.size,
-    /** store sales confirmed in the period (collected or not) */
-    salesOrders: confirmed.length,
+    uncollectedCash: r(Number(uncollected._sum.total ?? 0)),
+    uncollectedOrders: uncollected._count._all,
+    orders: sales.length,
   };
+}
+
+/** Store net sales of a period (sales counted − reversals), as in the store P&L. */
+export async function storeNetSalesForPeriod(period: { from: Date; to: Date }) {
+  const [sales, reversals] = await Promise.all([storeSalesInPeriod(period), storeReversalsInPeriod(period)]);
+  const sum = (rows: Array<{ amount: number }>) => rows.reduce((s, x) => s + x.amount, 0);
+  return Math.round((sum(sales) - sum(reversals) + Number.EPSILON) * 100) / 100;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { calculateClubSalesAndOfferCollections } from "@/lib/accounting/club-sales-collection-summary";
-import { storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
+import { paymobCheckForPeriod, storePnlForPeriod } from "@/lib/accounting/store-pnl";
 import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
 import { readOfferBoxCollection } from "@/lib/offer-box/collection-read-model";
 import { NextResponse } from "next/server";
@@ -9,7 +9,6 @@ import {
   parseDateStart,
   parseDateEnd,
   createDateRangeFilter,
-  calculateStoreAccounting,
 } from "@/lib/accounting-report-service";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -144,6 +143,10 @@ export async function GET(request: Request) {
   const from = parseDateStart(searchParams.get("from"));
   const to = parseDateEnd(searchParams.get("to"));
 
+  // Store P&L on a collection basis (src/lib/accounting/store-pnl.ts): which sales and reversals count in this period.
+  const [storePnl, paymobCheck] = await Promise.all([storePnlForPeriod({ from, to }), paymobCheckForPeriod({ from, to })]);
+  const storeSaleById = new Map(storePnl.sales.map((sale) => [sale.orderId, sale]));
+
   const [
     feeRules,
     expenses,
@@ -172,27 +175,9 @@ export async function GET(request: Request) {
       where: createDateRangeFilter("expenseDate", from, to),
       orderBy: { expenseDate: "desc" },
     }),
-    // ═══════════════════════════════════════════════════════════════════════
-    // SALE ORDERS: Recognize revenue on Order.confirmedAt (completion event)
-    // ═══════════════════════════════════════════════════════════════════════
-    // Eligible sales must have:
-    // - businessUnit = "store"
-    // - confirmedAt NOT NULL (atomic sale completion timestamp)
-    // - inventoryDeducted = true (physical stock converted)
-    // - status in valid completed-sale states
-    //
-    // Recognition period: Order.confirmedAt in [from, to)
-    // ═══════════════════════════════════════════════════════════════════════
+    // SALE ORDERS: the store sales whose money came in during the period (collection basis, see store-pnl.ts).
     db.order.findMany({
-      where: {
-        businessUnit: "store",
-        confirmedAt: { not: null }, // Must have completion event timestamp
-        inventoryDeducted: true, // Must have converted stock
-        // A sale later cancelled stays a sale on its own day; the cancellation is counted as a return on its day
-        // (same rule as calculateStoreAccounting), so cancelled orders are not left out here.
-        status: { notIn: ["pending", "returned"] },
-        ...createDateRangeFilter("confirmedAt", from, to), // EVENT-BASED recognition
-      },
+      where: { id: { in: storePnl.sales.map((sale) => sale.orderId) } },
       include: {
         user: { select: { name: true } },
         items: { include: { product: { select: { name: true } } } },
@@ -203,34 +188,14 @@ export async function GET(request: Request) {
           select: { provider: true, paymentMethod: true, amount: true },
         },
       },
-      orderBy: { confirmedAt: "desc" },
     }),
-    // ═══════════════════════════════════════════════════════════════════════
-    // RETURN ORDERS: Recognize returns on Order.cancelledAt (cancellation event)
-    // ═══════════════════════════════════════════════════════════════════════
-    // Valid returns must have:
-    // - businessUnit = "store"
-    // - status = "cancelled"
-    // - cancelledAt NOT NULL (cancellation event timestamp)
-    // - inventoryDeducted = true (was previously a completed sale)
-    //
-    // Recognition period: Order.cancelledAt in [from, to)
-    //
-    // Pre-payment cancellations excluded by inventoryDeducted check
-    // ═══════════════════════════════════════════════════════════════════════
+    // REVERSALS: cancellations / returns of counted sales during the period (see store-pnl.ts).
     db.order.findMany({
-      where: {
-        businessUnit: "store",
-        status: "cancelled",
-        cancelledAt: { not: null }, // Must have cancellation event timestamp
-        inventoryDeducted: true, // Must have been a completed sale (excludes pre-payment cancellations)
-        ...createDateRangeFilter("cancelledAt", from, to), // EVENT-BASED recognition
-      },
+      where: { id: { in: [...new Set(storePnl.reversals.map((reversal) => reversal.orderId))] } },
       include: {
         user: { select: { name: true } },
         items: { include: { product: { select: { name: true } } } },
       },
-      orderBy: { cancelledAt: "desc" },
     }),
     db.purchaseInvoice.findMany({
       where: {
@@ -476,31 +441,24 @@ export async function GET(request: Request) {
     );
     return {
       id: order.id,
-      date: order.confirmedAt!.toISOString(), // Sale event timestamp (confirmed! because query filters confirmedAt NOT NULL)
+      date: (storeSaleById.get(order.id)?.at ?? order.confirmedAt!).toISOString(), // when its money came in
       customerName: order.user?.name ?? order.recipientName ?? "ضيف المتجر",
       items: order.items.map((item) => item.product.name).join("، "),
       paymentMethod: order.paymentMethod,
       provider: payment?.provider ?? null,
       subtotal: order.subtotal,
       shippingFee: order.shippingFee,
-      total: order.total,
+      // cash on delivery: the amount really collected
+      total: storeSaleById.get(order.id)?.amount ?? order.total,
       vatTotal,
       status: order.status,
     };
-  });
+  }).sort((a, b) => (a.date < b.date ? 1 : -1));
 
-  const storeGrossSales = round2(
-    storeOrderRows.reduce((sum, order) => sum + order.total, 0),
-  );
-  const storeVatCollected = round2(
-    storeOrderRows.reduce((sum, order) => sum + order.vatTotal, 0),
-  );
-  const storeShippingRevenue = round2(
-    storeOrderRows.reduce((sum, order) => sum + order.shippingFee, 0),
-  );
-  const storeDiscounts = round2(
-    orders.reduce((sum, order) => sum + order.discountTotal, 0),
-  );
+  const storeGrossSales = storePnl.grossSales;
+  const storeVatCollected = storePnl.vatCollected;
+  const storeShippingRevenue = storePnl.shippingRevenue;
+  const storeDiscounts = storePnl.discounts;
   const storePurchaseInvoicesTotal = round2(
     purchaseInvoices.reduce(
       (sum, invoice) => sum + Number(invoice.totalAmount),
@@ -511,30 +469,35 @@ export async function GET(request: Request) {
     storeExpenses.reduce((sum, expense) => sum + expense.amount, 0),
   );
 
-  // Returns: cancelled orders that were previously completed sales
-  const storeReturnRows = cancelledOrders.map((order) => ({
-    id: order.id,
-    date: order.cancelledAt!.toISOString(), // Return event timestamp (confirmed! because query filters cancelledAt NOT NULL)
-    customerName: order.user?.name ?? order.recipientName ?? "ضيف المتجر",
-    items: order.items.map((item) => item.product.name).join("، "),
-    paymentMethod: order.paymentMethod,
-    total: order.total,
-  }));
-  const storeReturnsTotal = round2(
-    storeReturnRows.reduce((sum, r) => sum + r.total, 0),
-  );
+  // Reversals of counted sales: cancelled after the money came in, customer returns refunded.
+  const reversalOrderById = new Map(cancelledOrders.map((order) => [order.id, order]));
+  const REVERSAL_LABEL = { cancelled: "إلغاء بعد التحصيل", return: "مرتجع اترد فلوسه", returned: "طلب مرتجع" } as const;
+  const storeReturnRows = storePnl.reversals
+    .map((reversal) => {
+      const order = reversalOrderById.get(reversal.orderId);
+      return {
+        id: reversal.key,
+        orderId: reversal.orderId,
+        date: reversal.at.toISOString(),
+        customerName: order?.user?.name ?? order?.recipientName ?? "ضيف المتجر",
+        items: order?.items.map((item) => item.product.name).join("، ") ?? "",
+        paymentMethod: order?.paymentMethod ?? "",
+        kind: REVERSAL_LABEL[reversal.kind],
+        total: reversal.amount,
+      };
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  const storeReturnsTotal = storePnl.returnsTotal;
 
   // Net sales = gross sales - returns
   const storeSalesRevenue = round2(storeGrossSales - storeReturnsTotal);
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // COGS CALCULATION — USES SHARED ACCOUNTING SERVICE
-  // ═════════════════════════════════════════════════════════════════════════════
-  // Call shared calculateStoreAccounting for COGS (production logic shared with tests)
-  // This correctly splits sale and return movements to prevent period mixing
-  // ═════════════════════════════════════════════════════════════════════════════
-  const accountingMetrics = await calculateStoreAccounting(from, to, db);
-  const storeCOGS = accountingMetrics.cogs;
+  // Cost of what was sold, on the same day as its sale (moves with the collection) — owned stock and consignment
+  // at their sold cost, less pieces back from cancellations / returns of counted sales.
+  const storeCOGS = storePnl.cogs;
+  const historicalNullConfirmedAtCount = await db.order.count({
+    where: { businessUnit: "store", confirmedAt: null, status: { in: ["confirmed", "preparing", "delivered"] } },
+  });
 
   const storeFeeEntries = storeOrderRows.flatMap((order) =>
     activeFeeRules
@@ -556,38 +519,10 @@ export async function GET(request: Request) {
   const storeFeeTotal = round2(
     storeFeeEntries.reduce((sum, item) => sum + item.amount, 0),
   );
-  // ── What we owe the shops (marketplace products) ─────────────────────────
-  // A shop's share is a cost of the sale, counted on the sale day like stock cost (paying the shop later in a
-  // settlement only clears that debt, so it is not counted again). A cancelled order gives it back on its return day.
-  // A shop that turned an order down ("rejected") is not owed anything for it.
-  const sumShopDue = async (orderIds: string[]) => {
-    if (orderIds.length === 0) return 0;
-    const agg = await db.supplierFulfillment.aggregate({
-      // ...nor a part cancelled on its own while the order went on (that shop got nothing to sell).
-      where: {
-        orderId: { in: orderIds },
-        status: { not: "rejected" },
-        NOT: { status: "cancelled", order: { status: { notIn: ["cancelled", "returned"] } } },
-      },
-      _sum: { supplierTotal: true },
-    });
-    return Number(agg._sum.supplierTotal ?? 0);
-  };
-  const storeShopDue = round2(
-    (await sumShopDue(orders.map((order) => order.id))) -
-      (await sumShopDue(cancelledOrders.map((order) => order.id))),
-  );
-
-  // ── Delivery cost: our couriers' fee / the shipping company's charge per order ──
-  // Counted on the sale day; it stays even if the order is later cancelled (the trip was paid for).
-  // ...plus our couriers' fee for collecting returns from customers (on the day they collected them).
-  const returnPickupFees = await db.returnRequest
-    .aggregate({ where: { pickupFee: { gt: 0 }, pickedFromCustomerAt: { not: null }, ...createDateRangeFilter("pickedFromCustomerAt", from, to) }, _sum: { pickupFee: true } })
-    .then((r) => Number(r._sum.pickupFee ?? 0))
-    .catch(() => 0);
-  const storeDeliveryCost = round2(
-    orders.reduce((sum, order) => sum + Number(order.courierShippingCost ?? 0), 0) + returnPickupFees,
-  );
+  // What we owe portal shops for counted sales (less cancelled/returned ones and shop deductions on returns),
+  // and the delivery cost of counted sales + failed trips + return pickups — all in store-pnl.ts.
+  const storeShopDue = storePnl.shopDue;
+  const storeDeliveryCost = storePnl.deliveryCost;
 
   const storeGrossProfit = round2(storeSalesRevenue - storeCOGS - storeShopDue);
   const storeNetProfit = round2(
@@ -1112,7 +1047,12 @@ export async function GET(request: Request) {
   );
   // Store money collected in the period — the same cash-basis figure as the admin and store dashboards:
   // cash on delivery counts the day it's collected; confirmed COD sales not collected yet are shown apart.
-  const storeCollections = await storeCollectionsForPeriod({ from: from ?? new Date(0), to: to ?? new Date(Date.now() + 86400000) });
+  const storeCollections = {
+    cash: storePnl.collectedCash,
+    online: storePnl.collectedOnline,
+    uncollectedCash: storePnl.uncollectedCash,
+    uncollectedOrders: storePnl.uncollectedOrders,
+  };
 
   const salesByType = (Object.keys(CLUB_SALE_LABEL) as ClubSaleType[])
     .map((type) => {
@@ -1156,7 +1096,7 @@ export async function GET(request: Request) {
     let reason = "";
     if (tx.purpose === "order" || tx.orderId) {
       if (tx.orderId && shownOrderIds.has(tx.orderId)) shownIn = "فواتير المتجر";
-      else reason = `طلب المتجر ${ORDER_STATUS_AR[tx.order?.status ?? ""] ?? `حالته ${tx.order?.status ?? "غير معروفة"}`} — بيتحسب لما يتأكد البيع`;
+      else reason = `طلب المتجر ${ORDER_STATUS_AR[tx.order?.status ?? ""] ?? `حالته ${tx.order?.status ?? "غير معروفة"}`} — بيتحسب لما البيع يتأكد ويتدفع`;
     } else if (tx.purpose === "wallet_topup") {
       shownIn = "شحن المحافظ";
     } else if (tx.independentFriendEntitlement) {
@@ -1507,6 +1447,7 @@ export async function GET(request: Request) {
     })),
     paymentsAudit,
     paymentsAuditSummary,
+    paymobCheck,
     store: {
       summary: {
         grossSales: storeGrossSales,
@@ -1530,8 +1471,7 @@ export async function GET(request: Request) {
         orderCount: storeOrderRows.length,
         returnCount: storeReturnRows.length,
         purchaseInvoiceCount: purchaseInvoices.length,
-        historicalNullConfirmedAtCount:
-          accountingMetrics.historicalNullConfirmedAtCount, // Orders excluded from accounting (missing event timestamp)
+        historicalNullConfirmedAtCount, // Orders excluded from accounting (missing event timestamp)
       },
       sales: storeOrderRows,
       returns: storeReturnRows,

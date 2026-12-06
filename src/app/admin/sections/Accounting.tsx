@@ -213,6 +213,7 @@ interface AccountingData {
   range: { from: string | null; to: string | null };
   paymentsAudit?: PaymentAuditRow[];
   paymentsAuditSummary?: { count: number; total: number; notShownCount: number; notShownTotal: number };
+  paymobCheck?: { paidCount: number; paidTotal: number; store: number; gym: number; walletTopups: number; refunds: number; refundsCount: number; net: number };
   feeRules: FeeRule[];
   expenses: ExpenseRow[];
   store: {
@@ -971,18 +972,19 @@ function StoreTab({
 
   return (
     <div className="space-y-6">
+      <PaymobCheckCard data={data} />
       <PaymentsAuditCard data={data} unit="store" />
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <KpiCard
           label="إجمالي المبيعات (قبل المرتجعات)"
           value={`${fmt(s.grossSales)} ج`}
-          sub={`${s.orderCount} طلب`}
+          sub={`${s.orderCount} طلب اتحصّلت فلوسه في الفترة — الأونلاين يوم الدفع والدفع عند الاستلام يوم التحصيل`}
         />
         <KpiCard
           label="المرتجعات"
           value={`− ${fmt(s.returnsTotal)} ج`}
-          sub={`${s.returnCount} طلب مرتجع`}
+          sub={`${s.returnCount} إلغاء أو مرتجع لطلبات اتحصّلت`}
           color="text-red-400"
         />
         <KpiCard
@@ -1625,6 +1627,33 @@ function WalletTopupsAudit() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Totals to put next to the Paymob dashboard for the same days: they must be equal. */
+function PaymobCheckCard({ data }: { data: AccountingData }) {
+  const p = data.paymobCheck;
+  if (!p) return null;
+  const cell = (label: string, value: string, sub?: string) => (
+    <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+      <div className="text-xs text-[#d7aabd]">{label}</div>
+      <div className="mt-1 text-lg font-black text-[#fff4f8]">{value}</div>
+      {sub ? <div className="text-[11px] text-[#a07080]">{sub}</div> : null}
+    </div>
+  );
+  return (
+    <div className="rounded-2xl border border-sky-500/30 bg-sky-950/10 p-4">
+      <p className="text-sm font-bold text-sky-300">مطابقة Paymob للفترة</p>
+      <p className="mt-1 text-xs text-[#a07080]">افتح لوحة Paymob على نفس الأيام: عدد وإجمالي العمليات الناجحة والمستردات لازم يطابقوا الأرقام دي بالظبط.</p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {cell("عمليات ناجحة", `${fmt(p.paidTotal)} ج`, `${p.paidCount} عملية`)}
+        {cell("منها المتجر", `${fmt(p.store)} ج`)}
+        {cell("منها الجيم", `${fmt(p.gym)} ج`)}
+        {cell("منها شحن محافظ", `${fmt(p.walletTopups)} ج`)}
+        {cell("مستردات على Paymob", `${fmt(p.refunds)} ج`, `${p.refundsCount} عملية`)}
+        {cell("الصافي", `${fmt(p.net)} ج`)}
+      </div>
     </div>
   );
 }

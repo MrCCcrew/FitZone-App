@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { storeViewer } from "@/lib/storefitzone/access";
-import { storeCodPicture, storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
+import { storeCodPicture, storeCollectionsForPeriod, storeNetSalesForPeriod } from "@/lib/accounting/store-collections";
 import { cairoDay, cairoDayStart } from "@/lib/store-cycle/courier-days";
 import { CLUB_SPOT, ONLINE_FRESH_MS } from "@/lib/store-cycle/courier-dispatch";
 import { courierCashPositions } from "@/lib/store-cycle/couriers";
@@ -87,6 +87,7 @@ export async function GET(req: Request) {
   ]);
 
   const cod = me.allowed.includes("store-ops-finance") ? await storeCodPicture() : null;
+  const netSales = cod ? await storeNetSalesForPeriod({ from: monthStart, to: new Date(now.getTime() + 60_000) }) : 0;
 
   // Late orders inside the chosen area only, like the other numbers.
   const lateCount = area && late.length
@@ -188,7 +189,7 @@ export async function GET(req: Request) {
         late: lateCount,
       },
       // Money only for whoever handles the store's money.
-      month: me.allowed.includes("store-ops-finance") && cod ? { cash: month.cash, online: month.online, total: month.total, orders: month.orders, uncollectedCash: month.uncollectedCash, uncollectedOrders: month.uncollectedOrders, cod } : null,
+      month: me.allowed.includes("store-ops-finance") && cod ? { cash: month.cash, online: month.online, total: month.total, orders: month.orders, uncollectedCash: month.uncollectedCash, uncollectedOrders: month.uncollectedOrders, netSales, cod } : null,
       queues: {
         confirm: pendingConfirm,
         shopNew: shopCount("new"),

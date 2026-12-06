@@ -535,9 +535,10 @@ function HomeView({
 
         {canMoney && data?.month ? (
         <div className="sfz-glass p-4">
-          <div className="mb-3 flex items-center gap-2 text-lg font-black"><Wallet size={20} className="text-emerald-300" /> إيراد المتجر الشهر ده</div>
-          <div className="text-xs text-[var(--sfz-muted)]">الفلوس اللي اتحصّلت فعلاً — نفس رقم «الإيراد التشغيلي للمتجر» في لوحة الإدارة.</div>
+          <div className="mb-3 flex items-center gap-2 text-lg font-black"><Wallet size={20} className="text-emerald-300" /> مبيعات المتجر المحصّلة الشهر ده</div>
+          <div className="text-xs text-[var(--sfz-muted)]">الفلوس اللي دخلت فعلاً — نفس أرقام لوحة الإدارة والحسابات.</div>
           <div className="mt-2 text-3xl font-black text-emerald-300">{money(data.month.total)}</div>
+          <div className="mt-1 flex justify-between text-xs"><span className="text-[var(--sfz-muted)]">صافي الإيراد بعد الإلغاءات والمرتجعات</span><b className="text-emerald-300">{money(data.month.netSales)}</b></div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">مبيعات نقدية محصّلة</div><div className="mt-1 text-lg font-black text-amber-300">{money(data.month.cash)}</div></div>
             <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">أونلاين (Paymob)</div><div className="mt-1 text-lg font-black text-sky-300">{money(data.month.online)}</div></div>
