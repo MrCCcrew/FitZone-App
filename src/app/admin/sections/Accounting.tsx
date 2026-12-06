@@ -29,6 +29,8 @@ interface StoreSummary {
   shopDue?: number;
   deliveryCost?: number;
   collectedCash?: number;
+  uncollectedCash?: number;
+  uncollectedOrders?: number;
   collectedOnline?: number;
   expenseTotal: number;
   feeTotal: number;
@@ -1036,10 +1038,15 @@ function StoreTab({
           sub="أجرة المناديب وشركات الشحن"
         />
         <KpiCard
-          label="مبيعات اتحصلت نقدي"
+          label="مبيعات نقدية محصّلة"
           value={`${fmt(s.collectedCash ?? 0)} ج`}
           color="text-emerald-300"
-          sub="دفع عند الاستلام / كاش"
+          sub="الدفع عند الاستلام يوم تحصيله + الكاش"
+        />
+        <KpiCard
+          label="مبيعات نقدية غير محصّلة"
+          value={`${fmt(s.uncollectedCash ?? 0)} ج`}
+          sub={`${s.uncollectedOrders ?? 0} طلب دفع عند الاستلام لسه ماتحصّلش — مش داخلة في التحصيل`}
         />
         <KpiCard
           label="مبيعات اتحصلت أونلاين"

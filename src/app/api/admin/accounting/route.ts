@@ -1,4 +1,5 @@
 import { calculateClubSalesAndOfferCollections } from "@/lib/accounting/club-sales-collection-summary";
+import { storeCollectionsForPeriod } from "@/lib/accounting/store-collections";
 import { collectionChannel, splitByChannel } from "@/lib/accounting/collection-channel";
 import { readOfferBoxCollection } from "@/lib/offer-box/collection-read-model";
 import { NextResponse } from "next/server";
@@ -1109,11 +1110,9 @@ export async function GET(request: Request) {
     (r) => r.amount,
     (r) => collectionChannel(r.paymentMethod),
   );
-  const storeCollections = splitByChannel(
-    storeOrderRows.filter((r) => r.status !== "cancelled" && r.status !== "returned"),
-    (r) => r.total,
-    (r) => collectionChannel(r.paymentMethod, r.provider),
-  );
+  // Store money collected in the period — the same cash-basis figure as the admin and store dashboards:
+  // cash on delivery counts the day it's collected; confirmed COD sales not collected yet are shown apart.
+  const storeCollections = await storeCollectionsForPeriod({ from: from ?? new Date(0), to: to ?? new Date(Date.now() + 86400000) });
 
   const salesByType = (Object.keys(CLUB_SALE_LABEL) as ClubSaleType[])
     .map((type) => {
@@ -1522,6 +1521,8 @@ export async function GET(request: Request) {
         deliveryCost: storeDeliveryCost,
         collectedCash: storeCollections.cash,
         collectedOnline: storeCollections.online,
+        uncollectedCash: storeCollections.uncollectedCash,
+        uncollectedOrders: storeCollections.uncollectedOrders,
         expenseTotal: storeExpensesTotal,
         feeTotal: storeFeeTotal,
         grossProfit: storeGrossProfit,

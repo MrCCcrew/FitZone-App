@@ -188,7 +188,7 @@ export async function GET(req: Request) {
         late: lateCount,
       },
       // Money only for whoever handles the store's money.
-      month: me.allowed.includes("store-ops-finance") && cod ? { cash: month.cash, online: month.online, total: month.total, orders: month.orders, cod } : null,
+      month: me.allowed.includes("store-ops-finance") && cod ? { cash: month.cash, online: month.online, total: month.total, orders: month.orders, uncollectedCash: month.uncollectedCash, uncollectedOrders: month.uncollectedOrders, cod } : null,
       queues: {
         confirm: pendingConfirm,
         shopNew: shopCount("new"),

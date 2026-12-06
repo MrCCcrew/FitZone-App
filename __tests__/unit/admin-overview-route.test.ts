@@ -120,7 +120,25 @@ describe("admin overview route", () => {
     productCount.mockResolvedValue(7);
     complaintCount.mockResolvedValue(2);
 
-    orderFindMany.mockResolvedValue([]);
+    /*
+     * Store revenue is cash basis (storeCollectionsForPeriod), the same in every period here:
+     *  - confirmed sales of the period: 600 paid online + 300 cash on delivery not collected yet
+     *  - cash on delivery collected in the period: 400
+     * Revenue = 600 + 400 = 1000; the 300 uncollected is shown apart and never counted.
+     */
+    orderFindMany.mockImplementation(async (args: any) => {
+      const where = args?.where ?? {};
+      if (where.businessUnit === "store" && where.codStatus?.in) {
+        return [{ id: "cod-collected", codCollectedAmount: 400, total: 400 }];
+      }
+      if (where.businessUnit === "store" && where.inventoryDeducted === true && where.confirmedAt) {
+        return [
+          { id: "online-1", total: 600, paymentMethod: "paymob", codStatus: null, paymentTransactions: [{ provider: "paymob" }] },
+          { id: "cod-open", total: 300, paymentMethod: "cod", codStatus: "pending", paymentTransactions: [] },
+        ];
+      }
+      return [];
+    });
     userFindMany.mockResolvedValue([]);
     complaintFindMany.mockResolvedValue([]);
 
@@ -146,16 +164,14 @@ describe("admin overview route", () => {
 
     /*
      * getOperationalRevenue() calls:
-     * 1) order.aggregate -> gross store sales
-     * 2) order.aggregate -> returns
-     * 3) membership.aggregate
-     * 4) booking.aggregate
+     * 1) order.aggregate -> returns (display only)
+     * 2) membership.aggregate
+     * 3) booking.aggregate
+     * Store revenue comes from storeCollectionsForPeriod (order.findMany, mocked above).
      *
      * It runs once for current month + six chart months.
      */
-    orderAggregate
-      .mockResolvedValueOnce({ _sum: { total: 1000 } })
-      .mockResolvedValueOnce({ _sum: { total: 100 } });
+    orderAggregate.mockResolvedValueOnce({ _sum: { total: 100 } });
 
     membershipAggregate.mockResolvedValueOnce({
       _sum: { paymentAmount: 500 },
@@ -167,13 +183,9 @@ describe("admin overview route", () => {
 
     // Six monthly chart periods.
     for (let i = 0; i < 6; i += 1) {
-      orderAggregate
-        .mockResolvedValueOnce({
-          _sum: { total: 100 + i * 10 },
-        })
-        .mockResolvedValueOnce({
-          _sum: { total: 10 },
-        });
+      orderAggregate.mockResolvedValueOnce({
+        _sum: { total: 10 },
+      });
 
       membershipAggregate.mockResolvedValueOnce({
         _sum: { paymentAmount: 50 },
@@ -206,9 +218,9 @@ describe("admin overview route", () => {
     const payload = await response.json();
 
     /*
-     * Store = 1000: the gross already leaves out cancelled / returned sales
-     * (cancelling clears inventoryDeducted), so the second aggregate (100) is
-     * shown for information only and never subtracted again.
+     * Store = 1000: online 600 + cash on delivery collected 400 (cash basis);
+     * the 300 cash-on-delivery sale not collected yet is not revenue, and the
+     * cancelled/returned aggregate (100) is shown for information only.
      * Club = 200 (membership without matching payment is not revenue)
      * Total = 1200
      */
@@ -272,14 +284,25 @@ describe("admin overview route", () => {
   it("uses exclusive month boundaries for all operational revenue queries", async () => {
     await GET();
 
-    const storeRevenueCalls = orderAggregate.mock.calls.filter(
+    const storeRevenueCalls = orderFindMany.mock.calls.filter(
       ([args]) =>
         args?.where?.businessUnit === "store" &&
         args?.where?.inventoryDeducted === true &&
         args?.where?.confirmedAt,
     );
 
-    expect(storeRevenueCalls).toHaveLength(7);
+    // current month + six chart months (+ the collections card when its other queries are mocked)
+    expect(storeRevenueCalls.length).toBeGreaterThanOrEqual(7);
+
+    const codCollectedCalls = orderFindMany.mock.calls.filter(
+      ([args]) => args?.where?.businessUnit === "store" && args?.where?.codStatus?.in,
+    );
+    expect(codCollectedCalls.length).toBeGreaterThanOrEqual(7);
+    for (const [args] of codCollectedCalls) {
+      const range = args.where.OR[0].codCollectedAt;
+      expect(range.lt.getTime()).toBeGreaterThan(range.gte.getTime());
+      expect(range.lte).toBeUndefined();
+    }
 
     for (const [args] of storeRevenueCalls) {
       expect(args.where.confirmedAt.gte).toBeInstanceOf(Date);

@@ -23,7 +23,7 @@ interface OverviewData {
   };
   collections?: {
     gym: { cash: number; online: number; total: number };
-    store: { cash: number; online: number; total: number };
+    store: { cash: number; online: number; total: number; uncollectedCash?: number; uncollectedOrders?: number };
   } | null;
   monthlyData: { month: string; revenue: number }[];
   planDistribution: { name: string; count: number }[];
@@ -177,14 +177,14 @@ export default function Overview() {
         <div className="grid gap-4 sm:grid-cols-2">
           {([
             { key: "gym", title: "الإيراد التشغيلي للجيم هذا الشهر", note: "الأونلاين = كل عمليات Paymob الناجحة للجيم", v: data.collections.gym },
-            { key: "store", title: "الإيراد التشغيلي للمتجر هذا الشهر", note: "النقدي = الدفع عند الاستلام والكاش", v: data.collections.store },
+            { key: "store", title: "الإيراد التشغيلي للمتجر هذا الشهر", note: "الإيراد = الفلوس اللي اتحصّلت فعلاً: الدفع عند الاستلام بيتحسب يوم ما المندوب يحصّله", v: data.collections.store },
           ] as const).map((block) => (
             <AdminCard key={block.key}>
               <div className="text-sm font-bold text-[#fff4f8]">{block.title}</div>
               <div className="mt-2 text-2xl font-black text-[#4ade80]">{block.v.total.toLocaleString("ar-EG")} ج.م</div>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
-                  <div className="text-xs text-[#d7aabd]">نقدي</div>
+                  <div className="text-xs text-[#d7aabd]">{block.key === "store" ? "مبيعات نقدية محصّلة" : "نقدي"}</div>
                   <div className="mt-1 text-lg font-black text-[#ffd166]">{block.v.cash.toLocaleString("ar-EG")} ج.م</div>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
@@ -192,6 +192,15 @@ export default function Overview() {
                   <div className="mt-1 text-lg font-black text-[#7dd3fc]">{block.v.online.toLocaleString("ar-EG")} ج.م</div>
                 </div>
               </div>
+              {block.key === "store" && data.collections?.store.uncollectedCash != null ? (
+                <div className="mt-3 flex items-center justify-between rounded-2xl border border-dashed border-white/15 p-3">
+                  <div>
+                    <div className="text-xs text-[#d7aabd]">مبيعات نقدية غير محصّلة</div>
+                    <div className="text-[11px] text-[#d7aabd]/80">{(data.collections.store.uncollectedOrders ?? 0).toLocaleString("ar-EG")} طلب اتأكد الشهر ده ولسه في الطريق — مش داخلة في الإيراد</div>
+                  </div>
+                  <div className="text-lg font-black text-[#fff4f8]">{data.collections.store.uncollectedCash.toLocaleString("ar-EG")} ج.م</div>
+                </div>
+              ) : null}
               <div className="mt-2 text-xs text-[#d7aabd]">{block.note}</div>
             </AdminCard>
           ))}
@@ -202,7 +211,7 @@ export default function Overview() {
         <AdminCard>
           <div className="mb-5">
             <h3 className="text-lg font-black text-[#fff4f8]">الإيراد خلال آخر 6 أشهر</h3>
-            <p className="mt-1 text-xs text-[#d7aabd]">إيرادات النادي + صافي مبيعات المتجر وفق نفس أساس الاعتراف المستخدم في الحسابات.</p>
+            <p className="mt-1 text-xs text-[#d7aabd]">إيرادات النادي + مبيعات المتجر المحصّلة فعلاً (أونلاين + الدفع عند الاستلام يوم تحصيله).</p>
           </div>
 
           <div className="flex h-44 items-end gap-2">

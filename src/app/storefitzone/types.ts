@@ -32,7 +32,7 @@ export type Overview = {
   gym: { name: string; lat: number; lng: number };
   summary: { couriers: number; online: number; withOrders: number; waiting: number; delivering: number; activity: number };
   today: { total: number; delivered: number; preparing: number; inTransit: number; pending: number; cancelled: number; late: number };
-  month: { cash: number; online: number; total: number; orders: number; cod: { withCouriers: number; withCouriersOrders: number; notCollectedYet: number; notCollectedOrders: number } } | null;
+  month: { cash: number; online: number; total: number; orders: number; uncollectedCash: number; uncollectedOrders: number; cod: { withCouriers: number; withCouriersOrders: number; notCollectedYet: number; notCollectedOrders: number } } | null;
   queues: { confirm: number; shopNew: number; shopRejected: number; shopPreparing: number; noCourier: number };
   alerts: { open: number; urgent: number };
   events: Array<{ id: string; ref: string; orderId: string; text: string; status: string; at: string }>;

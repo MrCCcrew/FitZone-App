@@ -250,28 +250,9 @@ async function getVerifiedFriendOfferPeriod(period: RevenuePeriod) {
 
 async function getOperationalRevenue(period: RevenuePeriod) {
   const [
-    storeSales,
     storeReturns,
     bookings,
   ] = await Promise.all([
-    db.order.aggregate({
-      where: {
-        businessUnit: "store",
-        confirmedAt: {
-          not: null,
-          gte: period.from,
-          lt: period.to,
-        },
-        inventoryDeducted: true,
-        // Every completed sale still standing: confirmed through delivered,
-        // including ready_to_ship / shipped_to_courier / in_transit.
-        status: {
-          notIn: ["pending", "cancelled", "returned"],
-        },
-      },
-      _sum: { total: true },
-    }),
-
     db.order.aggregate({
       where: {
         businessUnit: "store",
@@ -306,9 +287,10 @@ async function getOperationalRevenue(period: RevenuePeriod) {
     }),
   ]);
 
-  const storeGrossRevenue = storeSales._sum.total ?? 0;
   const storeReturnsTotal = storeReturns._sum.total ?? 0;
-  const storeRevenue = storeGrossRevenue;
+  // Cash basis: only money actually collected (online paid + cash on delivery collected) is store revenue.
+  // Confirmed cash-on-delivery sales still on their way are shown apart, not counted.
+  const storeRevenue = (await storeCollectionsForPeriod(period)).total;
 
   const bookingRevenue =
     bookings._sum.paidAmount ?? 0;
@@ -380,7 +362,7 @@ async function getCollections(period: RevenuePeriod) {
   const gymCash =
     splitByChannel(manualMemberships, (m) => Number(m.paymentAmount ?? 0), (m) => collectionChannel(m.paymentMethod)).cash +
     splitByChannel(cashBookings, (b) => b.paidAmount, (b) => collectionChannel(b.paymentMethod)).cash;
-  const store = { cash: storeTaken.cash, online: storeTaken.online, total: storeTaken.total };
+  const store = { cash: storeTaken.cash, online: storeTaken.online, total: storeTaken.total, uncollectedCash: storeTaken.uncollectedCash, uncollectedOrders: storeTaken.uncollectedOrders };
   const r = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
   const gymOnlineTotal = r(gymOnline._sum.amount ?? 0);
   return {

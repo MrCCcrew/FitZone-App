@@ -535,19 +535,24 @@ function HomeView({
 
         {canMoney && data?.month ? (
         <div className="sfz-glass p-4">
-          <div className="mb-3 flex items-center gap-2 text-lg font-black"><Wallet size={20} className="text-emerald-300" /> مبيعات المتجر الشهر ده</div>
-          <div className="text-xs text-[var(--sfz-muted)]">الطلبات اللي اتأكدت الشهر ده — نفس رقم «الإيراد التشغيلي للمتجر» في لوحة الإدارة. النقدي هنا فيه طلبات لسه ماتحصّلتش.</div>
+          <div className="mb-3 flex items-center gap-2 text-lg font-black"><Wallet size={20} className="text-emerald-300" /> إيراد المتجر الشهر ده</div>
+          <div className="text-xs text-[var(--sfz-muted)]">الفلوس اللي اتحصّلت فعلاً — نفس رقم «الإيراد التشغيلي للمتجر» في لوحة الإدارة.</div>
           <div className="mt-2 text-3xl font-black text-emerald-300">{money(data.month.total)}</div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">نقدي (عند الاستلام)</div><div className="mt-1 text-lg font-black text-amber-300">{money(data.month.cash)}</div></div>
+            <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">مبيعات نقدية محصّلة</div><div className="mt-1 text-lg font-black text-amber-300">{money(data.month.cash)}</div></div>
             <div className="rounded-xl bg-black/25 p-3"><div className="text-xs text-[var(--sfz-muted)]">أونلاين (Paymob)</div><div className="mt-1 text-lg font-black text-sky-300">{money(data.month.online)}</div></div>
           </div>
-          <div className="mt-2 text-xs text-[var(--sfz-muted)]">{num(data.month.orders)} طلب اتأكد الشهر ده</div>
+          <div className="mt-2 flex items-center justify-between rounded-xl border border-dashed border-[var(--sfz-line)] p-3">
+            <div>
+              <div className="text-xs text-[var(--sfz-muted)]">مبيعات نقدية غير محصّلة</div>
+              <div className="text-[11px] text-[var(--sfz-muted)]">{num(data.month.uncollectedOrders)} طلب اتأكد الشهر ده ولسه ماتحصّلش — مش داخلة في الإيراد</div>
+            </div>
+            <div className="text-lg font-black">{money(data.month.uncollectedCash)}</div>
+          </div>
           {/* Where the cash-on-delivery money is right now */}
           <div className="mt-3 space-y-1.5 rounded-xl border border-[var(--sfz-line)] bg-black/20 p-3 text-xs">
-            <div className="font-black">فلوس الدفع عند الاستلام دلوقتي</div>
-            <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">اتحصّلت ولسه مع المناديب وشركات الشحن ({num(data.month.cod.withCouriersOrders)} طلب)</span><b className="text-amber-300">{money(data.month.cod.withCouriers)}</b></div>
-            <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">لسه ماتحصّلتش — طلبات في الطريق ({num(data.month.cod.notCollectedOrders)} طلب)</span><b>{money(data.month.cod.notCollectedYet)}</b></div>
+            <div className="font-black">اتحصّلت ولسه ماتورّدتش للجيم (دلوقتي)</div>
+            <div className="flex justify-between"><span className="text-[var(--sfz-muted)]">مع المناديب وشركات الشحن ({num(data.month.cod.withCouriersOrders)} طلب)</span><b className="text-amber-300">{money(data.month.cod.withCouriers)}</b></div>
           </div>
           <button type="button" onClick={() => open("money", "profit")} className="mt-3 w-full rounded-xl bg-emerald-600/20 p-2.5 text-sm font-bold text-emerald-200 hover:bg-emerald-600/30">افتح الربحية والتقارير</button>
         </div>
