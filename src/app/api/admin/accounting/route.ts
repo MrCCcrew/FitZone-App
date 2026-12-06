@@ -457,7 +457,7 @@ export async function GET(request: Request) {
 
   const storeGrossSales = storePnl.grossSales;
   const storeVatCollected = storePnl.vatCollected;
-  const storeShippingRevenue = storePnl.shippingRevenue;
+  const storeShippingRevenue = storePnl.shippingCharged;
   const storeDiscounts = storePnl.discounts;
   const storePurchaseInvoicesTotal = round2(
     purchaseInvoices.reduce(
@@ -525,8 +525,10 @@ export async function GET(request: Request) {
   const storeDeliveryCost = storePnl.deliveryCost;
 
   const storeGrossProfit = round2(storeSalesRevenue - storeCOGS - storeShopDue);
+  // Shipping: what customers paid for it covers the couriers; only the difference counts (cost when we carry it).
+  const storeShippingResult = storePnl.shippingResult;
   const storeNetProfit = round2(
-    storeGrossProfit - storeExpensesTotal - storeFeeTotal - storeDeliveryCost,
+    storeGrossProfit - storeExpensesTotal - storeFeeTotal + storeShippingResult,
   );
 
   const paidMembershipEvidence =
@@ -1460,6 +1462,8 @@ export async function GET(request: Request) {
         cogs: storeCOGS,
         shopDue: storeShopDue,
         deliveryCost: storeDeliveryCost,
+        shippingResult: storeShippingResult,
+        totalSales: storePnl.totalSales,
         collectedCash: storeCollections.cash,
         collectedOnline: storeCollections.online,
         uncollectedCash: storeCollections.uncollectedCash,

@@ -266,6 +266,22 @@ export async function storePnlForPeriod(period: Period) {
       .catch(() => 0),
   ]);
 
+  // Shipping the customer paid is not product revenue: it pays the courier. It is kept apart so only the part
+  // of the delivery we carry ourselves (courier cost above what she paid, or free shipping) is a cost.
+  const shippingOfOrder = new Map<string, number>(saleOrders.map((o) => [o.id, num(o.shippingFee)]));
+  const [reversalOrdersShipping, returnShipping] = await Promise.all([
+    db.order.findMany({ where: { id: { in: reversals.filter((r) => r.kind !== "return").map((r) => r.orderId) } }, select: { id: true, shippingFee: true } }),
+    db.returnRequest.findMany({ where: { id: { in: reversals.filter((r) => r.kind === "return").map((r) => r.returnRequestId!) } }, select: { id: true, shippingRefund: true } }),
+  ]);
+  const reversalShippingOf = new Map<string, number>([
+    ...reversalOrdersShipping.map((o) => [o.id, num(o.shippingFee)] as [string, number]),
+    ...returnShipping.map((r) => [r.id, num(r.shippingRefund)] as [string, number]),
+  ]);
+  const shippingInSales = r2(sales.reduce((t, x) => t + Math.min(x.amount, shippingOfOrder.get(x.orderId) ?? 0), 0));
+  const shippingInReversals = r2(
+    reversals.reduce((t, x) => t + Math.min(x.amount, reversalShippingOf.get(x.kind === "return" ? x.returnRequestId! : x.orderId) ?? 0), 0),
+  );
+
   const saleIdSet = new Set(saleIds);
   const reversalOrderIds = new Set(reversals.map((r) => r.orderId));
   const grossSales = r2(sales.reduce((s, x) => s + x.amount, 0));
@@ -281,18 +297,25 @@ export async function storePnlForPeriod(period: Period) {
   const failedTripCost = failedTrips.filter((o) => !saleIdSet.has(o.id) && !reversalOrderIds.has(o.id)).reduce((s, o) => s + num(o.courierShippingCost), 0);
   const deliveryCost = r2(saleOrders.reduce((s, o) => s + num(o.courierShippingCost), 0) + failedTripCost + returnPickupFees);
 
+  const shippingCharged = r2(shippingInSales - shippingInReversals);
   return {
     sales,
     reversals,
     saleOrders,
-    grossSales,
-    returnsTotal,
-    netSales: r2(grossSales - returnsTotal),
+    /** everything the customers paid, products + shipping, less reversals */
+    totalSales: r2(grossSales - returnsTotal),
+    /** products only (shipping kept apart) */
+    grossSales: r2(grossSales - shippingInSales),
+    returnsTotal: r2(returnsTotal - shippingInReversals),
+    netSales: r2(grossSales - shippingInSales - (returnsTotal - shippingInReversals)),
+    /** shipping the customers paid (less shipping refunded) */
+    shippingCharged,
+    /** shipping result: what customers paid for shipping − what the couriers cost us (negative = a cost we carry) */
+    shippingResult: r2(shippingCharged - deliveryCost),
     cogs,
     shopDue,
     deliveryCost,
     vatCollected: r2(saleOrders.reduce((s, o) => s + o.items.reduce((t, i) => t + num(i.vatAmount), 0), 0)),
-    shippingRevenue: r2(saleOrders.reduce((s, o) => s + num(o.shippingFee), 0)),
     discounts: r2(saleOrders.reduce((s, o) => s + num(o.discountTotal), 0)),
     collectedCash: r2(sales.reduce((s, x) => s + x.collectedCash, 0)),
     collectedOnline: r2(sales.reduce((s, x) => s + x.collectedOnline, 0)),

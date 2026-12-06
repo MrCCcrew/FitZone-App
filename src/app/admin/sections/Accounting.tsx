@@ -28,6 +28,8 @@ interface StoreSummary {
   cogs: number;
   shopDue?: number;
   deliveryCost?: number;
+  shippingResult?: number;
+  totalSales?: number;
   collectedCash?: number;
   uncollectedCash?: number;
   uncollectedOrders?: number;
@@ -977,7 +979,7 @@ function StoreTab({
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <KpiCard
-          label="إجمالي المبيعات (قبل المرتجعات)"
+          label="مبيعات المنتجات (قبل المرتجعات)"
           value={`${fmt(s.grossSales)} ج`}
           sub={`${s.orderCount} طلب اتحصّلت فلوسه في الفترة — الأونلاين يوم الدفع والدفع عند الاستلام يوم التحصيل`}
         />
@@ -988,11 +990,12 @@ function StoreTab({
           color="text-red-400"
         />
         <KpiCard
-          label="صافي الإيرادات"
+          label="صافي مبيعات المنتجات"
           value={`${fmt(s.salesRevenue)} ج`}
+          sub={`من غير الشحن — إجمالي اللي دفعته العميلات بالشحن ${fmt(s.totalSales ?? 0)} ج`}
           color="text-emerald-400"
         />
-        <KpiCard label="رسوم التوصيل" value={`${fmt(s.shippingRevenue)} ج`} />
+        <KpiCard label="شحن دفعته العميلات" value={`${fmt(s.shippingRevenue)} ج`} sub="بيغطي أجرة المناديب — مش مبيعات" />
       </div>
       {s.vatCollected > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1040,6 +1043,12 @@ function StoreTab({
           sub="أجرة المناديب وشركات الشحن"
         />
         <KpiCard
+          label="نتيجة الشحن"
+          value={`${(s.shippingResult ?? 0) < 0 ? "− " : ""}${fmt(Math.abs(s.shippingResult ?? 0))} ج`}
+          color={(s.shippingResult ?? 0) < 0 ? "text-red-400" : "text-emerald-300"}
+          sub={`${fmt(s.shippingRevenue)} دفعته العميلات − ${fmt(s.deliveryCost ?? 0)} تكلفة — بالسالب يعني شحن علينا`}
+        />
+        <KpiCard
           label="مبيعات نقدية محصّلة"
           value={`${fmt(s.collectedCash ?? 0)} ج`}
           color="text-emerald-300"
@@ -1066,7 +1075,7 @@ function StoreTab({
             {fmt(s.grossProfit)} ج
           </p>
           <p className="mt-1 text-xs text-[#a07080]">
-            = {fmt(s.salesRevenue)} صافي إيرادات − {fmt(s.cogs)} تكلفة بضاعة −{" "}
+            = {fmt(s.salesRevenue)} صافي مبيعات المنتجات − {fmt(s.cogs)} تكلفة بضاعة −{" "}
             {fmt(s.shopDue ?? 0)} مستحقات محلات
           </p>
         </div>
@@ -1079,7 +1088,7 @@ function StoreTab({
           </p>
           <p className="mt-1 text-xs text-[#a07080]">
             = {fmt(s.grossProfit)} إجمالي − {fmt(s.expenseTotal)} مصاريف −{" "}
-            {fmt(s.feeTotal)} عمولات − {fmt(s.deliveryCost ?? 0)} شحن
+            {fmt(s.feeTotal)} عمولات {(s.shippingResult ?? 0) < 0 ? "−" : "+"} {fmt(Math.abs(s.shippingResult ?? 0))} نتيجة الشحن
           </p>
         </div>
       </div>

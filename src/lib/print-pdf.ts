@@ -175,6 +175,7 @@ export interface StoreSummaryForPrint {
   cogs: number;
   shopDue?: number;
   deliveryCost?: number;
+  shippingResult?: number;
   expenseTotal: number;
   feeTotal: number;
   grossProfit: number;
@@ -228,7 +229,7 @@ export function printStoreReport(opts: {
         <div style="font-size:11px;color:#888">${s.returnCount} طلب</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">صافي الإيرادات</div>
+        <div class="kpi-label">صافي مبيعات المنتجات</div>
         <div class="kpi-value green">${fmt(s.salesRevenue)} ج</div>
       </div>
       <div class="kpi-card">
@@ -261,6 +262,10 @@ export function printStoreReport(opts: {
         <div class="kpi-value red">${fmt(s.deliveryCost ?? 0)} ج</div>
       </div>
       <div class="kpi-card">
+        <div class="kpi-label">نتيجة الشحن (اللي دفعته العميلات − التكلفة)</div>
+        <div class="kpi-value ${(s.shippingResult ?? 0) < 0 ? "red" : "green"}">${fmt(s.shippingResult ?? 0)} ج</div>
+      </div>
+      <div class="kpi-card">
         <div class="kpi-label">إجمالي الربح</div>
         <div class="kpi-value ${s.grossProfit >= 0 ? "green" : "red"}">${fmt(s.grossProfit)} ج</div>
       </div>
@@ -268,7 +273,7 @@ export function printStoreReport(opts: {
     <div class="net-profit-box">
       <div>
         <div class="net-profit-label">صافي الربح</div>
-        <div class="net-profit-formula">= ${fmt(s.salesRevenue)} إيرادات − ${fmt(s.cogs)} تكلفة − ${fmt(s.shopDue ?? 0)} مستحقات محلات − ${fmt(s.expenseTotal)} مصاريف − ${fmt(s.feeTotal)} عمولات − ${fmt(s.deliveryCost ?? 0)} شحن</div>
+        <div class="net-profit-formula">= ${fmt(s.salesRevenue)} مبيعات منتجات − ${fmt(s.cogs)} تكلفة − ${fmt(s.shopDue ?? 0)} مستحقات محلات − ${fmt(s.expenseTotal)} مصاريف − ${fmt(s.feeTotal)} عمولات ${(s.shippingResult ?? 0) < 0 ? "−" : "+"} ${fmt(Math.abs(s.shippingResult ?? 0))} نتيجة الشحن</div>
       </div>
       <div class="net-profit-value ${s.netProfit >= 0 ? "green" : "red"}">${fmt(s.netProfit)} ج</div>
     </div>
