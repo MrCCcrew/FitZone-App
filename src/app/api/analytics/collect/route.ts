@@ -92,7 +92,7 @@ export async function POST(req: Request) {
 
   // Authentication is resolved server-side only. Never trust a userId
   // supplied by the analytics request body.
-  const currentUser = await getCurrentAppUser().catch(() => null);
+  const currentUser = await getCurrentAppUser({ allowUnverifiedPhone: true }).catch(() => null);
   const authenticatedUserId = currentUser?.id ?? null;
 
   const visitorResult = await getOrCreateAnalyticsVisitor(

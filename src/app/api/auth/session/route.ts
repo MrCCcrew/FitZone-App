@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const user = await getCurrentAppUser();
+    const user = await getCurrentAppUser({ allowUnverifiedPhone: true });
 
     return NextResponse.json({
       authenticated: Boolean(user),

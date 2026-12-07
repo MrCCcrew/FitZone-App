@@ -613,9 +613,14 @@ async function getAccountData(userId: string) {
 }
 
 export default async function AccountPage() {
+  const signedIn = await getCurrentAppUser({ allowUnverifiedPhone: true });
+  if (!signedIn) {
+    redirect("/login?callbackUrl=%2Faccount");
+  }
+  // A customer whose mobile isn't verified sees only the verification box (shown over every page).
   const user = await getCurrentAppUser();
   if (!user) {
-    redirect("/login?callbackUrl=%2Faccount");
+    return <PhoneVerificationRequired />;
   }
 
   const data = await getAccountData(user.id);
@@ -636,4 +641,19 @@ export default async function AccountPage() {
   }
 
   return <AccountClient data={data} />;
+}
+
+function PhoneVerificationRequired() {
+  return (
+    <div dir="rtl" className="flex min-h-screen items-center justify-center bg-black px-6 text-center text-white">
+      <div className="max-w-sm">
+        <div className="mb-4 text-5xl">📱</div>
+        <h2 className="mb-2 text-xl font-black">فعّلي رقم موبايلك الأول</h2>
+        <p className="mb-6 text-gray-400">
+          علشان تدخلي حسابك لازم توثّقي رقم موبايلك برسالة كود. ده بيحمي حسابك واشتراكاتك وفلوس محفظتك.
+        </p>
+        <p className="text-sm text-gray-500">لو مربع التفعيل مش ظاهر، حدّثي الصفحة.</p>
+      </div>
+    </div>
+  );
 }

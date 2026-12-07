@@ -8,7 +8,7 @@ import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 export async function POST(req: Request) {
   try {
     const clientIp = getClientIp(req);
-    const sessionUser = await getCurrentAppUser();
+    const sessionUser = await getCurrentAppUser({ allowUnverifiedPhone: true });
     const body = await req.json().catch(() => ({}));
     const normalizedEmail = String(body.email ?? sessionUser?.email ?? "").trim().toLowerCase();
 

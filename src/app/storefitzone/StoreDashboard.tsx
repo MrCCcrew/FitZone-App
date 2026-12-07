@@ -38,6 +38,7 @@ import CourierCallButton from "../admin/sections/CourierCallButton";
 import LiveMap, { STATE, scooterSvg } from "./LiveMap";
 import type { Overview } from "./types";
 import StoreOpsAlert from "../admin/StoreOpsAlert";
+import StoreLiveAlerts from "./StoreLiveAlerts";
 import Orders from "../admin/sections/Orders";
 import Products from "../admin/sections/Products";
 import Inventory from "../admin/sections/Inventory";
@@ -287,6 +288,7 @@ export default function StoreDashboard() {
               </label>
             ) : null}
             <span className="sfz-chip"><span className={`h-2.5 w-2.5 rounded-full ${online ? "bg-emerald-400 shadow-[0_0_10px_#34d399]" : "bg-red-500"}`} />{online ? "النظام متصل" : "انقطع الاتصال"}</span>
+            <StoreLiveAlerts canAnswer={Boolean(me?.allowed.some((f) => f === "orders" || f === "store-ops-shops"))} />
             <button type="button" onClick={() => open("tasks")} className="sfz-chip relative" title="التنبيهات">
               <Bell size={18} />
               {(data?.alerts.open ?? 0) > 0 ? <span className="absolute -left-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[11px] text-white">{data!.alerts.open}</span> : null}

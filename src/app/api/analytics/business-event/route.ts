@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     const cookieStore = await cookies();
-    const user = await getCurrentAppUser();
+    const user = await getCurrentAppUser({ allowUnverifiedPhone: true });
     const result = await recordBusinessAnalyticsEvent({
       eventName: event.eventName,
       entityType: event.eventName === "subscription_viewed" ? "subscription" : event.eventName === "package_viewed" ? "package" : "offer",

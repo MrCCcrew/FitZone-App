@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
 
 /**
- * Voice calls from the office to a courier's app (WebRTC). The server keeps the call row and passes the two
+ * Voice calls between the office and a courier's app (WebRTC), both ways: the office calls the courier
+ * (direction "to_courier") or the courier calls the office from the app ("to_office"). The server keeps the call row and passes the two
  * connection descriptions (SDP, with all network candidates inside) between the admin page and the app.
  * Cloudflare TURN relays the voice when the phone's network can't connect directly.
  * TURN key file: CF_TURN_FILE (default /etc/fitzone/cf-turn.json) = {"keyId": "...", "token": "..."}.
@@ -86,6 +87,25 @@ export async function currentCallFor(courierId: string) {
   return db.courierCall.findFirst({
     where: { courierId, status: { in: ["ringing", "active"] } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, status: true, adminName: true, createdAt: true, answeredAt: true },
+    select: { id: true, status: true, direction: true, adminName: true, createdAt: true, answeredAt: true },
   });
+}
+
+/** Courier calls ringing at the office right now (oldest first), with the courier's name and phone. */
+export async function ringingOfficeCalls() {
+  await expireCalls();
+  const rows = await db.courierCall.findMany({
+    where: { direction: "to_office", status: "ringing" },
+    orderBy: { createdAt: "asc" },
+    take: 5,
+    select: { id: true, createdAt: true, courier: { select: { id: true, name: true, phone: true, photoUrl: true } } },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    at: r.createdAt.toISOString(),
+    courierId: r.courier.id,
+    name: r.courier.name,
+    phone: r.courier.phone,
+    photoUrl: r.courier.photoUrl,
+  }));
 }

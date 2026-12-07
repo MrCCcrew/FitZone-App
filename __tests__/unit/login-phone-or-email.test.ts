@@ -62,15 +62,29 @@ describe("login with email or mobile, no OTP", () => {
   });
 });
 
-describe("mandatory phone verification for new accounts", () => {
+describe("mandatory phone verification for every customer (h69)", () => {
   const fresh = new Date("2026-12-05T10:00:00+02:00");
   const old = new Date("2026-11-01T10:00:00+02:00");
-  it("only new unverified customers are locked", () => {
+  it("every unverified customer is locked, old or new; staff never", () => {
     expect(requiresPhoneVerification({ role: "member", createdAt: fresh })).toBe(true);
-    expect(requiresPhoneVerification({ role: "member", createdAt: old })).toBe(false);
+    expect(requiresPhoneVerification({ role: "member", createdAt: old })).toBe(true);
     expect(requiresPhoneVerification({ role: "admin", createdAt: fresh })).toBe(false);
+    expect(requiresPhoneVerification({ role: "trainer", createdAt: old })).toBe(false);
     expect(requiresPhoneVerification({
-      role: "member", createdAt: fresh, phone: "01012345678", verifiedPhone: "+201012345678", phoneVerifiedAt: fresh,
+      role: "member", createdAt: old, phone: "01012345678", verifiedPhone: "+201012345678", phoneVerifiedAt: old,
     })).toBe(false);
+    // verified once, then the number was changed to another one → locked again until verified
+    expect(requiresPhoneVerification({
+      role: "member", createdAt: old, phone: "01099999999", verifiedPhone: "+201012345678", phoneVerifiedAt: old,
+    })).toBe(true);
+  });
+  it("PHONE_REQUIRED_SINCE can still limit it to newer accounts", () => {
+    process.env.PHONE_REQUIRED_SINCE = "2026-12-02T00:00:00+02:00";
+    try {
+      expect(requiresPhoneVerification({ role: "member", createdAt: old })).toBe(false);
+      expect(requiresPhoneVerification({ role: "member", createdAt: fresh })).toBe(true);
+    } finally {
+      delete process.env.PHONE_REQUIRED_SINCE;
+    }
   });
 });

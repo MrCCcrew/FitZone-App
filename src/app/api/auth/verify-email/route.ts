@@ -7,7 +7,7 @@ import { getRewardSettings } from "@/lib/reward-settings";
 export async function POST(req: Request) {
   try {
     const clientIp = getClientIp(req);
-    const sessionUser = await getCurrentAppUser();
+    const sessionUser = await getCurrentAppUser({ allowUnverifiedPhone: true });
     const { code, email } = await req.json();
 
     const normalizedCode = String(code ?? "").trim();

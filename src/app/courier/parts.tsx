@@ -42,7 +42,7 @@ export type State = {
     phone?: string; photoUrl?: string | null; vehicle?: string | null; since?: string; nationalIdEnd?: string | null;
   };
   office?: { phone: string | null; feePerDelivery: number };
-  call?: { id: string; status: string; from: string | null } | null;
+  call?: { id: string; status: string; direction?: string; from: string | null } | null;
   offer: { id: string; distanceKm: number | null; secondsLeft: number; order: CourierOrder } | null;
   orders: CourierOrder[];
   returnPickups?: ReturnPickup[];
@@ -696,12 +696,20 @@ export function ProfileTab({ lang, state, onLang, onLogout, onChanged }: { lang:
 
       <Card className="space-y-2">
         {office ? (
-          <div className="grid grid-cols-2 gap-2">
-            <a href={`tel:${office}`} className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black"><Phone size={18} />{t("callOffice")}</a>
-            <a href={waLink(office)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-3.5 font-bold"><MessageCircle size={18} />{t("whatsappOffice")}</a>
-          </div>
+          <>
+            <div className="text-sm font-bold text-white/70">{t("callOffice")}</div>
+            {/* In the app first (rings on the store dashboard); a normal phone call if nobody answers. */}
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-office"))} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black"><Phone size={18} />{t("callOfficeApp")}</button>
+            <div className="grid grid-cols-2 gap-2">
+              <a href={`tel:${office}`} className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-3.5 font-bold"><Phone size={18} />{t("callOfficePhone")}</a>
+              <a href={waLink(office)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-3.5 font-bold"><MessageCircle size={18} />{t("whatsappOffice")}</a>
+            </div>
+          </>
         ) : (
-          <div className="text-center text-xs text-white/45">{t("noOfficePhone")}</div>
+          <>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-office"))} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black"><Phone size={18} />{t("callOfficeApp")}</button>
+            <div className="text-center text-xs text-white/45">{t("noOfficePhone")}</div>
+          </>
         )}
       </Card>
 

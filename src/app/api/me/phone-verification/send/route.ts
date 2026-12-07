@@ -13,7 +13,7 @@ import { createProfilePhoneChallenge } from "@/lib/profile-phone-challenge";
 
 export async function POST(request: Request) {
   try {
-    const session = await getCurrentAppUser();
+    const session = await getCurrentAppUser({ allowUnverifiedPhone: true });
 
     if (!session) {
       return NextResponse.json(

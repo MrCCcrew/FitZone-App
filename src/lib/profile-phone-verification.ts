@@ -31,15 +31,14 @@ export function isCompletedVerifiedProfile(user: {
   );
 }
 /**
- * New customer accounts (created on/after this moment) must verify their mobile before the account is usable.
- * Older accounts keep the optional reminder. Override with PHONE_REQUIRED_SINCE (ISO date) if ever needed.
+ * Every customer account (old or new) must verify its mobile before the account can be used (owner's
+ * rule, h69). PHONE_REQUIRED_SINCE (ISO date) can still limit it to accounts created on/after a date.
  */
-export const PHONE_REQUIRED_SINCE_DEFAULT = "2026-12-02T00:00:00+02:00";
-
-export function phoneRequiredSince(): Date {
+export function phoneRequiredSince(): Date | null {
   const raw = process.env.PHONE_REQUIRED_SINCE?.trim();
-  const parsed = raw ? new Date(raw) : new Date(PHONE_REQUIRED_SINCE_DEFAULT);
-  return Number.isFinite(parsed.getTime()) ? parsed : new Date(PHONE_REQUIRED_SINCE_DEFAULT);
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
 export function requiresPhoneVerification(user: {
@@ -50,6 +49,7 @@ export function requiresPhoneVerification(user: {
   phoneVerifiedAt?: Date | null;
 }): boolean {
   if (user.role !== "member") return false;
-  if (!user.createdAt || user.createdAt.getTime() < phoneRequiredSince().getTime()) return false;
+  const since = phoneRequiredSince();
+  if (since && (!user.createdAt || user.createdAt.getTime() < since.getTime())) return false;
   return !isVerifiedProfilePhone(user);
 }

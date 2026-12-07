@@ -4029,6 +4029,8 @@ model CourierCall {
   adminName   String?   @db.VarChar(120)
   // ringing | active | ended | missed | declined
   status      String    @default("ringing")
+  // to_courier: the office calls the courier · to_office: the courier calls the office from the app
+  direction   String    @default("to_courier") @db.VarChar(20)
   offerSdp    String    @db.MediumText
   answerSdp   String?   @db.MediumText
   endedBy     String?   @db.VarChar(20) // admin | courier | timeout

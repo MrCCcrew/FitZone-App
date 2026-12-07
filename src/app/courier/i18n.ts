@@ -186,6 +186,19 @@ const AR = {
   hangUp: "إنهاء",
   callsChannelName: "مكالمات الإدارة",
   callsChannelDesc: "بيرن لما الإدارة تتصل بيك من الموقع",
+  callOfficeApp: "اتصل من التطبيق",
+  callOfficePhone: "اتصال تليفون",
+  callToOffice: "مكالمة للإدارة",
+  callingOffice: "بيرن عند الإدارة...",
+  officeNoAnswer: "الإدارة مش بترد دلوقتي. كلّمهم بالتليفون.",
+  officeDeclined: "الإدارة مشغولة دلوقتي. كلّمهم بالتليفون أو جرّب تاني.",
+  callBusy: "أنت في مكالمة دلوقتي.",
+  callStartFailed: "مقدرناش نتصل من التطبيق. كلّمهم بالتليفون.",
+  micDeniedOut: "لازم تسمح للتطبيق يستخدم المايك عشان تتصل.",
+  speaker: "سبيكر",
+  speakerOn: "السبيكر شغال",
+  callPhoneNow: "اتصل بالتليفون",
+  closeCall: "إغلاق",
 };
 
 type Dict = Record<keyof typeof AR, string>;
@@ -361,6 +374,19 @@ const EN: Dict = {
   hangUp: "Hang up",
   callsChannelName: "Office calls",
   callsChannelDesc: "Rings when the office calls you from the website",
+  callOfficeApp: "Call from the app",
+  callOfficePhone: "Phone call",
+  callToOffice: "Calling the office",
+  callingOffice: "Ringing at the office...",
+  officeNoAnswer: "The office isn't answering. Call them by phone.",
+  officeDeclined: "The office is busy. Call them by phone or try again.",
+  callBusy: "You're already on a call.",
+  callStartFailed: "Couldn't call from the app. Call them by phone.",
+  micDeniedOut: "Allow the app to use the microphone to call.",
+  speaker: "Speaker",
+  speakerOn: "Speaker on",
+  callPhoneNow: "Call by phone",
+  closeCall: "Close",
 };
 
 export type TKey = keyof typeof AR;

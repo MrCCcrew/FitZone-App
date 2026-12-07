@@ -8,7 +8,7 @@ import {
 } from "@/lib/profile-phone-verification";
 
 export async function GET() {
-  const session = await getCurrentAppUser();
+  const session = await getCurrentAppUser({ allowUnverifiedPhone: true });
 
   if (!session) {
     return NextResponse.json(

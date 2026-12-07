@@ -57,3 +57,46 @@ export const formatDuration = (seconds: number) => {
   const s = seconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 };
+
+/**
+ * Loudspeaker / earpiece for the call, through the courier app's own CallAudio plugin
+ * (android-courier/.../CallAudioPlugin.java). Not in a browser or an older app: then `speakerSupported()`
+ * is false and the button is hidden. Every native call can throw, so each one is wrapped.
+ */
+type CallAudioPlugin = {
+  setSpeaker(options: { on: boolean }): Promise<{ on?: boolean; ok?: boolean } | undefined>;
+  reset(): Promise<unknown>;
+};
+function callAudioPlugin(): CallAudioPlugin | null {
+  try {
+    const cap = (window as unknown as { Capacitor?: { isPluginAvailable?: (n: string) => boolean; Plugins?: Record<string, unknown> } }).Capacitor;
+    if (!cap?.isPluginAvailable?.("CallAudio")) return null;
+    return (cap.Plugins?.CallAudio as CallAudioPlugin | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+export function speakerSupported(): boolean {
+  return callAudioPlugin() !== null;
+}
+/** true when the phone switched as asked. */
+export async function setSpeaker(on: boolean): Promise<boolean> {
+  const plugin = callAudioPlugin();
+  if (!plugin) return false;
+  try {
+    const r = await plugin.setSpeaker({ on });
+    return r?.ok !== false;
+  } catch {
+    return false;
+  }
+}
+/** Back to normal sound after the call (earpiece off, normal mode). */
+export async function resetCallAudio(): Promise<void> {
+  const plugin = callAudioPlugin();
+  if (!plugin) return;
+  try {
+    await plugin.reset();
+  } catch {
+    /* nothing to undo */
+  }
+}

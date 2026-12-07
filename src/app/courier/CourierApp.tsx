@@ -343,7 +343,7 @@ export default function CourierApp() {
         {tab === "profile" ? <ProfileTab lang={lang} state={state} onLang={chooseLang} onLogout={() => void logout()} onChanged={() => void sync()} /> : null}
       </div>
       <BottomNav tab={tab} setTab={setTab} lang={lang} badge={badge} />
-      <CallLayer lang={lang} call={state.call ?? null} onChange={() => void sync()} />
+      <CallLayer lang={lang} call={state.call ?? null} officePhone={state.office?.phone ?? null} onChange={() => void sync()} />
     </main>
   );
 }

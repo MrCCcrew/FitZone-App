@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
-import { RING_SECONDS, cleanSdp, expireCalls, iceServers } from "@/lib/courier-calls";
+import { RING_SECONDS, cleanSdp, expireCalls, iceServers, ringingOfficeCalls } from "@/lib/courier-calls";
 import { notifyCourier } from "@/lib/store-cycle/courier-dispatch";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +17,11 @@ async function callGuard() {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
- * Office side of a voice call to a courier.
- * GET ?ice=1 → servers to connect through · GET ?id= → the call's state and the courier's answer
- * POST {courierId, offerSdp} → ring him (notification on his phone) · PATCH {id, action:"end"} → hang up
+ * Office side of a voice call with a courier, both ways.
+ * GET ?ice=1 → servers to connect through · GET ?id= → the call's state (the courier's answer, or his
+ *   offer when he is the one calling) · GET ?incoming=1 → courier calls ringing at the office now
+ * POST {courierId, offerSdp} → ring him (notification on his phone)
+ * PATCH {id, action:"end"} → hang up · {id, action:"answer", answerSdp} | {id, action:"decline"} → a courier's call
  */
 export async function GET(req: Request) {
   const guard = await callGuard();
@@ -29,11 +31,29 @@ export async function GET(req: Request) {
     const ice = await iceServers();
     return NextResponse.json({ iceServers: ice.servers, turn: ice.turn }, { headers: NO_STORE });
   }
+  if (url.searchParams.get("incoming")) {
+    return NextResponse.json({ calls: await ringingOfficeCalls() }, { headers: NO_STORE });
+  }
   const id = url.searchParams.get("id") ?? "";
   await expireCalls();
-  const call = await db.courierCall.findUnique({ where: { id }, select: { id: true, status: true, answerSdp: true, endedBy: true, answeredAt: true } });
+  const call = await db.courierCall.findUnique({
+    where: { id },
+    select: { id: true, status: true, direction: true, answerSdp: true, offerSdp: true, adminUserId: true, adminName: true, endedBy: true, answeredAt: true },
+  });
   if (!call) return NextResponse.json({ error: "المكالمة مش موجودة." }, { status: 404, headers: NO_STORE });
-  return NextResponse.json({ call: { ...call, answeredAt: call.answeredAt?.toISOString() ?? null } }, { headers: NO_STORE });
+  const { offerSdp, ...rest } = call;
+  return NextResponse.json(
+    {
+      call: {
+        ...rest,
+        answeredAt: call.answeredAt?.toISOString() ?? null,
+        // The courier's offer, only while his call is still ringing (someone has to answer it).
+        offerSdp: call.direction === "to_office" && call.status === "ringing" ? offerSdp : null,
+        answeredByMe: call.adminUserId === guard.session.user.id,
+      },
+    },
+    { headers: NO_STORE },
+  );
 }
 
 export async function POST(req: Request) {
@@ -65,9 +85,33 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const guard = await callGuard();
   if ("error" in guard) return guard.error;
-  const body = (await req.json().catch(() => null)) as { id?: unknown; action?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { id?: unknown; action?: unknown; answerSdp?: unknown } | null;
   const id = typeof body?.id === "string" ? body.id : "";
-  if (!id || body?.action !== "end") return NextResponse.json({ error: "طلب غير صالح" }, { status: 400, headers: NO_STORE });
+  if (!id) return NextResponse.json({ error: "طلب غير صالح" }, { status: 400, headers: NO_STORE });
+  const now = new Date();
+
+  // A courier's call: the first staff member to answer takes it.
+  if (body?.action === "answer") {
+    const answerSdp = cleanSdp(body.answerSdp);
+    if (!answerSdp) return NextResponse.json({ error: "طلب غير صالح" }, { status: 400, headers: NO_STORE });
+    await expireCalls();
+    const adminName = (guard.session.user.name || "الإدارة").slice(0, 120);
+    const r = await db.courierCall.updateMany({
+      where: { id, direction: "to_office", status: "ringing" },
+      data: { status: "active", answerSdp, answeredAt: now, adminUserId: guard.session.user.id, adminName },
+    });
+    if (r.count === 0) return NextResponse.json({ error: "المكالمة خلصت أو حد تاني رد عليها." }, { status: 409, headers: NO_STORE });
+    void logAudit({ action: "answer_courier_call", targetType: "CourierCall", targetId: id }).catch(() => null);
+    return NextResponse.json({ ok: true }, { headers: NO_STORE });
+  }
+  if (body?.action === "decline") {
+    await db.courierCall.updateMany({
+      where: { id, direction: "to_office", status: "ringing" },
+      data: { status: "declined", endedBy: "admin", endedAt: now },
+    });
+    return NextResponse.json({ ok: true }, { headers: NO_STORE });
+  }
+  if (body?.action !== "end") return NextResponse.json({ error: "طلب غير صالح" }, { status: 400, headers: NO_STORE });
   await db.courierCall.updateMany({
     where: { id, status: { in: ["ringing", "active"] } },
     data: { status: "ended", endedBy: "admin", endedAt: new Date() },

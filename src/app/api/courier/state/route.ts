@@ -144,7 +144,7 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
         nationalIdEnd: me.nationalIdNumber ? me.nationalIdNumber.slice(-4) : null,
       },
       office: { phone: settings.adminPhone || null, feePerDelivery: settings.feePerDelivery },
-      call: call ? { id: call.id, status: call.status, from: call.adminName } : null,
+      call: call ? { id: call.id, status: call.status, direction: call.direction, from: call.adminName } : null,
       offer: offer
         ? { id: offer.id, distanceKm: offer.distanceKm, secondsLeft: Math.max(0, Math.round((offer.expiresAt.getTime() - now.getTime()) / 1000)), order: view(offer.order, false) }
         : null,
