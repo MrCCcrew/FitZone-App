@@ -1237,10 +1237,11 @@ export async function POST(req: Request) {
           ]
         : [];
 
-      // Packages with a sessions count per class (e.g. 6 self-defence + 6 kickboxing): frozen on
-      // the membership and enforced on every booking, including the times picked here.
+      // Program packages only (programs with ordered levels, e.g. الطاووس: 6 self-defence +
+      // 6 kickboxing): the per-class split is frozen on the membership and enforced on every
+      // booking, including the times picked here. Every other package keeps the total only.
       const classSessionLimits =
-        !offerRecord && plan.kind === "package"
+        !offerRecord && plan.kind === "package" && program
           ? buildClassSessionLimits(plan.classSessions, effectiveSessionsCount)
           : null;
       if (classSessionLimits && selectedScheduleIds.length > 0) {
