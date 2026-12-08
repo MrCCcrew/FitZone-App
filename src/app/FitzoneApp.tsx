@@ -4471,6 +4471,9 @@ function FZPlanCard(props: FZPlanCardProps) {
   );
 }
 
+/** The old automatic "first 3 packages" block on the home page. Off: only featured (★) items show. */
+const HOME_PACKAGES_TEASER: boolean = false;
+
 /** Home preview: a program's level packages show once, as the program (its first level). */
 function onePerProgram<T extends { name: string; programKey?: string | null; programLevelFrom?: number | null }>(rows: T[]): T[] {
   const seen = new Set<string>();
@@ -7929,8 +7932,9 @@ const HomePage = ({
         </section>
       ) : null}
 
-      {/* ─ MEMBERSHIPS / PACKAGES ─ */}
-      {hydrationDisable !== "memberships" && (
+      {/* ─ MEMBERSHIPS / PACKAGES ─ (off: the home page shows only the items featured with ★,
+          in the offers grid above) */}
+      {HOME_PACKAGES_TEASER && hydrationDisable !== "memberships" && (
         <section className="section" style={{ background: "#fff", borderRadius: 48, margin: "0 12px" }}>
           <div className="container">
             <div
