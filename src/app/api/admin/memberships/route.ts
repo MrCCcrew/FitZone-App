@@ -1,5 +1,6 @@
 import { parseCustomTiers } from "@/lib/custom-plan-terms";
 import { normalizeProgramKey, programRange } from "@/lib/program-levels";
+import { HOME_FEATURED_FULL_MESSAGE, hasHomeFeaturedSlot } from "@/lib/home-featured";
 import { NextResponse } from "next/server";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -177,6 +178,8 @@ export async function GET(req: Request) {
       programKey: m.programKey ?? null,
       programLevelFrom: m.programLevelFrom ?? null,
       programLevelTo: m.programLevelTo ?? null,
+      programHidden: m.programHidden === true,
+      showOnHome: m.showOnHome === true,
       };
     }),
   );
@@ -329,6 +332,8 @@ export async function POST(req: Request) {
       programKey: m.programKey ?? null,
       programLevelFrom: m.programLevelFrom ?? null,
       programLevelTo: m.programLevelTo ?? null,
+      programHidden: m.programHidden === true,
+      showOnHome: m.showOnHome === true,
     });
   } catch (error) {
     console.error("[ADMIN_MEMBERSHIPS_POST]", error);
@@ -444,6 +449,18 @@ export async function PATCH(req: Request) {
       data.discountPct = discountPct == null ? null : Number(discountPct);
     Object.assign(data, customPlanExtrasData({ customTiers, priceMode, birthYearDivisor }));
     Object.assign(data, programLevelData({ programKey, programLevelFrom, programLevelTo }));
+    // Home page: at most 3 featured items in total (a program counts once).
+    if (body.showOnHome !== undefined) {
+      const want = body.showOnHome === true;
+      if (want) {
+        const cur = await db.membership.findUnique({ where: { id }, select: { showOnHome: true, programKey: true } });
+        if (!cur?.showOnHome && !(await hasHomeFeaturedSlot({ membershipIds: [id], programKey: cur?.programKey ?? null }))) {
+          return NextResponse.json({ error: HOME_FEATURED_FULL_MESSAGE }, { status: 409 });
+        }
+      }
+      data.showOnHome = want;
+    }
+    if (body.programHidden !== undefined) data.programHidden = body.programHidden === true;
     if (Array.isArray(goalIds)) {
       data.goals = {
         deleteMany: {},
@@ -529,6 +546,8 @@ export async function PATCH(req: Request) {
       programKey: m.programKey ?? null,
       programLevelFrom: m.programLevelFrom ?? null,
       programLevelTo: m.programLevelTo ?? null,
+      programHidden: m.programHidden === true,
+      showOnHome: m.showOnHome === true,
     });
   } catch (error) {
     console.error("[ADMIN_MEMBERSHIPS_PATCH]", error);

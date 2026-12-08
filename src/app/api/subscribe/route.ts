@@ -1191,6 +1191,9 @@ export async function POST(req: Request) {
       // while the previous one is still running starts now and ends after it (no days lost).
       let programExtraDays = 0;
       const program = programRange(plan);
+      if (program && plan.programHidden) {
+        throw new SubscribeError("البرنامج ده مش متاح حالياً.", "back_to_plan");
+      }
       if (program) {
         const progress = await readProgramProgress(tx as never, userId, program.key);
         const check = checkProgramPurchase(plan, progress);

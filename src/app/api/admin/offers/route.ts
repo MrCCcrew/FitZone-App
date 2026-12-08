@@ -1,3 +1,4 @@
+import { HOME_FEATURED_FULL_MESSAGE, hasHomeFeaturedSlot } from "@/lib/home-featured";
 import { NextResponse } from "next/server";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -308,6 +309,9 @@ export async function POST(req: Request) {
     if (!title || !validUntil) {
       return NextResponse.json({ error: "يرجى إدخال عنوان العرض ووقت انتهائه." }, { status: 400 });
     }
+    if (Boolean(body.showOnHome) && !(await hasHomeFeaturedSlot())) {
+      return NextResponse.json({ error: HOME_FEATURED_FULL_MESSAGE }, { status: 409 });
+    }
 
     const friendOfferEnabled = body.friendOfferEnabled === true;
     const friendRequiredMembers = Number(body.friendRequiredMembers ?? 2);
@@ -476,10 +480,14 @@ export async function PATCH(req: Request) {
     // Get current offer type
     const current = await db.offer.findUnique({
       where: { id },
-      select: { type: true, discount: true, membershipId: true, offerBoxEnabled: true, offerBoxApplyDiscount: true },
+      select: { type: true, discount: true, membershipId: true, offerBoxEnabled: true, offerBoxApplyDiscount: true, showOnHome: true },
     });
     if (!current) {
       return NextResponse.json({ error: "العرض غير موجود." }, { status: 404 });
+    }
+    // Home page: at most 3 featured items (offers, packages, programs, customization plans).
+    if (body.showOnHome === true && !current.showOnHome && !(await hasHomeFeaturedSlot({ offerId: id }))) {
+      return NextResponse.json({ error: HOME_FEATURED_FULL_MESSAGE }, { status: 409 });
     }
 
     const currentAgeRows =

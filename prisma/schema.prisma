@@ -1145,6 +1145,10 @@ model Membership {
   programKey       String? @db.VarChar(60)
   programLevelFrom Int?
   programLevelTo   Int?
+  // The whole program hidden from customers (admin switch); its choices keep their own on/off.
+  programHidden    Boolean @default(false)
+  // Featured on the home page (offers use Offer.showOnHome); at most 3 featured items in total.
+  showOnHome       Boolean @default(false)
   walletBonus    Float   @default(0)
   gift           String?
   giftEn         String?

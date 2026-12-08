@@ -58,7 +58,8 @@ const EMPTY_OFFER: Omit<Offer, "id" | "usedCount" | "currentSubscribers"> = {
   specialPrice: 0,
   maxSubscribers: 50,
   image: "",
-  showOnHome: true,
+  // Max 3 featured on the home page: a new offer is not featured unless chosen.
+  showOnHome: false,
   showMaxSubscribers: true,
   showCurrentSubscribers: true,
   sessionsCount: null,
@@ -506,6 +507,21 @@ export default function Subscriptions() {
     await loadData();
   };
 
+  // Home page: at most 3 featured items (offers, packages, programs, customization plans).
+  const toggleHomeFeatured = async (id: string, featured: boolean) => {
+    const response = await fetch("/api/admin/memberships", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, showOnHome: !featured }),
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      window.alert(payload.error ?? "تعذر الحفظ.");
+      return;
+    }
+    await loadData();
+  };
+
   const togglePlan = async (id: string, active: boolean) => {
     const response = await fetch("/api/admin/memberships", {
       method: "PATCH",
@@ -913,6 +929,12 @@ export default function Subscriptions() {
                             ? `${plan.customTiers.map((t) => t.months).join(" / ")} شهور`
                             : `${plan.minMonths ?? 3} – ${plan.maxMonths ?? 6} شهور`}
                         </div>
+                        <button
+                          onClick={() => void toggleHomeFeatured(plan.id, plan.showOnHome === true)}
+                          className={`mt-1 rounded-full px-2 py-0.5 text-xs font-bold ${plan.showOnHome ? "bg-amber-400/20 text-amber-200" : "bg-white/5 text-[#d7aabd]"}`}
+                        >
+                          {plan.showOnHome ? "★ مميز في الرئيسية" : "☆ ميّزه في الرئيسية"}
+                        </button>
                       </div>
                       <button
                         onClick={() => void togglePlan(plan.id, plan.active)}
@@ -2679,7 +2701,7 @@ export default function Subscriptions() {
                   })
                 }
               />
-              إظهار هذا العرض بشكل مميز في الصفحة الرئيسية
+              إظهار هذا العرض بشكل مميز في الصفحة الرئيسية (بحد أقصى 3 مميزين: عروض وباقات وبرامج)
             </label>
 
             <button

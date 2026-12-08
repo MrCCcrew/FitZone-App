@@ -203,6 +203,9 @@ export interface Plan {
   programKey?: string | null;
   programLevelFrom?: number | null;
   programLevelTo?: number | null;
+  programHidden?: boolean;
+  /** Featured on the home page (max 3 featured items in total). */
+  showOnHome?: boolean;
 }
 
 export interface Offer {

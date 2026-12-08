@@ -4065,6 +4065,7 @@ type PublicMembership = {
   programKey?: string | null;
   programLevelFrom?: number | null;
   programLevelTo?: number | null;
+  showOnHome?: boolean;
   classSessions?: Array<{
     classId: string;
     classType?: string;
@@ -4483,7 +4484,7 @@ function onePerProgram<T extends { name: string; programKey?: string | null; pro
     if (seen.has(row.programKey)) continue;
     seen.add(row.programKey);
     const first = sorted.find((x) => x.programKey === row.programKey) ?? row;
-    out.push({ ...first, name: row.programKey });
+    out.push({ ...first, name: (first.name ?? "").split(" — ")[0].trim() || row.programKey });
   }
   return out;
 }
@@ -6513,9 +6514,16 @@ const HomePage = ({
       .filter((offer) => offer.showOnHome)
       .slice(0, 3),
   );
+  // Home "offers" grid = items the admin featured (★): offers, customization plans, packages and
+  // programs, at most 3 side by side.
   const [homeCustomPlans, setHomeCustomPlans] = useState<PublicMembership[]>(
     () =>
-      initialMembershipRows.filter((mb) => mb.kind === "custom").slice(0, 3),
+      initialMembershipRows.filter((mb) => mb.kind === "custom" && mb.showOnHome === true).slice(0, 3),
+  );
+  const [homeFeaturedPackages, setHomeFeaturedPackages] = useState<PublicMembership[]>(() =>
+    onePerProgram(
+      initialMembershipRows.filter((mb) => mb.kind === "package" && mb.showOnHome === true),
+    ).slice(0, 3) as PublicMembership[],
   );
   const [homeFeaturedPlan, setHomeFeaturedPlan] = useState<{
     id: string;
@@ -6543,7 +6551,7 @@ const HomePage = ({
   const homeSectionTopology = useRef({
     offers:
       (initialHomeData?.offers ?? []).some((offer) => offer.showOnHome) ||
-      initialMembershipRows.some((mb) => mb.kind === "custom"),
+      initialMembershipRows.some((mb) => mb.showOnHome === true && (mb.kind === "custom" || mb.kind === "package")),
     featured: initialMembershipRows.some((mb) => mb.isFeatured),
   });
   const [trialMembership, setTrialMembership] = useState<{
@@ -6639,10 +6647,17 @@ const HomePage = ({
           );
           const source = packages.length > 0 ? packages : subscriptions;
           const homeCustom = (d.memberships as PublicMembership[]).filter(
-            (mb) => mb.kind === "custom",
+            (mb) => mb.kind === "custom" && mb.showOnHome === true,
           );
-          if (homeCustom.length > 0 || !homeSectionTopology.current.offers)
+          const homePackages = onePerProgram(
+            (d.memberships as PublicMembership[]).filter(
+              (mb) => mb.kind === "package" && mb.showOnHome === true,
+            ),
+          );
+          if (homeCustom.length > 0 || homePackages.length > 0 || !homeSectionTopology.current.offers) {
             setHomeCustomPlans(homeCustom.slice(0, 3));
+            setHomeFeaturedPackages(homePackages.slice(0, 3));
+          }
           setMemberships(
             source.slice(0, 3).map((mb, i) => ({
               id: mb.id,
@@ -7442,12 +7457,12 @@ const HomePage = ({
                   gridTemplateColumns: responsiveColumns(
                     "1fr",
                     "1fr 1fr",
-                    `repeat(${Math.min(Math.max(homeOffers.length + homeCustomPlans.length, 3), 3)}, 1fr)`,
+                    `repeat(${Math.min(Math.max(homeOffers.length + homeCustomPlans.length + homeFeaturedPackages.length, 3), 3)}, 1fr)`,
                   ),
                   gap: 24,
                 }}
               >
-                {homeOffers.map((offer, offerIndex) => {
+                {homeOffers.slice(0, 3).map((offer, offerIndex) => {
                   const cd = getCountdownParts(offer.expiresAt, offerClock);
                   const maxSubscribers =
                     typeof offer.maxSubscribers === "number"
@@ -7604,7 +7619,7 @@ const HomePage = ({
                     </article>
                   );
                 })}
-                {homeCustomPlans.map((plan) => {
+                {homeCustomPlans.slice(0, Math.max(0, 3 - Math.min(homeOffers.length, 3))).map((plan) => {
                   const minM = plan.minMonths ?? 3;
                   const maxM = plan.maxMonths ?? 6;
                   const pct = plan.discountPct ?? 0;
@@ -7643,6 +7658,42 @@ const HomePage = ({
                     />
                   );
                 })}
+                {homeFeaturedPackages
+                  .slice(
+                    0,
+                    Math.max(
+                      0,
+                      3 -
+                        Math.min(homeOffers.length, 3) -
+                        Math.min(homeCustomPlans.length, Math.max(0, 3 - Math.min(homeOffers.length, 3))),
+                    ),
+                  )
+                  .map((pkg) => {
+                    const isProgram = Boolean(pkg.programKey);
+                    const after = pkg.priceAfter ?? pkg.price;
+                    const before = pkg.priceBefore ?? null;
+                    const hasDiscount = !isProgram && before != null && before > after;
+                    return (
+                      <FZPlanCard
+                        key={`home-pkg-${pkg.id}`}
+                        image={pkg.image}
+                        imageAlt={pkg.name}
+                        fallbackIcon={isProgram ? "🎯" : "🎟️"}
+                        fallbackLabel={isProgram ? t("برنامج", "Program") : t("باقة خاصة", "Special package")}
+                        tag={isProgram ? t("برنامج", "Program") : t("باقة", "Package")}
+                        chip={isProgram ? null : `${pkg.durationDays} ${t("يوم", "days")}`}
+                        title={pkg.name}
+                        meta={!isProgram && pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []}
+                        features={pkg.features ?? []}
+                        maxFeatures={4}
+                        price={isProgram ? t(`من ${formatCurrency(after)}`, `From ${formatCurrency(after)}`) : formatCurrency(after)}
+                        unit={t("ج.م", "EGP")}
+                        oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
+                        ctaLabel={isProgram ? t("اختاري المستوى", "Choose your level") : t("اشتركي الآن", "Subscribe now")}
+                        onCta={() => (isProgram ? navigate("offers") : startMembershipFlow(pkg.id))}
+                      />
+                    );
+                  })}
               </div>
             </div>
           </section>

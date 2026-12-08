@@ -29,6 +29,7 @@ export type InitialHomeData = {
     programKey: string | null;
     programLevelFrom: number | null;
     programLevelTo: number | null;
+    showOnHome: boolean;
   }>;
   offers: Array<{
     id: string;
@@ -70,7 +71,7 @@ const parseArray = (value: string | null) => {
 export async function getInitialHomeData(): Promise<InitialHomeData> {
   const [memberships, offers, siteContent, classes] = await Promise.all([
     db.membership.findMany({
-      where: { isActive: true },
+      where: { isActive: true, programHidden: false },
       include: { goals: { select: { goalId: true } } },
       orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
     }),
@@ -136,6 +137,7 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       programKey: membership.programKey ?? null,
       programLevelFrom: membership.programLevelFrom ?? null,
       programLevelTo: membership.programLevelTo ?? null,
+      showOnHome: membership.showOnHome === true,
     })),
     offers: offers.map((offer) => ({
       id: offer.id,

@@ -797,6 +797,7 @@ export async function GET(request: Request) {
           programKey: membership.programKey ?? null,
           programLevelFrom: membership.programLevelFrom ?? null,
           programLevelTo: membership.programLevelTo ?? null,
+          showOnHome: membership.showOnHome === true,
           // Kept temporarily for backwards-compatible payload consumers.
           // Customer purchase decisions use allowedClassIds only.
           classSessions: parseJsonArray(membership.classSessions),

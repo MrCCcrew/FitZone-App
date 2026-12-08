@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 
 /** Single source of truth for customer-visible catalog records. */
-export const visibleMembershipWhere = (): Prisma.MembershipWhereInput => ({ isActive: true });
+// A hidden program (admin switch) hides all its choices from customers.
+export const visibleMembershipWhere = (): Prisma.MembershipWhereInput => ({ isActive: true, programHidden: false });
 export const visibleProductWhere = (): Prisma.ProductWhereInput => ({
   isActive: true,
   deletedAt: null,

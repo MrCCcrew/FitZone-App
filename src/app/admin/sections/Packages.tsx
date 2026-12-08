@@ -192,6 +192,23 @@ export default function Packages() {
   }, [plans]);
   const ordinaryPlans = useMemo(() => plans.filter((plan) => !plan.programKey), [plans]);
 
+  // Same change on every package of a program (show/hide, featured on home).
+  const patchPlans = async (ids: string[], patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      const response = await fetch("/api/admin/memberships", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        window.alert(payload.error ?? "تعذر الحفظ.");
+        break;
+      }
+    }
+    await loadData();
+  };
+
   const addFeature = () => {
     if (!planModal || !featureInput.trim()) return;
     setPlanModal({ ...planModal, features: [...(planModal.features ?? []), featureInput.trim()] });
@@ -407,13 +424,39 @@ export default function Packages() {
                 const visible = group.plans.filter((p) => p.active);
                 const first = group.plans[0];
                 return (
-                  <div key={group.key} className="rounded-[24px] border border-violet-400/25 bg-violet-950/20 p-5">
+                  <div
+                    key={group.key}
+                    className={`rounded-[24px] border border-violet-400/25 bg-violet-950/20 p-5 ${first?.programHidden ? "opacity-60" : ""}`}
+                  >
                     {first?.image ? (
                       <div className="mb-3 overflow-hidden rounded-xl">
-                        <img src={first.image} alt={group.key} className="h-24 w-full object-cover" />
+                        <img src={first.image} alt={group.key} className="h-28 w-full object-cover" />
                       </div>
-                    ) : null}
-                    <div className="font-black text-[#fff4f8]">{group.key}</div>
+                    ) : (
+                      <div className="mb-3 flex h-28 items-center justify-center rounded-xl border border-dashed border-[rgba(255,188,219,0.18)] text-xs text-[#d7aabd]">
+                        بدون صورة
+                      </div>
+                    )}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="font-black text-[#fff4f8]">{group.key}</div>
+                      <button
+                        title={first?.programHidden ? "البرنامج مخفي — اضغط لإظهاره" : "البرنامج ظاهر — اضغط لإخفائه"}
+                        onClick={() => void patchPlans(group.plans.map((p) => p.id), { programHidden: !first?.programHidden })}
+                        className={`relative h-5 w-10 shrink-0 rounded-full transition-colors ${first?.programHidden ? "bg-white/15" : "bg-[#ff4f93]"}`}
+                      >
+                        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${first?.programHidden ? "left-0.5" : "right-0.5"}`} />
+                      </button>
+                    </div>
+                    <div className="mt-1 text-xs text-[#d7aabd]">{first?.programHidden ? "مخفي عن العميلات" : "ظاهر للعميلات"}</div>
+                    <button
+                      onClick={() => {
+                        const featured = group.plans.some((p) => p.showOnHome);
+                        void patchPlans(group.plans.map((p) => p.id), { showOnHome: !featured });
+                      }}
+                      className={`mt-2 rounded-full px-3 py-1 text-xs font-bold ${group.plans.some((p) => p.showOnHome) ? "bg-amber-400/20 text-amber-200" : "bg-white/5 text-[#d7aabd]"}`}
+                    >
+                      {group.plans.some((p) => p.showOnHome) ? "★ مميز في الرئيسية" : "☆ ميّزه في الرئيسية"}
+                    </button>
                     <div className="mt-1 text-xs text-[#d7aabd]">
                       {levelCount} مستويات — {visible.length} اختيار ظاهر للعميلات
                     </div>
@@ -461,6 +504,12 @@ export default function Packages() {
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
                     <div className="font-black text-[#fff4f8]">{plan.name}</div>
+                    <button
+                      onClick={() => void patchPlans([plan.id], { showOnHome: !plan.showOnHome })}
+                      className={`mt-1 rounded-full px-2 py-0.5 text-xs font-bold ${plan.showOnHome ? "bg-amber-400/20 text-amber-200" : "bg-white/5 text-[#d7aabd]"}`}
+                    >
+                      {plan.showOnHome ? "★ مميزة في الرئيسية" : "☆ ميّزها في الرئيسية"}
+                    </button>
                     {plan.programKey ? (
                       <div className="mt-1 inline-block rounded-full bg-violet-900/40 px-2 py-0.5 text-xs font-bold text-violet-200">
                         {plan.programKey} — {plan.programLevelFrom === (plan.programLevelTo ?? plan.programLevelFrom) ? `المستوى ${plan.programLevelFrom}` : `المستويات ${plan.programLevelFrom}–${plan.programLevelTo}`}

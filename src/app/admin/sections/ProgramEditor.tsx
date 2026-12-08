@@ -16,7 +16,7 @@ const INPUT =
 
 type ClassOption = { classTypeId: string; type: string; label: string };
 type ClassSession = { classTypeId: string; classType: string; sessions: number };
-type LevelDraft = {
+export type LevelDraft = {
   price: number;
   priceBefore: number | null;
   duration: number;
@@ -24,7 +24,27 @@ type LevelDraft = {
   features: string[];
   featuresEn: string[];
 };
-type BundleDraft = { from: number; to: number; enabled: boolean; price: number; priceBefore: number | null };
+/**
+ * How a "together" choice is priced (all on the levels' prices after discount):
+ *  - percent: the levels' total minus a percentage (default 20%);
+ *  - level1x: the first level's price × number of levels (default for all levels together);
+ *  - fixed: a price the admin types.
+ */
+type BundleMode = "percent" | "level1x" | "fixed";
+type BundleDraft = { from: number; to: number; enabled: boolean; mode: BundleMode; pct: number; price: number };
+
+export function bundlePrice(levels: LevelDraft[], b: Pick<BundleDraft, "from" | "to" | "mode" | "pct" | "price">) {
+  const slice = levels.slice(b.from - 1, b.to);
+  const sum = slice.reduce((n, l) => n + (Number(l.price) || 0), 0);
+  if (b.mode === "percent") return Math.round(sum * (1 - (Number(b.pct) || 0) / 100));
+  if (b.mode === "level1x") return (Number(levels[b.from - 1]?.price) || 0) * slice.length;
+  return Number(b.price) || 0;
+}
+
+export function defaultBundle(from: number, to: number, levelCount: number): Omit<BundleDraft, "enabled"> {
+  const allLevels = from === 1 && to === levelCount && levelCount >= 3;
+  return { from, to, mode: allLevels ? "level1x" : "percent", pct: 20, price: 0 };
+}
 
 export type ProgramGroup = { key: string; plans: Plan[] };
 
@@ -103,13 +123,25 @@ function fromExisting(group: ProgramGroup | null) {
   });
   const bundles: BundleDraft[] = group.plans
     .filter((p) => p.programLevelFrom && (p.programLevelTo ?? p.programLevelFrom) > p.programLevelFrom)
-    .map((p) => ({
-      from: p.programLevelFrom!,
-      to: p.programLevelTo!,
-      enabled: p.active,
-      price: p.price,
-      priceBefore: p.priceBefore ?? null,
-    }));
+    .map((p) => {
+      const from = p.programLevelFrom!;
+      const to = p.programLevelTo!;
+      const slice = levels.slice(from - 1, to);
+      const sum = slice.reduce((n, l) => n + l.price, 0);
+      // Work out which rule gave the saved price.
+      let mode: BundleMode = "fixed";
+      let pct = 20;
+      if (from === 1 && to === levels.length && p.price === (levels[0]?.price ?? 0) * slice.length) {
+        mode = "level1x";
+      } else if (sum > 0) {
+        const guess = Math.round((1 - p.price / sum) * 1000) / 10;
+        if (guess >= 0 && guess < 100 && Math.round(sum * (1 - guess / 100)) === p.price) {
+          mode = "percent";
+          pct = guess;
+        }
+      }
+      return { from, to, enabled: p.active, mode, pct, price: p.price };
+    });
   const base = singles[0] ?? group.plans[0];
   return {
     name: group.key,
@@ -158,7 +190,7 @@ export function ProgramEditor({
     setBundles((list) => {
       const existing = list.find((b) => b.from === from && b.to === to);
       if (existing) return list.map((b) => (b === existing ? { ...b, ...patch } : b));
-      return [...list, { from, to, enabled: false, price: sumPrice(from, to), priceBefore: null, ...patch }];
+      return [...list, { ...defaultBundle(from, to, levels.length), enabled: false, ...patch }];
     });
 
   const addClass = (index: number) => {
@@ -205,7 +237,7 @@ export function ProgramEditor({
       .map((r) => bundleFor(r.from, r.to))
       .filter((b): b is BundleDraft => Boolean(b?.enabled));
     for (const b of enabledBundles) {
-      if (!(b.price > 0)) return setError(`اكتب سعر المستويات ${b.from}–${b.to} مع بعض.`);
+      if (!(bundlePrice(levels, b) > 0)) return setError(`سعر المستويات ${b.from}–${b.to} مع بعض لازم يكون أكبر من صفر.`);
     }
     setError(null);
     setSaving(true);
@@ -216,7 +248,8 @@ export function ProgramEditor({
       }
       const wanted: Array<{ from: number; to: number; price: number; priceBefore: number | null }> = [
         ...levels.map((l, i) => ({ from: i + 1, to: i + 1, price: l.price, priceBefore: l.priceBefore })),
-        ...enabledBundles.map((b) => ({ from: b.from, to: b.to, price: b.price, priceBefore: b.priceBefore })),
+        // "Before discount" of a together-choice = its levels bought one by one.
+        ...enabledBundles.map((b) => ({ from: b.from, to: b.to, price: bundlePrice(levels, b), priceBefore: sumPrice(b.from, b.to) })),
       ];
       const wantedKeys = new Set(wanted.map((w) => `${w.from}-${w.to}`));
 
@@ -312,7 +345,11 @@ export function ProgramEditor({
           <div>
             <div className="mb-1 text-xs font-bold text-[#d7aabd]">صورة البرنامج (1000 × 360)</div>
             <div className="flex flex-wrap items-center gap-3">
-              {image ? <img src={image} alt="" className="h-16 w-44 rounded-lg object-cover" /> : null}
+              {image ? (
+                <img src={image} alt="" className="h-28 w-full max-w-md rounded-xl border border-[rgba(255,188,219,0.14)] object-cover" />
+              ) : (
+                <div className="flex h-28 w-full max-w-md items-center justify-center rounded-xl border border-dashed border-[rgba(255,188,219,0.18)] text-xs text-[#d7aabd]">بدون صورة</div>
+              )}
               <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadImage(f); }} className="text-xs" />
               {uploading ? <span className="text-xs text-[#d7aabd]">جاري الرفع...</span> : null}
               {image ? <button type="button" onClick={() => setImage(null)} className="text-xs text-rose-300">إزالة</button> : null}
@@ -354,11 +391,11 @@ export function ProgramEditor({
                 <div className="mb-3 font-black">المستوى {index + 1}</div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="text-xs text-[#d7aabd]">
-                    السعر
+                    السعر بعد الخصم (اللي العميلة بتدفعه)
                     <input type="number" min={0} value={level.price || ""} onChange={(e) => setLevel(index, { price: Number(e.target.value) })} className={INPUT} dir="ltr" />
                   </label>
                   <label className="text-xs text-[#d7aabd]">
-                    السعر قبل الخصم (اختياري)
+                    السعر قبل الخصم (اختياري، يظهر مشطوب)
                     <input type="number" min={0} value={level.priceBefore ?? ""} onChange={(e) => setLevel(index, { priceBefore: e.target.value ? Number(e.target.value) : null })} className={INPUT} dir="ltr" />
                   </label>
                   <label className="text-xs text-[#d7aabd]">
@@ -415,28 +452,48 @@ export function ProgramEditor({
             <div className="space-y-2">
               <div className="text-sm font-black">اختيارات مع بعض</div>
               <div className="text-xs leading-6 text-[#d7aabd]">
-                فعّل اللي عايزه يظهر للعميلة. المدة والحصص بتتجمع لوحدها من المستويات.
+                فعّل اللي عايزه يظهر للعميلة. الأسعار كلها محسوبة على سعر المستويات بعد الخصم، والمدة والحصص بتتجمع لوحدها.
               </div>
               {ranges.map((r) => {
-                const b = bundleFor(r.from, r.to);
-                const enabled = Boolean(b?.enabled);
+                const b = bundleFor(r.from, r.to) ?? { ...defaultBundle(r.from, r.to, levels.length), enabled: false };
+                const enabled = b.enabled;
                 const slice = levels.slice(r.from - 1, r.to);
+                const price = bundlePrice(levels, b);
+                const sum = sumPrice(r.from, r.to);
                 return (
-                  <div key={`${r.from}-${r.to}`} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${enabled ? "border-[#ff4f93]/50 bg-[#ff4f93]/5" : "border-[rgba(255,188,219,0.12)] bg-black/15"}`}>
-                    <label className="flex min-w-[170px] items-center gap-2 text-sm font-bold">
-                      <input type="checkbox" checked={enabled} onChange={(e) => setBundle(r.from, r.to, { enabled: e.target.checked })} />
-                      المستويات {r.from}–{r.to} مع بعض
-                    </label>
-                    <label className="text-xs text-[#d7aabd]">
-                      السعر
-                      <input type="number" min={0} disabled={!enabled} value={b?.price ?? sumPrice(r.from, r.to)} onChange={(e) => setBundle(r.from, r.to, { price: Number(e.target.value) })} className={`${INPUT} w-28`} dir="ltr" />
-                    </label>
-                    <label className="text-xs text-[#d7aabd]">
-                      قبل الخصم
-                      <input type="number" min={0} disabled={!enabled} value={b?.priceBefore ?? ""} placeholder={String(sumPrice(r.from, r.to))} onChange={(e) => setBundle(r.from, r.to, { priceBefore: e.target.value ? Number(e.target.value) : null })} className={`${INPUT} w-28`} dir="ltr" />
-                    </label>
+                  <div key={`${r.from}-${r.to}`} className={`space-y-2 rounded-xl border p-3 ${enabled ? "border-[#ff4f93]/50 bg-[#ff4f93]/5" : "border-[rgba(255,188,219,0.12)] bg-black/15"}`}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="flex min-w-[170px] items-center gap-2 text-sm font-bold">
+                        <input type="checkbox" checked={enabled} onChange={(e) => setBundle(r.from, r.to, { enabled: e.target.checked })} />
+                        المستويات {r.from}–{r.to} مع بعض
+                      </label>
+                      <select
+                        value={b.mode}
+                        disabled={!enabled}
+                        onChange={(e) => setBundle(r.from, r.to, { mode: e.target.value as BundleMode, price: e.target.value === "fixed" ? price : b.price })}
+                        className={`${INPUT} w-auto`}
+                      >
+                        <option value="percent">خصم % على مجموع المستويات</option>
+                        <option value="level1x">سعر المستوى {r.from} × {slice.length}</option>
+                        <option value="fixed">سعر ثابت</option>
+                      </select>
+                      {b.mode === "percent" ? (
+                        <label className="flex items-center gap-2 text-xs text-[#d7aabd]">
+                          الخصم %
+                          <input type="number" min={0} max={99} disabled={!enabled} value={b.pct} onChange={(e) => setBundle(r.from, r.to, { pct: Number(e.target.value) })} className={`${INPUT} w-20`} dir="ltr" />
+                        </label>
+                      ) : null}
+                      {b.mode === "fixed" ? (
+                        <label className="flex items-center gap-2 text-xs text-[#d7aabd]">
+                          السعر
+                          <input type="number" min={0} disabled={!enabled} value={b.price || ""} onChange={(e) => setBundle(r.from, r.to, { price: Number(e.target.value) })} className={`${INPUT} w-28`} dir="ltr" />
+                        </label>
+                      ) : null}
+                    </div>
                     <div className="text-xs text-[#d7aabd]">
-                      {slice.reduce((n, l) => n + (l.duration || 0), 0)} يوم — {sumSessions(mergeSessions(slice))} حصة — المستويات لوحدها بـ {sumPrice(r.from, r.to)}
+                      العميلة تدفع <span className="font-black text-[#ffd166]">{price.toLocaleString("ar-EG")} ج.م</span> بدل{" "}
+                      <span className="line-through">{sum.toLocaleString("ar-EG")}</span> (المستويات لوحدها) — توفير {Math.max(0, sum - price).toLocaleString("ar-EG")} ج.م —{" "}
+                      {slice.reduce((n, l) => n + (l.duration || 0), 0)} يوم — {sumSessions(mergeSessions(slice))} حصة
                     </div>
                   </div>
                 );
