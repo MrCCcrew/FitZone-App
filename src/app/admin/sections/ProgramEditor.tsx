@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Plan } from "../types";
+import { TranslateButton } from "./TranslateButton";
 
 /**
  * Program with ordered levels, edited as one thing. Under the hood every choice is a package
@@ -15,7 +16,14 @@ const INPUT =
 
 type ClassOption = { classTypeId: string; type: string; label: string };
 type ClassSession = { classTypeId: string; classType: string; sessions: number };
-type LevelDraft = { price: number; priceBefore: number | null; duration: number; classSessions: ClassSession[] };
+type LevelDraft = {
+  price: number;
+  priceBefore: number | null;
+  duration: number;
+  classSessions: ClassSession[];
+  features: string[];
+  featuresEn: string[];
+};
 type BundleDraft = { from: number; to: number; enabled: boolean; price: number; priceBefore: number | null };
 
 export type ProgramGroup = { key: string; plans: Plan[] };
@@ -34,7 +42,22 @@ function mergeSessions(levels: LevelDraft[]): ClassSession[] {
 }
 
 function emptyLevel(): LevelDraft {
-  return { price: 0, priceBefore: null, duration: 30, classSessions: [] };
+  return { price: 0, priceBefore: null, duration: 30, classSessions: [], features: [], featuresEn: [] };
+}
+
+/** Lines every list has, in the order of the first list (the program's own features). */
+function commonLines(lists: string[][]): string[] {
+  if (!lists.length) return [];
+  return lists[0].filter((line) => lists.every((list) => list.includes(line)));
+}
+
+function uniqueLines(lines: string[]): string[] {
+  return [...new Set(lines.map((l) => l.trim()).filter(Boolean))];
+}
+
+/** "Name — Level 1" → "Name" (the program's own name in that language). */
+function programNameOf(packageName: string | null | undefined) {
+  return (packageName ?? "").split(" — ")[0].trim();
 }
 
 function bundleRanges(levelCount: number) {
@@ -49,8 +72,10 @@ function fromExisting(group: ProgramGroup | null) {
   if (!group) {
     return {
       name: "",
+      nameEn: "",
       image: null as string | null,
       features: [] as string[],
+      featuresEn: [] as string[],
       levels: [emptyLevel(), emptyLevel(), emptyLevel()],
       bundles: [] as BundleDraft[],
     };
@@ -59,6 +84,9 @@ function fromExisting(group: ProgramGroup | null) {
     .filter((p) => p.programLevelFrom && (p.programLevelTo ?? p.programLevelFrom) === p.programLevelFrom)
     .sort((a, b) => (a.programLevelFrom ?? 0) - (b.programLevelFrom ?? 0));
   const maxLevel = Math.max(1, ...group.plans.map((p) => p.programLevelTo ?? p.programLevelFrom ?? 1));
+  // Each package stores the program's features first, then its levels' own features.
+  const programFeatures = singles.length > 1 ? commonLines(singles.map((p) => p.features ?? [])) : [];
+  const programFeaturesEn = singles.length > 1 ? commonLines(singles.map((p) => p.featuresEn ?? [])) : [];
   const levels: LevelDraft[] = Array.from({ length: maxLevel }, (_, i) => {
     const p = singles.find((x) => x.programLevelFrom === i + 1);
     if (!p) return emptyLevel();
@@ -69,6 +97,8 @@ function fromExisting(group: ProgramGroup | null) {
       classSessions: (p.classSessions ?? [])
         .filter((c) => c.classTypeId)
         .map((c) => ({ classTypeId: c.classTypeId!, classType: c.classType ?? "", sessions: c.sessions })),
+      features: (p.features ?? []).filter((f) => !programFeatures.includes(f)),
+      featuresEn: (p.featuresEn ?? []).filter((f) => !programFeaturesEn.includes(f)),
     };
   });
   const bundles: BundleDraft[] = group.plans
@@ -83,8 +113,10 @@ function fromExisting(group: ProgramGroup | null) {
   const base = singles[0] ?? group.plans[0];
   return {
     name: group.key,
+    nameEn: programNameOf(base?.nameEn),
     image: base?.image ?? null,
-    features: base?.features ?? [],
+    features: singles.length > 1 ? programFeatures : [],
+    featuresEn: singles.length > 1 ? programFeaturesEn : [],
     levels,
     bundles,
   };
@@ -104,8 +136,9 @@ export function ProgramEditor({
   const initial = useMemo(() => fromExisting(group), [group]);
   const [name, setName] = useState(initial.name);
   const [image, setImage] = useState<string | null>(initial.image);
+  const [nameEn, setNameEn] = useState(initial.nameEn);
   const [features, setFeatures] = useState<string[]>(initial.features);
-  const [featureInput, setFeatureInput] = useState("");
+  const [featuresEn, setFeaturesEn] = useState<string[]>(initial.featuresEn);
   const [levels, setLevels] = useState<LevelDraft[]>(initial.levels);
   const [bundles, setBundles] = useState<BundleDraft[]>(initial.bundles);
   const [draft, setDraft] = useState<Record<number, { classTypeId: string; sessions: number }>>({});
@@ -199,19 +232,26 @@ export function ProgramEditor({
         }
       };
 
+      const keyEn = nameEn.trim().replace(/\s+/g, " ");
       for (const w of wanted) {
         const slice = levels.slice(w.from - 1, w.to);
         const classSessions = mergeSessions(slice);
         const body = {
           kind: "package",
           name: w.from === w.to ? `${key} — المستوى ${w.from}` : `${key} — المستويات ${w.from}–${w.to}`,
+          nameEn: keyEn
+            ? w.from === w.to
+              ? `${keyEn} — Level ${w.from}`
+              : `${keyEn} — Levels ${w.from}–${w.to}`
+            : "",
+          featuresEn: uniqueLines([...featuresEn, ...slice.flatMap((l) => l.featuresEn)]),
           price: w.price,
           priceBefore: w.priceBefore && w.priceBefore > w.price ? w.priceBefore : null,
           priceAfter: null,
           duration: slice.reduce((n, l) => n + l.duration, 0),
           sessionsCount: sumSessions(classSessions) || null,
           classSessions,
-          features,
+          features: uniqueLines([...features, ...slice.flatMap((l) => l.features)]),
           image,
           cycle: "custom",
           active: true,
@@ -262,6 +302,14 @@ export function ProgramEditor({
           </div>
 
           <div>
+            <div className="mb-1 text-xs font-bold text-[#d7aabd]">اسم البرنامج بالإنجليزي (يظهر لما العميلة تختار English)</div>
+            <div className="flex gap-2">
+              <input value={nameEn} onChange={(e) => setNameEn(e.target.value)} placeholder="Example: Peacock Program" className={INPUT} dir="ltr" />
+              <TranslateButton from={name} onTranslated={(t) => setNameEn(t)} />
+            </div>
+          </div>
+
+          <div>
             <div className="mb-1 text-xs font-bold text-[#d7aabd]">صورة البرنامج (1000 × 360)</div>
             <div className="flex flex-wrap items-center gap-3">
               {image ? <img src={image} alt="" className="h-16 w-44 rounded-lg object-cover" /> : null}
@@ -271,32 +319,15 @@ export function ProgramEditor({
             </div>
           </div>
 
-          <div>
-            <div className="mb-1 text-xs font-bold text-[#d7aabd]">مميزات البرنامج</div>
-            <div className="flex gap-2">
-              <input
-                value={featureInput}
-                onChange={(e) => setFeatureInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && featureInput.trim()) {
-                    e.preventDefault();
-                    setFeatures([...features, featureInput.trim()]);
-                    setFeatureInput("");
-                  }
-                }}
-                placeholder="اكتب ميزة واضغط Enter"
-                className={INPUT}
-              />
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {features.map((f, i) => (
-                <span key={i} className="rounded-full bg-white/5 px-3 py-1 text-xs">
-                  {f}{" "}
-                  <button type="button" onClick={() => setFeatures(features.filter((_, j) => j !== i))} className="text-rose-300">×</button>
-                </span>
-              ))}
-            </div>
-          </div>
+          <FeatureLists
+            title="مميزات البرنامج (تظهر على كارت البرنامج وفي كل الاختيارات)"
+            features={features}
+            featuresEn={featuresEn}
+            onChange={(ar, en) => {
+              setFeatures(ar);
+              setFeaturesEn(en);
+            }}
+          />
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -368,6 +399,14 @@ export function ProgramEditor({
                     <span className="px-1 py-1 text-xs text-[#d7aabd]">الإجمالي: {sumSessions(level.classSessions)} حصة</span>
                   ) : null}
                 </div>
+                <div className="mt-3">
+                  <FeatureLists
+                    title={`مميزات المستوى ${index + 1}`}
+                    features={level.features}
+                    featuresEn={level.featuresEn}
+                    onChange={(ar, en) => setLevel(index, { features: ar, featuresEn: en })}
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -422,6 +461,77 @@ export function ProgramEditor({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Arabic features + English features, with a translate button for the whole list. */
+function FeatureLists({
+  title,
+  features,
+  featuresEn,
+  onChange,
+}: {
+  title: string;
+  features: string[];
+  featuresEn: string[];
+  onChange: (features: string[], featuresEn: string[]) => void;
+}) {
+  const [input, setInput] = useState("");
+  const [inputEn, setInputEn] = useState("");
+  const chip = (list: string[], remove: (i: number) => void, ltr = false) => (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {list.map((f, i) => (
+        <span key={`${i}-${f}`} dir={ltr ? "ltr" : undefined} className="rounded-full bg-black/30 px-3 py-1 text-xs">
+          {f}{" "}
+          <button type="button" onClick={() => remove(i)} className="text-rose-300">×</button>
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <div className="space-y-2">
+      <div className="text-xs font-bold text-[#d7aabd]">{title}</div>
+      <input
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && input.trim()) {
+            e.preventDefault();
+            onChange([...features, input.trim()], featuresEn);
+            setInput("");
+          }
+        }}
+        placeholder="اكتب ميزة واضغط Enter"
+        className={INPUT}
+      />
+      {chip(features, (i) => onChange(features.filter((_, j) => j !== i), featuresEn))}
+      <div className="flex gap-2">
+        <input
+          value={inputEn}
+          onChange={(e) => setInputEn(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && inputEn.trim()) {
+              e.preventDefault();
+              onChange(features, [...featuresEn, inputEn.trim()]);
+              setInputEn("");
+            }
+          }}
+          placeholder="English feature + Enter"
+          className={INPUT}
+          dir="ltr"
+        />
+        <TranslateButton
+          from={features.join("\n")}
+          onTranslated={(t) =>
+            onChange(
+              features,
+              t.split("\n").map((x) => x.trim()).filter(Boolean),
+            )
+          }
+        />
+      </div>
+      {chip(featuresEn, (i) => onChange(features, featuresEn.filter((_, j) => j !== i)), true)}
     </div>
   );
 }

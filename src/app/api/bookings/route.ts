@@ -413,9 +413,19 @@ export async function POST(req: Request) {
     );
     let activeMembership: (typeof activeMemberships)[number] | null = null;
     let hadEligibleButExhausted = false;
+    // Only a membership whose period covers the class day can pay for it. With two running
+    // memberships (e.g. program level 1 ending soon + level 2 bought early), a class after level 1
+    // ends must use level 2 instead of failing as "outside the membership period".
+    const bookingDay = cairoCalendarDateKey(scheduleSlotInstant(new Date(schedule.date), schedule.time));
+    const coversBookingDay = (m: (typeof activeMemberships)[number]) =>
+      bookingDay >= cairoCalendarDateKey(m.startDate) && bookingDay <= cairoCalendarDateKey(m.endDate);
+    const anyGrantingCoversDay = activeMemberships.some((m) => grantingIds.has(m.id) && coversBookingDay(m));
 
     for (const membership of activeMemberships) {
       if (!grantingIds.has(membership.id)) continue;
+      // When some granting membership covers the day, skip the ones that don't. Otherwise keep the
+      // old order so the "outside the membership period" message below stays the same.
+      if (anyGrantingCoversDay && !coversBookingDay(membership)) continue;
 
       if (membership.totalSessions !== null && membership.totalSessions > 0) {
         const entitlementBookings = await db.booking.findMany({

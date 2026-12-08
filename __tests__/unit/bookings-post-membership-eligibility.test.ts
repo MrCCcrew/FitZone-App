@@ -217,6 +217,55 @@ describe("POST /api/bookings membership eligibility", () => {
     }));
   });
 
+  it("uses the membership that covers the class day when the first one ends before it (program levels)", async () => {
+    const level1 = { ...membership("membership-level-1"), endDate: new Date("2029-12-20T00:00:00.000Z") };
+    const level2 = membership("membership-level-2");
+    mocks.findMemberships.mockResolvedValue([level1, level2]);
+    mocks.resolveEligibility.mockResolvedValue(eligible({
+      eligibleMembershipIds: [level1.id, level2.id],
+      membershipIdsByClass: { [classId]: [level1.id, level2.id] },
+    }));
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(mocks.createBooking).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ userMembershipId: level2.id }),
+    }));
+  });
+
+  it("still uses the earliest-ending membership when both cover the class day", async () => {
+    const level1 = { ...membership("membership-level-1"), endDate: new Date("2030-02-01T00:00:00.000Z") };
+    const level2 = membership("membership-level-2");
+    mocks.findMemberships.mockResolvedValue([level1, level2]);
+    mocks.resolveEligibility.mockResolvedValue(eligible({
+      eligibleMembershipIds: [level1.id, level2.id],
+      membershipIdsByClass: { [classId]: [level1.id, level2.id] },
+    }));
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(mocks.createBooking).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ userMembershipId: level1.id }),
+    }));
+  });
+
+  it("keeps the outside-period answer when no membership covers the class day", async () => {
+    const ended = { ...membership("membership-level-1"), endDate: new Date("2029-12-20T00:00:00.000Z") };
+    mocks.findMemberships.mockResolvedValue([ended]);
+    mocks.resolveEligibility.mockResolvedValue(eligible({
+      eligibleMembershipIds: [ended.id],
+      membershipIdsByClass: { [classId]: [ended.id] },
+    }));
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe("SCHEDULE_OUTSIDE_MEMBERSHIP_PERIOD");
+    expect(mocks.createBooking).not.toHaveBeenCalled();
+  });
+
   it.each(["pending_payment", "expired", "cancelled"])("does not allow a %s membership to grant a booking", async () => {
     mocks.findMemberships.mockResolvedValue([]);
     mocks.resolveEligibility.mockResolvedValue({

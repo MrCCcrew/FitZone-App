@@ -17279,14 +17279,20 @@ const OffersPage = ({
       if (!pkg.programKey || !pkg.programLevelFrom) continue;
       map.set(pkg.programKey, [...(map.get(pkg.programKey) ?? []), pkg]);
     }
-    return [...map.entries()].map(([key, items]) => ({
-      key,
-      items: items.sort(
+    return [...map.entries()].map(([key, items]) => {
+      const sorted = items.sort(
         (a, b) =>
           (a.programLevelFrom ?? 0) - (b.programLevelFrom ?? 0) ||
           (a.programLevelTo ?? 0) - (b.programLevelTo ?? 0),
-      ),
-    }));
+      );
+      // Package names are "<program> — <level>" in the shown language; features start with the
+      // program's own features (those every choice has), then each level's own.
+      const title = (sorted[0]?.name ?? "").split(" — ")[0].trim() || key;
+      const lists = sorted.map((x) => (Array.isArray(x.features) ? x.features : []));
+      const programFeatures =
+        lists.length > 1 ? lists[0].filter((f) => lists.every((l) => l.includes(f))) : [];
+      return { key, title, items: sorted, programFeatures };
+    });
   }, [packages]);
   const [customPlans, setCustomPlans] = useState<PublicMembership[]>([]);
   useEffect(() => {
@@ -19034,18 +19040,18 @@ ${friendInviteUrl(link.token)}`,
                     id={group.items.some((x) => x.id === linkedPlanId) ? `plan-card-${linkedPlanId}` : undefined}
                     linked={group.items.some((x) => x.id === linkedPlanId)}
                     image={first.image}
-                    imageAlt={group.key}
+                    imageAlt={group.title}
                     fallbackIcon="🎯"
                     fallbackLabel={t("برنامج", "Program")}
                     tag={t("برنامج", "Program")}
                     chip={t(`${levelCount} مستويات`, `${levelCount} levels`)}
-                    title={group.key}
+                    title={group.title}
                     meta={
                       programLevels[group.key]
                         ? [t(`خلصتي لحد المستوى ${programLevels[group.key]}`, `Done up to level ${programLevels[group.key]}`)]
                         : []
                     }
-                    features={first.features ?? []}
+                    features={group.programFeatures.length ? group.programFeatures : first.features ?? []}
                     maxFeatures={5}
                     price={t(`من ${formatCurrency(minPrice)}`, `From ${formatCurrency(minPrice)}`)}
                     unit={t("ج.م", "EGP")}
@@ -19094,7 +19100,7 @@ ${friendInviteUrl(link.token)}`,
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                <h2 style={{ fontWeight: 900, fontSize: 20, color: C.white }}>{group.key}</h2>
+                <h2 style={{ fontWeight: 900, fontSize: 20, color: C.white }}>{group.title}</h2>
                 <button
                   onClick={() => setProgramPicker(null)}
                   style={{ border: "none", background: "none", fontSize: 22, cursor: "pointer", color: C.gray }}
@@ -19161,6 +19167,16 @@ ${friendInviteUrl(link.token)}`,
                             .filter(Boolean)
                             .join(" — ")}
                         </div>
+                        {(() => {
+                          const own = (pkg.features ?? []).filter((f) => !group.programFeatures.includes(f)).slice(0, 4);
+                          return own.length ? (
+                            <ul style={{ margin: "6px 0 0", paddingInlineStart: 16, fontSize: 12, color: C.white, opacity: 0.85, lineHeight: 1.6 }}>
+                              {own.map((f) => (
+                                <li key={f}>{f}</li>
+                              ))}
+                            </ul>
+                          ) : null;
+                        })()}
                         {!allowed && (
                           <div style={{ fontSize: 11, color: C.gray, marginTop: 3 }}>
                             {from > nextLevel
