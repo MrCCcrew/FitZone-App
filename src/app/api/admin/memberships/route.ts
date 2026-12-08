@@ -1,4 +1,5 @@
 import { parseCustomTiers } from "@/lib/custom-plan-terms";
+import { normalizeProgramKey, programRange } from "@/lib/program-levels";
 import { NextResponse } from "next/server";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -173,6 +174,9 @@ export async function GET(req: Request) {
       customTiers: parseCustomTiers(m.customTiers ?? null),
       priceMode: m.priceMode === "birth_year" ? "birth_year" : "fixed",
       birthYearDivisor: m.birthYearDivisor ?? null,
+      programKey: m.programKey ?? null,
+      programLevelFrom: m.programLevelFrom ?? null,
+      programLevelTo: m.programLevelTo ?? null,
       };
     }),
   );
@@ -214,6 +218,9 @@ export async function POST(req: Request) {
       customTiers,
       priceMode,
       birthYearDivisor,
+      programKey,
+      programLevelFrom,
+      programLevelTo,
     } = body;
     if (!name || price == null)
       return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
@@ -272,6 +279,7 @@ export async function POST(req: Request) {
         ...(maxMonths != null ? { maxMonths: Number(maxMonths) } : {}),
         ...(discountPct != null ? { discountPct: Number(discountPct) } : {}),
         ...customPlanExtrasData({ customTiers, priceMode, birthYearDivisor }),
+        ...programLevelData({ programKey, programLevelFrom, programLevelTo }),
         goals: goals.length
           ? {
               createMany: {
@@ -318,6 +326,9 @@ export async function POST(req: Request) {
       customTiers: parseCustomTiers(m.customTiers ?? null),
       priceMode: m.priceMode === "birth_year" ? "birth_year" : "fixed",
       birthYearDivisor: m.birthYearDivisor ?? null,
+      programKey: m.programKey ?? null,
+      programLevelFrom: m.programLevelFrom ?? null,
+      programLevelTo: m.programLevelTo ?? null,
     });
   } catch (error) {
     console.error("[ADMIN_MEMBERSHIPS_POST]", error);
@@ -361,6 +372,9 @@ export async function PATCH(req: Request) {
       customTiers,
       priceMode,
       birthYearDivisor,
+      programKey,
+      programLevelFrom,
+      programLevelTo,
     } = body;
     if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
 
@@ -429,6 +443,7 @@ export async function PATCH(req: Request) {
     if (discountPct !== undefined)
       data.discountPct = discountPct == null ? null : Number(discountPct);
     Object.assign(data, customPlanExtrasData({ customTiers, priceMode, birthYearDivisor }));
+    Object.assign(data, programLevelData({ programKey, programLevelFrom, programLevelTo }));
     if (Array.isArray(goalIds)) {
       data.goals = {
         deleteMany: {},
@@ -511,6 +526,9 @@ export async function PATCH(req: Request) {
       customTiers: parseCustomTiers(m.customTiers ?? null),
       priceMode: m.priceMode === "birth_year" ? "birth_year" : "fixed",
       birthYearDivisor: m.birthYearDivisor ?? null,
+      programKey: m.programKey ?? null,
+      programLevelFrom: m.programLevelFrom ?? null,
+      programLevelTo: m.programLevelTo ?? null,
     });
   } catch (error) {
     console.error("[ADMIN_MEMBERSHIPS_PATCH]", error);
@@ -570,4 +588,13 @@ function customPlanExtrasData(input: { customTiers?: unknown; priceMode?: unknow
     data.birthYearDivisor = input.birthYearDivisor == null || !Number.isFinite(d) || d < 1 || d > 1000 ? null : d;
   }
   return data;
+}
+
+/** Program with ordered levels (only when sent). An empty program name clears it. */
+function programLevelData(input: { programKey?: unknown; programLevelFrom?: unknown; programLevelTo?: unknown }) {
+  if (input.programKey === undefined && input.programLevelFrom === undefined && input.programLevelTo === undefined) return {};
+  const key = normalizeProgramKey(input.programKey);
+  const range = key ? programRange({ programKey: key, programLevelFrom: Number(input.programLevelFrom), programLevelTo: Number(input.programLevelTo ?? input.programLevelFrom) }) : null;
+  if (!range) return { programKey: null, programLevelFrom: null, programLevelTo: null };
+  return { programKey: range.key, programLevelFrom: range.from, programLevelTo: range.to };
 }

@@ -199,6 +199,10 @@ export interface Plan {
   /** Custom plans: "birth_year" = price per month is the birth year ÷ birthYearDivisor. */
   priceMode?: "fixed" | "birth_year";
   birthYearDivisor?: number | null;
+  /** Packages in a program with ordered levels: this package covers programLevelFrom..programLevelTo. */
+  programKey?: string | null;
+  programLevelFrom?: number | null;
+  programLevelTo?: number | null;
 }
 
 export interface Offer {

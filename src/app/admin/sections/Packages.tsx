@@ -392,6 +392,11 @@ export default function Packages() {
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
                     <div className="font-black text-[#fff4f8]">{plan.name}</div>
+                    {plan.programKey ? (
+                      <div className="mt-1 inline-block rounded-full bg-violet-900/40 px-2 py-0.5 text-xs font-bold text-violet-200">
+                        {plan.programKey} — {plan.programLevelFrom === (plan.programLevelTo ?? plan.programLevelFrom) ? `المستوى ${plan.programLevelFrom}` : `المستويات ${plan.programLevelFrom}–${plan.programLevelTo}`}
+                      </div>
+                    ) : null}
                     <div className="mt-1 text-xs text-[#d7aabd]">مدة التدريب: {plan.duration} يوم</div>
                     {plan.sessionsCount ? <div className="mt-0.5 text-xs text-[#d7aabd]">عدد الحصص: {plan.sessionsCount}</div> : null}
                   </div>
@@ -537,6 +542,47 @@ export default function Packages() {
                   />
                 </Field>
               </div>
+
+              <Field
+                label="برنامج بمستويات (اختياري)"
+                hint="لو الباقة دي جزء من برنامج بمستويات بالترتيب: اكتب اسم البرنامج نفسه في كل باقاته، وحدد المستويات اللي الباقة دي فيها. العميلة متقدرش تشتري مستوى قبل ما تدفع اللي قبله."
+              >
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <input
+                    value={planModal.programKey ?? ""}
+                    onChange={(event) => setPlanModal({ ...planModal, programKey: event.target.value || null })}
+                    placeholder="اسم البرنامج، مثلاً: الطاووس"
+                    className={INPUT}
+                  />
+                  <label className="flex items-center gap-2 text-xs text-[#d7aabd]">
+                    من مستوى
+                    <input
+                      type="number"
+                      min={1}
+                      value={planModal.programLevelFrom ?? ""}
+                      onChange={(event) => setPlanModal({ ...planModal, programLevelFrom: event.target.value ? Number(event.target.value) : null })}
+                      className={INPUT}
+                      dir="ltr"
+                      disabled={!planModal.programKey}
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-[#d7aabd]">
+                    لحد مستوى
+                    <input
+                      type="number"
+                      min={1}
+                      value={planModal.programLevelTo ?? ""}
+                      onChange={(event) => setPlanModal({ ...planModal, programLevelTo: event.target.value ? Number(event.target.value) : null })}
+                      className={INPUT}
+                      dir="ltr"
+                      disabled={!planModal.programKey}
+                    />
+                  </label>
+                </div>
+                {planModal.programKey && (!planModal.programLevelFrom || (planModal.programLevelTo ?? planModal.programLevelFrom) < planModal.programLevelFrom) ? (
+                  <div className="mt-2 text-xs text-rose-300">حدد المستويات صح (مثلاً من 1 لحد 1، أو من 1 لحد 3).</div>
+                ) : null}
+              </Field>
 
               <Field label="الأهداف المرتبطة" hint="اختار الأهداف التي يظهر معها هذه الباقة في رحلة الاختيار.">
                 <div className="grid gap-2 sm:grid-cols-2">

@@ -1140,6 +1140,11 @@ model Membership {
   // for custom kind: "fixed" = price per month above | "birth_year" = birth year ÷ birthYearDivisor
   priceMode        String  @default("fixed") @db.VarChar(20)
   birthYearDivisor Int?
+  // Packages that belong to a program with ordered levels (e.g. "الطاووس"): this package covers
+  // levels programLevelFrom..programLevelTo. A customer must have paid for the level before it.
+  programKey       String? @db.VarChar(60)
+  programLevelFrom Int?
+  programLevelTo   Int?
   walletBonus    Float   @default(0)
   gift           String?
   giftEn         String?
@@ -1155,6 +1160,8 @@ model Membership {
   recommendedFor  ChatSession[]
   offers          Offer[]
   goals           MembershipGoal[]
+
+  @@index([programKey])
 }
 
 model UserMembership {

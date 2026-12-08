@@ -26,6 +26,9 @@ export type InitialHomeData = {
     customTiers: CustomTier[];
     priceMode: "fixed" | "birth_year";
     birthYearDivisor: number | null;
+    programKey: string | null;
+    programLevelFrom: number | null;
+    programLevelTo: number | null;
   }>;
   offers: Array<{
     id: string;
@@ -130,6 +133,9 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       customTiers: parseCustomTiers(membership.customTiers ?? null),
       priceMode: membership.priceMode === "birth_year" ? ("birth_year" as const) : ("fixed" as const),
       birthYearDivisor: membership.birthYearDivisor ?? null,
+      programKey: membership.programKey ?? null,
+      programLevelFrom: membership.programLevelFrom ?? null,
+      programLevelTo: membership.programLevelTo ?? null,
     })),
     offers: offers.map((offer) => ({
       id: offer.id,

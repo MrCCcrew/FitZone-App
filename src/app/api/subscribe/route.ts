@@ -14,6 +14,7 @@ import {
 } from "@/lib/fitzone-time";
 import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility, parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
 import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
+import { checkProgramPurchase, programRange, readProgramProgress } from "@/lib/program-levels";
 import { NextResponse } from "next/server";
 import { maybeRenewPendingMembershipCheckout } from "@/lib/payments/membership-paymob-renewal-handoff";
 import { getCurrentAppUser } from "@/lib/app-session";
@@ -1185,6 +1186,19 @@ export async function POST(req: Request) {
         (plan as any).sessionsCount = terms.sessionsCount;
       }
 
+      // Programs with ordered levels: only the level right after the last paid one. A level bought
+      // while the previous one is still running starts now and ends after it (no days lost).
+      let programExtraDays = 0;
+      const program = programRange(plan);
+      if (program) {
+        const progress = await readProgramProgress(tx as never, userId, program.key);
+        const check = checkProgramPurchase(plan, progress);
+        if (!check.ok) {
+          throw new SubscribeError(check.message, "back_to_plan");
+        }
+        programExtraDays = check.extraDays;
+      }
+
       const isDirectCommercial = directCommercialCheckoutEnabled && Boolean(offerRecord || plan.kind === "package");
       if (isDirectCommercial) {
         const existing = await findDirectCommercialCheckoutTx(asDbTransactionClient(tx), {
@@ -1205,7 +1219,8 @@ export async function POST(req: Request) {
 
       // Resolve the immutable purchase terms once and use them everywhere
       // (membership dates, snapshots, booking planner and payment recovery).
-      const effectiveDurationDays = offerRecord?.durationDays ?? plan.duration;
+      const effectiveDurationDays =
+        (offerRecord?.durationDays ?? plan.duration) + programExtraDays;
 
       const effectiveSessionsCount =
         offerRecord?.sessionsCount ?? plan.sessionsCount ?? null;

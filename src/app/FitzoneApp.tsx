@@ -4062,6 +4062,9 @@ type PublicMembership = {
   customTiers?: CustomTier[];
   priceMode?: "fixed" | "birth_year";
   birthYearDivisor?: number | null;
+  programKey?: string | null;
+  programLevelFrom?: number | null;
+  programLevelTo?: number | null;
   classSessions?: Array<{
     classId: string;
     classType?: string;
@@ -17067,6 +17070,22 @@ const OffersPage = ({
 }) => {
   const offerClock = useHydratedOfferClock();
   const t = useT();
+  // Programs with ordered levels: highest level she already paid for, per program.
+  const [programLevels, setProgramLevels] = useState<Record<string, number>>({});
+  const signedIn = summary?.authenticated === true;
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    void fetch("/api/me/program-levels", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d?.levels && typeof d.levels === "object") setProgramLevels(d.levels);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [signedIn]);
   const {
     purchaseOfferBox,
     offerBoxBusyId,
@@ -18927,6 +18946,16 @@ ${friendInviteUrl(link.token)}`,
               }}
             >
               {packages.map((pkg) => {
+                const programFrom = pkg.programKey ? pkg.programLevelFrom ?? null : null;
+                const programTo = pkg.programKey ? pkg.programLevelTo ?? programFrom : null;
+                const nextLevel = pkg.programKey ? (programLevels[pkg.programKey] ?? 0) + 1 : null;
+                const programBlocked = programFrom != null && nextLevel != null && programFrom !== nextLevel;
+                const programLabel =
+                  programFrom != null
+                    ? programFrom === programTo
+                      ? t(`المستوى ${programFrom}`, `Level ${programFrom}`)
+                      : t(`المستويات ${programFrom}–${programTo}`, `Levels ${programFrom}–${programTo}`)
+                    : null;
                 const before = pkg.priceBefore ?? null;
                 const after = pkg.priceAfter ?? pkg.price;
                 const hasDiscount = before != null && before > after;
@@ -18947,13 +18976,23 @@ ${friendInviteUrl(link.token)}`,
                     tagAlt={hasDiscount && discount != null ? t(`خصم ${discount}%`, `${discount}% off`) : null}
                     chip={`${pkg.durationDays} ${t("يوم", "days")}`}
                     title={pkg.name}
-                    meta={pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []}
+                    meta={[
+                      ...(programLabel ? [programLabel] : []),
+                      ...(pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []),
+                    ]}
                     features={pkg.features ?? []}
                     maxFeatures={5}
                     price={formatCurrency(after)}
                     unit={t("ج.م", "EGP")}
                     oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
-                    ctaLabel={t("اشتركي الآن", "Subscribe now")}
+                    ctaLabel={
+                      programBlocked && nextLevel != null && programFrom != null
+                        ? programFrom > nextLevel
+                          ? t(`بعد المستوى ${nextLevel}`, `After level ${nextLevel}`)
+                          : t("اشتركتي فيه", "Already taken")
+                        : t("اشتركي الآن", "Subscribe now")
+                    }
+                    ctaDisabled={programBlocked}
                     onCta={() => {
                       trackBusinessView("package_viewed", pkg.id);
                       openSubscribeModal(pkg.id);

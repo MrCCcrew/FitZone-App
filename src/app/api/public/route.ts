@@ -794,6 +794,9 @@ export async function GET(request: Request) {
           customTiers: parseCustomTiers(membership.customTiers ?? null),
           priceMode: membership.priceMode === "birth_year" ? "birth_year" : "fixed",
           birthYearDivisor: membership.birthYearDivisor ?? null,
+          programKey: membership.programKey ?? null,
+          programLevelFrom: membership.programLevelFrom ?? null,
+          programLevelTo: membership.programLevelTo ?? null,
           // Kept temporarily for backwards-compatible payload consumers.
           // Customer purchase decisions use allowedClassIds only.
           classSessions: parseJsonArray(membership.classSessions),
