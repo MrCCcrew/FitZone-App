@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, CheckCircle2, ClipboardList, PackageCheck, PackagePlus, Receipt, Store, Truck, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, ClipboardList, Link2, PackageCheck, PackagePlus, Receipt, Store, Truck, XCircle } from "lucide-react";
+import Partners from "./Partners";
 import { SupportCallDeviceButton, playRingOnce, unlockSupportCallAudio } from "../SupportCallRinger";
 
 /**
@@ -14,6 +15,7 @@ type Me = {
   supplier: { id: string; name: string; fulfillmentMode: string; settlementMode: string; portalCanAddProducts: boolean; portalCanEditPrices: boolean };
   counts: { open: number; waiting: number; products: number; pendingProducts: number };
   unsettledDue: number;
+  partner: { id: string; name: string; isActive: boolean } | null;
 };
 
 type ShopOrder = {
@@ -520,7 +522,7 @@ function StatementsPanel({ due }: { due: number }) {
 export default function SupplierPortal() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"orders" | "products" | "statements">("orders");
+  const [tab, setTab] = useState<"orders" | "products" | "statements" | "referrals">("orders");
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadMe = useCallback(async () => {
@@ -573,6 +575,7 @@ export default function SupplierPortal() {
           ["orders", "الطلبات", ClipboardList],
           ["products", "المنتجات والتوفر", PackageCheck],
           ["statements", "كشوف الحساب", Receipt],
+          ...(me.partner ? ([["referrals", "الإحالات والعمولات", Link2]] as const) : []),
         ] as const).map(([key, label, Icon]) => (
           <button key={key} type="button" onClick={() => setTab(key)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${tab === key ? "bg-white text-gray-900" : "bg-white/5 text-gray-200 hover:bg-white/10"}`}>
             <Icon size={16} /> {label}
@@ -584,6 +587,13 @@ export default function SupplierPortal() {
       {tab === "orders" ? <OrdersPanel refreshKey={refreshKey} onChanged={() => void loadMe()} /> : null}
       {tab === "products" ? <ProductsPanel onChanged={() => void loadMe()} /> : null}
       {tab === "statements" ? <StatementsPanel due={me.unsettledDue} /> : null}
+      {tab === "referrals" && me.partner ? (
+        me.partner.isActive ? (
+          <Partners viewMode="partner" />
+        ) : (
+          <div className="rounded-2xl border border-white/10 bg-gray-950 p-6 text-sm text-gray-300">حساب الإحالة بتاعك موقوف حالياً. كلّم إدارة FitZone.</div>
+        )
+      ) : null}
     </div>
   );
 }

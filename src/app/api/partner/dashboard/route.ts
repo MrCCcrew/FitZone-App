@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdminFeature } from "@/lib/admin-guard";
+import { requirePartnerSelf } from "@/lib/partner-self-guard";
 import { db } from "@/lib/db";
 
 async function getPartnerProfile(userId: string) {
@@ -7,7 +7,7 @@ async function getPartnerProfile(userId: string) {
 }
 
 export async function GET() {
-  const guard = await requireAdminFeature("partners");
+  const guard = await requirePartnerSelf();
   if ("error" in guard) return guard.error;
 
   const partner = await getPartnerProfile(guard.session.user.id);

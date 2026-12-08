@@ -20,6 +20,15 @@ function generatePartnerBenefitCode() {
 const PENDING_PREFIX = "[PENDING_APPROVAL]";
 
 type ViewMode = "admin" | "partner";
+type PartnerLoginOption = {
+  userId: string;
+  name: string;
+  email: string;
+  role: "supplier" | "partner";
+  shopName: string | null;
+  isActive: boolean;
+  usedByPartnerId: string | null;
+};
 type AdminTab = "partners" | "pending" | "commissions" | "withdrawals";
 type WdFilter = "all" | "pending" | "approved" | "rejected";
 type WdEntry = { notes: string; receiptUrl: string; uploading: boolean; acting: boolean };
@@ -73,8 +82,20 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
   const [wdState, setWdState] = useState<Record<string, WdEntry>>({});
 
   // Admin modal
-  const [modal, setModal] = useState<Partial<Partner & { email: string; password: string }> | null>(null);
+  const [modal, setModal] = useState<Partial<Partner & { email: string; password: string; loginUserId: string }> | null>(null);
   const isNew = !modal?.id;
+  // Logins a partner can use: its shop login (one login for shop + referrals) or a partner-only login.
+  const [loginOptions, setLoginOptions] = useState<PartnerLoginOption[]>([]);
+  const modalOpen = Boolean(modal);
+  useEffect(() => {
+    if (!modalOpen || viewMode !== "admin") return;
+    let alive = true;
+    void fetch("/api/admin/partners?loginOptions=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => { if (alive) setLoginOptions(Array.isArray(d) ? d : []); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [modalOpen, viewMode]);
 
   // Codes management inside modal
   const [partnerCodes, setPartnerCodes] = useState<PartnerCode[]>([]);
@@ -171,6 +192,14 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
   // ── Admin Save Partner ─────────────────────────────────────────────────────
   const savePartner = async () => {
     if (!modal) return;
+    const currentLogin = partners.find((p) => p.id === modal.id)?.linkedUser?.id ?? "";
+    if (!isNew && modal.loginUserId && modal.loginUserId !== currentLogin) {
+      const target = loginOptions.find((o) => o.userId === modal.loginUserId);
+      const msg = target?.role === "supplier"
+        ? `الشريك هيدخل من دلوقتي بحساب المحل "${target.shopName ?? target.name}" وهيلاقي الإحالات والعمولات جوه بوابة المحل.\nحساب الشريك القديم هيتقفل (مش هيتمسح، وتقدر ترجعه).\nالروابط والأكواد والعمولات كلها هتفضل زي ما هي. موافق؟`
+        : "الشريك هيرجع يدخل بالحساب ده. موافق؟";
+      if (!window.confirm(msg)) return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/admin/partners", {
@@ -705,6 +734,9 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
                       <span className="rounded-full bg-pink-900/30 px-2 py-0.5 text-xs text-pink-300">{CATEGORY_LABELS[p.category] ?? p.category}</span>
                     </div>
                     <div className="mt-1 text-xs text-gray-400">{p.linkedUser?.email}</div>
+                    {p.linkedUser?.role === "supplier" && (
+                      <div className="mt-1 inline-block rounded-full bg-violet-900/40 px-2 py-0.5 text-xs font-bold text-violet-200">🏪 بيدخل بحساب المحل{p.linkedUser.shopName ? `: ${p.linkedUser.shopName}` : ""}</div>
+                    )}
                     {p.contactPhone && <div className="mt-0.5 text-xs text-gray-500">📞 {p.contactPhone}</div>}
                     {p.websiteUrl && <a href={p.websiteUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-xs text-pink-300 hover:underline">🔗 {p.websiteUrl}</a>}
                   </div>
@@ -789,6 +821,9 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
                       </span>
                     </div>
                     <div className="mt-1 text-xs text-gray-400">{p.linkedUser?.email}</div>
+                    {p.linkedUser?.role === "supplier" && (
+                      <div className="mt-1 inline-block rounded-full bg-violet-900/40 px-2 py-0.5 text-xs font-bold text-violet-200">🏪 بيدخل بحساب المحل{p.linkedUser.shopName ? `: ${p.linkedUser.shopName}` : ""}</div>
+                    )}
                     <div className="mt-1 text-xs text-gray-500">
                       عمولة: <span className="font-bold text-white">{p.commissionType === "percentage" ? `${p.commissionRate}%` : `${p.commissionRate} ج.م`}</span>
                       {p.memberBenefitCode && <span className="mr-2">· كود الأعضاء: <span className="font-mono font-bold text-pink-300">{p.memberBenefitCode}</span></span>}
@@ -1068,7 +1103,38 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
                 </select>
               </label>
 
-              {isNew && (
+              <label className="block space-y-1 md:col-span-2">
+                <span className="text-xs font-bold text-gray-400">حساب الدخول</span>
+                <select
+                  value={modal.loginUserId ?? (isNew ? "" : partners.find((p) => p.id === modal.id)?.linkedUser?.id ?? "")}
+                  onChange={(e) => setModal({ ...modal, loginUserId: e.target.value } as typeof modal)}
+                  className={INPUT}
+                >
+                  {isNew && <option value="">حساب شريك جديد (إيميل وباسورد)</option>}
+                  {(() => {
+                    const currentLogin = isNew ? "" : partners.find((p) => p.id === modal.id)?.linkedUser?.id ?? "";
+                    const usable = loginOptions.filter((o) =>
+                      o.userId === currentLogin ||
+                      (!o.usedByPartnerId && (o.role === "supplier" || !isNew)),
+                    );
+                    if (!isNew && currentLogin && !usable.some((o) => o.userId === currentLogin)) {
+                      const lu = partners.find((p) => p.id === modal.id)?.linkedUser;
+                      return <option value={currentLogin}>{lu?.email ?? "الحساب الحالي"}</option>;
+                    }
+                    return usable.map((o) => (
+                      <option key={o.userId} value={o.userId}>
+                        {o.role === "supplier" ? `🏪 حساب المحل: ${o.shopName ?? o.name} — ${o.email}` : `👤 حساب شريك: ${o.name} — ${o.email}${o.isActive ? "" : " (مقفول)"}`}
+                        {o.userId === currentLogin ? " ✓ الحالي" : ""}
+                      </option>
+                    ));
+                  })()}
+                </select>
+                <span className="block text-[11px] leading-5 text-gray-500">
+                  لو الشريك ده تاجر عندك في المتجر، اختار حساب محله: هيدخل بحساب واحد ويلاقي الإحالات والعمولات جوه بوابة المحل.
+                </span>
+              </label>
+
+              {isNew && !modal.loginUserId && (
                 <>
                   <label className="block space-y-1">
                     <span className="text-xs font-bold text-gray-400">البريد الإلكتروني *</span>

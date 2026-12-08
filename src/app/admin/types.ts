@@ -287,6 +287,9 @@ export interface Partner {
     name: string;
     email: string;
     phone?: string | null;
+    /** "supplier" when the partner logs in with its shop login. */
+    role?: string;
+    shopName?: string | null;
   } | null;
   codesCount: number;
   linksCount: number;

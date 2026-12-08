@@ -3,6 +3,7 @@ import bcryptjs from "bcryptjs";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit-context";
+import { listPartnerLoginOptions, movePartnerLogin, PartnerLinkError } from "@/lib/partner-login-link";
 
 async function guard() {
   const g = await requireAdminFeature("partners");
@@ -34,7 +35,7 @@ function formatPartner(p: {
   showOnPublicPage: boolean;
   notes: string | null;
   createdAt: Date;
-  user: { id: string; name: string | null; email: string | null };
+  user: { id: string; name: string | null; email: string | null; role?: string; supplierPortal?: { name: string } | null };
   _count: { codes: number; affiliateLinks: number };
   commissions: { amount: number; status: string }[];
 }) {
@@ -60,7 +61,13 @@ function formatPartner(p: {
     showOnPublicPage: p.showOnPublicPage,
     notes: p.notes,
     createdAt: p.createdAt.toISOString(),
-    linkedUser: { id: p.user.id, name: p.user.name ?? "", email: p.user.email ?? "" },
+    linkedUser: {
+      id: p.user.id,
+      name: p.user.name ?? "",
+      email: p.user.email ?? "",
+      role: p.user.role ?? "partner",
+      shopName: p.user.supplierPortal?.name ?? null,
+    },
     codesCount: p._count.codes,
     linksCount: p._count.affiliateLinks,
     totalCommissionPending: pending,
@@ -69,14 +76,20 @@ function formatPartner(p: {
 }
 
 const INCLUDE = {
-  user: { select: { id: true, name: true, email: true } },
+  user: { select: { id: true, name: true, email: true, role: true, supplierPortal: { select: { name: true } } } },
   _count: { select: { codes: true, affiliateLinks: true } },
   commissions: { select: { amount: true, status: true } },
 } as const;
 
-export async function GET() {
+export async function GET(req: Request) {
   const { error, role, userId } = await guard();
   if (error) return error;
+
+  // Logins a partner can use (shop logins first). Admin / staff only.
+  if (new URL(req.url).searchParams.get("loginOptions") === "1") {
+    if (role !== "admin" && role !== "staff") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json(await listPartnerLoginOptions());
+  }
 
   // Partners can only see their own record
   if (role === "partner") {
@@ -129,23 +142,40 @@ export async function POST(req: Request) {
       isActive?: boolean;
       showOnPublicPage?: boolean;
       notes?: string;
+      loginUserId?: string | null;
     };
 
-    if (!body.name?.trim() || !body.email?.trim() || !body.category?.trim()) {
+    const useShopLogin = Boolean(body.loginUserId?.trim());
+    if (!body.name?.trim() || !body.category?.trim() || (!useShopLogin && !body.email?.trim())) {
       return NextResponse.json({ error: "الاسم والبريد الإلكتروني والفئة مطلوبة." }, { status: 400 });
     }
 
-    const existing = await db.user.findUnique({ where: { email: body.email.trim() } });
+    let user: { id: string };
+    if (useShopLogin) {
+      // A shop that becomes a partner keeps its one shop login.
+      const shopUser = await db.user.findUnique({
+        where: { id: body.loginUserId!.trim() },
+        select: { id: true, role: true, supplierId: true, partnerProfile: { select: { id: true } } },
+      });
+      if (!shopUser || shopUser.role !== "supplier" || !shopUser.supplierId) {
+        return NextResponse.json({ error: "اختار حساب محل صحيح." }, { status: 400 });
+      }
+      if (shopUser.partnerProfile) {
+        return NextResponse.json({ error: "حساب المحل ده مربوط بشريك تاني." }, { status: 409 });
+      }
+      user = shopUser;
+    } else {
+    const existing = await db.user.findUnique({ where: { email: body.email!.trim() } });
     if (existing) {
       return NextResponse.json({ error: "البريد الإلكتروني مسجل بالفعل." }, { status: 409 });
     }
 
     const hashed = await bcryptjs.hash(body.password ?? "FitZone@Partner!", 12);
 
-    const user = await db.user.create({
+    user = await db.user.create({
       data: {
         name: body.name.trim(),
-        email: body.email.trim(),
+        email: body.email!.trim(),
         password: hashed,
         role: "partner",
         adminAccess: true,
@@ -154,6 +184,7 @@ export async function POST(req: Request) {
         avatar: (body.name.trim()[0] ?? "ش").toUpperCase(),
       },
     });
+    }
 
     const partner = await db.partner.create({
       data: {
@@ -212,9 +243,27 @@ export async function PATCH(req: Request) {
       isActive?: boolean;
       showOnPublicPage?: boolean;
       notes?: string;
+      loginUserId?: string;
     };
 
     if (!body.id) return NextResponse.json({ error: "معرّف الشريك مطلوب." }, { status: 400 });
+
+    if (body.loginUserId?.trim()) {
+      try {
+        const moved = await movePartnerLogin(body.id, body.loginUserId.trim());
+        if (moved.changed) {
+          void logAudit({
+            action: "move_login",
+            targetType: "partner",
+            targetId: body.id,
+            details: { fromUserId: moved.previousUserId, toUserId: body.loginUserId.trim() },
+          });
+        }
+      } catch (err) {
+        if (err instanceof PartnerLinkError) return NextResponse.json({ error: err.message }, { status: 400 });
+        throw err;
+      }
+    }
 
     const data: Record<string, unknown> = {};
     if (body.name !== undefined) data.name = String(body.name).trim();
@@ -235,7 +284,8 @@ export async function PATCH(req: Request) {
     if (body.notes !== undefined) data.notes = String(body.notes).trim() || null;
 
     const partner = await db.partner.update({ where: { id: body.id }, data, include: INCLUDE });
-    if (body.name !== undefined) {
+    // Rename only a partner-only login; a shop login keeps the shop's own name.
+    if (body.name !== undefined && partner.user.role === "partner") {
       await db.user.update({ where: { id: partner.userId }, data: { name: String(body.name).trim() } }).catch(() => null);
     }
     void logAudit({ action: "update", targetType: "partner", targetId: partner.id, details: { name: partner.name } });
@@ -257,7 +307,7 @@ export async function DELETE(req: Request) {
     const { id } = (await req.json()) as { id?: string };
     if (!id) return NextResponse.json({ error: "معرّف الشريك مطلوب." }, { status: 400 });
 
-    const partner = await db.partner.findUnique({ where: { id }, select: { userId: true, name: true } });
+    const partner = await db.partner.findUnique({ where: { id }, select: { userId: true, name: true, user: { select: { role: true } } } });
     if (!partner) return NextResponse.json({ error: "الشريك غير موجود." }, { status: 404 });
 
     // Financial-history protection:
@@ -271,13 +321,18 @@ export async function DELETE(req: Request) {
           showOnPublicPage: false,
         },
       }),
-      db.user.update({
-        where: { id: partner.userId },
-        data: {
-          isActive: false,
-          adminAccess: false,
-        },
-      }),
+      // Never switch off a shop login here: the shop keeps working, only its referral side stops.
+      ...(partner.user.role === "partner"
+        ? [
+            db.user.update({
+              where: { id: partner.userId },
+              data: {
+                isActive: false,
+                adminAccess: false,
+              },
+            }),
+          ]
+        : []),
     ]);
 
     void logAudit({

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireAdminFeature } from "@/lib/admin-guard";
+import { requirePartnerSelf } from "@/lib/partner-self-guard";
 import { db } from "@/lib/db";
 
 const MIN_WITHDRAWAL = 500;
 
 export async function GET() {
-  const guard = await requireAdminFeature("partners");
+  const guard = await requirePartnerSelf();
   if ("error" in guard) return guard.error;
 
   const partner = await db.partner.findUnique({
@@ -47,7 +47,7 @@ export async function GET() {
 }
 
 export async function POST() {
-  const guard = await requireAdminFeature("partners");
+  const guard = await requirePartnerSelf();
   if ("error" in guard) return guard.error;
 
   const partner = await db.partner.findUnique({

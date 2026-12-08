@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcryptjs from "bcryptjs";
 import { ADMIN_SESSION_COOKIE, createAdminSessionToken, getAdminSessionCookieOptions } from "@/lib/admin-session";
 import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
+import { MERGED_PARTNER_LOGIN_REASON } from "@/lib/partner-login-link";
 import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -38,16 +39,20 @@ export async function POST(req: Request) {
         adminAccess: true,
         adminPermissions: true,
         isActive: true,
+        suspensionReason: true,
       },
     });
+    // An old partner login whose partner moved to the shop login: tell them (after the password
+    // checks out) to use the shop login instead of a generic "wrong password".
+    const movedToShop = user?.isActive === false && user.suspensionReason === MERGED_PARTNER_LOGIN_REASON;
     const permissions =
       typeof user?.adminPermissions === "string"
         ? JSON.parse(user.adminPermissions || "[]")
         : [];
     if (
       !user?.password ||
-      user.isActive === false ||
-      (!user.adminAccess && user.role !== "admin" && user.role !== "staff")
+      (user.isActive === false && !movedToShop) ||
+      (!user.adminAccess && !movedToShop && user.role !== "admin" && user.role !== "staff")
     ) {
       return NextResponse.json({ error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" }, { status: 401 });
     }
@@ -55,6 +60,12 @@ export async function POST(req: Request) {
     const valid = user.password.startsWith("$2") && (await bcryptjs.compare(normalizedPassword, user.password));
     if (!valid) {
       return NextResponse.json({ error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" }, { status: 401 });
+    }
+    if (movedToShop) {
+      return NextResponse.json(
+        { error: "حساب الشريك ده اتنقل لحساب المحل. ادخل بإيميل وباسورد المحل، وهتلاقي الإحالات والعمولات جوه بوابة المحل." },
+        { status: 403 },
+      );
     }
 
     const token = createAdminSessionToken({

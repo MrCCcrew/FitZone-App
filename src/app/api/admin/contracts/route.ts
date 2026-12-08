@@ -836,7 +836,10 @@ export async function PATCH(req: Request) {
       if (body.showOnPublicPage !== undefined) partnerUpd.showOnPublicPage = Boolean(body.showOnPublicPage);
       if (body.notes !== undefined) partnerUpd.notes = body.notes?.trim() || null;
 
-      const userUpd = await buildUserUpdate();
+      // A partner that logs in with its shop login: the shop's name, email and password are the
+      // shop's, managed from the shop screen only — never changed from the partner record.
+      const loginUser = await db.user.findUnique({ where: { id: partner.userId as string }, select: { role: true } });
+      const userUpd = loginUser?.role === "partner" ? await buildUserUpdate() : {};
       await db.$transaction([
         ...(Object.keys(userUpd).length ? [db.user.update({ where: { id: partner.userId as string }, data: userUpd })] : []),
         ...(Object.keys(partnerUpd).length ? [dbx.partner.update({ where: { id: partner.id }, data: partnerUpd })] : []),

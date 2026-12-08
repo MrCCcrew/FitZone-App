@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAdminFeature } from "@/lib/admin-guard";
+import { requirePartnerSelf } from "@/lib/partner-self-guard";
 import { db } from "@/lib/db";
 
 export async function GET(req: Request) {
-  const guard = await requireAdminFeature("partners");
+  const guard = await requirePartnerSelf();
   if ("error" in guard) return guard.error;
 
   const partner = await db.partner.findUnique({
