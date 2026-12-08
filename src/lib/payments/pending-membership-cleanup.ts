@@ -561,6 +561,9 @@ export type SubscribeAttemptFingerprint = {
   // Optional only for backwards compatibility with fingerprints created
   // before Coach Membership existed; normalization converts missing to null.
   coachMembershipTrainerId?: string | null;
+
+  // Birth-year priced custom plans (optional; missing = null).
+  customBirthYear?: number | null;
 };
 
 function normalizeFingerprint(
@@ -583,6 +586,10 @@ function normalizeFingerprint(
     coachMembershipTrainerId:
       typeof value.coachMembershipTrainerId === "string"
         ? value.coachMembershipTrainerId.trim() || null
+        : null,
+    customBirthYear:
+      typeof value.customBirthYear === "number" && Number.isFinite(value.customBirthYear)
+        ? value.customBirthYear
         : null,
   };
 }
@@ -617,6 +624,8 @@ function economicFingerprintKey(
     agentRef: normalized.agentRef,
     coachMembershipTrainerId:
       normalized.coachMembershipTrainerId ?? null,
+    // Added only when set, so fingerprints of every other checkout keep their old key.
+    ...(normalized.customBirthYear != null ? { customBirthYear: normalized.customBirthYear } : {}),
   });
 }
 

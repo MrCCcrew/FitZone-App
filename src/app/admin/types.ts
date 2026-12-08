@@ -194,6 +194,11 @@ export interface Plan {
   minMonths?: number | null;
   maxMonths?: number | null;
   discountPct?: number | null;
+  /** Custom plans: fixed month choices with their own sessions per month (empty = months range). */
+  customTiers?: { months: number; sessionsPerMonth: number }[];
+  /** Custom plans: "birth_year" = price per month is the birth year ÷ birthYearDivisor. */
+  priceMode?: "fixed" | "birth_year";
+  birthYearDivisor?: number | null;
 }
 
 export interface Offer {

@@ -1135,6 +1135,11 @@ model Membership {
   minMonths      Int? // for custom kind: minimum selectable months
   maxMonths      Int? // for custom kind: maximum selectable months
   discountPct    Float? // for custom kind: discount percentage (e.g. 50 = 50%)
+  // for custom kind (optional): fixed choices instead of a months range, JSON [{months, sessionsPerMonth}]
+  customTiers      String? @db.Text
+  // for custom kind: "fixed" = price per month above | "birth_year" = birth year ÷ birthYearDivisor
+  priceMode        String  @default("fixed") @db.VarChar(20)
+  birthYearDivisor Int?
   walletBonus    Float   @default(0)
   gift           String?
   giftEn         String?

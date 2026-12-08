@@ -1,3 +1,4 @@
+import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
 import { NextResponse } from "next/server";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { asDbTransactionClient, db } from "@/lib/db";
@@ -21,6 +22,9 @@ export async function GET(req: Request) {
     const offerId = url.searchParams.get("offerId");
     const selectedMonthsRaw = url.searchParams.get("selectedMonths");
     const startDate = url.searchParams.get("startDate");
+    // Birth-year priced plans: the customer screen sends only the year (never the national ID).
+    const birthYearRaw = Number(url.searchParams.get("birthYear"));
+    const birthYear = Number.isInteger(birthYearRaw) ? birthYearRaw : null;
     const scheduleIds = url.searchParams
       .getAll("scheduleId")
       .map((value) => value.trim())
@@ -99,42 +103,12 @@ export async function GET(req: Request) {
             "subscription"
           ) {
             if (membership.kind === "custom") {
-              const customMembership =
-                membership as typeof membership & {
-                  minMonths?: number | null;
-                  maxMonths?: number | null;
-                  discountPct?: number | null;
-                };
-
-              const months =
-                Math.floor(selectedMonths ?? 0);
-
-              const minMonths =
-                customMembership.minMonths ?? 1;
-
-              const maxMonths =
-                customMembership.maxMonths ?? 12;
-
-              if (
-                months >= minMonths &&
-                months <= maxMonths
-              ) {
-                referralAmountDue =
-                  Math.round(
-                    (
-                      membership.price *
-                      months *
-                      (
-                        1 -
-                        (
-                          customMembership.discountPct ??
-                          0
-                        ) /
-                          100
-                      )
-                    ) *
-                      100,
-                  ) / 100;
+              const terms = resolveCustomPlanTerms(membership, {
+                selectedMonths,
+                birthYear,
+              });
+              if (terms.ok) {
+                referralAmountDue = terms.price;
               }
             } else {
               referralAmountDue =

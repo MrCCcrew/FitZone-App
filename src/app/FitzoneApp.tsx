@@ -37,6 +37,8 @@ import { cairoCalendarDateKey, scheduleSlotInstant } from "@/lib/fitzone-time";
 import AccountOfferBoxPurchases from "@/components/AccountOfferBoxPurchases";
 import { resolveBookingPolicy } from "@/lib/booking/booking-policy";
 import { optimizedImageProps, optimizedImageUrl } from "@/lib/optimized-image";
+import { customPlanMonthChoices, resolveCustomPlanTerms, isBirthYearPlan, type CustomTier } from "@/lib/custom-plan-terms";
+import { parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
 
 // Widest the hero picture is shown (CSS pixels).
 const HERO_IMAGE_WIDTH = 680;
@@ -4057,6 +4059,9 @@ type PublicMembership = {
   minMonths?: number | null;
   maxMonths?: number | null;
   discountPct?: number | null;
+  customTiers?: CustomTier[];
+  priceMode?: "fixed" | "birth_year";
+  birthYearDivisor?: number | null;
   classSessions?: Array<{
     classId: string;
     classType?: string;
@@ -7593,13 +7598,21 @@ const HomePage = ({
                       fallbackIcon="🎯"
                       fallbackLabel={t("عرض تخصيص", "Custom plan")}
                       tag={pct > 0 ? t(`خصم ${pct}%`, `${pct}% off`) : t("تخصيص", "Flexible")}
-                      chip={`${minM} – ${maxM} ${t("شهور", "months")}`}
+                      chip={
+                        (plan.customTiers?.length ?? 0) > 0
+                          ? `${plan.customTiers!.map((x) => x.months).join(" / ")} ${t("شهور", "months")}`
+                          : `${minM} – ${maxM} ${t("شهور", "months")}`
+                      }
                       eyebrow={t("اختاري مدتك", "Pick your duration")}
                       title={plan.name}
                       features={plan.features ?? []}
-                      price={discountedPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
+                      price={
+                        plan.priceMode === "birth_year"
+                          ? t(`سنة ميلادك ÷ ${plan.birthYearDivisor ?? 12}`, `Birth year ÷ ${plan.birthYearDivisor ?? 12}`)
+                          : discountedPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")
+                      }
                       unit={t("ج.م / شهر", "EGP / month")}
-                      oldPrice={hasDiscount ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
+                      oldPrice={hasDiscount && plan.priceMode !== "birth_year" ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
                       ctaLabel={t("اشتركي الآن", "Subscribe now")}
                       onCta={() => startMembershipFlow(plan.id)}
                     />
@@ -11043,7 +11056,13 @@ type PlanItem = {
   minMonths?: number | null;
   maxMonths?: number | null;
   discountPct?: number | null;
+  customTiers?: CustomTier[];
+  priceMode?: "fixed" | "birth_year";
+  birthYearDivisor?: number | null;
   selectedMonths?: number | null;
+  /** Birth-year priced plans: the national ID typed in the months step (memory only, sent to checkout). */
+  customNationalId?: string | null;
+  customBirthYear?: number | null;
   classSessions?: Array<{
     classId: string;
     classType?: string;
@@ -11096,6 +11115,9 @@ function mapMembershipToPlanItem(
     minMonths: membership.minMonths ?? null,
     maxMonths: membership.maxMonths ?? null,
     discountPct: membership.discountPct ?? null,
+    customTiers: Array.isArray(membership.customTiers) ? membership.customTiers : [],
+    priceMode: membership.priceMode === "birth_year" ? "birth_year" : "fixed",
+    birthYearDivisor: membership.birthYearDivisor ?? null,
     classSessions: Array.isArray((membership as any).classSessions)
       ? (membership as any).classSessions
       : null,
@@ -11268,6 +11290,7 @@ const MembershipsPage = ({
     null,
   );
   const [selectedCustomMonths, setSelectedCustomMonths] = useState<number>(3);
+  const [customNationalId, setCustomNationalId] = useState("");
   const [surveyPlan, setSurveyPlan] = useState<PlanItem | null>(null);
   const [surveyAnswers, setSurveyAnswers] = useState<
     Record<string, SurveyEntry>
@@ -12146,8 +12169,12 @@ const MembershipsPage = ({
       trackBusinessView("package_viewed", plan.id);
 
     // Custom kind: show month picker before continuing (only if months not yet selected)
-    if (plan.minMonths && plan.maxMonths && !plan.selectedMonths) {
-      setSelectedCustomMonths(plan.minMonths);
+    if (
+      ((plan.customTiers?.length ?? 0) > 0 || (plan.minMonths && plan.maxMonths)) &&
+      !plan.selectedMonths
+    ) {
+      setSelectedCustomMonths(customPlanMonthChoices(plan)[0] ?? plan.minMonths ?? 3);
+      setCustomNationalId("");
       setCustomMonthsPlan(plan);
       return;
     }
@@ -12184,24 +12211,27 @@ const MembershipsPage = ({
     setSurveyPlan(plan);
   };
 
+  const customBirthYearFromId = (value: string) =>
+    parseEgyptianNationalIdBirthDate(value)?.getUTCFullYear() ?? null;
+
   const confirmCustomMonths = () => {
     if (!customMonthsPlan) return;
-    const months = selectedCustomMonths;
-    const pct = customMonthsPlan.discountPct ?? 0;
-    const finalPrice =
-      Math.round(customMonthsPlan.price * months * (1 - pct / 100) * 100) / 100;
-    const maxM = customMonthsPlan.maxMonths ?? months;
-    const baseSessions = customMonthsPlan.sessionsCount ?? 0;
-    const sessionsCount =
-      maxM > 0 && baseSessions > 0
-        ? Math.round((baseSessions / maxM) * months)
-        : customMonthsPlan.sessionsCount;
+    const birthYearPlan = isBirthYearPlan(customMonthsPlan);
+    const birthYear = birthYearPlan ? customBirthYearFromId(customNationalId) : null;
+    // Same rule the server charges with (lib/custom-plan-terms).
+    const terms = resolveCustomPlanTerms(customMonthsPlan, {
+      selectedMonths: selectedCustomMonths,
+      birthYear,
+    });
+    if (!terms.ok) return;
     const modifiedPlan: PlanItem = {
       ...customMonthsPlan,
-      price: finalPrice,
-      durationDays: months * 30,
-      selectedMonths: months,
-      sessionsCount,
+      price: terms.price,
+      durationDays: terms.durationDays,
+      selectedMonths: terms.months,
+      sessionsCount: terms.sessionsCount,
+      customNationalId: birthYearPlan ? customNationalId.trim() : null,
+      customBirthYear: birthYear,
     };
     setCustomMonthsPlan(null);
     openSurvey(modifiedPlan);
@@ -12446,6 +12476,10 @@ const MembershipsPage = ({
         String(plan.selectedMonths),
       );
     }
+    if (plan.customBirthYear != null) {
+      // Only the year: the national ID never goes into a URL.
+      checkoutParams.set("birthYear", String(plan.customBirthYear));
+    }
     if (plan.isFeatured && featuredStartDate) {
       checkoutParams.set(
         "startDate",
@@ -12591,7 +12625,11 @@ const MembershipsPage = ({
               pointsDeduct:
                 fs.pointsToDeduct > 0 ? fs.pointsToDeduct : undefined,
               offerId: plan.offerId ?? undefined,
-              ...(egyptianNationalId ? { egyptianNationalId } : {}),
+              ...(egyptianNationalId
+                ? { egyptianNationalId }
+                : plan.customNationalId
+                  ? { egyptianNationalId: plan.customNationalId }
+                  : {}),
               trialPrice: plan.isTrial ? plan.price : undefined,
               selectedMonths: plan.selectedMonths ?? undefined,
               coachMembershipTrainerId:
@@ -13137,99 +13175,160 @@ const MembershipsPage = ({
                 ×
               </button>
             </div>
-            <p style={{ color: C.gray, fontSize: 13, marginBottom: 22 }}>
-              {t(
-                `سعر الشهر الواحد: ${customMonthsPlan.price} ج.م — خصم ${customMonthsPlan.discountPct ?? 0}%`,
-                `Price per month: ${customMonthsPlan.price} EGP — ${customMonthsPlan.discountPct ?? 0}% discount`,
-              )}
-            </p>
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-                flexWrap: "wrap",
-                marginBottom: 24,
-              }}
-            >
-              {Array.from(
-                {
-                  length:
-                    (customMonthsPlan.maxMonths ?? 6) -
-                    (customMonthsPlan.minMonths ?? 3) +
-                    1,
-                },
-                (_, i) => (customMonthsPlan.minMonths ?? 3) + i,
-              ).map((m) => {
-                const pct = customMonthsPlan.discountPct ?? 0;
-                const total = Math.round(
-                  customMonthsPlan.price * m * (1 - pct / 100),
-                );
-                const selected = selectedCustomMonths === m;
-                return (
-                  <button
-                    key={m}
-                    onClick={() => setSelectedCustomMonths(m)}
+            {(() => {
+              const plan = customMonthsPlan;
+              const birthYearPlan = isBirthYearPlan(plan);
+              const idDigits = customNationalId.trim();
+              const birthYear = birthYearPlan ? customBirthYearFromId(idDigits) : null;
+              const idComplete = /^[0-9٠-٩۰-۹]{14}$/.test(idDigits);
+              const pct = plan.discountPct ?? 0;
+              const tiers = plan.customTiers ?? [];
+              const choices = customPlanMonthChoices(plan);
+              const priceKnown = !birthYearPlan || birthYear != null;
+              const selectedTerms = resolveCustomPlanTerms(plan, {
+                selectedMonths: selectedCustomMonths,
+                birthYear,
+              });
+              const divisor = plan.birthYearDivisor ?? 12;
+              return (
+                <>
+                  <p style={{ color: C.gray, fontSize: 13, marginBottom: birthYearPlan ? 12 : 22 }}>
+                    {birthYearPlan
+                      ? birthYear != null
+                        ? t(
+                            `مواليد ${birthYear}: ${birthYear} ÷ ${divisor} = ${Math.round(birthYear / divisor)} ج.م للشهر${pct > 0 ? ` — خصم ${pct}%` : ""}`,
+                            `Born ${birthYear}: ${birthYear} ÷ ${divisor} = ${Math.round(birthYear / divisor)} EGP per month${pct > 0 ? ` — ${pct}% off` : ""}`,
+                          )
+                        : t(
+                            `سعر الشهر = سنة ميلادك ÷ ${divisor}. اكتبي رقمك القومي ونحسبلك السعر.`,
+                            `Price per month = your birth year ÷ ${divisor}. Enter your national ID to see your price.`,
+                          )
+                      : t(
+                          `سعر الشهر الواحد: ${plan.price} ج.م — خصم ${pct}%`,
+                          `Price per month: ${plan.price} EGP — ${pct}% discount`,
+                        )}
+                  </p>
+                  {birthYearPlan && (
+                    <div style={{ marginBottom: 20 }}>
+                      <input
+                        value={customNationalId}
+                        onChange={(e) => setCustomNationalId(e.target.value.replace(/[^0-9٠-٩۰-۹]/g, "").slice(0, 14))}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        dir="ltr"
+                        placeholder={t("الرقم القومي (14 رقم)", "National ID (14 digits)")}
+                        style={{
+                          width: "100%",
+                          padding: "12px 14px",
+                          borderRadius: 12,
+                          border: `1.5px solid ${idComplete && birthYear == null ? "#f87171" : C.border}`,
+                          background: C.bgCard2,
+                          color: C.white,
+                          fontSize: 16,
+                          letterSpacing: 1,
+                        }}
+                      />
+                      <div style={{ fontSize: 11, color: idComplete && birthYear == null ? "#f87171" : C.gray, marginTop: 6 }}>
+                        {idComplete && birthYear == null
+                          ? t("الرقم القومي غير صحيح، راجعي الـ14 رقم.", "This national ID is not valid. Please check the 14 digits.")
+                          : t("بنستخدمه بس عشان نعرف سنة ميلادك، ومش بنحفظه.", "Used only to read your birth year. We don't store it.")}
+                      </div>
+                    </div>
+                  )}
+                  <div
                     style={{
-                      flex: "1 1 calc(50% - 10px)",
-                      minWidth: 120,
-                      padding: "14px 10px",
-                      borderRadius: 14,
-                      border: `2px solid ${selected ? C.red : C.border}`,
-                      background: selected
-                        ? "rgba(224,21,111,.18)"
-                        : C.bgCard2,
-                      cursor: "pointer",
-                      textAlign: "center",
+                      display: "flex",
+                      gap: 10,
+                      flexWrap: "wrap",
+                      marginBottom: 24,
                     }}
                   >
-                    <div
-                      style={{ fontWeight: 900, fontSize: 18, color: C.white }}
-                    >
-                      {m} {t("شهور", "months")}
-                    </div>
-                    <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
-                      {customMonthsPlan.price} × {m} ={" "}
-                      <span style={{ color: "#f87" }}>
-                        {customMonthsPlan.price * m} ج.م
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 15,
-                        fontWeight: 800,
-                        color: C.red,
-                        marginTop: 4,
-                      }}
-                    >
-                      {total} {t("ج.م", "EGP")}
-                    </div>
-                    {pct > 0 && (
-                      <div
-                        style={{ fontSize: 10, color: "#4ade80", marginTop: 2 }}
-                      >
-                        خصم {pct}%
-                      </div>
-                    )}
+                    {choices.map((m) => {
+                      const terms = resolveCustomPlanTerms(plan, { selectedMonths: m, birthYear });
+                      const tier = tiers.find((x) => x.months === m);
+                      const selected = selectedCustomMonths === m;
+                      return (
+                        <button
+                          key={m}
+                          onClick={() => setSelectedCustomMonths(m)}
+                          style={{
+                            flex: "1 1 calc(50% - 10px)",
+                            minWidth: 120,
+                            padding: "14px 10px",
+                            borderRadius: 14,
+                            border: `2px solid ${selected ? C.red : C.border}`,
+                            background: selected
+                              ? "rgba(224,21,111,.18)"
+                              : C.bgCard2,
+                            cursor: "pointer",
+                            textAlign: "center",
+                          }}
+                        >
+                          <div
+                            style={{ fontWeight: 900, fontSize: 18, color: C.white }}
+                          >
+                            {m} {t("شهور", "months")}
+                          </div>
+                          {tier && (
+                            <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
+                              {t(
+                                `${tier.sessionsPerMonth} حصص في الشهر — ${tier.sessionsPerMonth * m} حصة`,
+                                `${tier.sessionsPerMonth} sessions/month — ${tier.sessionsPerMonth * m} sessions`,
+                              )}
+                            </div>
+                          )}
+                          {terms.ok && priceKnown && (
+                            <>
+                              <div style={{ fontSize: 11, color: C.gray, marginTop: 2 }}>
+                                {terms.monthlyPrice} × {m} ={" "}
+                                <span style={{ color: "#f87" }}>
+                                  {terms.monthlyPrice * m} ج.م
+                                </span>
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: 15,
+                                  fontWeight: 800,
+                                  color: C.red,
+                                  marginTop: 4,
+                                }}
+                              >
+                                {Math.round(terms.price)} {t("ج.م", "EGP")}
+                              </div>
+                            </>
+                          )}
+                          {pct > 0 && (
+                            <div
+                              style={{ fontSize: 10, color: "#4ade80", marginTop: 2 }}
+                            >
+                              خصم {pct}%
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={confirmCustomMonths}
+                    disabled={!selectedTerms.ok}
+                    style={{
+                      width: "100%",
+                      padding: "14px 0",
+                      borderRadius: 14,
+                      background: C.red,
+                      border: "none",
+                      color: "#fff",
+                      fontWeight: 900,
+                      fontSize: 16,
+                      cursor: selectedTerms.ok ? "pointer" : "not-allowed",
+                      opacity: selectedTerms.ok ? 1 : 0.5,
+                    }}
+                  >
+                    {t("متابعة →", "Continue →")}
                   </button>
-                );
-              })}
-            </div>
-            <button
-              onClick={confirmCustomMonths}
-              style={{
-                width: "100%",
-                padding: "14px 0",
-                borderRadius: 14,
-                background: C.red,
-                border: "none",
-                color: "#fff",
-                fontWeight: 900,
-                fontSize: 16,
-                cursor: "pointer",
-              }}
-            >
-              {t("متابعة →", "Continue →")}
-            </button>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -18773,14 +18872,22 @@ ${friendInviteUrl(link.token)}`,
                       fallbackIcon="🎯"
                       fallbackLabel={t("عرض تخصيص", "Custom plan")}
                       tag={pct > 0 ? t(`خصم ${pct}%`, `${pct}% off`) : t("تخصيص", "Flexible")}
-                      chip={`${minM} – ${maxM} ${t("شهور", "months")}`}
+                      chip={
+                        (plan.customTiers?.length ?? 0) > 0
+                          ? `${plan.customTiers!.map((x) => x.months).join(" / ")} ${t("شهور", "months")}`
+                          : `${minM} – ${maxM} ${t("شهور", "months")}`
+                      }
                       eyebrow={t("اختاري مدتك", "Pick your duration")}
                       title={plan.name}
                       features={plan.features ?? []}
                       maxFeatures={5}
-                      price={discountedPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}
+                      price={
+                        plan.priceMode === "birth_year"
+                          ? t(`سنة ميلادك ÷ ${plan.birthYearDivisor ?? 12}`, `Birth year ÷ ${plan.birthYearDivisor ?? 12}`)
+                          : discountedPrice.toLocaleString(lang === "en" ? "en-US" : "ar-EG")
+                      }
                       unit={t("ج.م / شهر", "EGP / month")}
-                      oldPrice={hasDiscount ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
+                      oldPrice={hasDiscount && plan.priceMode !== "birth_year" ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
                       ctaLabel={t("اشتركي الآن", "Subscribe now")}
                       onCta={() => openSubscribeModal(plan.id)}
                     />

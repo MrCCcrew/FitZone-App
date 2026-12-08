@@ -12,7 +12,8 @@ import {
   cairoCalendarDateKey,
   cairoDateStartInstant,
 } from "@/lib/fitzone-time";
-import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility } from "@/lib/offer-age-eligibility";
+import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility, parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
+import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
 import { NextResponse } from "next/server";
 import { maybeRenewPendingMembershipCheckout } from "@/lib/payments/membership-paymob-renewal-handoff";
 import { getCurrentAppUser } from "@/lib/app-session";
@@ -189,6 +190,12 @@ export async function POST(req: Request) {
   const walletDeductAmount = Math.max(0, Number(walletDeduct ?? 0));
   const pointsDeductCount = Math.floor(Math.max(0, Number(pointsDeduct ?? 0)));
 
+  // Only custom plans send months; the year comes from the national ID, which is never stored.
+  const customBirthYear =
+    selectedMonths != null && egyptianNationalId
+      ? parseEgyptianNationalIdBirthDate(egyptianNationalId)?.getUTCFullYear() ?? null
+      : null;
+
   const subscribeAttemptFingerprint: SubscribeAttemptFingerprint = {
     membershipId: membershipId ?? null,
     offerId: offerId ?? null,
@@ -217,6 +224,10 @@ export async function POST(req: Request) {
     agentRef: String(agentRef ?? "").trim() || null,
     coachMembershipTrainerId:
       String(coachMembershipTrainerId ?? "").trim() || null,
+    // Birth-year priced plans: a different birth year is a different price, so it must never
+    // reuse another attempt's pending checkout. Null for every other checkout.
+    // (added only when set: old fingerprints are compared as exact JSON elsewhere)
+    ...(customBirthYear != null ? { customBirthYear } : {}),
   };
 
   const userRecord = (await (db as any).user.findUnique({
@@ -1160,25 +1171,18 @@ export async function POST(req: Request) {
 
       // For custom kind plans, validate selectedMonths and override price/duration
       if (plan.kind === "custom") {
-        const minM = (plan as any).minMonths as number | null;
-        const maxM = (plan as any).maxMonths as number | null;
-        const dPct = (plan as any).discountPct as number | null;
-        const months = Math.floor(Number(selectedMonths ?? 0));
-        if (!months || (minM && months < minM) || (maxM && months > maxM)) {
-          throw new Error(
-            `يرجى اختيار عدد شهور صالح (${minM ?? 1} - ${maxM ?? 12} شهور).`,
-          );
+        // Months range or fixed choices; price per month fixed or from the birth year in the
+        // national ID (never stored).
+        const terms = resolveCustomPlanTerms(plan, {
+          selectedMonths,
+          birthYear: customBirthYear,
+        });
+        if (!terms.ok) {
+          throw new SubscribeError(terms.message, "back_to_plan");
         }
-        const discounted = plan.price * months * (1 - (dPct ?? 0) / 100);
-        (plan as any).price = Math.round(discounted * 100) / 100;
-        (plan as any).duration = months * 30;
-        // Scale sessions proportionally to chosen months
-        const baseSessions = plan.sessionsCount as number | null;
-        if (baseSessions && maxM) {
-          (plan as any).sessionsCount = Math.round(
-            (baseSessions / maxM) * months,
-          );
-        }
+        (plan as any).price = terms.price;
+        (plan as any).duration = terms.durationDays;
+        (plan as any).sessionsCount = terms.sessionsCount;
       }
 
       const isDirectCommercial = directCommercialCheckoutEnabled && Boolean(offerRecord || plan.kind === "package");

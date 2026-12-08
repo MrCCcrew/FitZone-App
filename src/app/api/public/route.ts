@@ -1,3 +1,4 @@
+import { parseCustomTiers } from "@/lib/custom-plan-terms";
 import { englishSlotLabel, parseNutritionistI18n } from "@/lib/nutritionist-i18n";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -790,6 +791,9 @@ export async function GET(request: Request) {
           minMonths: (membership as any).minMonths ?? null,
           maxMonths: (membership as any).maxMonths ?? null,
           discountPct: (membership as any).discountPct ?? null,
+          customTiers: parseCustomTiers(membership.customTiers ?? null),
+          priceMode: membership.priceMode === "birth_year" ? "birth_year" : "fixed",
+          birthYearDivisor: membership.birthYearDivisor ?? null,
           // Kept temporarily for backwards-compatible payload consumers.
           // Customer purchase decisions use allowedClassIds only.
           classSessions: parseJsonArray(membership.classSessions),

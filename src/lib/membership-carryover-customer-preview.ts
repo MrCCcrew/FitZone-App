@@ -12,6 +12,7 @@ import {
   previewMembershipSessionCarryoverTx,
   type MembershipCarryoverPreview,
 } from "@/lib/membership-session-carryover";
+import { resolveCustomPlanLength } from "@/lib/custom-plan-terms";
 
 export type MembershipCarryoverCustomerPreviewInput = {
   membershipId?: string | null;
@@ -135,25 +136,13 @@ export async function previewMembershipCarryoverForCustomerTx(
   let planSessionsCount = plan.sessionsCount as number | null;
 
   if (plan.kind === "custom") {
-    const minMonths = (plan as any).minMonths as number | null;
-    const maxMonths = (plan as any).maxMonths as number | null;
-    const months = Math.floor(Number(input.selectedMonths ?? 0));
-
-    if (
-      !months ||
-      (minMonths != null && months < minMonths) ||
-      (maxMonths != null && months > maxMonths)
-    ) {
+    // Same months/sessions rule as checkout (months range or fixed choices).
+    const length = resolveCustomPlanLength(plan, input.selectedMonths);
+    if (!length) {
       return null;
     }
-
-    planDurationDays = months * 30;
-
-    if (planSessionsCount && maxMonths) {
-      planSessionsCount = Math.round(
-        (planSessionsCount / maxMonths) * months,
-      );
-    }
+    planDurationDays = length.durationDays;
+    planSessionsCount = length.sessionsCount;
   }
 
   const effectiveDurationDays =

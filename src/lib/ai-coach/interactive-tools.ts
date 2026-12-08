@@ -72,6 +72,9 @@ export async function searchOffersInteractive(query = ""): Promise<InteractiveTo
   const customization = customizationRows.map((membership) => ({
     id: membership.id, offerType: "customization" as const, title: membership.name, description: membership.subtitle ?? null, price: membership.priceAfter ?? membership.price, originalPrice: membership.priceBefore ?? membership.price, discount: membership.discountPct ?? null, startAt: null, endAt: null, isActive: membership.isActive, isVisible: membership.isActive,
     status: membership.isActive ? "available_without_expiry" : "disabled", source: "Membership(kind=custom)", image: membership.image, minMonths: membership.minMonths, maxMonths: membership.maxMonths, features: parse(membership.features),
+    ...(membership.priceMode === "birth_year"
+      ? { price: null, originalPrice: null, pricingRule: `سعر الشهر = سنة الميلاد ÷ ${membership.birthYearDivisor ?? 12} (مقرّب لأقرب جنيه)، مضروب في عدد الشهور اللي العميلة تختارها` }
+      : {}),
   }));
   const typed = subtype ? [...standard, ...customization].filter((item) => item.offerType === subtype) : [...standard, ...customization];
   const matched = generic || subtype ? typed : typed.filter((item) => `${item.title} ${item.description ?? ""}`.toLowerCase().includes(normalized));

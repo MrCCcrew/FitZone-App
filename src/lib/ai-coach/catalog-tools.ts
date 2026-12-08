@@ -1,3 +1,4 @@
+import { parseCustomTiers } from "@/lib/custom-plan-terms";
 import { db } from "@/lib/db";
 import { sumMembershipBookingUnits } from "@/lib/membership-session-units";
 import { activePublicOfferWhere } from "@/lib/offers";
@@ -174,7 +175,7 @@ export async function searchActiveOffers(query = "") {
     const finalPrice = row.specialPrice ?? row.membership?.price ?? null;
     return { id: row.id, title: row.title, titleEn: row.titleEn, offerType: "standard" as const, type: row.type, originalPrice, discount: row.discount, finalPrice, expiresAt: row.expiresAt, durationDays: row.durationDays ?? row.membership?.duration ?? null, sessionsCount: row.sessionsCount ?? row.membership?.sessionsCount ?? null, allowedClassTypes: row.allowedClassTypes.map((item) => item.classType), features: json<string[]>(row.features, []), goals: row.membership?.goals.map((g) => g.goal.name) ?? [] };
   });
-  const custom = customPlans.filter((row) => requestedSubtype === "customization" || (requestedSubtype !== "standard" && (matchesOfferSearch(`${row.name} ${row.nameEn ?? ""} ${row.subtitle ?? ""} ${row.features}`, query) || isGenericOfferQuery(query)))).map((row) => ({ id: row.id, title: row.name, titleEn: row.nameEn, offerType: "customization" as const, type: "customization", originalPrice: row.priceBefore ?? row.price, discount: row.discountPct ?? 0, finalPrice: row.priceAfter ?? row.price, expiresAt: null, durationDays: row.duration, sessionsCount: row.sessionsCount, allowedClassTypes: [], features: json<string[]>(row.features, []), goals: [], minMonths: row.minMonths, maxMonths: row.maxMonths }));
+  const custom = customPlans.filter((row) => requestedSubtype === "customization" || (requestedSubtype !== "standard" && (matchesOfferSearch(`${row.name} ${row.nameEn ?? ""} ${row.subtitle ?? ""} ${row.features}`, query) || isGenericOfferQuery(query)))).map((row) => ({ id: row.id, title: row.name, titleEn: row.nameEn, offerType: "customization" as const, type: "customization", originalPrice: row.priceBefore ?? row.price, discount: row.discountPct ?? 0, finalPrice: row.priceAfter ?? row.price, expiresAt: null, durationDays: row.duration, sessionsCount: row.sessionsCount, allowedClassTypes: [], features: json<string[]>(row.features, []), goals: [], minMonths: row.minMonths, maxMonths: row.maxMonths, ...customPlanPricingNote(row) }));
   return [...standard, ...custom];
 }
 
@@ -438,4 +439,18 @@ export async function findNamedCatalogItems(message: string, lang: "ar" | "en" =
     .filter((item) => item.coverage >= 0.5 || item.matched >= 2)
     .sort((a, b) => b.matched - a.matched || b.coverage - a.coverage)
     .slice(0, 3);
+}
+
+/** Birth-year priced custom plans have no fixed price: tell the coach the rule instead of a 0 price. */
+function customPlanPricingNote(row: { priceMode: string; birthYearDivisor: number | null; customTiers: string | null }) {
+  const tiers = parseCustomTiers(row.customTiers);
+  const choices = tiers.length ? { monthChoices: tiers.map((t) => ({ months: t.months, sessionsPerMonth: t.sessionsPerMonth, totalSessions: t.months * t.sessionsPerMonth })) } : {};
+  if (row.priceMode !== "birth_year") return choices;
+  const d = row.birthYearDivisor ?? 12;
+  return {
+    ...choices,
+    originalPrice: null,
+    finalPrice: null,
+    pricingRule: `سعر الشهر = سنة ميلاد العميلة ÷ ${d} (مقرّب لأقرب جنيه)، مضروب في عدد الشهور. مثال: مواليد 1990 → ${Math.round(1990 / d)} ج.م للشهر. السعر الفعلي بيظهر بعد كتابة الرقم القومي عند الاشتراك.`,
+  };
 }

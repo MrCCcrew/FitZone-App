@@ -909,7 +909,9 @@ export default function Subscriptions() {
                           </div>
                         ) : null}
                         <div className="mt-1 text-xs text-[#d7aabd]">
-                          {plan.minMonths ?? 3} – {plan.maxMonths ?? 6} شهور
+                          {plan.customTiers?.length
+                            ? `${plan.customTiers.map((t) => t.months).join(" / ")} شهور`
+                            : `${plan.minMonths ?? 3} – ${plan.maxMonths ?? 6} شهور`}
                         </div>
                       </div>
                       <button
@@ -924,7 +926,9 @@ export default function Subscriptions() {
                       </button>
                     </div>
                     <div className="text-xl font-black text-[#ffd166]">
-                      {plan.price.toLocaleString("ar-EG")}
+                      {plan.priceMode === "birth_year"
+                        ? `سنة الميلاد ÷ ${plan.birthYearDivisor ?? 12}`
+                        : plan.price.toLocaleString("ar-EG")}
                     </div>
                     <div className="text-xs text-[#d7aabd]">ج.م / شهر</div>
                     {plan.discountPct ? (
@@ -1167,68 +1171,7 @@ export default function Subscriptions() {
             </Field>
 
             {planModal.kind === "custom" ? (
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="سعر الشهر الواحد (ج.م)">
-                  <input
-                    type="number"
-                    value={planModal.price}
-                    onChange={(e) =>
-                      setPlanModal({
-                        ...planModal,
-                        price: Number(e.target.value),
-                      })
-                    }
-                    className={INPUT}
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="الحد الأدنى للشهور">
-                  <input
-                    type="number"
-                    min={1}
-                    value={planModal.minMonths ?? 3}
-                    onChange={(e) =>
-                      setPlanModal({
-                        ...planModal,
-                        minMonths: Number(e.target.value),
-                      })
-                    }
-                    className={INPUT}
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="الحد الأقصى للشهور">
-                  <input
-                    type="number"
-                    min={1}
-                    value={planModal.maxMonths ?? 6}
-                    onChange={(e) =>
-                      setPlanModal({
-                        ...planModal,
-                        maxMonths: Number(e.target.value),
-                      })
-                    }
-                    className={INPUT}
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="نسبة الخصم %" hint="مثال: 50 تعني خصم 50%">
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={planModal.discountPct ?? 0}
-                    onChange={(e) =>
-                      setPlanModal({
-                        ...planModal,
-                        discountPct: Number(e.target.value),
-                      })
-                    }
-                    className={INPUT}
-                    dir="ltr"
-                  />
-                </Field>
-              </div>
+              <CustomPlanTermsFields planModal={planModal} setPlanModal={setPlanModal} />
             ) : (
               <>
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -2758,5 +2701,179 @@ export default function Subscriptions() {
         </Modal>
       ) : null}
     </AdminSectionShell>
+  );
+}
+
+type CustomTierDraft = { months: number; sessionsPerMonth: number };
+
+/** Custom plan terms: price per month (fixed or from the birth year) and the months the customer can pick. */
+function CustomPlanTermsFields<T extends Partial<Plan> & { price: number }>({
+  planModal,
+  setPlanModal,
+}: {
+  planModal: T;
+  setPlanModal: (next: T) => void;
+}) {
+  const birthYear = planModal.priceMode === "birth_year";
+  const divisor = planModal.birthYearDivisor ?? 12;
+  const tiers: CustomTierDraft[] = planModal.customTiers ?? [];
+  const fixedChoices = tiers.length > 0;
+  const set = (patch: Partial<Plan>) => setPlanModal({ ...planModal, ...patch });
+  const setTier = (index: number, patch: Partial<CustomTierDraft>) =>
+    set({ customTiers: tiers.map((t, i) => (i === index ? { ...t, ...patch } : t)) });
+  const examples = [1985, 1995, 2005].map((y) => `مواليد ${y} → ${Math.round(y / Math.max(1, divisor))} ج.م/شهر`);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="طريقة السعر">
+          <select
+            value={birthYear ? "birth_year" : "fixed"}
+            onChange={(e) =>
+              set({
+                priceMode: e.target.value === "birth_year" ? "birth_year" : "fixed",
+                birthYearDivisor: e.target.value === "birth_year" ? planModal.birthYearDivisor ?? 12 : planModal.birthYearDivisor,
+              })
+            }
+            className={INPUT}
+          >
+            <option value="fixed">سعر ثابت للشهر</option>
+            <option value="birth_year">سنة الميلاد ÷ رقم (من الرقم القومي)</option>
+          </select>
+        </Field>
+        {birthYear ? (
+          <Field label="سنة الميلاد ÷" hint={examples.join(" — ")}>
+            <input
+              type="number"
+              min={1}
+              value={divisor}
+              onChange={(e) => set({ birthYearDivisor: Number(e.target.value) })}
+              className={INPUT}
+              dir="ltr"
+            />
+          </Field>
+        ) : (
+          <Field label="سعر الشهر الواحد (ج.م)">
+            <input
+              type="number"
+              value={planModal.price}
+              onChange={(e) => set({ price: Number(e.target.value) })}
+              className={INPUT}
+              dir="ltr"
+            />
+          </Field>
+        )}
+        <Field label="نسبة الخصم %" hint="مثال: 50 تعني خصم 50%">
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={planModal.discountPct ?? 0}
+            onChange={(e) => set({ discountPct: Number(e.target.value) })}
+            className={INPUT}
+            dir="ltr"
+          />
+        </Field>
+      </div>
+      {birthYear ? (
+        <div className="rounded-xl border border-[rgba(255,188,219,0.14)] bg-white/5 px-3 py-2 text-xs leading-6 text-[#d7aabd]">
+          العميلة بتكتب رقمها القومي قبل الدفع، والسعر بيتحسب من سنة ميلادها ويتقرّب لأقرب جنيه، وبعدها يتضرب في عدد الشهور. الرقم القومي مش بيتحفظ.
+        </div>
+      ) : null}
+
+      <Field label="المدد المتاحة">
+        <select
+          value={fixedChoices ? "tiers" : "range"}
+          onChange={(e) =>
+            set({
+              customTiers:
+                e.target.value === "tiers"
+                  ? [
+                      { months: 3, sessionsPerMonth: 9 },
+                      { months: 6, sessionsPerMonth: 10 },
+                      { months: 9, sessionsPerMonth: 11 },
+                    ]
+                  : [],
+            })
+          }
+          className={INPUT}
+        >
+          <option value="range">أي عدد شهور بين حد أدنى وحد أقصى</option>
+          <option value="tiers">اختيارات ثابتة (لكل مدة عدد حصص في الشهر)</option>
+        </select>
+      </Field>
+
+      {fixedChoices ? (
+        <div className="space-y-2">
+          {tiers.map((tier, index) => (
+            <div key={index} className="flex flex-wrap items-end gap-3 rounded-xl border border-[rgba(255,188,219,0.14)] bg-white/5 p-3">
+              <Field label="عدد الشهور">
+                <input
+                  type="number"
+                  min={1}
+                  value={tier.months}
+                  onChange={(e) => setTier(index, { months: Number(e.target.value) })}
+                  className={INPUT}
+                  dir="ltr"
+                />
+              </Field>
+              <Field label="حصص في الشهر">
+                <input
+                  type="number"
+                  min={0}
+                  value={tier.sessionsPerMonth}
+                  onChange={(e) => setTier(index, { sessionsPerMonth: Number(e.target.value) })}
+                  className={INPUT}
+                  dir="ltr"
+                />
+              </Field>
+              <div className="pb-2 text-xs text-[#d7aabd]">
+                الإجمالي: {(tier.months || 0) * (tier.sessionsPerMonth || 0)} حصة
+              </div>
+              <button
+                type="button"
+                onClick={() => set({ customTiers: tiers.filter((_, i) => i !== index) })}
+                className="mb-1 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-[#ff8fb8] hover:bg-white/10"
+              >
+                حذف
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              const last = tiers[tiers.length - 1];
+              set({ customTiers: [...tiers, { months: (last?.months ?? 0) + 3, sessionsPerMonth: last?.sessionsPerMonth ?? 8 }] });
+            }}
+            className="rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-[#fff4f8] hover:bg-white/10"
+          >
+            + إضافة مدة
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="الحد الأدنى للشهور">
+            <input
+              type="number"
+              min={1}
+              value={planModal.minMonths ?? 3}
+              onChange={(e) => set({ minMonths: Number(e.target.value) })}
+              className={INPUT}
+              dir="ltr"
+            />
+          </Field>
+          <Field label="الحد الأقصى للشهور">
+            <input
+              type="number"
+              min={1}
+              value={planModal.maxMonths ?? 6}
+              onChange={(e) => set({ maxMonths: Number(e.target.value) })}
+              className={INPUT}
+              dir="ltr"
+            />
+          </Field>
+        </div>
+      )}
+    </div>
   );
 }

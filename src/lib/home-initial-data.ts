@@ -1,3 +1,4 @@
+import { parseCustomTiers, type CustomTier } from "@/lib/custom-plan-terms";
 import { db } from "@/lib/db";
 import { visibleClassScheduleWhere } from "@/lib/public-catalog";
 
@@ -22,6 +23,9 @@ export type InitialHomeData = {
     minMonths: number | null;
     maxMonths: number | null;
     discountPct: number | null;
+    customTiers: CustomTier[];
+    priceMode: "fixed" | "birth_year";
+    birthYearDivisor: number | null;
   }>;
   offers: Array<{
     id: string;
@@ -123,6 +127,9 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
       minMonths: (membership as { minMonths?: number | null }).minMonths ?? null,
       maxMonths: (membership as { maxMonths?: number | null }).maxMonths ?? null,
       discountPct: (membership as { discountPct?: number | null }).discountPct ?? null,
+      customTiers: parseCustomTiers(membership.customTiers ?? null),
+      priceMode: membership.priceMode === "birth_year" ? ("birth_year" as const) : ("fixed" as const),
+      birthYearDivisor: membership.birthYearDivisor ?? null,
     })),
     offers: offers.map((offer) => ({
       id: offer.id,

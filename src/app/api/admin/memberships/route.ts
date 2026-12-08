@@ -1,3 +1,4 @@
+import { parseCustomTiers } from "@/lib/custom-plan-terms";
 import { NextResponse } from "next/server";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -169,6 +170,9 @@ export async function GET(req: Request) {
         minMonths: (m as any).minMonths ?? null,
         maxMonths: (m as any).maxMonths ?? null,
         discountPct: (m as any).discountPct ?? null,
+      customTiers: parseCustomTiers(m.customTiers ?? null),
+      priceMode: m.priceMode === "birth_year" ? "birth_year" : "fixed",
+      birthYearDivisor: m.birthYearDivisor ?? null,
       };
     }),
   );
@@ -207,6 +211,9 @@ export async function POST(req: Request) {
       minMonths,
       maxMonths,
       discountPct,
+      customTiers,
+      priceMode,
+      birthYearDivisor,
     } = body;
     if (!name || price == null)
       return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
@@ -264,6 +271,7 @@ export async function POST(req: Request) {
         ...(minMonths != null ? { minMonths: Number(minMonths) } : {}),
         ...(maxMonths != null ? { maxMonths: Number(maxMonths) } : {}),
         ...(discountPct != null ? { discountPct: Number(discountPct) } : {}),
+        ...customPlanExtrasData({ customTiers, priceMode, birthYearDivisor }),
         goals: goals.length
           ? {
               createMany: {
@@ -307,6 +315,9 @@ export async function POST(req: Request) {
       minMonths: (m as any).minMonths ?? null,
       maxMonths: (m as any).maxMonths ?? null,
       discountPct: (m as any).discountPct ?? null,
+      customTiers: parseCustomTiers(m.customTiers ?? null),
+      priceMode: m.priceMode === "birth_year" ? "birth_year" : "fixed",
+      birthYearDivisor: m.birthYearDivisor ?? null,
     });
   } catch (error) {
     console.error("[ADMIN_MEMBERSHIPS_POST]", error);
@@ -347,6 +358,9 @@ export async function PATCH(req: Request) {
       minMonths,
       maxMonths,
       discountPct,
+      customTiers,
+      priceMode,
+      birthYearDivisor,
     } = body;
     if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
 
@@ -414,6 +428,7 @@ export async function PATCH(req: Request) {
       data.maxMonths = maxMonths == null ? null : Number(maxMonths);
     if (discountPct !== undefined)
       data.discountPct = discountPct == null ? null : Number(discountPct);
+    Object.assign(data, customPlanExtrasData({ customTiers, priceMode, birthYearDivisor }));
     if (Array.isArray(goalIds)) {
       data.goals = {
         deleteMany: {},
@@ -493,6 +508,9 @@ export async function PATCH(req: Request) {
       minMonths: (m as any).minMonths ?? null,
       maxMonths: (m as any).maxMonths ?? null,
       discountPct: (m as any).discountPct ?? null,
+      customTiers: parseCustomTiers(m.customTiers ?? null),
+      priceMode: m.priceMode === "birth_year" ? "birth_year" : "fixed",
+      birthYearDivisor: m.birthYearDivisor ?? null,
     });
   } catch (error) {
     console.error("[ADMIN_MEMBERSHIPS_PATCH]", error);
@@ -535,4 +553,21 @@ export async function DELETE(req: Request) {
     console.error("[ADMIN_MEMBERSHIPS_DELETE]", error);
     return NextResponse.json({ error: "تعذر حذف الاشتراك." }, { status: 500 });
   }
+}
+
+/** Fixed month choices and birth-year pricing for custom plans (only fields that were sent). */
+function customPlanExtrasData(input: { customTiers?: unknown; priceMode?: unknown; birthYearDivisor?: unknown }) {
+  const data: { customTiers?: string | null; priceMode?: string; birthYearDivisor?: number | null } = {};
+  if (input.customTiers !== undefined) {
+    const tiers = parseCustomTiers(Array.isArray(input.customTiers) ? input.customTiers : null);
+    data.customTiers = tiers.length ? JSON.stringify(tiers) : null;
+  }
+  if (input.priceMode !== undefined) {
+    data.priceMode = input.priceMode === "birth_year" ? "birth_year" : "fixed";
+  }
+  if (input.birthYearDivisor !== undefined) {
+    const d = Math.floor(Number(input.birthYearDivisor));
+    data.birthYearDivisor = input.birthYearDivisor == null || !Number.isFinite(d) || d < 1 || d > 1000 ? null : d;
+  }
+  return data;
 }
