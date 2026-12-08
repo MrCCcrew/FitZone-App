@@ -6,6 +6,7 @@ import { AdminCard, AdminEmptyState, AdminSectionShell } from "./shared";
 import { TranslateButton } from "./TranslateButton";
 import { getClassTypeArabicLabel } from "../class-type-labels";
 import { ShareLinkButtons } from "../ShareLinkButtons";
+import { ProgramEditor, type ProgramGroup } from "./ProgramEditor";
 
 const INPUT =
   "w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-2.5 text-sm text-white outline-none transition-colors focus:border-[#ff4f93]";
@@ -172,6 +173,24 @@ export default function Packages() {
   }, [loadData]);
 
   const goalLookup = useMemo(() => new Map(goals.map((goal) => [goal.id, goal.name])), [goals]);
+  // Programs with ordered levels are edited as one thing; their packages don't show one by one.
+  const [programEditor, setProgramEditor] = useState<ProgramGroup | "new" | null>(null);
+  const programGroups = useMemo<ProgramGroup[]>(() => {
+    const map = new Map<string, Plan[]>();
+    for (const plan of plans) {
+      if (!plan.programKey) continue;
+      map.set(plan.programKey, [...(map.get(plan.programKey) ?? []), plan]);
+    }
+    return [...map.entries()].map(([key, list]) => ({
+      key,
+      plans: list.sort(
+        (a, b) =>
+          (a.programLevelFrom ?? 0) - (b.programLevelFrom ?? 0) ||
+          (a.programLevelTo ?? 0) - (b.programLevelTo ?? 0),
+      ),
+    }));
+  }, [plans]);
+  const ordinaryPlans = useMemo(() => plans.filter((plan) => !plan.programKey), [plans]);
 
   const addFeature = () => {
     if (!planModal || !featureInput.trim()) return;
@@ -363,19 +382,69 @@ export default function Packages() {
               {plans.length.toLocaleString("ar-EG")} باقة - {plans.filter((plan) => plan.active).length.toLocaleString("ar-EG")} باقة نشطة
             </p>
           </div>
-          <button
-            onClick={() => setPlanModal({ ...EMPTY_PLAN })}
-            className="rounded-xl bg-[#ff4f93] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#ff2f7d]"
-          >
-            + إضافة باقة
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setProgramEditor("new")}
+              className="rounded-xl border border-[#ff4f93] px-4 py-2 text-sm font-bold text-[#ffd1e3] transition-colors hover:bg-[#ff4f93]/10"
+            >
+              + إضافة برنامج
+            </button>
+            <button
+              onClick={() => setPlanModal({ ...EMPTY_PLAN })}
+              className="rounded-xl bg-[#ff4f93] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#ff2f7d]"
+            >
+              + إضافة باقة
+            </button>
+          </div>
         </div>
 
-        {plans.length === 0 ? (
+        {programGroups.length > 0 ? (
+          <div className="mb-6">
+            <div className="mb-3 text-sm font-black text-[#fff4f8]">البرامج</div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {programGroups.map((group) => {
+                const levelCount = Math.max(...group.plans.map((p) => p.programLevelTo ?? p.programLevelFrom ?? 1));
+                const visible = group.plans.filter((p) => p.active);
+                const first = group.plans[0];
+                return (
+                  <div key={group.key} className="rounded-[24px] border border-violet-400/25 bg-violet-950/20 p-5">
+                    {first?.image ? (
+                      <div className="mb-3 overflow-hidden rounded-xl">
+                        <img src={first.image} alt={group.key} className="h-24 w-full object-cover" />
+                      </div>
+                    ) : null}
+                    <div className="font-black text-[#fff4f8]">{group.key}</div>
+                    <div className="mt-1 text-xs text-[#d7aabd]">
+                      {levelCount} مستويات — {visible.length} اختيار ظاهر للعميلات
+                    </div>
+                    <ul className="mt-3 space-y-1 text-xs text-[#ffe3ee]">
+                      {group.plans.map((p) => (
+                        <li key={p.id} className={p.active ? "" : "line-through opacity-50"}>
+                          {p.programLevelFrom === (p.programLevelTo ?? p.programLevelFrom)
+                            ? `المستوى ${p.programLevelFrom}`
+                            : `المستويات ${p.programLevelFrom}–${p.programLevelTo}`}
+                          : {p.price.toLocaleString("ar-EG")} ج.م — {p.membersCount.toLocaleString("ar-EG")} مشتركة نشطة
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      onClick={() => setProgramEditor(group)}
+                      className="mt-4 w-full rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-[#fff4f8] transition-colors hover:bg-white/10"
+                    >
+                      تعديل البرنامج
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {ordinaryPlans.length === 0 && programGroups.length > 0 ? null : ordinaryPlans.length === 0 ? (
           <AdminEmptyState title="لا توجد باقات بعد" description="ابدئي بإضافة أول باقة لتظهر في صفحة الباقات." />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {plans.map((plan) => (
+            {ordinaryPlans.map((plan) => (
               <div
                 key={plan.id}
                 className={`rounded-[24px] border p-5 ${
@@ -836,6 +905,15 @@ export default function Packages() {
             </button>
           </div>
         </Modal>
+      ) : null}
+    {programEditor ? (
+        <ProgramEditor
+          key={programEditor === "new" ? "new" : programEditor.key}
+          group={programEditor === "new" ? null : programEditor}
+          classes={classes}
+          onClose={() => setProgramEditor(null)}
+          onSaved={loadData}
+        />
       ) : null}
     </AdminSectionShell>
   );
