@@ -4470,6 +4470,24 @@ function FZPlanCard(props: FZPlanCardProps) {
   );
 }
 
+/** Home preview: a program's level packages show once, as the program (its first level). */
+function onePerProgram<T extends { name: string; programKey?: string | null; programLevelFrom?: number | null }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  const sorted = [...rows].sort((a, b) => (a.programLevelFrom ?? 0) - (b.programLevelFrom ?? 0));
+  for (const row of rows) {
+    if (!row.programKey) {
+      out.push(row);
+      continue;
+    }
+    if (seen.has(row.programKey)) continue;
+    seen.add(row.programKey);
+    const first = sorted.find((x) => x.programKey === row.programKey) ?? row;
+    out.push({ ...first, name: row.programKey });
+  }
+  return out;
+}
+
 function formatCurrency(value?: number) {
   const lang = getUiLang();
   const formatted = Number(value ?? 0).toLocaleString(
@@ -6440,7 +6458,7 @@ const HomePage = ({
   const initialMembershipRows = initialHomeData?.memberships ?? [];
   const initialMembershipSource =
     initialMembershipRows.filter((mb) => mb.kind === "package").length > 0
-      ? initialMembershipRows.filter((mb) => mb.kind === "package")
+      ? onePerProgram(initialMembershipRows.filter((mb) => mb.kind === "package"))
       : initialMembershipRows.filter((mb) => mb.kind === "subscription");
   const [memberships, setMemberships] = useState(() =>
     initialMembershipSource.slice(0, 3).map((mb, i) => ({
@@ -6454,6 +6472,7 @@ const HomePage = ({
       features: Array.isArray(mb.features) ? mb.features.slice(0, 4) : [],
       color: HOME_PLAN_COLORS[i % HOME_PLAN_COLORS.length],
       popular: i === 1,
+      programKey: (mb as { programKey?: string | null }).programKey ?? null,
     })),
   );
   const [trainers, setTrainers] = useState<PublicTrainer[]>([]);
@@ -6610,8 +6629,10 @@ const HomePage = ({
                   }
                 : null,
             );
-          const packages = (d.memberships as PublicMembership[]).filter(
-            (mb) => mb.kind === "package",
+          const packages = onePerProgram(
+            (d.memberships as PublicMembership[]).filter(
+              (mb) => mb.kind === "package",
+            ),
           );
           const subscriptions = (d.memberships as PublicMembership[]).filter(
             (mb) => mb.kind === "subscription",
@@ -6636,6 +6657,7 @@ const HomePage = ({
                 : [],
               color: HOME_PLAN_COLORS[i % HOME_PLAN_COLORS.length],
               popular: i === 1,
+              programKey: mb.programKey ?? null,
             })),
           );
         }
@@ -7957,7 +7979,10 @@ const HomePage = ({
                       unit={t("ج.م", "EGP")}
                       oldPrice={hasDis && m.priceBefore != null ? formatCurrency(m.priceBefore) : null}
                       ctaLabel={t("اشتركي الآن", "Subscribe now")}
-                      onCta={() => startMembershipFlow(m.id)}
+                      onCta={() =>
+                        // A program opens the offers page, where she picks her level.
+                        m.programKey ? navigate("offers") : startMembershipFlow(m.id)
+                      }
                     />
                   );
                 })
@@ -17086,6 +17111,7 @@ const OffersPage = ({
       alive = false;
     };
   }, [signedIn]);
+  const [programPicker, setProgramPicker] = useState<string | null>(null);
   const {
     purchaseOfferBox,
     offerBoxBusyId,
@@ -17246,6 +17272,22 @@ const OffersPage = ({
     }
   }, [offers]);
   const [packages, setPackages] = useState<PublicMembership[]>([]);
+  // Program packages (e.g. الطاووس 1, 1–2, 1–3 …) are shown as one card per program.
+  const programGroups = useMemo(() => {
+    const map = new Map<string, PublicMembership[]>();
+    for (const pkg of packages) {
+      if (!pkg.programKey || !pkg.programLevelFrom) continue;
+      map.set(pkg.programKey, [...(map.get(pkg.programKey) ?? []), pkg]);
+    }
+    return [...map.entries()].map(([key, items]) => ({
+      key,
+      items: items.sort(
+        (a, b) =>
+          (a.programLevelFrom ?? 0) - (b.programLevelFrom ?? 0) ||
+          (a.programLevelTo ?? 0) - (b.programLevelTo ?? 0),
+      ),
+    }));
+  }, [packages]);
   const [customPlans, setCustomPlans] = useState<PublicMembership[]>([]);
   useEffect(() => {
     if (!linkedOfferId || !offers.some((o) => o.id === linkedOfferId)) return;
@@ -18945,17 +18987,7 @@ ${friendInviteUrl(link.token)}`,
                 gap: 24,
               }}
             >
-              {packages.map((pkg) => {
-                const programFrom = pkg.programKey ? pkg.programLevelFrom ?? null : null;
-                const programTo = pkg.programKey ? pkg.programLevelTo ?? programFrom : null;
-                const nextLevel = pkg.programKey ? (programLevels[pkg.programKey] ?? 0) + 1 : null;
-                const programBlocked = programFrom != null && nextLevel != null && programFrom !== nextLevel;
-                const programLabel =
-                  programFrom != null
-                    ? programFrom === programTo
-                      ? t(`المستوى ${programFrom}`, `Level ${programFrom}`)
-                      : t(`المستويات ${programFrom}–${programTo}`, `Levels ${programFrom}–${programTo}`)
-                    : null;
+              {packages.filter((pkg) => !pkg.programKey).map((pkg) => {
                 const before = pkg.priceBefore ?? null;
                 const after = pkg.priceAfter ?? pkg.price;
                 const hasDiscount = before != null && before > after;
@@ -18976,23 +19008,13 @@ ${friendInviteUrl(link.token)}`,
                     tagAlt={hasDiscount && discount != null ? t(`خصم ${discount}%`, `${discount}% off`) : null}
                     chip={`${pkg.durationDays} ${t("يوم", "days")}`}
                     title={pkg.name}
-                    meta={[
-                      ...(programLabel ? [programLabel] : []),
-                      ...(pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []),
-                    ]}
+                    meta={pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []}
                     features={pkg.features ?? []}
                     maxFeatures={5}
                     price={formatCurrency(after)}
                     unit={t("ج.م", "EGP")}
                     oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
-                    ctaLabel={
-                      programBlocked && nextLevel != null && programFrom != null
-                        ? programFrom > nextLevel
-                          ? t(`بعد المستوى ${nextLevel}`, `After level ${nextLevel}`)
-                          : t("اشتركتي فيه", "Already taken")
-                        : t("اشتركي الآن", "Subscribe now")
-                    }
-                    ctaDisabled={programBlocked}
+                    ctaLabel={t("اشتركي الآن", "Subscribe now")}
                     onCta={() => {
                       trackBusinessView("package_viewed", pkg.id);
                       openSubscribeModal(pkg.id);
@@ -19000,10 +19022,171 @@ ${friendInviteUrl(link.token)}`,
                   />
                 );
               })}
+              {programGroups.map((group) => {
+                const first = group.items[0];
+                const levelCount = Math.max(...group.items.map((x) => x.programLevelTo ?? x.programLevelFrom ?? 1));
+                const minPrice = Math.min(...group.items.map((x) => x.priceAfter ?? x.price));
+                const nextLevel = (programLevels[group.key] ?? 0) + 1;
+                const finished = nextLevel > levelCount;
+                return (
+                  <FZPlanCard
+                    key={`program-${group.key}`}
+                    id={group.items.some((x) => x.id === linkedPlanId) ? `plan-card-${linkedPlanId}` : undefined}
+                    linked={group.items.some((x) => x.id === linkedPlanId)}
+                    image={first.image}
+                    imageAlt={group.key}
+                    fallbackIcon="🎯"
+                    fallbackLabel={t("برنامج", "Program")}
+                    tag={t("برنامج", "Program")}
+                    chip={t(`${levelCount} مستويات`, `${levelCount} levels`)}
+                    title={group.key}
+                    meta={
+                      programLevels[group.key]
+                        ? [t(`خلصتي لحد المستوى ${programLevels[group.key]}`, `Done up to level ${programLevels[group.key]}`)]
+                        : []
+                    }
+                    features={first.features ?? []}
+                    maxFeatures={5}
+                    price={t(`من ${formatCurrency(minPrice)}`, `From ${formatCurrency(minPrice)}`)}
+                    unit={t("ج.م", "EGP")}
+                    ctaLabel={finished ? t("خلصتي البرنامج", "Program completed") : t("اختاري المستوى", "Choose your level")}
+                    ctaDisabled={finished}
+                    onCta={() => setProgramPicker(group.key)}
+                  />
+                );
+              })}
             </div>
           )}
         </div>
       </section>
+      {programPicker && (() => {
+        const group = programGroups.find((g) => g.key === programPicker);
+        if (!group) return null;
+        const nextLevel = (programLevels[group.key] ?? 0) + 1;
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setProgramPicker(null)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 220,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 12,
+              background: "rgba(0,0,0,.55)",
+              backdropFilter: "blur(4px)",
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: C.bgCard,
+                borderRadius: 20,
+                padding: 22,
+                maxWidth: 480,
+                width: "100%",
+                maxHeight: "90vh",
+                overflowY: "auto",
+                border: "1px solid rgba(224,21,111,.25)",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <h2 style={{ fontWeight: 900, fontSize: 20, color: C.white }}>{group.key}</h2>
+                <button
+                  onClick={() => setProgramPicker(null)}
+                  style={{ border: "none", background: "none", fontSize: 22, cursor: "pointer", color: C.gray }}
+                  aria-label={t("إغلاق", "Close")}
+                >
+                  ×
+                </button>
+              </div>
+              <p style={{ color: C.gray, fontSize: 13, marginBottom: 16, lineHeight: 1.7 }}>
+                {nextLevel > 1
+                  ? t(
+                      `خلصتي لحد المستوى ${nextLevel - 1}. تقدري تكمّلي من المستوى ${nextLevel}.`,
+                      `You've done up to level ${nextLevel - 1}. Continue from level ${nextLevel}.`,
+                    )
+                  : t(
+                      "ابدئي بالمستوى الأول، أو خدي أكتر من مستوى مع بعض.",
+                      "Start with level 1, or take several levels together.",
+                    )}
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {group.items.map((pkg) => {
+                  const from = pkg.programLevelFrom ?? 1;
+                  const to = pkg.programLevelTo ?? from;
+                  const allowed = from === nextLevel;
+                  const price = pkg.priceAfter ?? pkg.price;
+                  const before = pkg.priceBefore ?? null;
+                  const label =
+                    from === to
+                      ? t(`المستوى ${from}`, `Level ${from}`)
+                      : to - from === 1
+                        ? t(`المستوى ${from} و${to} مع بعض`, `Levels ${from} and ${to} together`)
+                        : t(`المستويات من ${from} لـ ${to} مع بعض`, `Levels ${from}–${to} together`);
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      disabled={!allowed}
+                      onClick={() => {
+                        setProgramPicker(null);
+                        trackBusinessView("package_viewed", pkg.id);
+                        openSubscribeModal(pkg.id);
+                      }}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: "14px 14px",
+                        borderRadius: 14,
+                        border: `2px solid ${allowed ? C.red : C.border}`,
+                        background: allowed ? "rgba(224,21,111,.10)" : C.bgCard2,
+                        cursor: allowed ? "pointer" : "not-allowed",
+                        opacity: allowed ? 1 : 0.55,
+                        textAlign: "start",
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 900, fontSize: 15, color: C.white }}>{label}</div>
+                        <div style={{ fontSize: 12, color: C.gray, marginTop: 3 }}>
+                          {[
+                            pkg.sessionsCount ? t(`${pkg.sessionsCount} حصة`, `${pkg.sessionsCount} sessions`) : null,
+                            t(`${pkg.durationDays} يوم`, `${pkg.durationDays} days`),
+                          ]
+                            .filter(Boolean)
+                            .join(" — ")}
+                        </div>
+                        {!allowed && (
+                          <div style={{ fontSize: 11, color: C.gray, marginTop: 3 }}>
+                            {from > nextLevel
+                              ? t(`متاح بعد المستوى ${nextLevel}`, `Available after level ${nextLevel}`)
+                              : t("اشتركتي فيه قبل كده", "Already taken")}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ textAlign: "end", flexShrink: 0 }}>
+                        <div style={{ fontWeight: 900, fontSize: 17, color: C.red }}>
+                          {formatCurrency(price)} {t("ج.م", "EGP")}
+                        </div>
+                        {before != null && before > price && (
+                          <div style={{ fontSize: 11, color: C.gray, textDecoration: "line-through" }}>
+                            {formatCurrency(before)}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
