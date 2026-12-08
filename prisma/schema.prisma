@@ -1178,6 +1178,9 @@ model UserMembership {
   offerTitle                String?
   offerId                   String?
   totalSessions             Int?
+  // Per-class session limits frozen at purchase, JSON [{classTypeId, classType, classId, sessions}].
+  // Null = only the total counts (and every membership bought before this existed).
+  classSessionLimits        String?   @db.Text
   // Original purchased session entitlement before any renewal carryover.
   // Null on legacy rows; for new finite memberships it snapshots the purchased base.
   baseSessions              Int?

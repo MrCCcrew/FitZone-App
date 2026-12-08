@@ -20,6 +20,7 @@ import {
   getFrozenRequireDistinctClassesPerDay,
 } from "@/lib/booking/booking-policy";
 import { formatTime12Hour } from "@/lib/time-format";
+import { classLimitCheck } from "@/lib/class-session-limits";
 
 export type BookingRescheduleRequestType =
   | "upcoming_change"
@@ -52,6 +53,7 @@ export type BookingRescheduleErrorCode =
   | "TARGET_OUTSIDE_MEMBERSHIP_PERIOD"
   | "DAILY_SESSION_LIMIT_REACHED"
   | "DISTINCT_CLASS_REQUIRED"
+  | "CLASS_SESSIONS_EXHAUSTED"
   | "BOOKING_CHANGED";
 
 export class BookingRescheduleDomainError extends Error {
@@ -1165,10 +1167,19 @@ export async function reviewBookingRescheduleRequest(input: {
     /*
      * Keep the original membership when possible.
      * Otherwise use the earliest-expiring granting membership.
+     * Either way it must cover the new day when one does (e.g. program level 2 bought early:
+     * a new day after level 1 ends moves to level 2).
      */
+    const rescheduleDay = cairoCalendarDateKey(targetSlot);
+    const coversDay = (m: (typeof activeMemberships)[number]) =>
+      rescheduleDay >= cairoCalendarDateKey(m.startDate) &&
+      rescheduleDay <= cairoCalendarDateKey(m.endDate);
+    const someCovers = activeMemberships.some((m) => grantingIds.has(m.id) && coversDay(m));
+
     if (
       currentMembership &&
-      grantingIds.has(currentMembership.id)
+      grantingIds.has(currentMembership.id) &&
+      (!someCovers || coversDay(currentMembership))
     ) {
       targetMembership = currentMembership;
     }
@@ -1176,7 +1187,7 @@ export async function reviewBookingRescheduleRequest(input: {
     if (!targetMembership) {
       targetMembership =
         activeMemberships.find((membership) =>
-          grantingIds.has(membership.id),
+          grantingIds.has(membership.id) && (!someCovers || coversDay(membership)),
         ) ?? null;
     }
 
@@ -1228,15 +1239,28 @@ export async function reviewBookingRescheduleRequest(input: {
           },
         },
         select: {
+          entitlementUnits: true,
           schedule: {
             select: {
               date: true,
               time: true,
               classId: true,
+              class: { select: { id: true, classTypeId: true, type: true } },
             },
           },
         },
       });
+
+    // Per-class split frozen at purchase: the moved booking itself is not counted.
+    if (
+      !classLimitCheck(
+        targetMembership.classSessionLimits,
+        request.targetSchedule.class,
+        targetMembershipBookings.map((b) => ({ ...b.schedule.class, units: b.entitlementUnits })),
+      ).ok
+    ) {
+      fail("CLASS_SESSIONS_EXHAUSTED");
+    }
 
     const sameDayBookings =
       targetMembershipBookings.filter(

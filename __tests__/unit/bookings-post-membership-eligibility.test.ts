@@ -266,6 +266,42 @@ describe("POST /api/bookings membership eligibility", () => {
     expect(mocks.createBooking).not.toHaveBeenCalled();
   });
 
+  it("refuses a class whose sessions are used up, and uses another membership that still has them", async () => {
+    const limits = JSON.stringify([{ classId, sessions: 2 }, { classId: "class-boxing", sessions: 2 }]);
+    const used = { ...membership("membership-used"), classSessionLimits: limits };
+    const twoYoga = [
+      { status: "confirmed", entitlementUnits: 1, schedule: { class: { id: classId, classTypeId: null, type: "yoga" } } },
+      { status: "attended", entitlementUnits: 1, schedule: { class: { id: classId, classTypeId: null, type: "yoga" } } },
+    ];
+    mocks.findMemberships.mockResolvedValue([used]);
+    mocks.resolveEligibility.mockResolvedValue(eligible({
+      eligibleMembershipIds: [used.id],
+      membershipIdsByClass: { [classId]: [used.id] },
+    }));
+    mocks.findMembershipBookings.mockResolvedValue(twoYoga);
+
+    let response = await POST(request());
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe("CLASS_SESSIONS_EXHAUSTED");
+    expect(mocks.createBooking).not.toHaveBeenCalled();
+
+    const other = membership("membership-other");
+    mocks.findMemberships.mockResolvedValue([used, other]);
+    mocks.resolveEligibility.mockResolvedValue(eligible({
+      eligibleMembershipIds: [used.id, other.id],
+      membershipIdsByClass: { [classId]: [used.id, other.id] },
+    }));
+    mocks.findMembershipBookings.mockImplementation(async (args: { where?: { userMembershipId?: string } }) =>
+      args?.where?.userMembershipId === used.id ? twoYoga : [],
+    );
+
+    response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(mocks.createBooking).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ userMembershipId: other.id }),
+    }));
+  });
+
   it.each(["pending_payment", "expired", "cancelled"])("does not allow a %s membership to grant a booking", async () => {
     mocks.findMemberships.mockResolvedValue([]);
     mocks.resolveEligibility.mockResolvedValue({

@@ -4,6 +4,7 @@ import {
 } from "@/lib/booking-reschedule-service";
 import { NextResponse } from "next/server";
 import { cairoCalendarDateKey, scheduleSlotInstant } from "@/lib/fitzone-time";
+import { classLimitCheck, classLimitMessage } from "@/lib/class-session-limits";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { asDbTransactionClient, db } from "@/lib/db";
 import { lockMembershipLifecycleUserTx } from "@/lib/membership-lifecycle-lock";
@@ -413,6 +414,7 @@ export async function POST(req: Request) {
     );
     let activeMembership: (typeof activeMemberships)[number] | null = null;
     let hadEligibleButExhausted = false;
+    let classLimitHit: number | null = null;
     // Only a membership whose period covers the class day can pay for it. With two running
     // memberships (e.g. program level 1 ending soon + level 2 bought early), a class after level 1
     // ends must use level 2 instead of failing as "outside the membership period".
@@ -427,7 +429,8 @@ export async function POST(req: Request) {
       // old order so the "outside the membership period" message below stays the same.
       if (anyGrantingCoversDay && !coversBookingDay(membership)) continue;
 
-      if (membership.totalSessions !== null && membership.totalSessions > 0) {
+      const needsTotal = membership.totalSessions !== null && membership.totalSessions > 0;
+      if (needsTotal || membership.classSessionLimits) {
         const entitlementBookings = await db.booking.findMany({
           where: {
             userMembershipId: membership.id,
@@ -436,23 +439,44 @@ export async function POST(req: Request) {
           select: {
             status: true,
             entitlementUnits: true,
+            schedule: { select: { class: { select: { id: true, classTypeId: true, type: true } } } },
           },
         });
 
-        const usedEntitlementUnits =
-          sumMembershipBookingUnits(
-            entitlementBookings,
-            ["confirmed", "attended"],
-          );
+        if (needsTotal) {
+          const usedEntitlementUnits =
+            sumMembershipBookingUnits(
+              entitlementBookings,
+              ["confirmed", "attended"],
+            );
 
-        if (usedEntitlementUnits >= membership.totalSessions) {
-          hadEligibleButExhausted = true;
+          if (usedEntitlementUnits >= (membership.totalSessions as number)) {
+            hadEligibleButExhausted = true;
+            continue;
+          }
+        }
+
+        // Per-class split frozen at purchase (e.g. 6 self-defence + 6 kickboxing).
+        const classCheck = classLimitCheck(
+          membership.classSessionLimits,
+          schedule.class,
+          entitlementBookings.map((b) => ({ ...b.schedule.class, units: b.entitlementUnits })),
+        );
+        if (!classCheck.ok) {
+          classLimitHit = classCheck.limit;
           continue;
         }
       }
 
       activeMembership = membership;
       break;
+    }
+
+    if (!activeMembership && classLimitHit !== null) {
+      return NextResponse.json(
+        { error: classLimitMessage(classLimitHit), code: "CLASS_SESSIONS_EXHAUSTED" },
+        { status: 400 },
+      );
     }
 
     if (!activeMembership) {
@@ -609,8 +633,23 @@ export async function POST(req: Request) {
             select: {
               status: true,
               entitlementUnits: true,
+              schedule: { select: { class: { select: { id: true, classTypeId: true, type: true } } } },
             },
           });
+
+        // Per-class split, re-checked under the lock (two bookings at the same moment).
+        if (
+          !classLimitCheck(
+            activeMembership.classSessionLimits,
+            schedule.class,
+            lockedEntitlementBookings.map((b) => ({ ...b.schedule.class, units: b.entitlementUnits })),
+          ).ok
+        ) {
+          return {
+            ok: false as const,
+            code: "CLASS_SESSIONS_EXHAUSTED",
+          };
+        }
 
         const lockedUsedEntitlementUnits =
           sumMembershipBookingUnits(
@@ -814,6 +853,15 @@ export async function POST(req: Request) {
             {
               error: "لقد استنفدتِ جميع حصص اشتراكك.",
               code: "MEMBERSHIP_SESSIONS_EXHAUSTED",
+            },
+            { status: 409 },
+          );
+
+        case "CLASS_SESSIONS_EXHAUSTED":
+          return NextResponse.json(
+            {
+              error: "خلصتي حصص الكلاس ده في اشتراكك. احجزي من الكلاسات التانية في باقتك.",
+              code: "CLASS_SESSIONS_EXHAUSTED",
             },
             { status: 409 },
           );
@@ -1040,6 +1088,13 @@ export async function PATCH(req: Request) {
                 "هذا الكلاس غير مشمول ضمن العرض المشترك به.",
               externalCode:
                 "CLASS_NOT_INCLUDED_IN_MEMBERSHIP",
+            },
+            CLASS_SESSIONS_EXHAUSTED: {
+              status: 400,
+              error:
+                "خلصتي حصص الكلاس ده في اشتراكك. اختاري كلاس تاني من باقتك.",
+              externalCode:
+                "CLASS_SESSIONS_EXHAUSTED",
             },
             HEALTH_RESTRICTION_BLOCKED: {
               status: 400,

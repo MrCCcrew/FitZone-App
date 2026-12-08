@@ -15,6 +15,7 @@ import {
 import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility, parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
 import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
 import { checkProgramPurchase, programRange, readProgramProgress } from "@/lib/program-levels";
+import { buildClassSessionLimits, classLimitCheck, classLimitMessage } from "@/lib/class-session-limits";
 import { NextResponse } from "next/server";
 import { maybeRenewPendingMembershipCheckout } from "@/lib/payments/membership-paymob-renewal-handoff";
 import { getCurrentAppUser } from "@/lib/app-session";
@@ -1236,6 +1237,27 @@ export async function POST(req: Request) {
           ]
         : [];
 
+      // Packages with a sessions count per class (e.g. 6 self-defence + 6 kickboxing): frozen on
+      // the membership and enforced on every booking, including the times picked here.
+      const classSessionLimits =
+        !offerRecord && plan.kind === "package"
+          ? buildClassSessionLimits(plan.classSessions, effectiveSessionsCount)
+          : null;
+      if (classSessionLimits && selectedScheduleIds.length > 0) {
+        const picked = await tx.schedule.findMany({
+          where: { id: { in: selectedScheduleIds } },
+          select: { class: { select: { id: true, classTypeId: true, type: true } } },
+        });
+        const counted: Array<{ id: string; classTypeId: string | null; type: string }> = [];
+        for (const row of picked) {
+          const check = classLimitCheck(classSessionLimits, row.class, counted);
+          if (!check.ok) {
+            throw new SubscribeError(classLimitMessage(check.limit), "back_to_schedule");
+          }
+          counted.push(row.class);
+        }
+      }
+
       /*
        * Membership booking dates are calendar-day based.
        *
@@ -1947,6 +1969,7 @@ export async function POST(req: Request) {
           offerId: offerRecord?.id ?? null,
           totalSessions: effectiveSessionsCount,
           baseSessions: effectiveSessionsCount,
+          classSessionLimits,
           eligibilitySnapshot,
           offerSnapshot,
           allowedClassTypesSnapshot,

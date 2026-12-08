@@ -411,6 +411,11 @@ export async function PATCH(req: Request) {
         error:
           "الكلاس المطلوب غير مشمول في عضوية العميلة.",
       },
+      CLASS_SESSIONS_EXHAUSTED: {
+        status: 409,
+        error:
+          "العميلة خلصت حصص الكلاس ده في باقتها.",
+      },
       HEALTH_RESTRICTION_BLOCKED: {
         status: 409,
         error:

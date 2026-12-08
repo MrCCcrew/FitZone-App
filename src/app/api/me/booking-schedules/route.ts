@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { resolveMembershipClassEligibility } from "@/lib/membership-class-eligibility";
 import { publicScheduleWindow } from "@/lib/public-catalog";
 import { cairoCalendarDateKey } from "@/lib/fitzone-time";
+import { classLimitCheck } from "@/lib/class-session-limits";
 
 export async function GET() {
   const currentUser = await getCurrentAppUser();
@@ -25,6 +26,7 @@ export async function GET() {
         eligibilitySnapshot: true,
         bookingPatternSnapshot: true,
         allowedClassTypesSnapshot: true,
+        classSessionLimits: true,
         membership: { select: { classSessions: true } },
       },
     }),
@@ -33,9 +35,23 @@ export async function GET() {
         userId: currentUser.id,
         status: { in: ["confirmed", "attended"] },
       },
-      select: { scheduleId: true },
+      select: {
+        scheduleId: true,
+        userMembershipId: true,
+        entitlementUnits: true,
+        schedule: { select: { class: { select: { id: true, classTypeId: true, type: true } } } },
+      },
     }),
   ]);
+
+  // Bookings per membership, for the per-class split frozen at purchase.
+  const bookedClassesByMembership = new Map<string, Array<{ id: string; classTypeId: string | null; type: string; units: number }>>();
+  for (const booking of existingBookings) {
+    if (!booking.userMembershipId) continue;
+    const list = bookedClassesByMembership.get(booking.userMembershipId) ?? [];
+    list.push({ ...booking.schedule.class, units: booking.entitlementUnits });
+    bookedClassesByMembership.set(booking.userMembershipId, list);
+  }
 
   const alreadyBookedScheduleIds = new Set(
     existingBookings.map((booking) => booking.scheduleId),
@@ -128,7 +144,16 @@ export async function GET() {
               const startDay = cairoCalendarDateKey(membership.startDate);
               const endDay = cairoCalendarDateKey(membership.endDate);
 
-              return targetDay >= startDay && targetDay <= endDay;
+              return (
+                targetDay >= startDay &&
+                targetDay <= endDay &&
+                // Hide a class whose sessions in this membership are used up.
+                classLimitCheck(
+                  membership.classSessionLimits,
+                  gymClass,
+                  bookedClassesByMembership.get(membership.id) ?? [],
+                ).ok
+              );
             });
           })
           .map((schedule) => ({
