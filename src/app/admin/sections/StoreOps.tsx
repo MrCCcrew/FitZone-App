@@ -173,6 +173,7 @@ type Shop = {
   portalCanAddProducts: boolean;
   portalCanEditPrices: boolean;
   portalCanEditSellingPrices?: boolean;
+  portalCanEditStock?: boolean;
   productsWithoutSupplyPrice?: number;
   portalUsers: Array<{ id: string; name: string | null; email: string | null; isActive: boolean }>;
   productCount: number;
@@ -337,6 +338,7 @@ export function Shops() {
             {toggle("يضيف منتجات (بموافقة)", s.portalCanAddProducts, () => void save(s.id, { portalCanAddProducts: !s.portalCanAddProducts }))}
             {toggle("يعدّل سعر التوريد", s.portalCanEditPrices, () => void save(s.id, { portalCanEditPrices: !s.portalCanEditPrices }))}
             {toggle("يعدّل سعر البيع", Boolean(s.portalCanEditSellingPrices), () => void save(s.id, { portalCanEditSellingPrices: !s.portalCanEditSellingPrices }))}
+            {toggle("يعدّل الكمية المتاحة", Boolean(s.portalCanEditStock), () => void save(s.id, { portalCanEditStock: !s.portalCanEditStock }))}
           </div>
           <div className="grid gap-2 md:grid-cols-3">
             <label className="text-xs text-gray-400">طريقة الشحن

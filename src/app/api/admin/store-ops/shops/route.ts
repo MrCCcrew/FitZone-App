@@ -6,6 +6,7 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { logAudit } from "@/lib/audit-context";
 import { toNumber } from "@/lib/store-cycle/money";
 import { sellingPriceEditors, setSellingPriceEditor } from "@/lib/store-cycle/supplier-selling-price";
+import { setStockEditor, stockEditors } from "@/lib/store-cycle/supplier-stock-editors";
 import { closeShopConsignment, shopConsignmentState } from "@/lib/store-cycle/shop-consignment";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export async function GET() {
     _sum: { supplierTotal: true },
   });
   const editors = await sellingPriceEditors();
+  const stockEditorIds = await stockEditors();
   const missingCost = await db.product.groupBy({
     by: ["supplierId"],
     where: { deletedAt: null, supplierId: { not: null }, costPrice: null },
@@ -59,6 +61,7 @@ export async function GET() {
       ...row,
       consignment: consignment.get(row.id) ?? null,
       portalCanEditSellingPrices: editors.has(row.id),
+      portalCanEditStock: stockEditorIds.has(row.id),
       productsWithoutSupplyPrice: missingCost.find((m) => m.supplierId === row.id)?._count._all ?? 0,
       productCount: row._count.products,
       unsettledDue: toNumber(due.find((d: { supplierId: string }) => d.supplierId === row.id)?._sum.supplierTotal ?? 0),
@@ -123,10 +126,13 @@ export async function PATCH(req: Request) {
   if (typeof body?.portalCanEditSellingPrices === "boolean") {
     await setSellingPriceEditor(id, body.portalCanEditSellingPrices);
   }
+  if (typeof body?.portalCanEditStock === "boolean") {
+    await setStockEditor(id, body.portalCanEditStock);
+  }
   if (Object.keys(data).filter((k) => data[k] !== undefined).length > 0) {
     await db.supplier.update({ where: { id }, data });
   }
-  void logAudit({ action: "update_supplier_store_cycle", targetType: "Supplier", targetId: id, details: { ...data, ...(typeof body?.portalCanEditSellingPrices === "boolean" ? { portalCanEditSellingPrices: body.portalCanEditSellingPrices } : {}) } });
+  void logAudit({ action: "update_supplier_store_cycle", targetType: "Supplier", targetId: id, details: { ...data, ...(typeof body?.portalCanEditSellingPrices === "boolean" ? { portalCanEditSellingPrices: body.portalCanEditSellingPrices } : {}), ...(typeof body?.portalCanEditStock === "boolean" ? { portalCanEditStock: body.portalCanEditStock } : {}) } });
   return NextResponse.json({ ok: true });
 }
 

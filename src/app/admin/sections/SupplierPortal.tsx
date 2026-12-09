@@ -58,6 +58,8 @@ type ShopProduct = {
   available: boolean;
   onSale: boolean;
   stock: number | null;
+  /** Why the shop can't set the quantity: stock held at the club, or sizes/colours. */
+  stockLockedReason?: "club_stock" | "variants" | null;
 };
 
 type Statement = {
@@ -305,7 +307,7 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
 
 // ── Products ─────────────────────────────────────────────────────────────────────
 function ProductsPanel({ onChanged }: { onChanged: () => void }) {
-  const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
+  const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; canEditStock?: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" });
@@ -440,7 +442,11 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
                 {p.approvalStatus === "pending" ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-200">مستني موافقة</span> : null}
                 {p.approvalStatus === "rejected" ? <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-red-200">اترفض</span> : null}
                 {p.approvalStatus === "approved" ? <span className={`rounded-full px-2 py-0.5 ${p.onSale ? "bg-emerald-500/15 text-emerald-200" : "bg-gray-700 text-gray-300"}`}>{p.onSale ? "معروض في المتجر" : "مش معروض"}</span> : null}
-                {p.stock !== null ? <span className="rounded-full bg-white/5 px-2 py-0.5 text-gray-300">في مخزن النادي: {p.stock}</span> : null}
+                {p.stock !== null ? (
+                  <span className="rounded-full bg-white/5 px-2 py-0.5 text-gray-300">
+                    {p.stockLockedReason === "club_stock" ? "في مخزن النادي" : "المتاح للبيع"}: {p.stock}
+                  </span>
+                ) : null}
               </div>
               {p.approvalNote ? <div className="text-xs text-gray-400">ملاحظة الإدارة: {p.approvalNote}</div> : null}
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -461,6 +467,29 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
                   >
                     تعديل سعر البيع
                   </button>
+                ) : null}
+                {data.permissions.canEditStock ? (
+                  p.stockLockedReason ? (
+                    <span className="rounded-lg bg-white/5 px-3 py-1.5 text-[11px] text-gray-400">
+                      {p.stockLockedReason === "club_stock" ? "الكمية في مخزن النادي: بتتعدل من الإدارة" : "ليه مقاسات/ألوان: الكمية من الإدارة"}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const v = window.prompt(
+                          "الكمية المتاحة للبيع دلوقتي (عدد القطع)",
+                          p.stock !== null ? String(p.stock) : "",
+                        );
+                        if (v === null || !v.trim()) return;
+                        const digits = v.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d]/g, "");
+                        if (digits) void patch(p.id, { availableQty: Number(digits) });
+                      }}
+                      className="rounded-lg bg-sky-600/20 px-3 py-1.5 text-xs font-bold text-sky-100 hover:bg-sky-600/30"
+                    >
+                      تعديل الكمية
+                    </button>
+                  )
                 ) : null}
                 {data.permissions.canEditPrices ? (
                   <button

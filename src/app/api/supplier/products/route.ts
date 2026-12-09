@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireSupplierPortal } from "@/lib/store-cycle/supplier-session";
 import { round2 } from "@/lib/store-cycle/money";
 import { canEditSellingPrice } from "@/lib/store-cycle/supplier-selling-price";
+import { canEditStock } from "@/lib/store-cycle/supplier-stock-editors";
 import { logAudit } from "@/lib/audit-context";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export async function GET() {
         trackInventory: true,
         stock: true,
         reservedStock: true,
+        _count: { select: { variants: true, consignmentLots: { where: { status: "open", quantityAvailable: { gt: 0 } } } } },
       },
     }),
     db.productCategory.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { key: true, label: true } }),
@@ -50,6 +52,7 @@ export async function GET() {
       canAddProducts: guard.ctx.supplier.portalCanAddProducts,
       canEditPrices: guard.ctx.supplier.portalCanEditPrices && guard.ctx.supplier.settlementMode === "cost_price",
       canEditSellingPrices: await canEditSellingPrice(guard.ctx.supplier.id),
+      canEditStock: await canEditStock(guard.ctx.supplier.id),
       settlementMode: guard.ctx.supplier.settlementMode,
     },
     categories,
@@ -67,6 +70,14 @@ export async function GET() {
       available: p.supplierAvailable,
       onSale: p.isActive && p.approvalStatus === "approved",
       stock: p.trackInventory ? Math.max(0, p.stock - p.reservedStock) : null,
+      // The shop sets the quantity only of products it ships itself: not stock held at the club
+      // (consignment) and not products with sizes/colours (each has its own stock).
+      stockLockedReason:
+        p._count.consignmentLots > 0
+          ? "club_stock"
+          : p._count.variants > 0
+            ? "variants"
+            : null,
     })),
   });
 }
@@ -76,7 +87,7 @@ export async function PATCH(req: Request) {
   const guard = await requireSupplierPortal();
   if ("error" in guard) return guard.error;
   const { supplier, userId } = guard.ctx;
-  const body = (await req.json().catch(() => null)) as { productId?: string; available?: boolean; supplyPrice?: number; sellingPrice?: number } | null;
+  const body = (await req.json().catch(() => null)) as { productId?: string; available?: boolean; supplyPrice?: number; sellingPrice?: number; availableQty?: number } | null;
   if (!body?.productId) return NextResponse.json({ error: "productId مطلوب" }, { status: 400 });
 
   const product = await db.product.findFirst({
@@ -134,6 +145,77 @@ export async function PATCH(req: Request) {
   }
 
   if (Object.keys(data).length > 0) await db.product.update({ where: { id: product.id }, data });
+
+  // Quantity available for sale: stock = reserved (orders not yet delivered) + what the shop says
+  // is available. Recorded as an inventory adjustment by the shop.
+  if (body.availableQty !== undefined) {
+    if (!(await canEditStock(supplier.id))) {
+      return NextResponse.json({ error: "تعديل الكمية مقفول لحسابك. كلّم إدارة FitZone." }, { status: 403 });
+    }
+    const qty = Number(body.availableQty);
+    if (!Number.isInteger(qty) || qty < 0 || qty > 100_000) {
+      return NextResponse.json({ error: "الكمية لازم تكون رقم صحيح من 0 لحد 100000" }, { status: 400 });
+    }
+    const result = await db.$transaction(async (tx) => {
+      const current = await tx.product.findUnique({
+        where: { id: product.id },
+        select: {
+          stock: true,
+          reservedStock: true,
+          averageCost: true,
+          costPrice: true,
+          trackInventory: true,
+          _count: { select: { variants: true, consignmentLots: { where: { status: "open", quantityAvailable: { gt: 0 } } } } },
+        },
+      });
+      if (!current) return { error: "المنتج مش موجود", status: 404 } as const;
+      if (current._count.consignmentLots > 0) {
+        return { error: "الكمية دي في مخزن النادي، وبتتعدل من إدارة FitZone بس.", status: 409 } as const;
+      }
+      if (current._count.variants > 0) {
+        return { error: "المنتج ده ليه مقاسات أو ألوان، وكمية كل واحد بتتعدل من إدارة FitZone.", status: 409 } as const;
+      }
+      const reserved = Math.max(0, current.reservedStock);
+      const nextStock = reserved + qty;
+      if (current.trackInventory && nextStock === current.stock) return { ok: true } as const;
+      const change = nextStock - current.stock;
+      const unitCost = change > 0 ? Number(current.costPrice ?? current.averageCost ?? 0) : Number(current.averageCost ?? 0);
+      const averageAfter =
+        change > 0 && nextStock > 0
+          ? (Math.max(0, current.stock) * Number(current.averageCost ?? 0) + change * unitCost) / nextStock
+          : Number(current.averageCost ?? 0);
+      const updated = await tx.product.updateMany({
+        where: { id: product.id, stock: current.stock, reservedStock: current.reservedStock },
+        data: { stock: nextStock, trackInventory: true, averageCost: averageAfter },
+      });
+      if (updated.count !== 1) return { error: "الكمية اتغيرت دلوقتي بطلب جديد، جرّب تاني.", status: 409 } as const;
+      await tx.inventoryMovement.create({
+        data: {
+          productId: product.id,
+          type: "adjustment",
+          quantityChange: change,
+          quantityBefore: current.stock,
+          quantityAfter: nextStock,
+          unitCost,
+          averageCostBefore: current.averageCost,
+          averageCostAfter: averageAfter,
+          referenceType: "supplier_portal",
+          referenceId: supplier.id,
+          reason: `تعديل الكمية المتاحة من بوابة المحل: ${qty}`,
+          performedByUserId: userId,
+        },
+      });
+      return { ok: true } as const;
+    });
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    void logAudit({
+      action: "supplier_portal_stock",
+      targetType: "Product",
+      targetId: product.id,
+      details: { supplierId: supplier.id, product: product.name, availableQty: qty, byUserId: userId },
+    });
+  }
+
   return NextResponse.json({ ok: true });
 }
 
