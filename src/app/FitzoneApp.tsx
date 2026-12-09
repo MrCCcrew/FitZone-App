@@ -20454,6 +20454,7 @@ type StoreProduct = {
   isNew?: boolean;
   isBestSeller?: boolean;
   isFeatured?: boolean;
+  soldCount?: number;
 };
 
 type StoreCategory = {
@@ -20566,6 +20567,7 @@ const mapApiProductToStoreProduct = (
     isNew?: boolean;
     isBestSeller?: boolean;
     isFeatured?: boolean;
+    soldCount?: number;
   },
   i: number,
 ): StoreProduct => ({
@@ -20598,6 +20600,7 @@ const mapApiProductToStoreProduct = (
   createdAt: p.createdAt,
   isNew: p.isNew ?? false,
   isBestSeller: p.isBestSeller ?? false,
+  soldCount: typeof p.soldCount === "number" ? p.soldCount : 0,
   isFeatured: p.isFeatured ?? false,
 });
 const ProductVisual = ({
@@ -21321,14 +21324,15 @@ const ShopPage = ({
         .map(({ product }) => product)
     : [];
 
+  // Best sellers = what actually sells (pieces sold in the last 90 days); products the admin marked as
+  // "best seller" come first. Ratings are not used: a product without reviews shows a default rating.
   const bestSellers = [...coachSorted]
-    .filter(
-      (p) =>
-        p.rating >= 4.5 ||
-        (p.badge ?? "").includes("الأكثر") ||
-        (p.badge ?? "").includes("مبيعًا"),
+    .filter((p) => p.isBestSeller || (p.soldCount ?? 0) > 0)
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.isBestSeller)) - Number(Boolean(a.isBestSeller)) ||
+        (b.soldCount ?? 0) - (a.soldCount ?? 0),
     )
-    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
     .slice(0, 4);
 
   const activeFilterCount = [

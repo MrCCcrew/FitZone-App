@@ -1070,6 +1070,26 @@ export async function GET(request: Request) {
               visibleProducts.map((product) => product.id),
             );
 
+            // Real sales in the last 90 days (for the shop's "best sellers" row): pieces in orders that
+            // went ahead — not unpaid, cancelled or returned ones.
+            const soldSince = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+            const soldRows = visibleProducts.length
+              ? await db.orderItem
+                  .groupBy({
+                    by: ["productId"],
+                    where: {
+                      productId: { in: visibleProducts.map((product) => product.id) },
+                      order: {
+                        createdAt: { gte: soldSince },
+                        status: { notIn: ["pending", "cancelled", "refunded", "returned", "failed", "expired"] },
+                      },
+                    },
+                    _sum: { quantity: true },
+                  })
+                  .catch(() => [])
+              : [];
+            const soldCount = new Map(soldRows.map((row) => [row.productId, row._sum.quantity ?? 0]));
+
             const variantCatalogStock = await getCatalogStockForItems(
               visibleProducts.flatMap((product) =>
                 product.variants.map((variant) => ({
@@ -1134,6 +1154,7 @@ export async function GET(request: Request) {
                 unitLabel: product.unitLabel ?? null,
                 rating,
                 reviewCount,
+                soldCount: soldCount.get(product.id) ?? 0,
                 // Admin product flags and age, for "new / best seller" badges and "latest" lists.
                 createdAt: product.createdAt.toISOString(),
                 isNew: product.isNew,
