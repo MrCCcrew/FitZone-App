@@ -8,7 +8,7 @@ type PopupOfferInput = {
   isActive: boolean;
 };
 
-function validImageUrl(value: string): boolean {
+export function validImageUrl(value: string): boolean {
   if (value.length > 2048 || value.trim() !== value) {
     return false;
   }

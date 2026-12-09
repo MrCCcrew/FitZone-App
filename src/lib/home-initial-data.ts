@@ -1,3 +1,4 @@
+import { syncLaunchBanner } from "@/lib/launch-banner";
 import { parseCustomTiers, type CustomTier } from "@/lib/custom-plan-terms";
 import { db } from "@/lib/db";
 import { visibleClassScheduleWhere } from "@/lib/public-catalog";
@@ -69,6 +70,7 @@ const parseArray = (value: string | null) => {
 };
 
 export async function getInitialHomeData(): Promise<InitialHomeData> {
+  await syncLaunchBanner().catch(() => null);
   const [memberships, offers, siteContent, classes] = await Promise.all([
     db.membership.findMany({
       where: { isActive: true, programHidden: false },

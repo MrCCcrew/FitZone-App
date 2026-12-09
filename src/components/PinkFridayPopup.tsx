@@ -11,7 +11,11 @@ export type PinkFridayOffer = {
   titleEn: string | null;
   imageUrl: string | null;
   badge: string | null;
-  kind: "friend_offer" | "offer_box" | "direct_offer" | "membership_offer";
+  kind: "friend_offer" | "offer_box" | "direct_offer" | "membership_offer" | "plan_item" | "product_item";
+  /** Cards that are not offers open their own page (package, program, product). */
+  href?: string;
+  /** The price shown is the lowest one ("starting from"). */
+  priceFrom?: boolean;
   pricingSource: {
     specialPrice: number | null;
     finalPrice?: number | null;
@@ -45,6 +49,11 @@ type Props = {
 };
 
 const STORAGE_PREFIX = "fz_pinkfriday_popup_closed";
+
+// A new card (e.g. a just-launched item) shows the popup again even if it was closed earlier.
+function storageKey(data: PinkFridayData): string {
+  return `${STORAGE_PREFIX}:${data.settings.updatedAt}:${data.offers.map((o) => o.offerId).join(",")}`;
+}
 
 function parseFeatures(raw: string | null): string[] {
   if (!raw) return [];
@@ -158,7 +167,7 @@ export default function PinkFridayPopup({
       return;
     }
 
-    const key = `${STORAGE_PREFIX}:${data.settings.updatedAt}`;
+    const key = storageKey(data);
     try {
       const closedAt = Number(localStorage.getItem(key) || 0);
       const hideMs = data.settings.hideHours * 3600_000;
@@ -187,7 +196,7 @@ export default function PinkFridayPopup({
     if (!data) return;
     try {
       localStorage.setItem(
-        `${STORAGE_PREFIX}:${data.settings.updatedAt}`,
+        storageKey(data),
         String(Date.now()),
       );
     } catch {
@@ -241,7 +250,8 @@ export default function PinkFridayPopup({
 
   const selectedIndex = Math.min(i, data.offers.length - 1);
   const o = data.offers[selectedIndex];
-  const price = o.kind === "offer_box"
+  // Cards that are not offers carry their server price in finalPrice too.
+  const price = o.kind === "offer_box" || o.href
     ? (o.pricingSource.finalPrice ?? null)
     : o.pricingSource.specialPrice;
   const oldPrice =
@@ -314,7 +324,7 @@ export default function PinkFridayPopup({
 
         <div className="fz-tabs">
           {data.offers.map((x, k) => {
-            const amount = x.kind === "offer_box"
+            const amount = x.kind === "offer_box" || x.href
               ? (x.pricingSource.finalPrice ?? null)
               : x.pricingSource.specialPrice;
             const before =
@@ -329,6 +339,7 @@ export default function PinkFridayPopup({
                 {x.badge && <span className="fz-badge">{x.badge}</span>}
                 <b>{x.title}</b>
                 <span className="fz-price">
+                  {amount !== null && x.priceFrom && <small>من </small>}
                   {amount !== null ? formatMoney(amount) : "تفاصيل السعر"}
                   {amount !== null && <small> ج.م</small>}
                 </span>
@@ -345,13 +356,13 @@ export default function PinkFridayPopup({
             <li>✓ {o.sessionsCount} حصة تدريبية</li>
           )}
           {o.durationDays !== null && o.durationDays > 0 && (
-            <li>✓ مدة العرض: {o.durationDays} يوم</li>
+            <li>✓ {o.kind === "plan_item" ? "المدة" : "مدة العرض"}: {o.durationDays} يوم</li>
           )}
           {points.map((point) => <li key={point}>✓ {point}</li>)}
         </ul>
 
         <div className="fz-timer">
-          <span>العرض بيخلص خلال</span>
+          <span>{o.kind === "product_item" || o.kind === "plan_item" ? "متاح لفترة محدودة" : "العرض بيخلص خلال"}</span>
           <div>
             {([["يوم", cd.d], ["ساعة", cd.h], ["دقيقة", cd.m], ["ثانية", cd.s]] as const).map(([label, value]) => (
               <div key={label} className="fz-cell">
@@ -364,16 +375,28 @@ export default function PinkFridayPopup({
         <button
           type="button"
           className="fz-cta"
-          disabled={!onSelectOffer}
+          disabled={!onSelectOffer && !(o.href && !preview)}
           onClick={() => {
+            if (o.href) {
+              if (preview) return;
+              close();
+              window.location.href = o.href;
+              return;
+            }
             if (!onSelectOffer) return;
             close();
             onSelectOffer(o);
           }}
         >
-          {price !== null
-            ? `اشتركي دلوقتي بـ ${formatMoney(price)} جنيه`
-            : "اعرفي تفاصيل العرض واشتركي"}
+          {o.kind === "product_item"
+            ? price !== null ? `اطلبيه دلوقتي بـ ${formatMoney(price)} جنيه` : "شوفي المنتج"
+            : o.kind === "plan_item"
+              ? price !== null
+                ? `${o.priceFrom ? "اشتركي — يبدأ من" : "اشتركي دلوقتي بـ"} ${formatMoney(price)} جنيه`
+                : "اعرفي التفاصيل واشتركي"
+              : price !== null
+                ? `اشتركي دلوقتي بـ ${formatMoney(price)} جنيه`
+                : "اعرفي تفاصيل العرض واشتركي"}
         </button>
         <button className="fz-later" onClick={close}>مش دلوقتي</button>
       </div>

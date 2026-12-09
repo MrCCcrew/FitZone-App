@@ -2,6 +2,24 @@ import { NextResponse } from "next/server";
 import { resolveIndependentDirectOfferTerms } from "@/lib/offer-box/direct-offer-terms";
 import { db } from "@/lib/db";
 import { calculateOfferBoxFinalPrice } from "@/lib/payments/offer-box-pricing";
+import { syncLaunchBanner, type LaunchBannerConfig } from "@/lib/launch-banner";
+import { buildExtraCards, readExtraItems, type PopupExtraItem } from "@/lib/popup/extra-items";
+
+/** How long a launched banner item keeps the popup open on its own (no popup campaign running). */
+const LAUNCH_POPUP_DAYS = 7;
+
+function launchPopupItem(config: LaunchBannerConfig, now: Date): { offerId: string | null; extra: PopupExtraItem | null; until: Date } | null {
+  if (!config.showInPopup || !config.launched || !config.launchAt || !config.targetType || !config.targetId) return null;
+  const launchAt = Date.parse(config.launchAt);
+  const until = new Date(launchAt + LAUNCH_POPUP_DAYS * 86400_000);
+  if (launchAt > now.getTime()) return null;
+  if (config.targetType === "offer") return { offerId: config.targetId, extra: null, until };
+  return {
+    offerId: null,
+    extra: { type: config.targetType, refId: config.targetId, imageUrl: null, badge: "جديد ✨", sortOrder: 0, isActive: true },
+    until,
+  };
+}
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,34 +44,22 @@ function closed(reason: string) {
 
 export async function GET() {
   try {
+    const banner = await syncLaunchBanner().catch(() => null);
     const settings = await db.popupSettings.findUnique({
       where: { id: "main" },
     });
 
-    if (!settings || !settings.enabled) {
-      return closed("disabled");
-    }
-
     const now = new Date();
+    const launch = banner ? launchPopupItem(banner, now) : null;
+    const campaignOpen = Boolean(settings?.enabled && settings.endDate && settings.endDate > now);
+    // A launched banner item may open the popup by itself for a few days.
+    const launchOnly = !campaignOpen && launch !== null && launch.until > now;
 
-    if (!settings.endDate || settings.endDate <= now) {
-      return closed("expired");
+    if (!campaignOpen && !launchOnly) {
+      return closed(!settings || !settings.enabled ? "disabled" : "expired");
     }
 
-    const rows = await db.popupOffer.findMany({
-      where: {
-        isActive: true,
-        offer: {
-          isActive: true,
-          expiresAt: { gt: now },
-        },
-      },
-      orderBy: [
-        { sortOrder: "asc" },
-        { id: "asc" },
-      ],
-      take: 3,
-      include: {
+    const offerInclude = {
         offer: {
           select: {
             id: true,
@@ -92,8 +98,43 @@ export async function GET() {
             },
           },
         },
-      },
-    });
+      } as const;
+
+    const rows = campaignOpen
+      ? await db.popupOffer.findMany({
+          where: {
+            isActive: true,
+            offer: {
+              isActive: true,
+              expiresAt: { gt: now },
+            },
+          },
+          orderBy: [
+            { sortOrder: "asc" },
+            { id: "asc" },
+          ],
+          take: 3,
+          include: offerInclude,
+        })
+      : [];
+
+    if (launch?.offerId && !rows.some((row) => row.offerId === launch.offerId)) {
+      const launched = await db.offer.findFirst({
+        where: { id: launch.offerId, isActive: true, expiresAt: { gt: now } },
+        select: offerInclude.offer.select,
+      });
+      if (launched) {
+        rows.unshift({
+          id: `launch:${launched.id}`,
+          offerId: launched.id,
+          imageUrl: null,
+          badge: "جديد ✨",
+          sortOrder: 0,
+          isActive: true,
+          offer: launched,
+        });
+      }
+    }
 
     const offers = rows.flatMap((row) => {
       const offer = row.offer;
@@ -220,20 +261,39 @@ export async function GET() {
       }];
     });
 
-    if (offers.length === 0) {
+    const extraItems = campaignOpen ? await readExtraItems().catch(() => []) : [];
+    if (launch?.extra && !extraItems.some((x) => x.type === launch.extra!.type && x.refId === launch.extra!.refId)) {
+      extraItems.unshift(launch.extra);
+    }
+    const cards = await buildExtraCards(extraItems).catch(() => []);
+
+    const all = [...offers, ...cards]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .slice(0, 3);
+
+    if (all.length === 0) {
       return closed("no_active_offers");
     }
 
+    const fallbackEnd = launch ? launch.until : now;
     return respond({
       enabled: true,
-      settings: {
-        ribbonText: settings.ribbonText,
-        endDate: settings.endDate.toISOString(),
-        showDelaySeconds: settings.showDelaySeconds,
-        hideHours: settings.hideHours,
-        updatedAt: settings.updatedAt.toISOString(),
-      },
-      offers,
+      settings: campaignOpen && settings && settings.endDate
+        ? {
+            ribbonText: settings.ribbonText,
+            endDate: settings.endDate.toISOString(),
+            showDelaySeconds: settings.showDelaySeconds,
+            hideHours: settings.hideHours,
+            updatedAt: settings.updatedAt.toISOString(),
+          }
+        : {
+            ribbonText: banner?.title ? `✨ ${banner.title}` : "✨ جديد في فيت زون",
+            endDate: fallbackEnd.toISOString(),
+            showDelaySeconds: 2.5,
+            hideHours: 24,
+            updatedAt: banner?.updatedAt ?? now.toISOString(),
+          },
+      offers: all,
     });
   } catch {
     // Never expose a partially valid campaign on database failure.

@@ -2,6 +2,7 @@
 import { filterShopProducts } from "@/lib/store/shop-product-filter";
 import { arabicPounds, englishPounds } from "@/lib/money-words";
 import PinkFridayPopup, { type PinkFridayOffer } from "@/components/PinkFridayPopup";
+import LaunchCountdownBanner from "@/components/LaunchCountdownBanner";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
   useCallback,
@@ -1119,6 +1120,12 @@ const publicApiCache: Record<string, Promise<Record<string, unknown>> | null> =
 // Match the public endpoint's 30-second cache window.
 const PUBLIC_API_CLIENT_TTL_MS = 30_000;
 const publicApiCacheExpiry: Record<string, number> = {};
+// When a countdown banner ends, the next page load must see the released item.
+if (typeof window !== "undefined") {
+  window.addEventListener("fitzone-launch-released", () => {
+    for (const key of Object.keys(publicApiCacheExpiry)) delete publicApiCacheExpiry[key];
+  });
+}
 // Several parts of one page ask for fresh data at the same moment; a request started
 // in the last few seconds is fresh enough, so they share it instead of fetching again.
 const PUBLIC_API_SHARE_MS = 5_000;
@@ -2662,6 +2669,8 @@ const Header = ({
           </span>
         </div>
       )}
+      {/* Countdown banner (admin: Pop-up → countdown banner) */}
+      <LaunchCountdownBanner lang={lang} />
       <div
         ref={headRowRef}
         className={`container fz-head-row${headStacked ? " is-stacked" : ""}`}

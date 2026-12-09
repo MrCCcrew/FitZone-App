@@ -1,3 +1,4 @@
+import { syncLaunchBanner } from "@/lib/launch-banner";
 import { parseCustomTiers } from "@/lib/custom-plan-terms";
 import { englishSlotLabel, parseNutritionistI18n } from "@/lib/nutritionist-i18n";
 import { NextResponse } from "next/server";
@@ -381,6 +382,8 @@ export async function GET(request: Request) {
     const offerId = url.searchParams.get("offerId") || null;
 
     const cacheKey = offerId ? `${lang}:offer:${offerId}` : lang;
+    // Releases an item whose countdown just ended (clears this cache when it does).
+    await syncLaunchBanner().catch(() => null);
     const now = Date.now();
     const cached = getPublicApiCache(cacheKey);
 

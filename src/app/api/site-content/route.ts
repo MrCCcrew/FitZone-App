@@ -8,6 +8,7 @@ type SiteContentCacheState = {
 };
 const g = globalThis as unknown as SiteContentCacheState;
 const CACHE_TTL_MS = 60_000;
+const PRIVATE_SECTIONS = new Set(["launch_banner", "popup_items", "supplier_portal_stock"]);
 
 function filterSections(
   data: Record<string, unknown>,
@@ -32,6 +33,8 @@ export async function GET(req: NextRequest) {
     const records = await db.siteContent.findMany();
     const result: Record<string, unknown> = {};
     for (const record of records) {
+      // Admin-only settings kept in SiteContent are never served publicly.
+      if (PRIVATE_SECTIONS.has(record.section)) continue;
       try {
         result[record.section] = JSON.parse(record.content);
       } catch {

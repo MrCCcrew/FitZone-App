@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PinkFridayPopup, { type PinkFridayData, type PinkFridayOffer } from "@/components/PinkFridayPopup";
+import LaunchBannerAdmin, { type LaunchChoices } from "./LaunchBannerAdmin";
 
 type Settings = {
   enabled: boolean;
@@ -29,7 +30,20 @@ type ExistingOffer = {
   validUntil?: string;
 };
 
+type CardKind = "offer" | "membership" | "program" | "product";
+
+const KIND_LABEL: Record<CardKind, string> = {
+  offer: "عرض",
+  membership: "اشتراك / باقة / عرض تخصيص",
+  program: "برنامج",
+  product: "منتج من المتجر",
+};
+
+const EMPTY_CHOICES: LaunchChoices = { offers: [], memberships: [], programs: [], products: [] };
+
 type PopupItem = {
+  kind: CardKind;
+  /** offer id, membership id, program key or product id */
   offerId: string;
   imageUrl: string | null;
   badge: string | null;
@@ -69,6 +83,7 @@ export default function PinkFridayPopupAdmin() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [choices, setChoices] = useState<LaunchChoices>(EMPTY_CHOICES);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,23 +93,46 @@ export default function PinkFridayPopupAdmin() {
         fetch("/api/admin/popup/atomic", { cache: "no-store" }),
 
         fetch("/api/admin/offers", { cache: "no-store" }),
+        fetch("/api/admin/launch-banner", { cache: "no-store" }),
       ]);
-      const [snapshot, o] = await Promise.all(responses.map(readJson));
+      const [snapshot, o, launch] = await Promise.all(responses.map(readJson));
       setSettings(snapshot.settings);
+      const offerCards = (snapshot.offers as Array<{
+        offerId: string;
+        imageUrl: string | null;
+        badge: string | null;
+        isActive: boolean;
+        sortOrder: number;
+      }>).map((item) => ({
+        kind: "offer" as CardKind,
+        offerId: item.offerId,
+        imageUrl: item.imageUrl,
+        badge: item.badge,
+        isActive: item.isActive,
+        sortOrder: item.sortOrder,
+      }));
+      const otherCards = ((snapshot.items ?? []) as Array<{
+        type: CardKind;
+        refId: string;
+        imageUrl: string | null;
+        badge: string | null;
+        isActive: boolean;
+        sortOrder: number;
+      }>).map((item) => ({
+        kind: item.type,
+        offerId: item.refId,
+        imageUrl: item.imageUrl,
+        badge: item.badge,
+        isActive: item.isActive,
+        sortOrder: item.sortOrder,
+      }));
       setItems(
-        snapshot.offers.map((item: {
-          offerId: string;
-          imageUrl: string | null;
-          badge: string | null;
-          isActive: boolean;
-        }) => ({
-          offerId: item.offerId,
-          imageUrl: item.imageUrl,
-          badge: item.badge,
-          isActive: item.isActive,
-        })),
+        [...offerCards, ...otherCards]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map(({ sortOrder: _sortOrder, ...rest }) => rest),
       );
       setOffers(o as ExistingOffer[]);
+      setChoices((launch?.choices as LaunchChoices) ?? EMPTY_CHOICES);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل البيانات");
     } finally {
@@ -152,12 +190,12 @@ export default function PinkFridayPopupAdmin() {
     setMessage("");
 
     if (items.some((item) => !item.offerId)) {
-      setError("اختار عرضًا لكل كارت");
+      setError("اختار حاجة لكل كارت");
       return;
     }
 
-    if (new Set(items.map((item) => item.offerId)).size !== items.length) {
-      setError("لا يمكن تكرار نفس العرض");
+    if (new Set(items.map((item) => `${item.kind}:${item.offerId}`)).size !== items.length) {
+      setError("لا يمكن تكرار نفس الكارت");
       return;
     }
 
@@ -176,10 +214,29 @@ export default function PinkFridayPopupAdmin() {
             showDelaySeconds: settings.showDelaySeconds,
             hideHours: settings.hideHours,
           },
-          offers: items.map((item, index) => ({
-            ...item,
-            sortOrder: index + 1,
-          })),
+          offers: items.flatMap((item, index) =>
+            item.kind === "offer"
+              ? [{
+                  offerId: item.offerId,
+                  imageUrl: item.imageUrl,
+                  badge: item.badge,
+                  isActive: item.isActive,
+                  sortOrder: index + 1,
+                }]
+              : [],
+          ),
+          items: items.flatMap((item, index) =>
+            item.kind === "offer"
+              ? []
+              : [{
+                  type: item.kind,
+                  refId: item.offerId,
+                  imageUrl: item.imageUrl,
+                  badge: item.badge,
+                  isActive: item.isActive,
+                  sortOrder: index + 1,
+                }],
+          ),
         }),
       });
 
@@ -203,6 +260,40 @@ export default function PinkFridayPopupAdmin() {
   const previewOffers = useMemo<PinkFridayOffer[]>(() => {
     return items.flatMap((item, index): PinkFridayOffer[] => {
       if (!item.offerId || !item.isActive) return [];
+
+      if (item.kind !== "offer") {
+        const source =
+          item.kind === "membership"
+            ? choices.memberships.find((x) => x.id === item.offerId)
+            : item.kind === "program"
+              ? choices.programs.find((x) => x.id === item.offerId)
+              : choices.products.find((x) => x.id === item.offerId);
+        if (!source) return [];
+        const price = "price" in source && typeof source.price === "number" ? source.price : null;
+        return [{
+          id: `preview-${index}-${item.kind}-${item.offerId}`,
+          offerId: `${item.kind}:${item.offerId}`,
+          membershipId: null,
+          title: source.name,
+          titleEn: null,
+          imageUrl: item.imageUrl,
+          badge: item.badge,
+          kind: item.kind === "product" ? "product_item" : "plan_item",
+          href: "#",
+          pricingSource: {
+            specialPrice: price,
+            finalPrice: price,
+            priceBefore: null,
+            membershipPrice: null,
+            membershipPriceAfter: null,
+            membershipPriceBefore: null,
+          },
+          durationDays: null,
+          sessionsCount: null,
+          features: null,
+          featuresEn: null,
+        }];
+      }
 
       const linked = offers.find((offer) => offer.id === item.offerId);
       if (!linked) return [];
@@ -235,7 +326,7 @@ export default function PinkFridayPopupAdmin() {
         featuresEn: null,
       }];
     });
-  }, [items, offers]);
+  }, [items, offers, choices]);
 
   const previewData = useMemo<PinkFridayData>(() => {
     const date = settings.endDate ? Date.parse(settings.endDate) : NaN;
@@ -260,6 +351,7 @@ export default function PinkFridayPopupAdmin() {
 
   return (
     <div dir="rtl" className="space-y-6 text-white">
+      <LaunchBannerAdmin />
       <div>
         <h2 className="text-2xl font-black">إدارة Pink Friday Pop-up</h2>
         <p className="mt-2 text-sm text-pink-200">
@@ -366,7 +458,10 @@ export default function PinkFridayPopupAdmin() {
       </section>
 
       <section className="space-y-4 rounded-2xl border border-pink-400/20 bg-[#2b101f] p-4 sm:p-6">
-        <h3 className="text-lg font-bold">عروض البوب اب ({items.length}/3)</h3>
+        <h3 className="text-lg font-bold">كروت البوب اب ({items.length}/3)</h3>
+        <p className="text-xs text-pink-200">
+          الكارت ممكن يكون عرض، اشتراك أو باقة أو عرض تخصيص، برنامج، أو منتج من المتجر.
+        </p>
 
         {items.map((item, index) => (
           <div
@@ -374,7 +469,7 @@ export default function PinkFridayPopupAdmin() {
             className="space-y-4 rounded-xl border border-pink-300/20 p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>العرض رقم {index + 1}</strong>
+              <strong>الكارت رقم {index + 1}</strong>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -405,6 +500,49 @@ export default function PinkFridayPopupAdmin() {
             </div>
 
             <label className="block space-y-2">
+              <span className="block text-sm">نوع الكارت</span>
+              <select
+                className={inputClass}
+                value={item.kind}
+                onChange={(event) =>
+                  changeItem(index, { kind: event.target.value as CardKind, offerId: "" })
+                }
+              >
+                {(Object.keys(KIND_LABEL) as CardKind[]).map((kind) => (
+                  <option key={kind} value={kind}>{KIND_LABEL[kind]}</option>
+                ))}
+              </select>
+            </label>
+
+            {item.kind !== "offer" && (
+              <label className="block space-y-2">
+                <span className="block text-sm">اختار {KIND_LABEL[item.kind]}</span>
+                <select
+                  className={inputClass}
+                  value={item.offerId}
+                  onChange={(event) =>
+                    changeItem(index, { offerId: event.target.value })
+                  }
+                >
+                  <option value="">اختار</option>
+                  {(item.kind === "membership"
+                    ? choices.memberships
+                    : item.kind === "program"
+                      ? choices.programs
+                      : choices.products
+                  ).map((choice) => (
+                    <option key={choice.id} value={choice.id}>
+                      {choice.name}
+                      {"price" in choice && typeof choice.price === "number" ? ` — ${choice.price} ج.م` : ""}
+                      {!choice.isActive ? " (مقفول / مستني الإطلاق)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {item.kind === "offer" && (
+            <label className="block space-y-2">
               <span className="block text-sm">اختار العرض الموجود بالموقع</span>
               <select
                 className={inputClass}
@@ -425,6 +563,7 @@ export default function PinkFridayPopupAdmin() {
                 ))}
               </select>
             </label>
+            )}
 
             <label className="block space-y-2">
               <span className="block text-sm">البادج</span>
@@ -473,7 +612,7 @@ export default function PinkFridayPopupAdmin() {
                   changeItem(index, { isActive: event.target.checked })
                 }
               />
-              العرض ظاهر داخل البوب اب
+              الكارت ظاهر داخل البوب اب
             </label>
           </div>
         ))}
@@ -485,11 +624,11 @@ export default function PinkFridayPopupAdmin() {
           onClick={() =>
             setItems((current) => [
               ...current,
-              { offerId: "", imageUrl: null, badge: null, isActive: true },
+              { kind: "offer", offerId: "", imageUrl: null, badge: null, isActive: true },
             ])
           }
         >
-          + إضافة عرض للبوب اب
+          + إضافة كارت للبوب اب
         </button>
       </section>
 

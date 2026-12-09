@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/admin-session";
 import { db } from "@/lib/db";
 import { parseOffers } from "@/lib/popup/parse-offers";
+import { parseExtraItems, POPUP_ITEMS_SECTION, readExtraItems } from "@/lib/popup/extra-items";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export async function GET() {
         updatedAt: null,
       },
       offers,
+      items: await readExtraItems().catch(() => []),
     });
   } catch {
     return respond({ error: "Unable to load popup campaign" }, 500);
@@ -84,10 +86,12 @@ export async function PUT(request: Request) {
     "expectedRevision",
     "settings",
     "offers",
+    "items",
   ]);
+  const required = ["expectedRevision", "settings", "offers"];
 
   if (
-    Object.keys(input).length !== 3 ||
+    required.some((key) => !Object.prototype.hasOwnProperty.call(input, key)) ||
     Object.keys(input).some((key) => !allowed.has(key))
   ) {
     return respond({ error: "Invalid campaign payload" }, 400);
@@ -171,6 +175,25 @@ export async function PUT(request: Request) {
     return respond({ error: parsed.error }, 400);
   }
 
+  // One ordered list across offers and other cards: keep the admin's positions.
+  if (Array.isArray(input.offers)) {
+    parsed.offers.forEach((item, index) => {
+      const raw = (input.offers as Array<Record<string, unknown>>)[index];
+      if (raw && Number.isInteger(raw.sortOrder)) item.sortOrder = raw.sortOrder as number;
+    });
+  }
+
+  const hasItems = Object.prototype.hasOwnProperty.call(input, "items");
+  const parsedItems = parseExtraItems(hasItems ? input.items : []);
+
+  if ("error" in parsedItems) {
+    return respond({ error: parsedItems.error }, 400);
+  }
+
+  if (parsed.offers.length + parsedItems.items.length > 3) {
+    return respond({ error: "Maximum three popup cards" }, 400);
+  }
+
   const values = {
     enabled: settings.enabled as boolean,
     ribbonText: (settings.ribbonText as string).trim(),
@@ -224,6 +247,15 @@ export async function PUT(request: Request) {
           });
         }
 
+        if (hasItems) {
+          const content = JSON.stringify(parsedItems.items);
+          await tx.siteContent.upsert({
+            where: { section: POPUP_ITEMS_SECTION },
+            create: { section: POPUP_ITEMS_SECTION, content },
+            update: { content },
+          });
+        }
+
         const savedSettings = await tx.popupSettings.findUniqueOrThrow({
           where: { id: MAIN },
         });
@@ -235,6 +267,7 @@ export async function PUT(request: Request) {
         return {
           settings: savedSettings,
           offers: savedOffers,
+          items: hasItems ? parsedItems.items : undefined,
         };
       },
       {
