@@ -78,7 +78,8 @@ export default function PushNotifications() {
   const [url, setUrl]             = useState("");
   const [audience, setAudience]   = useState<"all" | "active" | "inactive" | "suspended" | "expired" | "expiring_soon" | "all_members" | "selected">("all");
   const [sending, setSending]     = useState(false);
-  const [sendResult, setSendResult] = useState<{ ok: boolean; sent?: number; failed?: number; cleaned?: number; error?: string } | null>(null);
+  const [sendResult, setSendResult] = useState<{ ok: boolean; sent?: number; failed?: number; cleaned?: number; inSite?: number; error?: string } | null>(null);
+  const [inSite, setInSite]       = useState(true);
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [testing, setTesting]     = useState(false);
 
@@ -174,10 +175,11 @@ export default function PushNotifications() {
           url: url.trim() || "/",
           audience,
           selectedUserIds: audience === "selected" ? selectedIds : undefined,
+          inSite,
         }),
       });
-      const d = await res.json() as { ok?: boolean; sent?: number; failed?: number; cleaned?: number; error?: string };
-      setSendResult({ ok: !!d.ok, sent: d.sent, failed: d.failed, cleaned: d.cleaned, error: d.error });
+      const d = await res.json() as { ok?: boolean; sent?: number; failed?: number; cleaned?: number; inSite?: number; error?: string };
+      setSendResult({ ok: !!d.ok, sent: d.sent, failed: d.failed, cleaned: d.cleaned, inSite: d.inSite, error: d.error });
       if (d.ok) {
         setTitle(""); setBody(""); setUrl(""); setAudience("all"); setSelectedIds([]);
         setTimeout(loadStats, 800);
@@ -349,6 +351,14 @@ export default function PushNotifications() {
             </Field>
           )}
 
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(233,30,99,.25)", background: "rgba(233,30,99,.06)" }}>
+            <input type="checkbox" checked={inSite} onChange={(e) => setInSite(e.target.checked)} style={{ accentColor: "#e91e63", marginTop: 3 }} />
+            <span>
+              <span style={{ color: "#fff", fontSize: 13, fontWeight: 700, display: "block" }}>حطها كمان في إشعارات الموقع</span>
+              <span style={{ color: "#9ca3af", fontSize: 12 }}>بتوصل للعميلات اللي مش مفعّلين الإشعارات: تظهر لها كرسالة أول ما تفتح الموقع، وتفضل في جرس الإشعارات في حسابها.</span>
+            </span>
+          </label>
+
           {/* Feedback messages */}
           {testResult && (
             <Msg ok={testResult.ok}>
@@ -358,7 +368,7 @@ export default function PushNotifications() {
           {sendResult && (
             <Msg ok={sendResult.ok}>
               {sendResult.ok
-                ? `✅ أُرسل بنجاح — وصل: ${sendResult.sent} · فشل: ${sendResult.failed} · حُذف منتهي: ${sendResult.cleaned}`
+                ? `✅ أُرسل بنجاح — وصل كإشعار فوري: ${sendResult.sent} · فشل: ${sendResult.failed} · حُذف منتهي: ${sendResult.cleaned}${typeof sendResult.inSite === "number" && sendResult.inSite > 0 ? ` · اتحط في إشعارات الموقع عند: ${sendResult.inSite} عميلة` : ""}`
                 : `❌ ${sendResult.error ?? "حدث خطأ"}`}
             </Msg>
           )}

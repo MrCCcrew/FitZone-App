@@ -2256,11 +2256,15 @@ model Notification {
   userId    String
   title     String
   body      String
-  type      String   @default("info") // info | success | warning | error
+  type      String   @default("info") // info | success | warning | error | campaign (sent from the admin's push screen)
+  // Where the notification leads (campaigns); null for the older ones.
+  url       String?  @db.VarChar(500)
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
 }
 
 // ─── Offer ────────────────────────────────────────────────────────────────────

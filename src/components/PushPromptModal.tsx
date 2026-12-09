@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/language";
+import { PUSH_ASK_EVENT, takePushAskReason, type PushAskReason } from "@/lib/push-ask";
 
 const STORAGE_KEY = "fitzone_push_prompt_last_at";
-// While notifications are not enabled the prompt comes back after this pause; once enabled it never shows.
-const REPEAT_MS = 10 * 60 * 1000;
-// When the browser has blocked notifications the member must change site settings herself, so remind less often.
-const BLOCKED_REPEAT_MS = 30 * 60 * 1000;
+const LINKED_KEY = "fitzone_push_linked";
+// The general invitation comes back only every few days (asking on every visit makes people say no for good).
+// The strong moments — right after a booking, an order or a subscription — ask straight away (see push-ask.ts).
+const REPEAT_MS = 3 * 24 * 60 * 60 * 1000;
+// When the browser has blocked notifications the member must change site settings herself, so remind rarely.
+const BLOCKED_REPEAT_MS = 14 * 24 * 60 * 60 * 1000;
+// A first-time visitor sees the general invitation only after looking around a little.
+const FIRST_ASK_DELAY_MS = 25 * 1000;
 
 function lastShownAt(): number {
   try {
@@ -58,6 +63,26 @@ async function isAlreadyEnabled(): Promise<boolean> {
   }
 }
 
+/**
+ * A device that allowed notifications while signed out (or for another account) is linked to the
+ * customer who is signed in now, so messages meant for her reach this phone. Once per visit.
+ */
+async function linkExistingSubscription() {
+  try {
+    if (Notification.permission !== "granted") return;
+    if (sessionStorage.getItem(LINKED_KEY)) return;
+    const session = (await fetch("/api/auth/session", { cache: "no-store" }).then((r) => r.json()).catch(() => null)) as { authenticated?: boolean } | null;
+    if (!session?.authenticated) return;
+    const reg = await swReady(5000);
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
+    if (r.ok) sessionStorage.setItem(LINKED_KEY, "1");
+  } catch {
+    /* tried again next visit */
+  }
+}
+
 export default function PushPromptModal() {
   const { lang } = useLang();
   const t = (ar: string, en: string) => lang === "ar" ? ar : en;
@@ -67,6 +92,7 @@ export default function PushPromptModal() {
   const [loading, setLoading]   = useState(false);
   const [done, setDone]         = useState(false);
   const [vapidKey, setVapidKey] = useState<string | null>(null);
+  const [reason, setReason]     = useState<PushAskReason | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -92,20 +118,48 @@ export default function PushPromptModal() {
       })
       .catch(() => {});
 
-    const check = async () => {
-      if (cancelled || showing || document.visibilityState !== "visible") return;
-      if (!isDue()) return;
-      if (await isAlreadyEnabled()) return;
-      if (cancelled || showing || !isDue()) return;
+    void linkExistingSubscription();
+
+    const show = (why: PushAskReason | null) => {
       showing = true;
       markShown();
+      setReason(why);
       setDone(false);
       setVisible(true);
       requestAnimationFrame(() => setAnimIn(true));
     };
 
-    const timer = setTimeout(() => void check(), 3000);
-    const interval = setInterval(() => void check(), 60 * 1000);
+    // General invitation: only every few days.
+    const check = async () => {
+      if (cancelled || showing || document.visibilityState !== "visible") return;
+      if (!isDue()) return;
+      if (await isAlreadyEnabled()) return;
+      if (cancelled || showing || !isDue()) return;
+      show(null);
+    };
+
+    // Right after a booking / order / subscription: ask now (unless blocked or already on).
+    const askFor = async (why: PushAskReason) => {
+      if (cancelled || showing) return;
+      if (Notification.permission === "denied") return;
+      if (await isAlreadyEnabled()) return;
+      if (cancelled || showing) return;
+      show(why);
+    };
+    const pending = takePushAskReason();
+    const pendingTimer = pending ? setTimeout(() => void askFor(pending), 1500) : null;
+    const onAsk = (e: Event) => {
+      const why = (e as CustomEvent<PushAskReason>).detail;
+      // The page may be about to change (payment, account): the next page asks instead.
+      setTimeout(() => {
+        if (takePushAskReason()) void askFor(why);
+      }, 2500);
+    };
+    window.addEventListener(PUSH_ASK_EVENT, onAsk);
+
+    const firstVisit = lastShownAt() === 0;
+    const timer = setTimeout(() => void check(), firstVisit ? FIRST_ASK_DELAY_MS : 3000);
+    const interval = setInterval(() => void check(), 5 * 60 * 1000);
     const onVisible = () => { if (document.visibilityState === "visible") void check(); };
     const onClosed = () => { showing = false; };
     document.addEventListener("visibilitychange", onVisible);
@@ -114,8 +168,10 @@ export default function PushPromptModal() {
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      if (pendingTimer) clearTimeout(pendingTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(PUSH_ASK_EVENT, onAsk);
       window.removeEventListener("fitzone-push-prompt-closed", onClosed);
     };
   }, []);
@@ -171,6 +227,7 @@ export default function PushPromptModal() {
       }
 
       clearTimeout(killTimer);
+      try { sessionStorage.setItem(LINKED_KEY, "1"); } catch { /* fine */ }
       setDone(true);
       setTimeout(dismiss, 1800);
     } catch {
@@ -256,10 +313,22 @@ export default function PushPromptModal() {
               </div>
 
               <h3 style={{ color: "#fff", fontWeight: 900, fontSize: 19, marginBottom: 8, lineHeight: 1.3 }}>
-                {t("فعّلي إشعارات FitZone", "Enable FitZone Notifications")}
+                {reason === "booking"
+                  ? t("تحبي نفكّرك بالكلاس؟ ⏰", "Want a reminder before your class? ⏰")
+                  : reason === "order"
+                    ? t("تحبي تتابعي طلبك؟ 🛵", "Want to follow your order? 🛵")
+                    : reason === "subscription"
+                      ? t("اشتراكك بدأ 💪", "Your membership has started 💪")
+                      : t("فعّلي إشعارات FitZone", "Enable FitZone Notifications")}
               </h3>
               <p style={{ color: "#c9b8c2", fontSize: 14, lineHeight: 1.7, marginBottom: 22 }}>
-                {lang === "ar" ? (
+                {reason === "booking" ? (
+                  t("فعّلي الإشعارات وهنبعتلك تذكير قبل الكلاس بكام ساعة، ولو حصل أي تغيير في الميعاد هتعرفي على طول.", "Turn on notifications and we'll remind you a few hours before the class, and tell you right away if the time changes.")
+                ) : reason === "order" ? (
+                  t("فعّلي الإشعارات علشان تعرفي أول ما طلبك يتحرك، ولما المندوب يوصل ويتصل بيكي من غير ما تفوتي المكالمة.", "Turn on notifications to know when your order is on its way, and not miss the courier's call when he arrives.")
+                ) : reason === "subscription" ? (
+                  t("فعّلي الإشعارات علشان يوصلك تذكير بالكلاسات، وتنبيه قبل ما اشتراكك يخلص، وعروض المشتركات بس.", "Turn on notifications for class reminders, a heads-up before your membership ends, and members-only offers.")
+                ) : lang === "ar" ? (
                   <>اعرفي أول بأول بـ<strong style={{ color: "#f5c542" }}> العروض الحصرية</strong>، مواعيد الكلاسات، وآخر الأخبار — مباشرة على جهازك.</>
                 ) : (
                   <>Be the first to know about <strong style={{ color: "#f5c542" }}>exclusive deals</strong>, class schedules, and the latest news — straight to your device.</>

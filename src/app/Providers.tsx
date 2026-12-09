@@ -2,6 +2,7 @@
 
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import PushPromptModal from "@/components/PushPromptModal";
+import SiteNotificationToast from "@/components/SiteNotificationToast";
 import PullToRefresh from "@/components/PullToRefresh";
 import { LanguageProvider } from "@/lib/language";
 import { usePathname } from "next/navigation";
@@ -17,6 +18,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <PullToRefresh />
       {courierApp ? null : <PwaInstallPrompt />}
       {courierApp ? null : <PushPromptModal />}
+      {courierApp || path.startsWith("/admin") ? null : <SiteNotificationToast />}
     </LanguageProvider>
   );
 }

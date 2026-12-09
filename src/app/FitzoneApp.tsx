@@ -4,6 +4,7 @@ import { arabicPounds, englishPounds } from "@/lib/money-words";
 import PinkFridayPopup, { type PinkFridayOffer } from "@/components/PinkFridayPopup";
 import LaunchCountdownBanner from "@/components/LaunchCountdownBanner";
 import CourierCallReceiver from "@/components/CourierCallReceiver";
+import { askForPushSoon } from "@/lib/push-ask";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
   useCallback,
@@ -12762,6 +12763,7 @@ const MembershipsPage = ({
         checkoutUrl?: string;
         transactionId?: string | null;
       };
+      if (res.ok) askForPushSoon("subscription");
       if (!res.ok) {
         if (data.code === "BIRTH_DATE_REQUIRED" ||
             data.code === "EGYPTIAN_NATIONAL_ID_REQUIRED" ||
@@ -19661,6 +19663,7 @@ const ClassDetailPage = ({ navigate }: { navigate: (p: string) => void }) => {
         ok: true,
       });
       setBookingScheduleId(scheduleId);
+      askForPushSoon("booking");
       setTimeout(() => {
         window.location.href = "/account?tab=bookings";
       }, 1200);
@@ -24073,6 +24076,7 @@ const CartPage = ({
        */
       writeCart([]);
       setCartItems([]);
+      askForPushSoon("order");
 
       if (data.checkoutUrl) {
         setPendingPaymentUrl(data.checkoutUrl);

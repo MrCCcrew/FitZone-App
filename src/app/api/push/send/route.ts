@@ -11,7 +11,11 @@ type SendBody = {
   selectedUserIds?: string[];
   /** Send test push to the admin's own subscription */
   test?: boolean;
+  /** Also keep it in each customer's notifications on the site (reaches those who never allowed push). Default on. */
+  inSite?: boolean;
 };
+
+const IN_SITE_BATCH = 500;
 
 const BATCH = 50;
 
@@ -19,7 +23,7 @@ export async function POST(req: Request) {
   const guard = await requireAdminFeature("push");
   if ("error" in guard) return guard.error;
 
-  const { title, body, url, audience, selectedUserIds, test } =
+  const { title, body, url, audience, selectedUserIds, test, inSite } =
     (await req.json()) as SendBody;
 
   if (!title?.trim() || !body?.trim()) {
@@ -113,12 +117,33 @@ export async function POST(req: Request) {
   }
   // audience === "all" → targetUserIds stays null → fetch all subs
 
+  // ── In-site notifications (everyone in the audience, push or not) ──────────
+  let inSiteCount = 0;
+  if (inSite !== false) {
+    const siteUserIds = targetUserIds ?? (await db.user.findMany({ where: { role: "member" }, select: { id: true } })).map((u) => u.id);
+    const unique = Array.from(new Set(siteUserIds.filter((id): id is string => typeof id === "string" && id.length > 0)));
+    const link = payload.url.slice(0, 500);
+    for (let i = 0; i < unique.length; i += IN_SITE_BATCH) {
+      const r = await db.notification.createMany({
+        data: unique.slice(i, i + IN_SITE_BATCH).map((userId) => ({
+          userId,
+          title: title.trim().slice(0, 191),
+          body: body.trim(),
+          type: "campaign",
+          url: link,
+        })),
+        skipDuplicates: true,
+      });
+      inSiteCount += r.count;
+    }
+  }
+
   const subs = await db.pushSubscription.findMany({
     where: targetUserIds !== null ? { userId: { in: targetUserIds } } : {},
   });
 
   if (subs.length === 0) {
-    return NextResponse.json({ ok: true, sent: 0, failed: 0, cleaned: 0 });
+    return NextResponse.json({ ok: true, sent: 0, failed: 0, cleaned: 0, inSite: inSiteCount });
   }
 
   // ── Send in batches ─────────────────────────────────────────────────────────
@@ -160,5 +185,5 @@ export async function POST(req: Request) {
     },
   });
 
-  return NextResponse.json({ ok: true, sent: sentCount, failed: failedCount, cleaned: expiredIds.length });
+  return NextResponse.json({ ok: true, sent: sentCount, failed: failedCount, cleaned: expiredIds.length, inSite: inSiteCount });
 }
