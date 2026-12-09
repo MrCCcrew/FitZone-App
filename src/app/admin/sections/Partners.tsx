@@ -436,6 +436,9 @@ export default function Partners({ viewMode = "admin" }: { viewMode?: ViewMode }
                     <div className="flex gap-2">
                       <button onClick={() => copyLink(l.token)}
                         className="rounded-lg bg-emerald-900/40 px-3 py-1.5 text-xs font-bold text-emerald-300">📋 نسخ الرابط</button>
+                      <button onClick={() => window.open(`/qr-stand/${encodeURIComponent(l.token)}`, "_blank", "noopener")}
+                        title="صفحة A4 فيها شعارنا وكود QR للرابط ده وبيانات التواصل — تطبعها وتحطها على استاند"
+                        className="rounded-lg bg-pink-900/40 px-3 py-1.5 text-xs font-bold text-pink-200">🔳 كود QR للطباعة</button>
                       <button onClick={() => void deleteLink(l.id)}
                         className="rounded-lg bg-red-950/50 px-3 py-1.5 text-xs font-bold text-red-300">حذف</button>
                     </div>
