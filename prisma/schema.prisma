@@ -4049,10 +4049,13 @@ model CourierCall {
   // ringing | active | ended | missed | declined
   status      String    @default("ringing")
   // to_courier: the office calls the courier · to_office: the courier calls the office from the app
+  // to_customer: the courier calls the customer of one of his orders (she answers on the website)
   direction   String    @default("to_courier") @db.VarChar(20)
+  orderId        String?
+  customerUserId String?
   offerSdp    String    @db.MediumText
   answerSdp   String?   @db.MediumText
-  endedBy     String?   @db.VarChar(20) // admin | courier | timeout
+  endedBy     String?   @db.VarChar(20) // admin | courier | customer | timeout
   createdAt   DateTime  @default(now())
   answeredAt  DateTime?
   endedAt     DateTime?
@@ -4061,6 +4064,7 @@ model CourierCall {
 
   @@index([courierId, status])
   @@index([status, createdAt])
+  @@index([customerUserId, status])
 }
 
 // An order offered to one courier for a short time; if he doesn't accept, the next nearest one gets it.

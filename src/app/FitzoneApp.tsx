@@ -3,6 +3,7 @@ import { filterShopProducts } from "@/lib/store/shop-product-filter";
 import { arabicPounds, englishPounds } from "@/lib/money-words";
 import PinkFridayPopup, { type PinkFridayOffer } from "@/components/PinkFridayPopup";
 import LaunchCountdownBanner from "@/components/LaunchCountdownBanner";
+import CourierCallReceiver from "@/components/CourierCallReceiver";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
   useCallback,
@@ -29422,6 +29423,8 @@ export default function App({
         storeEnabled={storeEnabled}
       />
       {hydrationDisable !== "home-widgets" && <StoreGiftToast />}
+      {/* Calls from the courier of one of her orders (answered here, on the site). */}
+      <CourierCallReceiver signedIn={Boolean(summary?.user)} lang={lang} />
       {hydrationDisable !== "tour" && tourPromptOpen && (
         <aside
           role="dialog"

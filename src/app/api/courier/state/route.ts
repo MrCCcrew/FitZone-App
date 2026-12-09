@@ -123,6 +123,8 @@ async function handle(req: Request, update: { online?: unknown; lat?: unknown; l
             address: o.address,
             link: mapsDirectionsLink(o.customerLat, o.customerLng, o.address),
             pinned: o.customerLat !== null && o.customerLng !== null,
+            // She has an account: he can call her from the app (she answers on the website).
+            appCall: Boolean(o.user) && o.status !== "cancelled",
           }
         : null,
       codeTriesLeft: Math.max(0, 5 - o.deliveryCodeTries),

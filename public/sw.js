@@ -43,6 +43,31 @@ self.addEventListener("push", (event) => {
     return;
   }
 
+  // Her order's courier is calling from his app: ring until she opens the site and answers there.
+  if (payload.kind === "courier_call") {
+    event.waitUntil(
+      Promise.all([
+        self.registration.showNotification(payload.title, {
+          body: payload.body,
+          icon: "/brand/logo.png",
+          badge: "/fitzone-logo.jpeg",
+          data: { url: payload.url || "/?courierCall=1", kind: "courier_call" },
+          tag: "fitzone-courier-call",
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [700, 300, 700, 300, 700, 300, 700, 900, 700, 300, 700],
+          actions: [{ action: "open", title: "📞 افتحي وردي" }],
+        }),
+        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+          list.forEach(function (client) {
+            client.postMessage({ type: "fitzone-courier-call" });
+          });
+        }),
+      ])
+    );
+    return;
+  }
+
   // A customer ordered from a shop: ring the shop's device until someone opens the portal.
   if (payload.kind === "supplier_order") {
     event.waitUntil(

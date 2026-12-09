@@ -25,6 +25,13 @@ export function callOfficeFromApp() {
   window.dispatchEvent(new CustomEvent(CALL_OFFICE_EVENT));
 }
 
+/** Ask the call layer to ring the customer of one of his orders (she answers on the website). */
+export const CALL_CUSTOMER_EVENT = "fz-call-customer";
+export type CustomerTarget = { orderId: string; name: string; phone: string | null };
+export function callCustomerFromApp(target: CustomerTarget) {
+  window.dispatchEvent(new CustomEvent<CustomerTarget>(CALL_CUSTOMER_EVENT, { detail: target }));
+}
+
 function ring() {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -62,6 +69,9 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
   const [handled, setHandled] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [outgoing, setOutgoing] = useState(false);
+  // Who he is calling: the office, or a customer (with her number for the phone fallback).
+  const [target, setTarget] = useState<CustomerTarget | null>(null);
+  const targetRef = useRef<CustomerTarget | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [offerPhone, setOfferPhone] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -76,7 +86,7 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
   const answered = useRef(false);
 
   const incoming =
-    call && call.status === "ringing" && call.direction !== "to_office" && call.id !== handled && phase === null ? call : null;
+    call && call.status === "ringing" && (call.direction ?? "to_courier") === "to_courier" && call.id !== handled && phase === null ? call : null;
 
   // Ring while the incoming screen is up.
   useEffect(() => {
@@ -115,10 +125,11 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
     setSpeakerOn(false);
     setNote(message);
     setPhase("over");
-    const showPhone = phoneFallback && Boolean(officePhone);
+    const fallbackPhone = targetRef.current ? targetRef.current.phone : officePhone ?? null;
+    const showPhone = phoneFallback && Boolean(fallbackPhone);
     setOfferPhone(showPhone);
     if (!showPhone) {
-      setTimeout(() => { setPhase(null); setNote(null); setOutgoing(false); onChange(); }, 2500);
+      setTimeout(() => { setPhase(null); setNote(null); setOutgoing(false); setTarget(null); targetRef.current = null; onChange(); }, 2500);
     }
   };
 
@@ -127,6 +138,8 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
     setNote(null);
     setOfferPhone(false);
     setOutgoing(false);
+    setTarget(null);
+    targetRef.current = null;
     onChange();
   };
 
@@ -141,6 +154,8 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
   const answer = async (id: string) => {
     setHandled(id);
     setOutgoing(false);
+    setTarget(null);
+    targetRef.current = null;
     setPhase("connecting");
     setSeconds(0);
     setMuted(false);
@@ -188,9 +203,15 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
     }
   };
 
-  /** He calls the office: offer goes to the server, the store dashboard rings, we wait for its answer. */
-  const callOffice = async () => {
+  /**
+   * He calls the office (the store dashboard rings) or a customer (the website rings for her, with a
+   * notification): the offer goes to the server and we wait for the other side's answer.
+   */
+  const startCall = async (to: CustomerTarget | null) => {
     if (phase !== null) return;
+    const toCustomer = to !== null;
+    setTarget(to);
+    targetRef.current = to;
     setOutgoing(true);
     setPhase("connecting");
     setNote(null);
@@ -220,9 +241,12 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
       };
       await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
       await waitForCandidates(peer);
-      const r = await api<{ id?: string; error?: string }>("/api/courier/call", { action: "start", offerSdp: peer.localDescription?.sdp });
+      const r = await api<{ id?: string; error?: string }>("/api/courier/call", { action: "start", offerSdp: peer.localDescription?.sdp, ...(to ? { orderId: to.orderId } : {}) });
       if (!r.ok || !r.data.id) {
-        finish(r.data.error === "BUSY" ? t("callBusy") : t("callStartFailed"), r.data.error !== "BUSY");
+        const err = r.data.error;
+        if (err === "BUSY") finish(t("callBusy"));
+        else if (err === "CUSTOMER_BUSY") finish(t("customerBusy"), true);
+        else finish(toCustomer ? t("customerCallFailed") : t("callStartFailed"), true);
         return;
       }
       const id = r.data.id;
@@ -238,22 +262,30 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
           setPhase("connecting");
           await pc.current.setRemoteDescription({ type: "answer", sdp: c.answerSdp }).catch(() => finish(t("callFailed"), true));
         }
-        if (c.status === "missed") finish(t("officeNoAnswer"), true);
-        else if (c.status === "declined") finish(t("officeDeclined"), true);
+        if (c.status === "missed") finish(toCustomer ? t("customerNoAnswer") : t("officeNoAnswer"), true);
+        else if (c.status === "declined") finish(toCustomer ? t("customerDeclined") : t("officeDeclined"), true);
         else if (c.status === "ended") finish(t("callEnded"));
       }, 1500);
     } catch {
       const id = activeId.current;
       if (id) void api("/api/courier/call", { id, action: "end" });
-      finish(t("callStartFailed"), true);
+      finish(toCustomer ? t("customerCallFailed") : t("callStartFailed"), true);
     }
   };
 
-  // The account screen's button.
+  // The account screen's button (office) and the order card's button (customer).
   useEffect(() => {
-    const go = () => void callOffice();
+    const go = () => void startCall(null);
+    const goCustomer = (e: Event) => {
+      const d = (e as CustomEvent<CustomerTarget>).detail;
+      if (d?.orderId) void startCall(d);
+    };
     window.addEventListener(CALL_OFFICE_EVENT, go);
-    return () => window.removeEventListener(CALL_OFFICE_EVENT, go);
+    window.addEventListener(CALL_CUSTOMER_EVENT, goCustomer);
+    return () => {
+      window.removeEventListener(CALL_OFFICE_EVENT, go);
+      window.removeEventListener(CALL_CUSTOMER_EVENT, goCustomer);
+    };
   });
 
   const decline = async (id: string) => {
@@ -280,11 +312,12 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
   };
 
   if (!incoming && phase === null) return null;
-  const who = outgoing ? t("callToOffice") : incoming?.from || call?.from || t("incomingCall");
+  const fallbackPhoneNow = target ? target.phone : officePhone ?? null;
+  const who = outgoing ? (target ? target.name : t("callToOffice")) : incoming?.from || call?.from || t("incomingCall");
   const status = incoming
     ? t("callFrom", { name: who })
     : phase === "calling"
-      ? t("callingOffice")
+      ? target ? t("callingCustomer") : t("callingOffice")
       : phase === "connecting"
         ? t("callConnecting")
         : phase === "active"
@@ -292,48 +325,48 @@ export default function CallLayer({ lang, call, officePhone, onChange }: { lang:
           : note;
   const live = phase === "connecting" || phase === "calling" || phase === "active";
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#2a0b20] to-[#0e040a] px-6 py-16 text-white" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top))" }}>
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#fff0f6] to-[#ffd9e9] px-6 py-16 text-[#2a0a1c]" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top))" }}>
       <div className="space-y-3 text-center">
-        <div className="text-sm text-white/60">{outgoing ? t("callToOffice") : t("incomingCall")}</div>
-        <div className={`mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-emerald-500/20 ${incoming || phase === "calling" ? "animate-pulse" : ""}`}>
-          <Phone size={48} className="text-emerald-300" />
+        <div className="text-sm text-[#7a5a6a]">{outgoing ? (target ? t("callToCustomer") : t("callToOffice")) : t("incomingCall")}</div>
+        <div className={`mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-emerald-50 ${incoming || phase === "calling" ? "animate-pulse" : ""}`}>
+          <Phone size={48} className="text-emerald-700" />
         </div>
         <div className="text-2xl font-black">{who}</div>
-        <div className={phase === "active" ? "font-mono text-3xl text-emerald-300" : "text-sm text-white/70"}>{status}</div>
-        {phase === "active" ? <div className="text-xs text-white/50">{t("callActive")}</div> : null}
-        {phase === "active" && speaker ? <div className="text-xs text-emerald-300">{t("speakerOn")}</div> : null}
+        <div className={phase === "active" ? "font-mono text-3xl text-emerald-700" : "text-sm text-[#5b3a4c]"}>{status}</div>
+        {phase === "active" ? <div className="text-xs text-[#7a5a6a]">{t("callActive")}</div> : null}
+        {phase === "active" && speaker ? <div className="text-xs text-emerald-700">{t("speakerOn")}</div> : null}
       </div>
       {incoming ? (
         <div className="flex w-full max-w-xs justify-between">
           <button type="button" onClick={() => void decline(incoming.id)} className="flex flex-col items-center gap-2 text-sm">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600"><PhoneOff size={26} /></span>{t("reject")}
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600 text-white"><PhoneOff size={26} /></span>{t("reject")}
           </button>
           <button type="button" onClick={() => void answer(incoming.id)} className="flex flex-col items-center gap-2 text-sm">
-            <span className="flex h-16 w-16 animate-bounce items-center justify-center rounded-full bg-emerald-600"><Phone size={26} /></span>{t("answer")}
+            <span className="flex h-16 w-16 animate-bounce items-center justify-center rounded-full bg-emerald-600 text-white"><Phone size={26} /></span>{t("answer")}
           </button>
         </div>
       ) : live ? (
         <div className="flex gap-6">
           <button type="button" onClick={toggleMute} className="flex flex-col items-center gap-2 text-sm">
-            <span className={`flex h-16 w-16 items-center justify-center rounded-full ${muted ? "bg-amber-500" : "bg-white/15"}`}>{muted ? <MicOff size={26} /> : <Mic size={26} />}</span>
+            <span className={`flex h-16 w-16 items-center justify-center rounded-full ${muted ? "bg-amber-500 text-white" : "bg-pink-100"}`}>{muted ? <MicOff size={26} /> : <Mic size={26} />}</span>
             {muted ? t("unmute") : t("mute")}
           </button>
           {canSpeaker ? (
             <button type="button" onClick={() => void toggleSpeaker()} aria-pressed={speaker} className="flex flex-col items-center gap-2 text-sm">
-              <span className={`flex h-16 w-16 items-center justify-center rounded-full ${speaker ? "bg-emerald-500 text-black" : "bg-white/15"}`}><Volume2 size={26} /></span>
+              <span className={`flex h-16 w-16 items-center justify-center rounded-full ${speaker ? "bg-emerald-500 text-black" : "bg-pink-100"}`}><Volume2 size={26} /></span>
               {t("speaker")}
             </button>
           ) : null}
           <button type="button" onClick={() => void hangUp()} className="flex flex-col items-center gap-2 text-sm">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600"><PhoneOff size={26} /></span>{t("hangUp")}
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600 text-white"><PhoneOff size={26} /></span>{t("hangUp")}
           </button>
         </div>
-      ) : offerPhone && officePhone ? (
+      ) : offerPhone && fallbackPhoneNow ? (
         <div className="flex w-full max-w-xs flex-col gap-3">
-          <a href={`tel:${officePhone}`} onClick={() => setTimeout(close, 300)} className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-lg font-black">
-            <Phone size={20} />{t("callPhoneNow")}
+          <a href={`tel:${fallbackPhoneNow}`} onClick={() => setTimeout(close, 300)} className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-lg font-black text-white">
+            <Phone size={20} />{target ? t("callPhoneCustomer") : t("callPhoneNow")}
           </a>
-          <button type="button" onClick={close} className="rounded-2xl bg-white/10 py-3 font-bold">{t("closeCall")}</button>
+          <button type="button" onClick={close} className="rounded-2xl bg-pink-50 py-3 font-bold">{t("closeCall")}</button>
         </div>
       ) : <div />}
     </div>

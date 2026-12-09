@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Banknote, Bike, Camera, ChevronLeft, ChevronRight, Globe, Home, LogOut, MapPin, MessageCircle, Navigation,
-  Package, Phone, ReceiptText, User, Wallet,
+  Package, Phone, PhoneCall, ReceiptText, User, Wallet,
 } from "lucide-react";
 import { cairoToday, formatters, makeT, tMaybe, type Lang, type T } from "./i18n";
 
@@ -24,7 +24,7 @@ export type CourierOrder = {
   blocked?: string | null;
   /** Cancelled while he had the goods: bring them back. */
   mustReturn?: boolean;
-  customer: { name: string; phone: string | null; address: string | null; link: string | null; pinned: boolean } | null;
+  customer: { name: string; phone: string | null; address: string | null; link: string | null; pinned: boolean; appCall?: boolean } | null;
   codeTriesLeft: number;
 };
 export type ReturnPickup = {
@@ -79,13 +79,13 @@ export const useText = (lang: Lang) => ({ t: makeT(lang), f: formatters(lang) })
 
 // ── Building blocks ──────────────────────────────────────────────────────────
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section className={`rounded-3xl border border-white/10 bg-white/[.05] p-4 shadow-[0_8px_30px_rgba(0,0,0,.25)] ${className}`}>{children}</section>
+  <section className={`rounded-3xl border border-pink-100 bg-white p-4 shadow-[0_8px_26px_rgba(176,16,90,.08)] ${className}`}>{children}</section>
 );
 
-function Stat({ icon, label, value, tone = "text-white" }: { icon: ReactNode; label: string; value: string; tone?: string }) {
+function Stat({ icon, label, value, tone = "text-[#2a0a1c]" }: { icon: ReactNode; label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-2xl bg-black/25 p-3">
-      <div className="flex items-center gap-1.5 text-xs text-white/55">{icon}{label}</div>
+    <div className="rounded-2xl bg-[#fff5f9] p-3">
+      <div className="flex items-center gap-1.5 text-xs text-[#7a5a6a]">{icon}{label}</div>
       <div className={`mt-1 text-xl font-black ${tone}`}>{value}</div>
     </div>
   );
@@ -97,14 +97,14 @@ export function Avatar({ url, name, size = 48 }: { url?: string | null; name: st
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover ring-2 ring-pink-500/60" style={{ width: size, height: size }} />
   ) : (
-    <div className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-700 font-black text-white ring-2 ring-pink-500/40" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+    <div className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-700 font-black text-white ring-2 ring-pink-300" style={{ width: size, height: size, fontSize: size * 0.42 }}>
       {letter}
     </div>
   );
 }
 
 const Alert = ({ children, tone = "amber", onClick }: { children: ReactNode; tone?: "amber" | "red"; onClick?: () => void }) => {
-  const cls = tone === "red" ? "bg-red-500/15 text-red-100" : "bg-amber-500/15 text-amber-50";
+  const cls = tone === "red" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900";
   return onClick ? (
     <button type="button" onClick={onClick} className={`w-full rounded-2xl p-3 text-start text-sm ${cls}`}>{children}</button>
   ) : (
@@ -139,21 +139,21 @@ export function Login({ lang, onDone, onLang }: { lang: Lang; onDone: () => void
   };
   return (
     <div className="mx-auto flex min-h-[90vh] max-w-sm flex-col justify-center gap-4 p-6">
-      <button type="button" onClick={() => onLang(lang === "ar" ? "en" : "ar")} className="self-end rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/80">
+      <button type="button" onClick={() => onLang(lang === "ar" ? "en" : "ar")} className="self-end rounded-full bg-pink-50 px-3 py-1.5 text-xs text-[#4a2a3c]">
         <Globe size={13} className="me-1 inline" />{lang === "ar" ? "English" : "عربي"}
       </button>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-white.webp" alt="FIT ZONE" className="mx-auto h-20 w-auto" />
-      <h1 className="text-center text-2xl font-black text-white">{t("appTitle")}</h1>
-      <input className="rounded-2xl border border-white/15 bg-white/5 px-4 py-4 text-center text-lg text-white" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} />
+      <h1 className="text-center text-2xl font-black text-[#2a0a1c]">{t("appTitle")}</h1>
+      <input className="rounded-2xl border border-pink-200 bg-white px-4 py-4 text-center text-lg text-[#2a0a1c]" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} />
       {sent ? (
-        <input className="rounded-2xl border border-white/15 bg-white/5 px-4 py-4 text-center text-2xl tracking-[0.4em] text-white" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder={t("codePlaceholder")} value={code} onChange={(e) => setCode(e.target.value)} />
+        <input className="rounded-2xl border border-pink-200 bg-white px-4 py-4 text-center text-2xl tracking-[0.4em] text-[#2a0a1c]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder={t("codePlaceholder")} value={code} onChange={(e) => setCode(e.target.value)} />
       ) : null}
       <button type="button" disabled={busy} onClick={() => void (sent ? verify() : send())} className="rounded-2xl bg-pink-600 py-4 text-lg font-black text-white disabled:opacity-50">
         {busy ? "..." : sent ? t("enter") : t("sendCode")}
       </button>
-      {sent ? <button type="button" className="text-sm text-gray-400 underline" onClick={() => { setSent(false); setCode(""); }}>{t("changeNumber")}</button> : null}
-      {msg ? <div className="rounded-xl bg-white/5 p-3 text-center text-sm text-gray-200">{msg}</div> : null}
+      {sent ? <button type="button" className="text-sm text-gray-500 underline" onClick={() => { setSent(false); setCode(""); }}>{t("changeNumber")}</button> : null}
+      {msg ? <div className="rounded-xl bg-white p-3 text-center text-sm text-gray-700">{msg}</div> : null}
     </div>
   );
 }
@@ -169,10 +169,10 @@ export function BottomNav({ tab, setTab, lang, badge }: { tab: Tab; setTab: (t: 
     { id: "profile", label: t("tabProfile"), icon: <User size={22} /> },
   ];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#140610]/95 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-pink-100 bg-white/95 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="mx-auto grid max-w-md grid-cols-4">
         {items.map((it) => (
-          <button key={it.id} type="button" onClick={() => setTab(it.id)} className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold ${tab === it.id ? "text-pink-400" : "text-white/50"}`}>
+          <button key={it.id} type="button" onClick={() => setTab(it.id)} className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold ${tab === it.id ? "text-pink-600" : "text-[#7a5a6a]"}`}>
             {it.icon}
             {it.label}
             {it.id === "home" && badge > 0 ? <span className="absolute top-1.5 rounded-full bg-pink-600 px-1.5 text-[10px] text-white" style={{ insetInlineStart: "55%" }}>{badge}</span> : null}
@@ -188,12 +188,12 @@ function PickupList({ pickups, t }: { pickups: Pickup[]; t: T }) {
   return (
     <div className="space-y-2">
       {pickups.map((p, i) => (
-        <div key={i} className="rounded-2xl bg-black/25 p-3">
-          <div className="flex items-center gap-2 font-bold text-white"><Package size={16} className="text-pink-300" />{p.name}</div>
-          {p.address ? <div className="mt-0.5 text-sm text-white/55">{p.address}</div> : null}
+        <div key={i} className="rounded-2xl bg-[#fff5f9] p-3">
+          <div className="flex items-center gap-2 font-bold text-[#2a0a1c]"><Package size={16} className="text-pink-700" />{p.name}</div>
+          {p.address ? <div className="mt-0.5 text-sm text-[#7a5a6a]">{p.address}</div> : null}
           <div className="mt-2 flex flex-wrap gap-2">
             {p.link ? <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white"><Navigation size={15} />{t("openRoute")}</a> : null}
-            {p.phone ? <a href={`tel:${p.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-white"><Phone size={15} />{t("call")}</a> : null}
+            {p.phone ? <a href={`tel:${p.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 px-4 py-2 text-sm font-bold text-[#2a0a1c]"><Phone size={15} />{t("call")}</a> : null}
           </div>
         </div>
       ))}
@@ -211,27 +211,27 @@ function ProblemPicker({ t, pickedUp, busy, onSend }: { t: T; pickedUp: boolean;
   const kinds = PROBLEM_KINDS.filter((k) => (pickedUp ? !k.startsWith("shop_") : true));
   if (!open) {
     return (
-      <button type="button" disabled={busy} className="text-sm text-red-300 underline" onClick={() => setOpen(true)}>
+      <button type="button" disabled={busy} className="text-sm text-red-700 underline" onClick={() => setOpen(true)}>
         {t("problem")}
       </button>
     );
   }
   return (
-    <div className="space-y-2 rounded-2xl border border-red-400/30 bg-red-500/10 p-3">
-      <div className="text-sm font-bold text-red-100">{t("problemTitle")}</div>
+    <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3">
+      <div className="text-sm font-bold text-red-800">{t("problemTitle")}</div>
       <div className="grid grid-cols-1 gap-2">
         {kinds.map((k) => (
-          <button key={k} type="button" onClick={() => setKind(k)} className={`rounded-xl px-3 py-2.5 text-start text-sm font-bold ${kind === k ? "bg-red-500 text-white" : "bg-black/25 text-white/85"}`}>
+          <button key={k} type="button" onClick={() => setKind(k)} className={`rounded-xl px-3 py-2.5 text-start text-sm font-bold ${kind === k ? "bg-red-500 text-white" : "bg-[#fff5f9] text-[#3b1a2c]"}`}>
             {t(`pk_${k}` as never)}
           </button>
         ))}
       </div>
-      <input className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" placeholder={t("problemDetails")} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <input className="w-full rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-sm text-[#2a0a1c]" placeholder={t("problemDetails")} value={reason} onChange={(e) => setReason(e.target.value)} />
       <div className="flex gap-2">
         <button type="button" disabled={busy || !kind || (kind === "other" && !reason.trim())} onClick={() => { onSend(kind, reason); setOpen(false); setKind(""); setReason(""); }} className="flex-1 rounded-xl bg-red-500 py-3 font-black text-white disabled:opacity-50">
           {t("sendToOffice")}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-xl bg-white/10 px-4 py-3 text-sm text-white/80">{t("close")}</button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-xl bg-pink-50 px-4 py-3 text-sm text-[#4a2a3c]">{t("close")}</button>
       </div>
     </div>
   );
@@ -252,45 +252,45 @@ function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string
   };
   if (order.mustReturn) {
     return (
-      <Card className="space-y-3 border-2 border-red-500/70 bg-red-600/10">
+      <Card className="space-y-3 border-2 border-red-400 bg-red-50">
         <div className="flex items-center justify-between">
-          <b className="font-mono text-white">#{order.ref}</b>
-          <span className="rounded-full bg-red-500/25 px-3 py-1 text-xs font-bold text-red-100">{t("status_cancelled")}</span>
+          <b className="font-mono text-[#2a0a1c]">#{order.ref}</b>
+          <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">{t("status_cancelled")}</span>
         </div>
-        <div className="text-sm font-bold text-red-100">{t("cancelledReturn")}</div>
-        <div className="text-sm text-white/70">{order.items.join(" · ")}</div>
+        <div className="text-sm font-bold text-red-800">{t("cancelledReturn")}</div>
+        <div className="text-sm text-[#5b3a4c]">{order.items.join(" · ")}</div>
         <PickupList pickups={order.pickups} t={t} />
         <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmGoodsBack"))) void run({ action: "goods_back" }); }} className="w-full rounded-2xl bg-red-500 py-4 text-lg font-black text-white disabled:opacity-50">
           {t("goodsBack")}
         </button>
-        {msg ? <div className="rounded-xl bg-white/10 p-3 text-sm text-white/90">{msg}</div> : null}
+        {msg ? <div className="rounded-xl bg-pink-50 p-3 text-sm text-[#3b1a2c]">{msg}</div> : null}
       </Card>
     );
   }
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between">
-        <b className="font-mono text-white">#{order.ref}</b>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${order.pickedUp ? "bg-emerald-500/20 text-emerald-200" : "bg-amber-500/20 text-amber-200"}`}>
+        <b className="font-mono text-[#2a0a1c]">#{order.ref}</b>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${order.pickedUp ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
           {order.pickedUp ? t("goingToCustomer") : t("goingToPickup")}
         </span>
       </div>
-      <div className="text-sm text-white/70">{order.items.join(" · ")}</div>
+      <div className="text-sm text-[#5b3a4c]">{order.items.join(" · ")}</div>
       <div className="flex flex-wrap gap-2 text-sm">
-        <span className="rounded-xl bg-amber-500/15 px-3 py-1.5 font-bold text-amber-200">{order.cashToCollect > 0 ? t("collect", { amount: f.money(order.cashToCollect) }) : t("paidNoCollect")}</span>
-        {order.fee != null ? <span className="rounded-xl bg-white/10 px-3 py-1.5 text-white/85">{t("yourFee", { amount: f.money(order.fee) })}</span> : null}
+        <span className="rounded-xl bg-amber-50 px-3 py-1.5 font-bold text-amber-700">{order.cashToCollect > 0 ? t("collect", { amount: f.money(order.cashToCollect) }) : t("paidNoCollect")}</span>
+        {order.fee != null ? <span className="rounded-xl bg-pink-50 px-3 py-1.5 text-[#3b1a2c]">{t("yourFee", { amount: f.money(order.fee) })}</span> : null}
       </div>
       {!order.pickedUp ? (
         <>
           {order.blocked ? (
-            <div className="rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3">
-              <div className="font-black text-amber-100">{t("stoppedTitle")}</div>
-              <div className="mt-1 text-sm text-amber-100/90">{order.blocked}</div>
-              <div className="mt-1 text-xs text-amber-200/80">{t("stoppedHint")}</div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3">
+              <div className="font-black text-amber-800">{t("stoppedTitle")}</div>
+              <div className="mt-1 text-sm text-amber-800">{order.blocked}</div>
+              <div className="mt-1 text-xs text-amber-700">{t("stoppedHint")}</div>
             </div>
           ) : null}
           <PickupList pickups={order.pickups} t={t} />
-          {!order.blocked && !order.shopsReady ? <div className="text-xs text-amber-300">{t("shopPreparing")}</div> : null}
+          {!order.blocked && !order.shopsReady ? <div className="text-xs text-amber-700">{t("shopPreparing")}</div> : null}
           {!order.blocked ? (
             <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmPickedUp"))) void run({ action: "picked_up" }); }} className="w-full rounded-2xl bg-pink-600 py-4 text-lg font-black text-white disabled:opacity-50">
               {t("pickedUp")}
@@ -300,18 +300,21 @@ function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string
       ) : (
         <>
           {order.customer ? (
-            <div className="rounded-2xl bg-black/25 p-3">
-              <div className="flex items-center gap-2 font-bold text-white"><MapPin size={16} className="text-pink-300" />{order.customer.name}</div>
-              {order.customer.address ? <div className="mt-0.5 text-sm text-white/55">{order.customer.address}</div> : null}
+            <div className="rounded-2xl bg-[#fff5f9] p-3">
+              <div className="flex items-center gap-2 font-bold text-[#2a0a1c]"><MapPin size={16} className="text-pink-700" />{order.customer.name}</div>
+              {order.customer.address ? <div className="mt-0.5 text-sm text-[#7a5a6a]">{order.customer.address}</div> : null}
               <div className="mt-2 flex flex-wrap gap-2">
                 {order.customer.link ? <a href={order.customer.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white"><Navigation size={15} />{order.customer.pinned ? t("openRoute") : t("searchAddress")}</a> : null}
-                {order.customer.phone ? <a href={`tel:${order.customer.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-white"><Phone size={15} />{t("callCustomer")}</a> : null}
+                {order.customer.phone ? <a href={`tel:${order.customer.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 px-4 py-2 text-sm font-bold text-[#2a0a1c]"><Phone size={15} />{t("callCustomer")}</a> : null}
+                {order.customer.appCall ? (
+                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-customer", { detail: { orderId: order.id, name: order.customer!.name, phone: order.customer!.phone } }))} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white"><PhoneCall size={15} />{t("callCustomerApp")}</button>
+                ) : null}
               </div>
             </div>
           ) : null}
-          <div className="space-y-2 rounded-2xl bg-black/25 p-3">
-            <div className="text-sm text-white/70">{t("askCode")}</div>
-            <input className="w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-3 text-center text-2xl tracking-[0.5em] text-white" dir="ltr" inputMode="numeric" maxLength={4} placeholder="----" value={code} onChange={(e) => setCode(e.target.value)} />
+          <div className="space-y-2 rounded-2xl bg-[#fff5f9] p-3">
+            <div className="text-sm text-[#5b3a4c]">{t("askCode")}</div>
+            <input className="w-full rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3 text-center text-2xl tracking-[0.5em] text-[#2a0a1c]" dir="ltr" inputMode="numeric" maxLength={4} placeholder="----" value={code} onChange={(e) => setCode(e.target.value)} />
             <button type="button" disabled={busy || code.trim().length < 4} onClick={() => void run({ action: "delivered", code })} className="w-full rounded-2xl bg-emerald-600 py-4 text-lg font-black text-white disabled:opacity-50">
               {order.cashToCollect > 0 ? t("deliveredCollected", { amount: f.money(order.cashToCollect) }) : t("delivered")}
             </button>
@@ -319,7 +322,7 @@ function OrderCard({ order, act, lang }: { order: CourierOrder; act: (id: string
         </>
       )}
       <ProblemPicker t={t} pickedUp={order.pickedUp} busy={busy} onSend={(kind, reason) => void run({ action: "problem", kind, reason }).then((e) => { if (!e) setMsg(t("problemSent")); })} />
-      {msg ? <div className="rounded-xl bg-white/10 p-3 text-sm text-white/90">{msg}</div> : null}
+      {msg ? <div className="rounded-xl bg-pink-50 p-3 text-sm text-[#3b1a2c]">{msg}</div> : null}
     </Card>
   );
 }
@@ -338,21 +341,21 @@ function ReturnCard({ ret, act, lang }: { ret: ReturnPickup; act: (id: string, b
     return error;
   };
   return (
-    <Card className="space-y-3 border border-sky-400/40">
+    <Card className="space-y-3 border border-sky-300">
       <div className="flex items-center justify-between">
-        <b className="font-mono text-white">↩️ {ret.number}</b>
-        {ret.fee > 0 ? <span className="rounded-xl bg-white/10 px-3 py-1 text-xs text-white/85">{t("yourFee", { amount: f.money(ret.fee) })}</span> : null}
+        <b className="font-mono text-[#2a0a1c]">↩️ {ret.number}</b>
+        {ret.fee > 0 ? <span className="rounded-xl bg-pink-50 px-3 py-1 text-xs text-[#3b1a2c]">{t("yourFee", { amount: f.money(ret.fee) })}</span> : null}
       </div>
-      <div className="text-sm text-white/70">{ret.items.join(" · ")}</div>
+      <div className="text-sm text-[#5b3a4c]">{ret.items.join(" · ")}</div>
       {!ret.pickedUp ? (
         <>
-          <div className="rounded-2xl bg-black/25 p-3">
-            <div className="text-xs text-white/55">{t("returnFrom")}</div>
-            <div className="flex items-center gap-2 font-bold text-white"><MapPin size={16} className="text-pink-300" />{ret.customer.name}</div>
-            {ret.customer.address ? <div className="mt-0.5 text-sm text-white/55">{ret.customer.address}</div> : null}
+          <div className="rounded-2xl bg-[#fff5f9] p-3">
+            <div className="text-xs text-[#7a5a6a]">{t("returnFrom")}</div>
+            <div className="flex items-center gap-2 font-bold text-[#2a0a1c]"><MapPin size={16} className="text-pink-700" />{ret.customer.name}</div>
+            {ret.customer.address ? <div className="mt-0.5 text-sm text-[#7a5a6a]">{ret.customer.address}</div> : null}
             <div className="mt-2 flex flex-wrap gap-2">
               {ret.customer.link ? <a href={ret.customer.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white"><Navigation size={15} />{t("openRoute")}</a> : null}
-              {ret.customer.phone ? <a href={`tel:${ret.customer.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-white"><Phone size={15} />{t("callCustomer")}</a> : null}
+              {ret.customer.phone ? <a href={`tel:${ret.customer.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 px-4 py-2 text-sm font-bold text-[#2a0a1c]"><Phone size={15} />{t("callCustomer")}</a> : null}
             </div>
           </div>
           <button type="button" disabled={busy} onClick={() => { if (confirm(t("confirmCollectedReturn"))) void run({ action: "collected" }); }} className="w-full rounded-2xl bg-sky-600 py-4 text-lg font-black text-white disabled:opacity-50">
@@ -360,17 +363,17 @@ function ReturnCard({ ret, act, lang }: { ret: ReturnPickup; act: (id: string, b
           </button>
         </>
       ) : (
-        <div className="rounded-2xl bg-black/25 p-3 text-sm text-white/85">
-          <div className="text-xs text-white/55">{t("returnTo")}</div>
+        <div className="rounded-2xl bg-[#fff5f9] p-3 text-sm text-[#3b1a2c]">
+          <div className="text-xs text-[#7a5a6a]">{t("returnTo")}</div>
           <div className="font-bold">{ret.deliverTo.name}</div>
-          <div className="mt-1 text-xs text-white/60">{t("returnCollectedNote")}</div>
+          <div className="mt-1 text-xs text-[#7a5a6a]">{t("returnCollectedNote")}</div>
           {ret.deliverTo.link ? <a href={ret.deliverTo.link} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white"><Navigation size={15} />{t("openRoute")}</a> : null}
         </div>
       )}
-      <button type="button" disabled={busy} className="text-sm text-red-300 underline" onClick={() => { const r = prompt(t("problemPrompt")); if (r) void run({ action: "problem", reason: r }).then((e) => { if (!e) setMsg(t("problemSent")); }); }}>
+      <button type="button" disabled={busy} className="text-sm text-red-700 underline" onClick={() => { const r = prompt(t("problemPrompt")); if (r) void run({ action: "problem", reason: r }).then((e) => { if (!e) setMsg(t("problemSent")); }); }}>
         {t("returnProblem")}
       </button>
-      {msg ? <div className="rounded-xl bg-white/10 p-3 text-sm text-white/90">{msg}</div> : null}
+      {msg ? <div className="rounded-xl bg-pink-50 p-3 text-sm text-[#3b1a2c]">{msg}</div> : null}
     </Card>
   );
 }
@@ -387,64 +390,77 @@ export function HomeTab(props: {
   const used = courier.cashLimit > 0 ? Math.min(100, Math.round((wallet.cashInHand / courier.cashLimit) * 100)) : 0;
   return (
     <div className="space-y-4">
-      <button type="button" disabled={props.busyToggle} onClick={props.toggleOnline} className={`relative w-full overflow-hidden rounded-3xl p-5 text-start shadow-lg transition disabled:opacity-70 ${online ? "bg-gradient-to-l from-emerald-500 to-emerald-700" : "bg-white/10"}`}>
+      {/* Availability switch: a big card with a real on/off switch (green and moving while he is available). */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={online}
+        disabled={props.busyToggle}
+        onClick={props.toggleOnline}
+        className={`relative w-full overflow-hidden rounded-3xl border p-4 text-start transition disabled:opacity-70 ${online ? "border-emerald-200 bg-gradient-to-l from-emerald-50 to-white shadow-[0_10px_30px_rgba(16,150,90,.18)]" : "border-pink-100 bg-white shadow-[0_8px_26px_rgba(176,16,90,.08)]"}`}
+      >
         <div className="flex items-center gap-3">
-          <span className={`flex h-12 w-12 items-center justify-center rounded-full ${online ? "bg-white/20" : "bg-black/30"}`}><Bike size={26} /></span>
-          <div>
-            <div className="text-xl font-black">{online ? t("onlineOn") : t("onlineOff")}</div>
-            <div className="text-xs text-white/75">{online ? t("tapToStop") : t("tapToStart")}</div>
+          <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${online ? "bg-emerald-500 text-white" : "bg-pink-50 text-pink-600"}`}>
+            <Bike size={26} />
+            {online ? <span className="absolute -top-1 -end-1 h-3.5 w-3.5 animate-ping rounded-full bg-emerald-400" /> : null}
+          </span>
+          <div className="min-w-0">
+            <div className={`text-lg font-black ${online ? "text-emerald-700" : "text-[#2a0a1c]"}`}>{online ? t("onlineOn") : t("onlineOff")}</div>
+            <div className="text-xs text-[#7a5a6a]">{props.busyToggle ? "…" : online ? t("tapToStop") : t("tapToStart")}</div>
           </div>
-          <span className={`ms-auto h-4 w-4 rounded-full ${online ? "animate-pulse bg-white" : "bg-white/30"}`} />
+          <span aria-hidden className={`ms-auto flex h-9 w-16 shrink-0 items-center rounded-full p-1 transition-colors duration-300 ${online ? "bg-emerald-500" : "bg-[#e9d6df]"}`}>
+            <span className={`h-7 w-7 rounded-full bg-white shadow-md transition-transform duration-300 ${online ? "translate-x-7 rtl:-translate-x-7" : "translate-x-0"}`} />
+          </span>
         </div>
       </button>
-      {online ? <div className="text-center text-xs text-white/50">{isApp ? t("keepOpenApp") : t("keepOpenWeb")}</div> : null}
+      {online ? <div className="text-center text-xs text-[#7a5a6a]">{isApp ? t("keepOpenApp") : t("keepOpenWeb")}</div> : null}
       {props.geoError ? <Alert tone="red" onClick={props.openGeoSettings}>{props.geoError}</Alert> : null}
       {props.pushWarning ? <Alert>{props.pushWarning}</Alert> : null}
       {online && !props.geoError && !courier.hasLocation ? <Alert>{t("noLocationYet")}</Alert> : null}
       {props.error ? <Alert tone="red">{props.error}</Alert> : null}
 
       {offer && offerLeft > 0 ? (
-        <Card className="space-y-3 border-2 border-pink-500 bg-pink-600/15">
+        <Card className="space-y-3 border-2 border-pink-500 bg-pink-50">
           <div className="flex items-center justify-between">
             <b className="text-lg">{t("newOrder")}</b>
-            <span className="rounded-full bg-pink-600 px-3 py-1 font-mono text-lg font-black">{offerLeft}</span>
+            <span className="rounded-full bg-pink-600 px-3 py-1 font-mono text-lg font-black text-white">{offerLeft}</span>
           </div>
-          {offer.distanceKm != null ? <div className="text-sm text-white/80">{t("distanceAbout", { km: f.num(offer.distanceKm) })}</div> : null}
+          {offer.distanceKm != null ? <div className="text-sm text-[#4a2a3c]">{t("distanceAbout", { km: f.num(offer.distanceKm) })}</div> : null}
           <div className="space-y-1 text-sm">
-            {offer.order.pickups.map((p, i) => <div key={i} className="flex items-center gap-1.5"><Package size={14} className="text-pink-300" />{p.name}</div>)}
+            {offer.order.pickups.map((p, i) => <div key={i} className="flex items-center gap-1.5"><Package size={14} className="text-pink-700" />{p.name}</div>)}
             <div>{t("pieces", { n: f.num(offer.order.pieces) })} · {offer.order.cashToCollect > 0 ? t("collectAmount", { amount: f.money(offer.order.cashToCollect) }) : t("paid")}{offer.order.fee != null ? ` · ${t("yourFee", { amount: f.money(offer.order.fee) })}` : ""}</div>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => props.answerOffer("accept")} className="col-span-2 rounded-2xl bg-emerald-600 py-4 text-lg font-black">{t("accept")}</button>
-            <button type="button" onClick={() => props.answerOffer("decline")} className="rounded-2xl bg-white/10 py-4 font-bold">{t("decline")}</button>
+            <button type="button" onClick={() => props.answerOffer("accept")} className="col-span-2 rounded-2xl bg-emerald-600 py-4 text-lg font-black text-white">{t("accept")}</button>
+            <button type="button" onClick={() => props.answerOffer("decline")} className="rounded-2xl bg-pink-50 py-4 font-bold">{t("decline")}</button>
           </div>
         </Card>
       ) : null}
 
       <Card>
-        <div className="mb-3 text-sm font-bold text-white/70">{t("today")}</div>
+        <div className="mb-3 text-sm font-bold text-[#5b3a4c]">{t("today")}</div>
         <div className="grid grid-cols-2 gap-2">
           <Stat icon={<Package size={13} />} label={t("deliveredToday")} value={`${f.num(wallet.deliveredToday)} ${t("ordersUnit")}`} />
-          <Stat icon={<Banknote size={13} />} label={t("earnedToday")} value={f.money(wallet.earnedToday)} tone="text-emerald-300" />
-          <Stat icon={<Wallet size={13} />} label={t("cashInHand")} value={f.money(wallet.cashInHand)} tone="text-amber-200" />
+          <Stat icon={<Banknote size={13} />} label={t("earnedToday")} value={f.money(wallet.earnedToday)} tone="text-emerald-700" />
+          <Stat icon={<Wallet size={13} />} label={t("cashInHand")} value={f.money(wallet.cashInHand)} tone="text-amber-700" />
           <Stat icon={<ReceiptText size={13} />} label={t("toHandOver")} value={f.money(wallet.toHandOver)} />
         </div>
         <div className="mt-3">
-          <div className="h-2 overflow-hidden rounded-full bg-black/40">
-            <div className={`h-full rounded-full ${used >= 80 ? "bg-red-500" : "bg-pink-500"}`} style={{ width: `${used}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-pink-100">
+            <div className={`h-full rounded-full ${used >= 80 ? "bg-red-500 text-white" : "bg-pink-500 text-white"}`} style={{ width: `${used}%` }} />
           </div>
-          <div className="mt-1 text-xs text-white/50">{f.num(used)}% {t("cashLimitBar", { limit: f.money(courier.cashLimit) })}</div>
-          {used >= 80 ? <div className="mt-1 text-xs text-red-300">{t("cashLimitNear")}</div> : null}
+          <div className="mt-1 text-xs text-[#7a5a6a]">{f.num(used)}% {t("cashLimitBar", { limit: f.money(courier.cashLimit) })}</div>
+          {used >= 80 ? <div className="mt-1 text-xs text-red-700">{t("cashLimitNear")}</div> : null}
         </div>
       </Card>
 
       <div className="space-y-3">
-        {orders.length > 0 ? <div className="px-1 text-sm font-bold text-white/70">{t("activeOrders")} ({f.num(orders.length)})</div> : null}
+        {orders.length > 0 ? <div className="px-1 text-sm font-bold text-[#5b3a4c]">{t("activeOrders")} ({f.num(orders.length)})</div> : null}
         {orders.map((o) => <OrderCard key={`${o.id}-${o.pickedUp}-${o.mustReturn ? "r" : ""}`} order={o} act={props.act} lang={lang} />)}
-        {(state.returnPickups ?? []).length > 0 ? <div className="px-1 pt-2 text-sm font-bold text-white/70">{t("returnsTitle")} ({f.num((state.returnPickups ?? []).length)})</div> : null}
+        {(state.returnPickups ?? []).length > 0 ? <div className="px-1 pt-2 text-sm font-bold text-[#5b3a4c]">{t("returnsTitle")} ({f.num((state.returnPickups ?? []).length)})</div> : null}
         {(state.returnPickups ?? []).map((r) => <ReturnCard key={`${r.id}-${r.pickedUp}`} ret={r} act={props.act} lang={lang} />)}
         {orders.length === 0 && (state.returnPickups ?? []).length === 0 && !(offer && offerLeft > 0) ? (
-          <div className="rounded-3xl bg-white/[.03] p-6 text-center text-sm text-white/50">{online ? t("waiting") : t("noOrdersNow")}</div>
+          <div className="rounded-3xl bg-white p-6 text-center text-sm text-[#7a5a6a]">{online ? t("waiting") : t("noOrdersNow")}</div>
         ) : null}
       </div>
     </div>
@@ -474,15 +490,15 @@ function DateFilter({ lang, value, onChange }: { lang: Lang; value: Range; onCha
     <div className="space-y-2">
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {presets.map((p) => (
-          <button key={p.key} type="button" onClick={() => { setCustom(false); onChange(p.range); }} className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold ${!custom && activePreset === p.key ? "bg-pink-600 text-white" : "bg-white/10 text-white/70"}`}>{p.label}</button>
+          <button key={p.key} type="button" onClick={() => { setCustom(false); onChange(p.range); }} className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold ${!custom && activePreset === p.key ? "bg-pink-600 text-white" : "bg-pink-50 text-[#5b3a4c]"}`}>{p.label}</button>
         ))}
-        <button type="button" onClick={() => { setCustom(true); setDraft(value); }} className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold ${custom ? "bg-pink-600 text-white" : "bg-white/10 text-white/70"}`}>{t("periodCustom")}</button>
+        <button type="button" onClick={() => { setCustom(true); setDraft(value); }} className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold ${custom ? "bg-pink-600 text-white" : "bg-pink-50 text-[#5b3a4c]"}`}>{t("periodCustom")}</button>
       </div>
       {custom ? (
-        <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-white/[.05] p-3">
-          <label className="text-xs text-white/60">{t("from")}<input type="date" max={today} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} className="mt-1 block rounded-xl bg-black/30 px-3 py-2 text-sm text-white [color-scheme:dark]" /></label>
-          <label className="text-xs text-white/60">{t("to")}<input type="date" max={today} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} className="mt-1 block rounded-xl bg-black/30 px-3 py-2 text-sm text-white [color-scheme:dark]" /></label>
-          <button type="button" disabled={!draft.from || !draft.to} onClick={() => onChange(draft.from <= draft.to ? draft : { from: draft.to, to: draft.from })} className="rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{t("apply")}</button>
+        <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3">
+          <label className="text-xs text-[#7a5a6a]">{t("from")}<input type="date" max={today} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} className="mt-1 block rounded-xl bg-pink-50 px-3 py-2 text-sm text-[#2a0a1c] [color-scheme:dark]" /></label>
+          <label className="text-xs text-[#7a5a6a]">{t("to")}<input type="date" max={today} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} className="mt-1 block rounded-xl bg-pink-50 px-3 py-2 text-sm text-[#2a0a1c] [color-scheme:dark]" /></label>
+          <button type="button" disabled={!draft.from || !draft.to} onClick={() => onChange(draft.from <= draft.to ? draft : { from: draft.to, to: draft.from })} className="rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold disabled:opacity-50 text-white">{t("apply")}</button>
         </div>
       ) : null}
     </div>
@@ -510,13 +526,13 @@ function useHistory(range: Range, refreshKey: number) {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  delivered: "bg-emerald-500/20 text-emerald-200",
-  in_transit: "bg-sky-500/20 text-sky-200",
-  cancelled: "bg-red-500/20 text-red-200",
-  returned: "bg-red-500/20 text-red-200",
-  refunded: "bg-red-500/20 text-red-200",
-  failed: "bg-red-500/20 text-red-200",
-  rejected: "bg-red-500/20 text-red-200",
+  delivered: "bg-emerald-50 text-emerald-700",
+  in_transit: "bg-sky-500/20 text-sky-700",
+  cancelled: "bg-red-50 text-red-700",
+  returned: "bg-red-50 text-red-700",
+  refunded: "bg-red-50 text-red-700",
+  failed: "bg-red-50 text-red-700",
+  rejected: "bg-red-50 text-red-700",
 };
 
 export function OrdersTab({ lang, refreshKey }: { lang: Lang; refreshKey: number }) {
@@ -530,33 +546,33 @@ export function OrdersTab({ lang, refreshKey }: { lang: Lang; refreshKey: number
       <DateFilter lang={lang} value={range} onChange={setRange} />
       {data ? (
         <div className="grid grid-cols-3 gap-2">
-          <Stat icon={<Package size={13} />} label={t("deliveredCount")} value={f.num(data.summary.delivered)} tone="text-emerald-300" />
-          <Stat icon={<Package size={13} />} label={t("notDelivered")} value={f.num(data.summary.notDelivered)} tone="text-red-300" />
+          <Stat icon={<Package size={13} />} label={t("deliveredCount")} value={f.num(data.summary.delivered)} tone="text-emerald-700" />
+          <Stat icon={<Package size={13} />} label={t("notDelivered")} value={f.num(data.summary.notDelivered)} tone="text-red-700" />
           <Stat icon={<Banknote size={13} />} label={t("earned")} value={f.money(data.summary.earned)} />
         </div>
       ) : null}
       {error ? <Alert tone="red">{t("noServer")}</Alert> : null}
-      {loading && !data ? <div className="p-6 text-center text-sm text-white/50">{t("loading")}</div> : null}
+      {loading && !data ? <div className="p-6 text-center text-sm text-[#7a5a6a]">{t("loading")}</div> : null}
       <div className={`space-y-2 ${loading ? "opacity-60" : ""}`}>
-        {data && data.orders.length === 0 ? <div className="rounded-3xl bg-white/[.03] p-6 text-center text-sm text-white/50">{t("noOrdersPeriod")}</div> : null}
+        {data && data.orders.length === 0 ? <div className="rounded-3xl bg-white p-6 text-center text-sm text-[#7a5a6a]">{t("noOrdersPeriod")}</div> : null}
         {data?.orders.map((o) => (
           <Card key={o.id} className="!p-0">
             <button type="button" onClick={() => setOpen(open === o.id ? null : o.id)} className="flex w-full items-center gap-3 p-4 text-start">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <b className="font-mono text-sm">#{o.ref}</b>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[o.status] ?? "bg-amber-500/20 text-amber-200"}`}>{tMaybe(t, `status_${o.status}`, o.status)}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[o.status] ?? "bg-amber-50 text-amber-700"}`}>{tMaybe(t, `status_${o.status}`, o.status)}</span>
                 </div>
-                <div className="mt-1 truncate text-xs text-white/50">{f.dateTime(o.deliveredAt ?? o.assignedAt)}{o.shops.length ? ` · ${o.shops.join("، ")}` : ""}</div>
+                <div className="mt-1 truncate text-xs text-[#7a5a6a]">{f.dateTime(o.deliveredAt ?? o.assignedAt)}{o.shops.length ? ` · ${o.shops.join("، ")}` : ""}</div>
               </div>
               <div className="text-end">
-                <div className="text-sm font-black text-emerald-300">{o.fee != null ? f.money(o.fee) : "—"}</div>
-                {o.cod ? <div className="text-[11px] text-amber-200">{f.money(o.collected ?? o.total)}</div> : <div className="text-[11px] text-white/40">{t("paid")}</div>}
+                <div className="text-sm font-black text-emerald-700">{o.fee != null ? f.money(o.fee) : "—"}</div>
+                {o.cod ? <div className="text-[11px] text-amber-700">{f.money(o.collected ?? o.total)}</div> : <div className="text-[11px] text-[#9a7a8a]">{t("paid")}</div>}
               </div>
-              <Chevron size={16} className={`text-white/30 transition ${open === o.id ? "rotate-90" : ""}`} />
+              <Chevron size={16} className={`text-[#b09aa6] transition ${open === o.id ? "rotate-90" : ""}`} />
             </button>
             {open === o.id ? (
-              <div className="space-y-1 border-t border-white/10 px-4 py-3 text-xs text-white/70">
+              <div className="space-y-1 border-t border-pink-100 px-4 py-3 text-xs text-[#5b3a4c]">
                 {o.customer ? <div>👤 {o.customer}</div> : null}
                 {o.address ? <div>📍 {o.address}</div> : null}
                 <div>📦 {t("pieces", { n: f.num(o.pieces) })}</div>
@@ -579,40 +595,40 @@ export function WalletTab({ lang, state, refreshKey }: { lang: Lang; state: Stat
   const w = state.wallet;
   return (
     <div className="space-y-4">
-      <Card className="bg-gradient-to-br from-pink-600/30 to-fuchsia-900/30">
-        <div className="text-xs text-white/70">{t("walletNow")}</div>
-        <div className="mt-1 text-3xl font-black text-amber-100">{f.money(w.cashInHand)}</div>
+      <Card className="bg-gradient-to-br from-pink-100 to-fuchsia-50">
+        <div className="text-xs text-[#5b3a4c]">{t("walletNow")}</div>
+        <div className="mt-1 text-3xl font-black text-amber-800">{f.money(w.cashInHand)}</div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Stat icon={<Banknote size={13} />} label={t("feesInCash")} value={f.money(w.feesOnCash)} tone="text-emerald-300" />
+          <Stat icon={<Banknote size={13} />} label={t("feesInCash")} value={f.money(w.feesOnCash)} tone="text-emerald-700" />
           <Stat icon={<ReceiptText size={13} />} label={t("toHandOver")} value={f.money(w.toHandOver)} />
         </div>
-        <div className="mt-3 text-xs text-white/60">{t("handOverHint")}</div>
+        <div className="mt-3 text-xs text-[#7a5a6a]">{t("handOverHint")}</div>
       </Card>
 
       <DateFilter lang={lang} value={range} onChange={setRange} />
       {error ? <Alert tone="red">{t("noServer")}</Alert> : null}
       {data ? (
         <div className={`grid grid-cols-2 gap-2 ${loading ? "opacity-60" : ""}`}>
-          <Stat icon={<Banknote size={13} />} label={t("earned")} value={f.money(data.summary.earned)} tone="text-emerald-300" />
-          <Stat icon={<Wallet size={13} />} label={t("collected")} value={f.money(data.summary.collected)} tone="text-amber-200" />
+          <Stat icon={<Banknote size={13} />} label={t("earned")} value={f.money(data.summary.earned)} tone="text-emerald-700" />
+          <Stat icon={<Wallet size={13} />} label={t("collected")} value={f.money(data.summary.collected)} tone="text-amber-700" />
           <Stat icon={<ReceiptText size={13} />} label={t("handedOver")} value={f.money(data.summary.handedOver)} />
           <Stat icon={<Package size={13} />} label={t("deliveredCount")} value={`${f.num(data.summary.delivered)} ${t("ordersUnit")}`} />
         </div>
-      ) : loading ? <div className="p-6 text-center text-sm text-white/50">{t("loading")}</div> : null}
+      ) : loading ? <div className="p-6 text-center text-sm text-[#7a5a6a]">{t("loading")}</div> : null}
 
-      <div className="px-1 text-sm font-bold text-white/70">{t("handovers")}</div>
-      {data && data.remittances.length === 0 ? <div className="rounded-3xl bg-white/[.03] p-6 text-center text-sm text-white/50">{t("noHandovers")}</div> : null}
+      <div className="px-1 text-sm font-bold text-[#5b3a4c]">{t("handovers")}</div>
+      {data && data.remittances.length === 0 ? <div className="rounded-3xl bg-white p-6 text-center text-sm text-[#7a5a6a]">{t("noHandovers")}</div> : null}
       {data?.remittances.map((r) => (
         <Card key={r.id} className="space-y-2">
           <div className="flex items-center justify-between">
             <b className="font-mono text-sm">{r.number}</b>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${r.confirmed ? "bg-emerald-500/20 text-emerald-200" : "bg-amber-500/20 text-amber-200"}`}>{r.confirmed ? t("confirmed") : t("draft")}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${r.confirmed ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{r.confirmed ? t("confirmed") : t("draft")}</span>
           </div>
-          <div className="text-xs text-white/50">{f.date(r.date)} · {t("handoverOrders", { n: f.num(r.orders) })}</div>
+          <div className="text-xs text-[#7a5a6a]">{f.date(r.date)} · {t("handoverOrders", { n: f.num(r.orders) })}</div>
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-xl bg-black/25 p-2"><div className="text-white/50">{t("gross")}</div><div className="font-bold">{f.money(r.gross)}</div></div>
-            <div className="rounded-xl bg-black/25 p-2"><div className="text-white/50">{t("fees")}</div><div className="font-bold text-emerald-300">{f.money(r.fees)}</div></div>
-            <div className="rounded-xl bg-black/25 p-2"><div className="text-white/50">{t("net")}</div><div className="font-bold">{f.money(r.net)}</div></div>
+            <div className="rounded-xl bg-[#fff5f9] p-2"><div className="text-[#7a5a6a]">{t("gross")}</div><div className="font-bold">{f.money(r.gross)}</div></div>
+            <div className="rounded-xl bg-[#fff5f9] p-2"><div className="text-[#7a5a6a]">{t("fees")}</div><div className="font-bold text-emerald-700">{f.money(r.fees)}</div></div>
+            <div className="rounded-xl bg-[#fff5f9] p-2"><div className="text-[#7a5a6a]">{t("net")}</div><div className="font-bold">{f.money(r.net)}</div></div>
           </div>
         </Card>
       ))}
@@ -670,8 +686,8 @@ export function ProfileTab({ lang, state, onLang, onLogout, onChanged }: { lang:
   };
   const row = (label: string, value: ReactNode) => (
     <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
-      <span className="text-white/55">{label}</span>
-      <span className="font-bold text-white">{value}</span>
+      <span className="text-[#7a5a6a]">{label}</span>
+      <span className="font-bold text-[#2a0a1c]">{value}</span>
     </div>
   );
   return (
@@ -679,51 +695,51 @@ export function ProfileTab({ lang, state, onLang, onLogout, onChanged }: { lang:
       <Card className="flex flex-col items-center gap-3 text-center">
         <Avatar url={c.photoUrl} name={c.name} size={96} />
         <div className="text-xl font-black">{c.name}</div>
-        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-xs font-bold ${busy ? "opacity-50" : ""}`}>
+        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-pink-50 px-4 py-2 text-xs font-bold ${busy ? "opacity-50" : ""}`}>
           <Camera size={14} />{busy ? "..." : c.photoUrl ? t("changePhoto") : t("addPhoto")}
           <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
-        {msg ? <div className="text-xs text-white/70">{msg}</div> : null}
+        {msg ? <div className="text-xs text-[#5b3a4c]">{msg}</div> : null}
       </Card>
 
-      <Card className="divide-y divide-white/10 !py-1">
+      <Card className="divide-y divide-pink-100 !py-1">
         {c.phone ? row(t("phone"), <span dir="ltr">{c.phone}</span>) : null}
         {c.vehicle ? row(t("vehicle"), tMaybe(t, `vehicle_${c.vehicle}`, c.vehicle)) : null}
         {c.nationalIdEnd ? row(t("nationalId"), <span dir="ltr">•••• {c.nationalIdEnd}</span>) : null}
         {c.since ? row(t("since"), f.date(c.since)) : null}
-        <div className="py-2.5 text-xs text-white/45">{t("editByOffice")}</div>
+        <div className="py-2.5 text-xs text-[#9a7a8a]">{t("editByOffice")}</div>
       </Card>
 
       <Card className="space-y-2">
         {office ? (
           <>
-            <div className="text-sm font-bold text-white/70">{t("callOffice")}</div>
+            <div className="text-sm font-bold text-[#5b3a4c]">{t("callOffice")}</div>
             {/* In the app first (rings on the store dashboard); a normal phone call if nobody answers. */}
-            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-office"))} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black"><Phone size={18} />{t("callOfficeApp")}</button>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-office"))} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black text-white"><Phone size={18} />{t("callOfficeApp")}</button>
             <div className="grid grid-cols-2 gap-2">
-              <a href={`tel:${office}`} className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-3.5 font-bold"><Phone size={18} />{t("callOfficePhone")}</a>
-              <a href={waLink(office)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-3.5 font-bold"><MessageCircle size={18} />{t("whatsappOffice")}</a>
+              <a href={`tel:${office}`} className="flex items-center justify-center gap-2 rounded-2xl bg-pink-50 py-3.5 font-bold"><Phone size={18} />{t("callOfficePhone")}</a>
+              <a href={waLink(office)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl bg-pink-50 py-3.5 font-bold"><MessageCircle size={18} />{t("whatsappOffice")}</a>
             </div>
           </>
         ) : (
           <>
-            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-office"))} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black"><Phone size={18} />{t("callOfficeApp")}</button>
-            <div className="text-center text-xs text-white/45">{t("noOfficePhone")}</div>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fz-call-office"))} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 font-black text-white"><Phone size={18} />{t("callOfficeApp")}</button>
+            <div className="text-center text-xs text-[#9a7a8a]">{t("noOfficePhone")}</div>
           </>
         )}
       </Card>
 
       <Card className="space-y-3">
-        <div className="text-sm font-bold text-white/70">{t("settings")}</div>
+        <div className="text-sm font-bold text-[#5b3a4c]">{t("settings")}</div>
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2 text-sm"><Globe size={16} />{t("language")}</span>
-          <div className="flex rounded-full bg-black/30 p-1 text-xs font-bold">
+          <div className="flex rounded-full bg-pink-50 p-1 text-xs font-bold">
             {(["ar", "en"] as const).map((l) => (
-              <button key={l} type="button" onClick={() => onLang(l)} className={`rounded-full px-4 py-1.5 ${lang === l ? "bg-pink-600 text-white" : "text-white/60"}`}>{l === "ar" ? "عربي" : "English"}</button>
+              <button key={l} type="button" onClick={() => onLang(l)} className={`rounded-full px-4 py-1.5 ${lang === l ? "bg-pink-600 text-white" : "text-[#7a5a6a]"}`}>{l === "ar" ? "عربي" : "English"}</button>
             ))}
           </div>
         </div>
-        <button type="button" onClick={onLogout} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-500/10 py-3 text-sm font-bold text-red-300"><LogOut size={16} />{t("logout")}</button>
+        <button type="button" onClick={onLogout} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-50 py-3 text-sm font-bold text-red-700"><LogOut size={16} />{t("logout")}</button>
       </Card>
     </div>
   );

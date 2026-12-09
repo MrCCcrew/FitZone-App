@@ -10,6 +10,8 @@ import { db } from "@/lib/db";
  */
 
 export const RING_SECONDS = 45;
+/** A customer may first have to open the site from the notification, so her phone rings a bit longer. */
+export const CUSTOMER_RING_SECONDS = 60;
 const MAX_CALL_MS = 2 * 60 * 60 * 1000;
 const MAX_SDP = 30_000;
 
@@ -72,7 +74,11 @@ export async function iceServers(): Promise<{ servers: IceServer[]; turn: boolea
 export async function expireCalls(): Promise<void> {
   const now = Date.now();
   await db.courierCall.updateMany({
-    where: { status: "ringing", createdAt: { lt: new Date(now - RING_SECONDS * 1000) } },
+    where: { status: "ringing", direction: { not: "to_customer" }, createdAt: { lt: new Date(now - RING_SECONDS * 1000) } },
+    data: { status: "missed", endedBy: "timeout", endedAt: new Date(now) },
+  });
+  await db.courierCall.updateMany({
+    where: { status: "ringing", direction: "to_customer", createdAt: { lt: new Date(now - CUSTOMER_RING_SECONDS * 1000) } },
     data: { status: "missed", endedBy: "timeout", endedAt: new Date(now) },
   });
   await db.courierCall.updateMany({
@@ -108,4 +114,17 @@ export async function ringingOfficeCalls() {
     phone: r.courier.phone,
     photoUrl: r.courier.photoUrl,
   }));
+}
+
+/** Order states in which the courier may call the customer from the app. */
+export const CALLABLE_ORDER_STATUSES = ["shipped_to_courier", "in_transit", "ready_to_ship", "preparing", "confirmed"];
+
+/** The courier-to-customer call ringing or in progress for this customer (newest), with the courier's name. */
+export async function customerCallFor(userId: string) {
+  await expireCalls();
+  return db.courierCall.findFirst({
+    where: { customerUserId: userId, direction: "to_customer", status: { in: ["ringing", "active"] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, status: true, offerSdp: true, orderId: true, createdAt: true, courier: { select: { name: true, photoUrl: true } } },
+  });
 }

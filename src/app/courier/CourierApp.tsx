@@ -299,24 +299,24 @@ export default function CourierApp() {
 
   const chooseLang = (l: Lang) => setLang(l);
   const dir = lang === "ar" ? "rtl" : "ltr";
-  const shell = "min-h-screen bg-[radial-gradient(120%_60%_at_50%_0%,#3a0f2a_0%,#1a0812_55%,#12050d_100%)] text-white";
+  const shell = "min-h-screen bg-[radial-gradient(120%_60%_at_50%_0%,#ffe1ee_0%,#fff6fa_55%,#fffafc_100%)] text-[#2a0a1c]";
 
   if (signedOut) return <main dir={dir} lang={lang} className={shell}><Login lang={lang} onLang={chooseLang} onDone={() => void sync()} /></main>;
-  if (!state) return <main dir={dir} lang={lang} className={`${shell} flex items-center justify-center text-white/50`}>{error ?? t("loading")}</main>;
+  if (!state) return <main dir={dir} lang={lang} className={`${shell} flex items-center justify-center text-[#7a5a6a]`}>{error ?? t("loading")}</main>;
 
   const { courier } = state;
   const isApp = Boolean(native());
   const badge = state.orders.length + (state.offer && offerLeft > 0 ? 1 : 0);
   return (
     <main dir={dir} lang={lang} className={`${shell} pb-28`}>
-      <header className="sticky top-0 z-10 border-b border-white/5 bg-[#1a0812]/85 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-10 border-b border-pink-100 bg-white/85 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3">
           <button type="button" onClick={() => setTab("profile")} aria-label={t("tabProfile")}><Avatar url={courier.photoUrl} name={courier.name} size={42} /></button>
           <div className="min-w-0">
-            <div className="text-xs text-white/50">{t("hello")}</div>
+            <div className="text-xs text-[#7a5a6a]">{t("hello")}</div>
             <div className="truncate text-lg font-black">{courier.name}</div>
           </div>
-          <span className={`ms-auto rounded-full px-3 py-1 text-xs font-bold ${courier.online ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-white/50"}`}>
+          <span className={`ms-auto rounded-full px-3 py-1 text-xs font-bold ${courier.online ? "bg-emerald-50 text-emerald-700" : "bg-pink-50 text-[#7a5a6a]"}`}>
             {courier.online ? "● " + t("onlineOn") : t("onlineOff")}
           </span>
         </div>

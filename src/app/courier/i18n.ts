@@ -199,6 +199,14 @@ const AR = {
   speakerOn: "السبيكر شغال",
   callPhoneNow: "اتصل بالتليفون",
   closeCall: "إغلاق",
+  callCustomerApp: "مكالمة من التطبيق",
+  callToCustomer: "مكالمة للعميلة",
+  callingCustomer: "بيرن عند العميلة... لازم تكون فاتحة الموقع عشان ترد",
+  customerNoAnswer: "العميلة مش بترد من الموقع. كلّمها بالتليفون.",
+  customerDeclined: "العميلة رفضت المكالمة. كلّمها بالتليفون أو جرّب تاني.",
+  customerBusy: "العميلة في مكالمة تانية دلوقتي.",
+  customerCallFailed: "مقدرناش نتصل بيها من التطبيق. كلّمها بالتليفون.",
+  callPhoneCustomer: "اتصل بيها بالتليفون",
 };
 
 type Dict = Record<keyof typeof AR, string>;
@@ -387,6 +395,14 @@ const EN: Dict = {
   speakerOn: "Speaker on",
   callPhoneNow: "Call by phone",
   closeCall: "Close",
+  callCustomerApp: "Call from the app",
+  callToCustomer: "Calling the customer",
+  callingCustomer: "Ringing for the customer... she needs the website open to answer",
+  customerNoAnswer: "The customer isn't answering on the website. Call her by phone.",
+  customerDeclined: "The customer declined. Call her by phone or try again.",
+  customerBusy: "The customer is on another call right now.",
+  customerCallFailed: "Couldn't call her from the app. Call her by phone.",
+  callPhoneCustomer: "Call her by phone",
 };
 
 export type TKey = keyof typeof AR;
