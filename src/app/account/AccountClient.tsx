@@ -106,6 +106,7 @@ interface AccountData {
   }[];
   wallet: {
     balance: number;
+    referralBalance?: number;
     transactions: { id: string; amount: number; type: string; description: string; createdAt: string }[];
   };
   rewards: {
@@ -4421,6 +4422,12 @@ function WalletTab({
             <b>{formatMoney(wallet.balance, lang)}</b>
             <em>{lang === "en" ? "EGP" : "جنيه"}</em>
           </div>
+          {(wallet.referralBalance ?? 0) > 0 ? (
+            <div style={{ display: "grid", gap: 2, fontSize: 12, margin: "2px 0 8px", opacity: 0.95 }}>
+              <span>💵 {t("رصيدك", "Your money")}: <b>{formatMoney(Math.max(0, wallet.balance - (wallet.referralBalance ?? 0)), lang)} {cur}</b> — {t("لأي اشتراك أو المتجر", "any subscription or the store")}</span>
+              <span>🎁 {t("مكافآت الإحالة", "Referral rewards")}: <b>{formatMoney(wallet.referralBalance ?? 0, lang)} {cur}</b> — {t("لتجديد الاشتراك بس", "for renewals only")}</span>
+            </div>
+          ) : null}
           <div className="fz-wallet-card-foot">
             <span>▲ {t("إيداعات", "In")} {formatMoney(credits, lang)} {cur}</span>
             <span>▼ {t("مدفوعات", "Out")} {formatMoney(debits, lang)} {cur}</span>

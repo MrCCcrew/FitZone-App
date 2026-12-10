@@ -65,7 +65,7 @@ describe("member referral anti-abuse contract", () => {
     expect(result.rewardEligible).toBe(true);
   });
 
-  it("records same-IP as a risk signal even though it is not a standalone blocker", async () => {
+  it("no longer records the same network / IP at all (families share Wi-Fi)", async () => {
     const mod = await requireAntiAbuse();
     if (!mod) return;
 
@@ -75,7 +75,8 @@ describe("member referral anti-abuse contract", () => {
         sameIp: true,
       });
 
-    expect(result.riskReasons).toContain("same_ip");
+    expect(result.riskReasons).not.toContain("same_ip");
+    expect(result.rewardEligible).toBe(true);
   });
 
   it("blocks the reward when same device and same IP are both present", async () => {

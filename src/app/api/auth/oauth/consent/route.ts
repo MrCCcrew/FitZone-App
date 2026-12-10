@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { getClientIp } from "@/lib/rate-limit";
 import { FRIEND_OFFER_RETURN_COOKIE, normalizeFriendOfferReturn, withFriendOfferReturn } from "@/lib/friend-offer-auth-return";
 import { buildReferralIdentityHashes } from "@/lib/referral-identity";
-import { evaluateReferralAntiAbuse } from "@/lib/referral-anti-abuse";
+import { evaluateReferralAntiAbuse, REFERRAL_DEVICE_USED_MESSAGE } from "@/lib/referral-anti-abuse";
+import { deviceAlreadyRegistered, grantReferralSignupMilestone } from "@/lib/referral-rewards";
 
 const CLEAR_COOKIES = (res: NextResponse) => {
   res.cookies.set(FRIEND_OFFER_RETURN_COOKIE, "", {
@@ -55,6 +56,17 @@ export async function POST(req: NextRequest) {
   const trainerRefToken  = req.cookies.get("oauth_trainer_ref")?.value?.trim().toUpperCase()  || null;
   const nutritionRefToken = req.cookies.get("oauth_nutrition_ref")?.value?.trim().toUpperCase() || null;
   const agentRefToken    = req.cookies.get("oauth_agent_ref")?.value?.trim().toUpperCase()    || null;
+
+  // A referral sign-up from a phone / computer that already has an account is refused (new accounts only).
+  if (refCode && registrationIdentity.deviceHash) {
+    const [code, existing] = await Promise.all([
+      db.referral.findUnique({ where: { code: refCode }, select: { id: true } }),
+      pending.email ? db.user.findUnique({ where: { email: pending.email }, select: { id: true } }) : Promise.resolve(null),
+    ]);
+    if (code && !existing && (await deviceAlreadyRegistered(registrationIdentity.deviceHash))) {
+      return CLEAR_COOKIES(NextResponse.json({ error: REFERRAL_DEVICE_USED_MESSAGE, code: "REFERRAL_DEVICE_USED" }, { status: 409 }));
+    }
+  }
 
   const result = await findOrCreateOAuthUser({
     provider: pending.provider,
@@ -135,6 +147,7 @@ export async function POST(req: NextRequest) {
             },
           });
         });
+        await grantReferralSignupMilestone(referralRecord.id).catch(() => null);
       }
     } catch {
       // Referral error must not block account creation

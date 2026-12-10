@@ -3362,7 +3362,7 @@ function triggerReferralRewardTestFailpoint(
 export async function unlockPendingReferralReward(subscribedUserId: string) {
   const cfg = await getRewardSettings();
 
-  await db.$transaction(async (tx) => {
+  const rewarded = await db.$transaction(async (tx): Promise<{ userId: string; title: string; body: string } | void> => {
     // Serialize concurrent attempts for the same referred user.
     await tx.$queryRaw`
       SELECT id
@@ -3540,18 +3540,36 @@ export async function unlockPendingReferralReward(subscribedUserId: string) {
       },
     });
 
+    const title = "🎉 مكافأة إحالة!";
+    const text =
+      rType === "wallet"
+        ? `اشتركت عميلة من اللي سجلوا من لينكك، وكسبتي ${rValue} ج.م في محفظتك! الرصيد ده بيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر).`
+        : `اشتركت عميلة من اللي سجلوا من لينكك، وكسبتي ${rValue} فيتزونة في رصيد مكافآتك!`;
     await tx.notification.create({
       data: {
         userId: referrerUserId,
-        title: "🎉 مكافأة إحالة!",
-        body:
-          rType === "wallet"
-            ? `اشترك أحد أعضائك المُحالين بنجاح وحصلتِ على ${rValue} ج.م في محفظتك!`
-            : `اشترك أحد أعضائك المُحالين بنجاح وحصلتِ على ${rValue} فيتزونة في رصيد مكافآتك!`,
+        title,
+        body: text,
         type: "success",
+        url: "/account?tab=wallet",
       },
     });
+    return { userId: referrerUserId, title, body: text };
   });
+
+  // Her phone too (after the reward is committed).
+  if (rewarded) {
+    try {
+      const { sendOnePush } = await import("@/lib/push");
+      const subs = await db.pushSubscription.findMany({ where: { userId: rewarded.userId }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+      for (const sub of subs) {
+        const r = await sendOnePush({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, { title: rewarded.title, body: rewarded.body, url: "/account?tab=wallet" });
+        if (r.expired) await db.pushSubscription.delete({ where: { id: sub.id } }).catch(() => null);
+      }
+    } catch {
+      /* the in-site notification is already there */
+    }
+  }
 }
 
 /**

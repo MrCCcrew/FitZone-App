@@ -20,6 +20,7 @@ import { NextResponse } from "next/server";
 import { maybeRenewPendingMembershipCheckout } from "@/lib/payments/membership-paymob-renewal-handoff";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { db } from "@/lib/db";
+import { hasPaidMembershipBefore } from "@/lib/referral-renewal";
 import {
   allocateWalletDeductionBySource,
   type ReferralPurchaseKind,
@@ -1532,8 +1533,14 @@ export async function POST(req: Request) {
             })
           : null;
 
+      const isRenewalForReferral =
+        validatedWalletDeduct > 0 && referralPurchaseKind === "subscription"
+          ? await hasPaidMembershipBefore(userId, tx)
+          : false;
+
       const walletAllocation = allocateWalletDeductionBySource({
         purchaseKind: referralPurchaseKind,
+        isRenewal: isRenewalForReferral,
         walletBalance: walletForDeduction?.balance ?? 0,
         referralBalance: walletForDeduction?.referralBalance ?? 0,
         requestedWalletDeduct: validatedWalletDeduct,

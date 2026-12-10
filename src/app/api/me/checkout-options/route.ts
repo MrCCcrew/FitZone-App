@@ -1,3 +1,4 @@
+import { hasPaidMembershipBefore } from "@/lib/referral-renewal";
 import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
 import { NextResponse } from "next/server";
 import { getCurrentAppUser } from "@/lib/app-session";
@@ -127,6 +128,10 @@ export async function GET(req: Request) {
         purchaseKind: referralPurchaseKind,
         referralBalance,
         amountDue: referralAmountDue,
+        isRenewal:
+          referralPurchaseKind === "subscription" && referralBalance > 0
+            ? await hasPaidMembershipBefore(user.id)
+            : false,
       });
 
     const maxUsableReferral =

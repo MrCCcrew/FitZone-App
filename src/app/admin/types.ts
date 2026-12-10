@@ -122,6 +122,8 @@ export interface Customer {
   } | null;
 
   memberships?: CustomerMembershipReport[];
+  /** Customer referral: who brought her, and her referrer's reward for her subscription. Null = came directly. */
+  referredBy?: { name: string; reward: "paid" | "waiting" | "blocked" } | null;
   offerBoxes?: Array<{
     purchaseId: string;
     title: string;

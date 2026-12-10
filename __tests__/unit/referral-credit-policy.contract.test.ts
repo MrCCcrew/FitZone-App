@@ -171,6 +171,35 @@ describe("referral credit business policy contract", () => {
     });
   });
 
+  it("never allows referral credit on a first subscription (renewals only)", async () => {
+    const policy = await requirePolicy();
+    if (!policy) return;
+
+    expect(
+      policy.resolveReferralCreditAllowance({
+        purchaseKind: "subscription",
+        isRenewal: false,
+        referralBalance: 200,
+        amountDue: 1000,
+      }),
+    ).toMatchObject({
+      eligible: false,
+      maxUsableReferral: 0,
+    });
+
+    // Her own money (a top-up) still pays a first subscription.
+    expect(
+      policy.allocateWalletDeductionBySource({
+        purchaseKind: "subscription",
+        isRenewal: false,
+        walletBalance: 300,
+        referralBalance: 200,
+        requestedWalletDeduct: 300,
+        amountDue: 1000,
+      }),
+    ).toEqual({ generalDeduct: 100, referralDeduct: 0, totalDeduct: 100 });
+  });
+
   it("allows exactly 100 EGP once the referral threshold is reached", async () => {
     const policy = await requirePolicy();
     if (!policy) return;
@@ -178,6 +207,7 @@ describe("referral credit business policy contract", () => {
     expect(
       policy.resolveReferralCreditAllowance({
         purchaseKind: "subscription",
+        isRenewal: true,
         referralBalance: 100,
         amountDue: 1000,
       }),
@@ -194,6 +224,7 @@ describe("referral credit business policy contract", () => {
     expect(
       policy.resolveReferralCreditAllowance({
         purchaseKind: "subscription",
+        isRenewal: true,
         referralBalance: 130,
         amountDue: 1000,
       }),
@@ -210,6 +241,7 @@ describe("referral credit business policy contract", () => {
     expect(
       policy.resolveReferralCreditAllowance({
         purchaseKind: "subscription",
+        isRenewal: true,
         referralBalance: 200,
         amountDue: 1000,
       }),
@@ -226,6 +258,7 @@ describe("referral credit business policy contract", () => {
     expect(
       policy.resolveReferralCreditAllowance({
         purchaseKind: "subscription",
+        isRenewal: true,
         referralBalance: 200,
         amountDue: 120,
       }),
@@ -261,6 +294,7 @@ describe("referral credit business policy contract", () => {
     expect(
       policy.allocateWalletDeductionBySource({
         purchaseKind: "subscription",
+        isRenewal: true,
         walletBalance: 300,
         referralBalance: 200,
         requestedWalletDeduct: 200,

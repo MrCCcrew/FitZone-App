@@ -518,8 +518,11 @@ function RegisterForm() {
                   <p className="mb-1 font-bold text-white">👥 {t("نظام الإحالة (Referral)", "Referral System")}</p>
                   <ul className="space-y-1 ps-1">
                     <li>• {t("ستجدين كود الإحالة الخاص بكِ داخل حسابك الشخصي بعد التسجيل.", "You'll find your personal referral code inside your account after registration.")}</li>
-                    <li>• {t("شاركيه مع صديقاتك — لما أي عضو تشترك في أي اشتراك أو باقة مدفوعة باستخدام كودك، هتاخدي مكافأة مالية في محفظتك 💰", "Share it with your friends — when anyone subscribes to any paid plan using your code, you'll receive a cash reward in your wallet 💰")}</li>
-                    <li>• {t("المكافأة تُضاف فور تأكيد اشتراك صديقتك بنجاح — مش بمجرد التسجيل.", "The reward is added as soon as your friend's subscription is confirmed — not just upon registration.")}</li>
+                    <li>• {t("لما 3 من صديقاتك يسجلوا من لينك الإحالة بتاعك، هتاخدي مكافأة (حاليًا 50 جنيه) مرة واحدة 💰", "When 3 of your friends register through your referral link, you get a one-time reward (currently 50 EGP) 💰")}</li>
+                    <li>• {t("وكل صديقة منهم تشترك اشتراك مدفوع، هتاخدي مكافأة تانية (حاليًا 50 جنيه) عن كل واحدة.", "And for each of them who takes a paid subscription, you get another reward (currently 50 EGP).")}</li>
+                    <li>• {t("رصيد الإحالة بيتستخدم في تجديد الاشتراك بس — مش في أول اشتراك، ومش في المتجر.", "Referral credit can only be used to renew a subscription — not for a first subscription, and not in the store.")}</li>
+                    <li>• {t("صديقتك لازم تسجل من موبايلها أو جهازها هي. مينفعش التسجيل بلينك إحالة من جهاز اتسجل منه حساب قبل كده.", "Your friend must register from her own phone or computer. A referral sign-up from a device that already has an account is not allowed.")}</li>
+                    <li>• {t("يحق لـ FIT ZONE تعديل قيمة مكافآت الإحالة أو شروطها أو إلغاؤها في أي وقت.", "FIT ZONE may change the value or terms of referral rewards, or cancel them, at any time.")}</li>
                   </ul>
                 </div>
 

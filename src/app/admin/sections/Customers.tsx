@@ -1685,6 +1685,24 @@ export default function Customers() {
 
                           <CustomerOfferBoxBadges offerBoxes={customer.offerBoxes} />
 
+                          {customer.referredBy ? (
+                            <span
+                              className="rounded-full bg-violet-500/15 px-2 py-1 text-[10px] font-bold text-violet-200"
+                              title={
+                                customer.referredBy.reward === "paid"
+                                  ? "اشتركت، وصاحبة اللينك أخدت مكافأتها"
+                                  : customer.referredBy.reward === "blocked"
+                                    ? "اتسجلت من نفس جهاز صاحبة اللينك، فمفيش مكافأة"
+                                    : "لما تشترك، صاحبة اللينك تاخد مكافأتها"
+                              }
+                            >
+                              👥 محالة من {customer.referredBy.name}
+                              {customer.referredBy.reward === "paid" ? " · ✅ اتصرفت المكافأة" : customer.referredBy.reward === "blocked" ? " · ⛔ نفس الجهاز" : " · ⏳ مستنية اشتراكها"}
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-white/5 px-2 py-1 text-[10px] font-bold text-[#d7aabd]">مباشرة</span>
+                          )}
+
                           {customer.pendingApproval && (
                             <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-300">
                               بانتظار الموافقة

@@ -446,6 +446,8 @@ async function getAccountData(userId: string) {
         : null,
       wallet: {
         balance: user.wallet?.balance ?? 0,
+        // Referral rewards are part of the balance but only usable for renewals.
+        referralBalance: Math.min(user.wallet?.referralBalance ?? 0, user.wallet?.balance ?? 0),
         transactions: (user.wallet?.transactions ?? []).map((tx) => ({
           id: tx.id,
           amount: tx.amount,

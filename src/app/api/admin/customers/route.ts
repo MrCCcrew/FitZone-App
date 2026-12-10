@@ -823,6 +823,28 @@ export async function GET() {
       offerBoxesByUser.set(right.userId, existing);
     }
 
+    // Who referred each customer (customer referral link), and where her referrer's reward stands.
+    const referralUsages = users.length
+      ? await db.referralUsage.findMany({
+          where: { referredUserId: { in: users.map((u) => u.id) } },
+          select: {
+            referredUserId: true,
+            rewardGiven: true,
+            antiAbuseRewardEligible: true,
+            referral: { select: { user: { select: { name: true } } } },
+          },
+        })
+      : [];
+    const referredByUser = new Map(
+      referralUsages.map((u) => [
+        u.referredUserId,
+        {
+          name: u.referral.user.name,
+          reward: u.antiAbuseRewardEligible === false ? "blocked" : u.rewardGiven ? "paid" : "waiting",
+        } as { name: string; reward: "paid" | "waiting" | "blocked" },
+      ]),
+    );
+
     return NextResponse.json({
       customers: users.map((user) => {
         const base = mapCustomer(
@@ -843,6 +865,7 @@ export async function GET() {
           ...(showFriendPlan ? { status: "active" as const, plan: `عرض الصحاب: ${friendTitle}` } : {}),
           ...(activeBox ? { status: "active" as const, plan: activeBox.title } : {}),
           offerBoxes: offerBoxesByUser.get(user.id) ?? [],
+          referredBy: referredByUser.get(user.id) ?? null,
         };
       }),
       userRole,

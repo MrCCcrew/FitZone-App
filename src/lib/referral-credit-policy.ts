@@ -19,6 +19,9 @@ export const REFERRAL_CREDIT_MESSAGES = {
   ineligiblePurchase:
     "انتهى عرض استخدام رصيد الإحالة على الباقات والعروض. يمكنك الآن الاستفادة من رصيد الإحالة عند الاشتراك في الاشتراكات المؤهلة فقط. 💚",
 
+  firstSubscription:
+    "رصيد الإحالة بيتستخدم في تجديد الاشتراك بس، مش في أول اشتراك. هيفضل في محفظتك لحد ما تجددي 💚",
+
   storeRestricted:
     "رصيد الإحالة مخصص للاشتراكات فقط، ولا يمكن استخدامه في المتجر. يمكنك استخدام الرصيد المؤهل للمتجر مثل مكافآت الألعاب والمسابقات. 🎁",
 } as const;
@@ -27,6 +30,8 @@ export type ReferralCreditAllowanceInput = {
   purchaseKind: ReferralPurchaseKind;
   referralBalance: number;
   amountDue: number;
+  /** She already had a paid membership: referral credit is for renewals only, never a first subscription. */
+  isRenewal?: boolean;
 };
 
 export type ReferralCreditAllowance = {
@@ -37,6 +42,7 @@ export type ReferralCreditAllowance = {
 
 export type WalletSourceAllocationInput = {
   purchaseKind: ReferralPurchaseKind;
+  isRenewal?: boolean;
   walletBalance: number;
   referralBalance: number;
   requestedWalletDeduct: number;
@@ -80,6 +86,15 @@ export function resolveReferralCreditAllowance(
         input.purchaseKind === "store"
           ? REFERRAL_CREDIT_MESSAGES.storeRestricted
           : REFERRAL_CREDIT_MESSAGES.ineligiblePurchase,
+    };
+  }
+
+  if (input.isRenewal !== true) {
+    return {
+      eligible: false,
+      maxUsableReferral: 0,
+      reason:
+        REFERRAL_CREDIT_MESSAGES.firstSubscription,
     };
   }
 
@@ -160,6 +175,7 @@ export function allocateWalletDeductionBySource(
     resolveReferralCreditAllowance({
       purchaseKind:
         input.purchaseKind,
+      isRenewal: input.isRenewal,
       referralBalance,
       amountDue:
         Math.min(

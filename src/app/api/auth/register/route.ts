@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
 import { applySensitiveRateLimit, getClientIp } from "@/lib/rate-limit";
 import { buildReferralIdentityHashes } from "@/lib/referral-identity";
-import { evaluateReferralAntiAbuse } from "@/lib/referral-anti-abuse";
+import { evaluateReferralAntiAbuse, REFERRAL_DEVICE_USED_MESSAGE } from "@/lib/referral-anti-abuse";
+import { deviceAlreadyRegistered, grantReferralSignupMilestone } from "@/lib/referral-rewards";
 import { normalizeGuestPhone } from "@/lib/store-guest-verify";
 import { isPhoneVerifiedByAnotherAccount } from "@/lib/phone-identity";
 
@@ -260,6 +261,14 @@ export async function POST(req: Request) {
             sameIp,
           });
 
+          // A referral sign-up from a phone / computer that already has an account is refused.
+          if (await deviceAlreadyRegistered(registrationIdentity.deviceHash)) {
+            return NextResponse.json(
+              { error: REFERRAL_DEVICE_USED_MESSAGE, code: "REFERRAL_DEVICE_USED" },
+              { status: 409 },
+            );
+          }
+
           referralRecord = found;
         }
       }
@@ -324,6 +333,11 @@ export async function POST(req: Request) {
 
       return createdUser;
     });
+
+    // 3 sign-ups through her link → her one-time referral bonus (idempotent).
+    if (referralRecord) {
+      await grantReferralSignupMilestone(referralRecord.id).catch((e) => console.error("[REFERRAL_SIGNUP_BONUS]", e));
+    }
 
     const code = String(randomInt(100000, 1000000));
     const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);

@@ -20,17 +20,16 @@ export function evaluateReferralAntiAbuse(
     riskReasons.push("same_device");
   }
 
-  if (input.sameIp) {
-    riskReasons.push("same_ip");
-  }
+  // Same network / IP is no longer recorded at all: families and shared Wi-Fi share it legitimately.
+  // Only the same phone or computer counts (and a referral sign-up from a used device is refused).
+  void input.sameIp;
 
   return {
-    // Same device is the blocking signal.
-    // Same IP alone is only a risk signal because
-    // families/shared Wi-Fi may legitimately share an IP.
     rewardEligible:
       !input.sameDevice,
 
     riskReasons,
   };
 }
+export const REFERRAL_DEVICE_USED_MESSAGE =
+  "الجهاز ده اتسجل منه حساب قبل كده، ولا يمكنك التسجيل منه بلينك إحالة. سجّلي من موبايلك أو جهازك الشخصي.";
