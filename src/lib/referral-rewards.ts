@@ -3,8 +3,8 @@ import { getRewardSettings } from "@/lib/reward-settings";
 import { sendOnePush } from "@/lib/push";
 import { postPromotionalWalletCreditJournal } from "@/lib/accounting-service";
 
-/** Registrations through her link (not blocked as the same device) that earn her the one-time sign-up bonus. */
-export const REFERRAL_SIGNUP_MILESTONE = 3;
+/** Registrations through her link (not blocked as the same device) that earn her the one-time sign-up bonus: the first one. */
+export const REFERRAL_SIGNUP_MILESTONE = 1;
 export const REFERRAL_SIGNUP_BONUS_SOURCE = "referral_signup_bonus";
 
 /** True when an account was already created from this phone / computer. */
@@ -25,8 +25,8 @@ export async function notifyReferralReward(userId: string, title: string, body: 
 }
 
 /**
- * Once 3 customers have registered through her referral link she gets the referral reward (e.g. 50 EGP)
- * ONE time only — more registrations add nothing. Each referred customer who then subscribes earns her the
+ * As soon as the first customer registers through her referral link she gets the referral reward
+ * (e.g. 50 EGP) ONE time only — more registrations add nothing. Each referred customer who then subscribes earns her the
  * reward again (payments/service.ts). Idempotent: safe to call after every referral sign-up.
  */
 export async function grantReferralSignupMilestone(referralId: string): Promise<boolean> {
@@ -61,7 +61,7 @@ export async function grantReferralSignupMilestone(referralId: string): Promise<
           amount: value,
           type: "credit",
           source: REFERRAL_SIGNUP_BONUS_SOURCE,
-          description: `مكافأة إحالة — ${REFERRAL_SIGNUP_MILESTONE} عميلات سجلوا من لينكك`,
+          description: "مكافأة إحالة — أول تسجيل من لينكك",
         },
       });
       await postPromotionalWalletCreditJournal(tx, walletTransaction.id, value);
@@ -76,7 +76,7 @@ export async function grantReferralSignupMilestone(referralId: string): Promise<
   await notifyReferralReward(
     granted.userId,
     `🎉 كسبتي ${granted.total} جنيه مكافأة إحالة`,
-    `${granted.count} عميلات سجلوا من لينك الإحالة بتاعك. الرصيد في محفظتك، وبيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر). وكل واحدة من اللي سجلوا تشترك هتكسبي عليها ${value} جنيه كمان.`,
+    `صديقتك سجلت من لينك الإحالة بتاعك. الرصيد في محفظتك، وبيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر). وكل واحدة من اللي سجلوا تشترك هتكسبي عليها ${value} جنيه كمان.`,
   );
   return true;
 }
