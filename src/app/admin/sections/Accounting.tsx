@@ -1,7 +1,8 @@
 "use client";
-import { ShoppingBag, Dumbbell, Settings2, Handshake, UsersRound, ChartNoAxesCombined, ClipboardList, RefreshCw } from "lucide-react";
+import { ShoppingBag, Dumbbell, Settings2, Handshake, UsersRound, ChartNoAxesCombined, ClipboardList, RefreshCw, Scale } from "lucide-react";
 import type { ReactNode } from "react";
 import PaidRenewalsReport from "@/components/reports/PaidRenewalsReport";
+import UnitEconomicsTab from "./UnitEconomics";
 
 import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { AdminSectionShell, AdminCard, AdminEmptyState } from "./shared";
@@ -3646,7 +3647,7 @@ type MainTab =
   | "commissions"
   | "agentCommissions"
   | "contractCommissions"
-  | "customerStatement" | "paidRenewals";
+  | "customerStatement" | "paidRenewals" | "unitEconomics";
 
 // ─── Customer Statement Tab ───────────────────────────────────────────────────
 
@@ -4294,6 +4295,7 @@ export default function Accounting() {
     { id: "contractCommissions", label: "عمولات التعاقدات", icon: <ChartNoAxesCombined size={19} strokeWidth={2} className="text-cyan-300" /> },
     { id: "customerStatement", label: "كشف حساب العملاء", icon: <ClipboardList size={19} strokeWidth={2} className="text-orange-300" /> },
       { id: "paidRenewals", label: "تجديدات الاشتراكات المدفوعة", icon: <RefreshCw size={19} strokeWidth={2} className="text-lime-300" /> },
+    { id: "unitEconomics", label: "صافي كل اشتراك وطلب", icon: <Scale size={19} strokeWidth={2} className="text-emerald-300" /> },
   ];
 
   return (
@@ -4434,6 +4436,7 @@ export default function Accounting() {
       {tab === "paidRenewals" && (
         <PaidRenewalsReport />
       )}
+      {tab === "unitEconomics" && <UnitEconomicsTab from={from} to={to} />}
     </AdminSectionShell>
   );
 }
