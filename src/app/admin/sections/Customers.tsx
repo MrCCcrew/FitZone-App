@@ -1743,6 +1743,16 @@ export default function Customers() {
                               }[customer.originalReferrer.type]}
                             </div>
                           </>
+                        ) : customer.referredBy ? (
+                          <>
+                            <div className="mt-1 truncate text-xs font-bold text-[#ffd166]">
+                              {customer.referredBy.name}
+                            </div>
+                            <div className="mt-1 text-[9px] text-[#d7aabd]">
+                              إحالة عميلة ·{" "}
+                              {customer.referredBy.reward === "paid" ? "✅ اتصرفت" : customer.referredBy.reward === "blocked" ? "⛔ نفس الجهاز" : "⏳ مستنية اشتراكها"}
+                            </div>
+                          </>
                         ) : (
                           <div className="mt-1 text-xs text-gray-500">
                             مباشر
@@ -1985,6 +1995,16 @@ export default function Customers() {
                                 sales_user: "مبيعات",
                                 partner: "شريك",
                               }[customer.originalReferrer.type]}
+                            </div>
+                          </div>
+                        ) : customer.referredBy ? (
+                          <div>
+                            <div className="font-bold text-[#fff4f8]">
+                              {customer.referredBy.name}
+                            </div>
+                            <div className="mt-1 text-[10px] text-[#d7aabd]">
+                              إحالة عميلة ·{" "}
+                              {customer.referredBy.reward === "paid" ? "✅ اتصرفت" : customer.referredBy.reward === "blocked" ? "⛔ نفس الجهاز" : "⏳ مستنية اشتراكها"}
                             </div>
                           </div>
                         ) : (
