@@ -3,7 +3,7 @@ import { getRewardSettings } from "@/lib/reward-settings";
 import { sendOnePush } from "@/lib/push";
 import { postPromotionalWalletCreditJournal } from "@/lib/accounting-service";
 
-/** Every this many registrations through her link (not blocked as the same device) earn her one sign-up bonus. */
+/** Registrations through her link (not blocked as the same device) that earn her the one-time sign-up bonus. */
 export const REFERRAL_SIGNUP_MILESTONE = 3;
 export const REFERRAL_SIGNUP_BONUS_SOURCE = "referral_signup_bonus";
 
@@ -25,9 +25,9 @@ export async function notifyReferralReward(userId: string, title: string, body: 
 }
 
 /**
- * For every 3 customers who register through her referral link (3, 6, 9, ... with no limit) she gets the
- * referral reward (e.g. 50 EGP). Each referred customer who then subscribes earns her the reward again
- * (payments/service.ts). Idempotent: safe to call after every referral sign-up.
+ * Once 3 customers have registered through her referral link she gets the referral reward (e.g. 50 EGP)
+ * ONE time only — more registrations add nothing. Each referred customer who then subscribes earns her the
+ * reward again (payments/service.ts). Idempotent: safe to call after every referral sign-up.
  */
 export async function grantReferralSignupMilestone(referralId: string): Promise<boolean> {
   const cfg = await getRewardSettings();
@@ -41,7 +41,8 @@ export async function grantReferralSignupMilestone(referralId: string): Promise<
     const count = await tx.referralUsage.count({
       where: { referralId, OR: [{ antiAbuseRewardEligible: null }, { antiAbuseRewardEligible: true }] },
     });
-    const due = Math.floor(count / REFERRAL_SIGNUP_MILESTONE);
+    // One sign-up bonus per referrer, ever.
+    const due = count >= REFERRAL_SIGNUP_MILESTONE ? 1 : 0;
     if (due < 1) return null;
 
     const wallet = await tx.wallet.upsert({
@@ -54,14 +55,13 @@ export async function grantReferralSignupMilestone(referralId: string): Promise<
     if (toGive < 1) return null;
 
     for (let i = 0; i < toGive; i += 1) {
-      const step = (paid + i + 1) * REFERRAL_SIGNUP_MILESTONE;
       const walletTransaction = await tx.walletTransaction.create({
         data: {
           walletId: wallet.id,
           amount: value,
           type: "credit",
           source: REFERRAL_SIGNUP_BONUS_SOURCE,
-          description: `مكافأة إحالة — ${step} عميلات سجلوا من لينكك`,
+          description: `مكافأة إحالة — ${REFERRAL_SIGNUP_MILESTONE} عميلات سجلوا من لينكك`,
         },
       });
       await postPromotionalWalletCreditJournal(tx, walletTransaction.id, value);
@@ -76,7 +76,7 @@ export async function grantReferralSignupMilestone(referralId: string): Promise<
   await notifyReferralReward(
     granted.userId,
     `🎉 كسبتي ${granted.total} جنيه مكافأة إحالة`,
-    `${granted.count} عميلات سجلوا من لينك الإحالة بتاعك. الرصيد في محفظتك، وبيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر). كل 3 يسجلوا كمان = ${value} جنيه، وكل واحدة منهم تشترك = ${value} جنيه.`,
+    `${granted.count} عميلات سجلوا من لينك الإحالة بتاعك. الرصيد في محفظتك، وبيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر). وكل واحدة من اللي سجلوا تشترك هتكسبي عليها ${value} جنيه كمان.`,
   );
   return true;
 }
