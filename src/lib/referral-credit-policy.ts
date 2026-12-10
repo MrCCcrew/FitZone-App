@@ -1,4 +1,4 @@
-export const REFERRAL_MIN_USABLE_EGP = 100;
+export const REFERRAL_MIN_USABLE_EGP = 50;
 
 export const REFERRAL_MAX_PER_SUBSCRIPTION_EGP = 150;
 
@@ -11,7 +11,7 @@ export type ReferralPurchaseKind =
 
 export const REFERRAL_CREDIT_MESSAGES = {
   belowMinimum:
-    "يمكنك استخدام رصيد الإحالة في الاشتراكات عندما يصل رصيدك المتاح إلى 100 جنيه أو أكثر. استمر في دعوة أصدقائك للاستفادة من رصيدك 💚",
+    "يمكنك استخدام رصيد الإحالة في تجديد الاشتراك عندما يصل رصيدك المتاح إلى 50 جنيه أو أكثر. استمري في دعوة صديقاتك للاستفادة من رصيدك 💚",
 
   maxPerSubscription:
     "يمكنك استخدام حتى 150 جنيهًا من رصيد الإحالة في الاشتراك الواحد، وسيظل باقي رصيدك متاحًا للاشتراكات القادمة. 💚",

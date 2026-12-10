@@ -3,7 +3,7 @@ import { getRewardSettings } from "@/lib/reward-settings";
 import { sendOnePush } from "@/lib/push";
 import { postPromotionalWalletCreditJournal } from "@/lib/accounting-service";
 
-/** Registrations through her link (not blocked as the same device) that earn her the sign-up bonus. */
+/** Every this many registrations through her link (not blocked as the same device) earn her one sign-up bonus. */
 export const REFERRAL_SIGNUP_MILESTONE = 3;
 export const REFERRAL_SIGNUP_BONUS_SOURCE = "referral_signup_bonus";
 
@@ -25,9 +25,9 @@ export async function notifyReferralReward(userId: string, title: string, body: 
 }
 
 /**
- * Once 3 customers have registered through her referral link, she gets the referral reward (e.g. 50 EGP)
- * once. Each referred customer who then subscribes earns her the reward again (payments/service.ts).
- * Idempotent: safe to call after every referral sign-up.
+ * For every 3 customers who register through her referral link (3, 6, 9, ... with no limit) she gets the
+ * referral reward (e.g. 50 EGP). Each referred customer who then subscribes earns her the reward again
+ * (payments/service.ts). Idempotent: safe to call after every referral sign-up.
  */
 export async function grantReferralSignupMilestone(referralId: string): Promise<boolean> {
   const cfg = await getRewardSettings();
@@ -41,36 +41,42 @@ export async function grantReferralSignupMilestone(referralId: string): Promise<
     const count = await tx.referralUsage.count({
       where: { referralId, OR: [{ antiAbuseRewardEligible: null }, { antiAbuseRewardEligible: true }] },
     });
-    if (count < REFERRAL_SIGNUP_MILESTONE) return null;
+    const due = Math.floor(count / REFERRAL_SIGNUP_MILESTONE);
+    if (due < 1) return null;
 
     const wallet = await tx.wallet.upsert({
       where: { userId: referral.userId },
       update: {},
       create: { userId: referral.userId, balance: 0, referralBalance: 0 },
     });
-    const already = await tx.walletTransaction.findFirst({ where: { walletId: wallet.id, source: REFERRAL_SIGNUP_BONUS_SOURCE }, select: { id: true } });
-    if (already) return null;
+    const paid = await tx.walletTransaction.count({ where: { walletId: wallet.id, source: REFERRAL_SIGNUP_BONUS_SOURCE } });
+    const toGive = due - paid;
+    if (toGive < 1) return null;
 
-    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: value }, referralBalance: { increment: value } } });
-    const walletTransaction = await tx.walletTransaction.create({
-      data: {
-        walletId: wallet.id,
-        amount: value,
-        type: "credit",
-        source: REFERRAL_SIGNUP_BONUS_SOURCE,
-        description: `مكافأة إحالة — ${REFERRAL_SIGNUP_MILESTONE} عميلات سجلوا من لينكك`,
-      },
-    });
-    await postPromotionalWalletCreditJournal(tx, walletTransaction.id, value);
-    await tx.referral.update({ where: { id: referralId }, data: { totalEarned: { increment: value } } });
-    return referral.userId;
+    for (let i = 0; i < toGive; i += 1) {
+      const step = (paid + i + 1) * REFERRAL_SIGNUP_MILESTONE;
+      const walletTransaction = await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          amount: value,
+          type: "credit",
+          source: REFERRAL_SIGNUP_BONUS_SOURCE,
+          description: `مكافأة إحالة — ${step} عميلات سجلوا من لينكك`,
+        },
+      });
+      await postPromotionalWalletCreditJournal(tx, walletTransaction.id, value);
+    }
+    const total = value * toGive;
+    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: total }, referralBalance: { increment: total } } });
+    await tx.referral.update({ where: { id: referralId }, data: { totalEarned: { increment: total } } });
+    return { userId: referral.userId, total, count };
   });
 
   if (!granted) return false;
   await notifyReferralReward(
-    granted,
-    `🎉 كسبتي ${value} جنيه مكافأة إحالة`,
-    `${REFERRAL_SIGNUP_MILESTONE} عميلات سجلوا من لينك الإحالة بتاعك. الرصيد في محفظتك، وبيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر). وكل واحدة منهم تشترك هتكسبي ${value} جنيه كمان.`,
+    granted.userId,
+    `🎉 كسبتي ${granted.total} جنيه مكافأة إحالة`,
+    `${granted.count} عميلات سجلوا من لينك الإحالة بتاعك. الرصيد في محفظتك، وبيتستخدم في تجديد اشتراكك (مش أول اشتراك، ومش في المتجر). كل 3 يسجلوا كمان = ${value} جنيه، وكل واحدة منهم تشترك = ${value} جنيه.`,
   );
   return true;
 }

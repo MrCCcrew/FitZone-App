@@ -11,6 +11,7 @@ type AllowanceInput = {
   purchaseKind: PurchaseKind;
   referralBalance: number;
   amountDue: number;
+  isRenewal?: boolean;
 };
 
 type AllowanceResult = {
@@ -21,6 +22,7 @@ type AllowanceResult = {
 
 type AllocationInput = {
   purchaseKind: PurchaseKind;
+  isRenewal?: boolean;
   walletBalance: number;
   referralBalance: number;
   requestedWalletDeduct: number;
@@ -75,11 +77,11 @@ async function requirePolicy() {
 }
 
 describe("referral credit business policy contract", () => {
-  it("locks the minimum usable referral balance at 100 EGP", async () => {
+  it("locks the minimum usable referral balance at 50 EGP", async () => {
     const policy = await requirePolicy();
     if (!policy) return;
 
-    expect(policy.REFERRAL_MIN_USABLE_EGP).toBe(100);
+    expect(policy.REFERRAL_MIN_USABLE_EGP).toBe(50);
   });
 
   it("locks the maximum referral deduction per subscription at 150 EGP", async () => {
@@ -155,14 +157,14 @@ describe("referral credit business policy contract", () => {
     });
   });
 
-  it("does not allow 50 EGP referral balance on a subscription", async () => {
+  it("does not allow 40 EGP referral balance on a subscription", async () => {
     const policy = await requirePolicy();
     if (!policy) return;
 
     expect(
       policy.resolveReferralCreditAllowance({
         purchaseKind: "subscription",
-        referralBalance: 50,
+        referralBalance: 40,
         amountDue: 1000,
       }),
     ).toMatchObject({
@@ -198,6 +200,23 @@ describe("referral credit business policy contract", () => {
         amountDue: 1000,
       }),
     ).toEqual({ generalDeduct: 100, referralDeduct: 0, totalDeduct: 100 });
+  });
+
+  it("allows exactly 50 EGP (one reward) on a renewal", async () => {
+    const policy = await requirePolicy();
+    if (!policy) return;
+
+    expect(
+      policy.resolveReferralCreditAllowance({
+        purchaseKind: "subscription",
+        isRenewal: true,
+        referralBalance: 50,
+        amountDue: 1000,
+      }),
+    ).toMatchObject({
+      eligible: true,
+      maxUsableReferral: 50,
+    });
   });
 
   it("allows exactly 100 EGP once the referral threshold is reached", async () => {
@@ -318,7 +337,7 @@ describe("referral credit business policy contract", () => {
 
     if (!messages) return;
 
-    expect(messages.belowMinimum).toContain("100");
+    expect(messages.belowMinimum).toContain("50");
     expect(messages.maxPerSubscription).toContain("150");
     expect(messages.ineligiblePurchase).toContain("الاشتراكات");
     expect(messages.storeRestricted).toContain("المتجر");
