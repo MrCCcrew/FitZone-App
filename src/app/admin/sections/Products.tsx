@@ -112,7 +112,15 @@ function toggle(arr: string[] | undefined, value: string) {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-export default function Products() {
+export default function Products({
+  editOnlyProductId,
+  onEditorClosed,
+}: {
+  /** Opens just the product editor for this product (used from shop product approvals). */
+  editOnlyProductId?: string;
+  onEditorClosed?: () => void;
+} = {}) {
+  const editOnly = !!editOnlyProductId;
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
@@ -180,6 +188,20 @@ export default function Products() {
     void load();
   }, [load]);
 
+  // Approvals screen: open the editor for that one product once the list is loaded.
+  const [editOnlyOpened, setEditOnlyOpened] = useState(false);
+  useEffect(() => {
+    if (!editOnlyProductId || editOnlyOpened || loading) return;
+    const found = products.find((item) => item.id === editOnlyProductId);
+    setEditOnlyOpened(true);
+    if (found) setProductModal({ ...found });
+    else onEditorClosed?.();
+  }, [editOnlyProductId, editOnlyOpened, loading, products, onEditorClosed]);
+  const closeProductModal = () => {
+    setProductModal(null);
+    if (editOnly) onEditorClosed?.();
+  };
+
   const categoryMap = useMemo(() => new Map(categories.map((item) => [item.key, item])), [categories]);
   const sizeType = productModal ? categoryMap.get(productModal.category)?.sizeType ?? "none" : "none";
 
@@ -245,7 +267,7 @@ export default function Products() {
     }
   };
 
-  const saveProduct = async () => {
+  const saveProduct = async (preview?: Window | null) => {
     if (!productModal) return;
     setSaving(true);
     try {
@@ -257,10 +279,17 @@ export default function Products() {
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         window.alert(data.error ?? "تعذر حفظ المنتج.");
+        preview?.close();
+        return;
+      }
+      if (preview && productModal.id) {
+        // Saved; the editor stays open and the store page shows what was just saved.
+        preview.location.href = `${window.location.origin}/?page=productDetail&previewProduct=${encodeURIComponent(productModal.id)}`;
         return;
       }
       await load();
       setProductModal(null);
+      if (editOnly) onEditorClosed?.();
       setUploadError(null);
     } finally {
       setSaving(false);
@@ -353,6 +382,7 @@ export default function Products() {
 
   return (
     <div className="space-y-6">
+      {!editOnly && (<>
       <div className="flex gap-2">
         <button onClick={() => setTab("products")} className={`rounded-xl px-5 py-2.5 text-sm font-bold ${tab === "products" ? "bg-red-600 text-white" : "bg-gray-800 text-gray-400"}`}>المنتجات</button>
         <button onClick={() => setTab("orders")} className={`rounded-xl px-5 py-2.5 text-sm font-bold ${tab === "orders" ? "bg-red-600 text-white" : "bg-gray-800 text-gray-400"}`}>الطلبات</button>
@@ -565,8 +595,9 @@ export default function Products() {
         </div>
       )}
 
+      </>)}
       {productModal && (
-        <Modal title={productModal.id ? "تعديل المنتج" : "منتج جديد"} onClose={() => setProductModal(null)}>
+        <Modal title={productModal.id ? "تعديل المنتج" : "منتج جديد"} onClose={closeProductModal}>
           <div className="space-y-4">
             <div className="rounded-2xl border border-gray-800 bg-black/20 p-4 text-xs leading-7 text-gray-400">أدخل بيانات المنتج كما ستظهر للعميل داخل المتجر وصفحة التفاصيل. الاسم والوصف والصور والسعر كلها ستنعكس مباشرة على عرض المنتج.</div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -872,7 +903,20 @@ export default function Products() {
               </div>
             </div>
 
-            <button onClick={() => void saveProduct()} disabled={saving} className="w-full rounded-xl bg-red-600 py-3 font-black text-white disabled:opacity-50">{saving ? "جارٍ حفظ المنتج..." : "حفظ المنتج"}</button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button onClick={() => void saveProduct()} disabled={saving} className="w-full rounded-xl bg-red-600 py-3 font-black text-white disabled:opacity-50">{saving ? "جارٍ حفظ المنتج..." : "حفظ المنتج"}</button>
+              {productModal.id && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveProduct(window.open("about:blank", "_blank"))}
+                  className="w-full rounded-xl border border-amber-400/60 bg-amber-500/10 py-3 font-black text-amber-200 disabled:opacity-50 sm:w-auto sm:px-6"
+                  title="بيحفظ التعديلات ويفتح صفحة المنتج زي ما العميلة هتشوفها في المتجر (حتى لو لسه مش منشور)"
+                >
+                  👁 حفظ ومعاينة في المتجر
+                </button>
+              )}
+            </div>
           </div>
         </Modal>
       )}

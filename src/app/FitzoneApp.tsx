@@ -20474,6 +20474,8 @@ type PublicTestimonial = {
 };
 
 const PRODUCT_STORAGE_KEY = "fitzone:selected-product";
+// Set only by the admin's "preview in the store" link: the product id being previewed (not on sale).
+const PRODUCT_PREVIEW_KEY = "fitzone:product-preview";
 const DEFAULT_PRODUCTS: StoreProduct[] = [];
 const DEFAULT_STORE_CATEGORIES: StoreCategory[] = [
   { key: "shoes", label: "أحذية", sizeType: "shoes" },
@@ -21940,6 +21942,10 @@ const ProductDetailPage = ({
   const [reviews, setReviews] = useState<ProductReviewItem[]>([]);
   // Which ways to get the order are switched on in the admin (shown under "add to cart").
   const [fulfilment, setFulfilment] = useState<{ pickup: boolean; delivery: boolean } | null>(null);
+  const [previewId] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : window.sessionStorage.getItem(PRODUCT_PREVIEW_KEY),
+  );
+  const isPreview = !!previewId && !!product?.id && product.id === previewId;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -22182,6 +22188,14 @@ const ProductDetailPage = ({
 
   return (
     <div>
+      {isPreview && (
+        <div
+          dir="rtl"
+          style={{ position: "sticky", top: 0, zIndex: 50, background: "#1f2937", color: "#fde68a", padding: "10px 16px", textAlign: "center", fontWeight: 800, fontSize: 14 }}
+        >
+          👁 معاينة للإدارة — كده هيظهر المنتج في المتجر. لسه مش منشور والعملاء مش شايفينه.
+        </div>
+      )}
       <div
         className="container"
         style={{ padding: viewportWidth() < 768 ? "24px 16px" : "48px 24px" }}
@@ -22595,11 +22609,11 @@ const ProductDetailPage = ({
                   flex: 1,
                   minWidth: 160,
                   justifyContent: "center",
-                  opacity: outOfStock ? 0.5 : 1,
+                  opacity: outOfStock || isPreview ? 0.5 : 1,
                 }}
-                disabled={outOfStock}
+                disabled={outOfStock || isPreview}
                 onClick={() => {
-                  if (outOfStock) return;
+                  if (outOfStock || isPreview) return;
                   if ((product.variants?.length ?? 0) > 0 && !selectedVariant) {
                     return;
                   }
@@ -22623,7 +22637,9 @@ const ProductDetailPage = ({
                 }}
               >
                 <I n="cart" s={16} c="#fff" />{" "}
-                {outOfStock
+                {isPreview
+                  ? "👁 معاينة — مش منشور"
+                  : outOfStock
                   ? t("نفذت الكمية", "Out of stock")
                   : t("أضيفي للسلة", "Add to cart")}
               </button>
@@ -28726,6 +28742,25 @@ export default function App({
             ? tShare("العرض ده خلص، بس شوفي العروض المتاحة دلوقتي 💗", "This offer has ended — here are the offers running now 💗")
             : tShare("الاشتراك ده مش متاح دلوقتي، بس شوفي الاشتراكات المتاحة 💗", "This plan isn't available right now — here are the current plans 💗"),
       );
+    }
+    // Admin "preview in the store": a hidden / not-yet-approved product, read from an admin-only API.
+    const previewId = url.searchParams.get("previewProduct")?.trim();
+    if (requested === "productDetail" && previewId) {
+      let cancelled = false;
+      fetch(`/api/admin/products/preview?id=${encodeURIComponent(previewId)}`, { cache: "no-store" })
+        .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d: { product: Parameters<typeof mapApiProductToStoreProduct>[0] }) => {
+          if (cancelled) return;
+          window.sessionStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(mapApiProductToStoreProduct(d.product, 0)));
+          window.sessionStorage.setItem(PRODUCT_PREVIEW_KEY, previewId);
+          setPage("productDetail");
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setPage("shop");
+          setShareNotice(tShare("المعاينة متاحة للإدارة بس — سجّل دخول الأدمن الأول.", "Preview is for the admin only."));
+        });
+      return () => { cancelled = true; };
     }
     if (requested === "productDetail") {
       if (!productId) {

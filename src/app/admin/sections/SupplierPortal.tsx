@@ -306,6 +306,33 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
 }
 
 // ── Products ─────────────────────────────────────────────────────────────────────
+/** A product photo from the phone as a JPEG of at most 1600px (~0.3–1 MB). Falls back to the original file. */
+async function shrinkPhoto(file: File): Promise<File> {
+  const small = file.size <= 1.5 * 1024 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type);
+  if (small) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) return file;
+    return new File([blob], (file.name.replace(/\.[^.]+$/, "") || "photo") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) {
+      throw new Error("نوع الصورة ده مش مدعوم على الجهاز. من إعدادات الكاميرا اختار JPG، أو ابعت الصورة لنفسك على واتساب وارفعها من هناك.");
+    }
+    return file;
+  }
+}
+
 function ProductsPanel({ onChanged }: { onChanged: () => void }) {
   const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; canEditStock?: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
   const [error, setError] = useState<string | null>(null);
@@ -337,17 +364,26 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
     }
   };
 
-  const upload = async (file: File) => {
+  const upload = async (files: File[]) => {
     setUploading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "products");
-      const res = await fetch("/api/admin/uploads", { method: "POST", body: fd });
-      const out = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !out.url) throw new Error(out.error || "تعذر رفع الصورة");
-      setImages((list) => [...list, out.url!].slice(0, 8));
+      for (const original of files.slice(0, 8)) {
+        // Phone photos are large (and some phones save HEIC): shrink to a JPEG first, so the upload is small and accepted.
+        const file = await shrinkPhoto(original);
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("folder", "products");
+        const res = await fetch("/api/admin/uploads", { method: "POST", body: fd });
+        const out = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+        if (!res.ok || !out.url) {
+          throw new Error(
+            out.error ||
+              (res.status === 413 ? "الصورة كبيرة جدًا. جرّب صورة تانية أو صوّرها تاني." : res.status === 401 || res.status === 403 ? "انتهت الجلسة. اخرج وادخل تاني وجرّب." : `تعذر رفع الصورة (${res.status})`),
+          );
+        }
+        setImages((list) => [...list, out.url!].slice(0, 8));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -418,7 +454,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
               ))}
               <label className="grid h-16 w-16 cursor-pointer place-items-center rounded-lg border border-dashed border-white/20 text-xs text-gray-400">
                 {uploading ? "…" : "+ صورة"}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); if (fs.length) void upload(fs); e.target.value = ""; }} />
               </label>
             </div>
             <div className="flex gap-2">

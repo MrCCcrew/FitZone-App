@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { CodConfirmations, CourierDispatch, Couriers } from "./StoreCouriers";
 import { CancelledRefunds, StoreTasks } from "./StoreOpsTasks";
+import Products from "./Products";
 
 /**
  * Store operations: the whole store cycle in one place —
@@ -398,6 +399,8 @@ type PendingProduct = {
 export function Approvals() {
   const { data, error, setError, load } = useLoader<{ products: PendingProduct[] }>("/api/admin/store-ops/product-approvals");
   const [price, setPrice] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const previewHref = (id: string) => `/?page=productDetail&previewProduct=${encodeURIComponent(id)}`;
   const decide = async (p: PendingProduct, decision: "approve" | "reject") => {
     const note = decision === "reject" ? prompt("سبب الرفض (المحل هيشوفه)") : undefined;
     if (decision === "reject" && !note) return;
@@ -414,18 +417,42 @@ export function Approvals() {
   return (
     <div className="space-y-3">
       <ErrorBox error={error} />
+      {editingId ? (
+        <Products
+          editOnlyProductId={editingId}
+          onEditorClosed={() => {
+            setEditingId(null);
+            void load();
+          }}
+        />
+      ) : null}
       {data?.products.length === 0 ? <div className={card + " text-sm text-gray-400"}>مفيش منتجات مستنية موافقة.</div> : null}
       {data?.products.map((p) => (
         <div key={p.id} className={card + " flex flex-wrap gap-4"}>
-          <div className="flex gap-2">{p.images.slice(0, 3).map((url) => <img key={url} src={url} alt="" className="h-24 w-24 rounded-xl object-cover" />)}</div>
+          <div className="flex gap-2">
+            {p.images.length ? (
+              p.images.slice(0, 3).map((url) => <img key={url} src={url} alt="" className="h-24 w-24 rounded-xl object-cover" />)
+            ) : (
+              <div className="grid h-24 w-24 place-items-center rounded-xl border border-dashed border-amber-400/50 text-center text-[11px] text-amber-200">مفيش صورة</div>
+            )}
+          </div>
           <div className="min-w-[220px] flex-1 space-y-1 text-sm text-gray-300">
             <b className="text-white">{p.name}</b>
             <div className="text-xs text-gray-400">{p.supplier?.name} · {p.category} {p.supplierSku ? `· كود ${p.supplierSku}` : ""} · {day(p.submittedAt)}</div>
-            {p.description ? <p className="line-clamp-3 text-xs">{p.description}</p> : null}
+            {p.description ? <p className="whitespace-pre-line text-xs">{p.description}</p> : null}
+            {(() => {
+              const missing = [
+                !p.images.length && "صورة",
+                (p.description ?? "").trim().length < 30 && "وصف كافي",
+              ].filter(Boolean);
+              return missing.length ? <div className="text-xs font-bold text-amber-300">⚠️ ناقص: {missing.join(" · ")} — كمّلها من «مراجعة وتعديل» قبل النشر</div> : null;
+            })()}
             <div className="text-xs">مقاسات: {p.sizes.join("، ") || "—"} · ألوان: {p.colors.join("، ") || "—"}</div>
             <div>سعر مقترح {money(p.price)} {p.costPrice !== null ? `· توريد ${money(p.costPrice)} · هامش ${money(p.price - p.costPrice)}` : "· بالعمولة"}</div>
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <input className={input + " w-36"} inputMode="decimal" placeholder={`سعر البيع (${p.price})`} value={price[p.id] ?? ""} onChange={(e) => setPrice((m) => ({ ...m, [p.id]: e.target.value }))} />
+              <button type="button" className={`${btn} bg-pink-600/20 text-pink-100`} onClick={() => setEditingId(p.id)}>✏️ مراجعة وتعديل كل التفاصيل</button>
+              <a href={previewHref(p.id)} target="_blank" rel="noreferrer" className={`${btn} bg-amber-500/10 text-amber-200`}>👁 معاينة في المتجر</a>
               <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void decide(p, "approve")}>موافقة ونشر</button>
               <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void decide(p, "reject")}>رفض</button>
             </div>
