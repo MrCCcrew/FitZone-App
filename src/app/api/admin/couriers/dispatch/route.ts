@@ -8,6 +8,7 @@ import { ensureShopParts, notifyCourier, orderPickups, sweepDispatch, type Picku
 import {
   courierAssignBlocker,
   courierCashPositions,
+  courierFeeForOrder,
   getCourierSettings,
   mapsDirectionsLink,
 } from "@/lib/store-cycle/couriers";
@@ -185,7 +186,7 @@ export async function POST(req: Request) {
   if (blocker) return NextResponse.json({ error: blocker }, { status: 400 });
 
   const settings = await getCourierSettings();
-  const fee = alreadyHis && order.courierShippingCost !== null ? Number(order.courierShippingCost) : settings.feePerDelivery;
+  const fee = alreadyHis && order.courierShippingCost !== null ? Number(order.courierShippingCost) : await courierFeeForOrder(order.id, settings);
   if (!alreadyHis) {
     await db.order.update({
       where: { id: order.id },

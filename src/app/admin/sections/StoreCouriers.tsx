@@ -281,7 +281,15 @@ type Courier = {
   hasIdFront: boolean; hasIdBack: boolean; status: string; declarationSignedAt: string | null; cashLimit: number; notes: string | null;
   cashInHand: number; carrying: number; openOrders: number; online?: boolean; lastSeenAt?: string | null; photoUrl?: string | null;
 };
-type Settings = { feePerDelivery: number; defaultCashLimit: number; adminPhone?: string };
+type Settings = { feePerDelivery: number; defaultCashLimit: number; adminPhone?: string; areaFees?: Array<{ area: string; fee: number }> };
+
+/** The courier's fee per delivered order, as written in his declaration: one line per area when they differ. */
+function feeText(settings: Settings): string {
+  const areas = (settings.areaFees ?? []).filter((a) => a.fee !== settings.feePerDelivery);
+  if (areas.length === 0) return `أجرًا قدره (${settings.feePerDelivery} جنيه) عن كل طلب يتم تسليمه بنجاح`;
+  const parts = (settings.areaFees ?? []).map((a) => `${a.area}: (${a.fee} جنيه)`);
+  return `أجرًا عن كل طلب يتم تسليمه بنجاح حسب منطقة التوصيل — ${parts.join("، ")}، وأي منطقة أخرى: (${settings.feePerDelivery} جنيه)`;
+}
 const VEHICLES: Record<string, string> = { motorcycle: "موتوسيكل", bicycle: "عجلة", car: "عربية", on_foot: "مشي" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: "مستني الورق والتوقيع", cls: "bg-amber-500/15 text-amber-200" },
@@ -310,7 +318,7 @@ function printDeclaration(c: Courier, settings: Settings) {
 <li>تحمّل قيمة أي طلب أو مبلغ يُفقد أو يتلف بسبب إهمالي أو تقصيري.</li>
 <li>الحفاظ على سرية بيانات العميلات (الأسماء والأرقام والعناوين) وعدم استخدامها لأي غرض آخر غير التوصيل.</li>
 <li>الالتزام بحسن المعاملة مع العميلات وأصحاب المحلات.</li>
-<li>أستحق أجرًا قدره (${esc(String(settings.feePerDelivery))} جنيه) عن كل طلب يتم تسليمه بنجاح، يُخصم من المبالغ المحصّلة عند التوريد، ويجوز للإدارة تعديله بإخطار مسبق.</li>
+<li>أستحق ${esc(feeText(settings))}، يُخصم من المبالغ المحصّلة عند التوريد، ويجوز للإدارة تعديله بإخطار مسبق.</li>
 </ol>
 <p>وقد سلّمت صورة بطاقة الرقم القومي (وجه وظهر)، وهذا إقرار مني بذلك وتحت مسؤوليتي.</p>
 <div class="sign"><div>المُقر بما فيه<div class="box"></div>الاسم والتوقيع</div><div>البصمة<div class="box"></div></div><div>عن FIT ZONE<div class="box"></div>الاسم والتوقيع</div></div>
@@ -422,7 +430,9 @@ function CourierCard({ c, settings, reload }: { c: Courier; settings: Settings; 
 }
 
 export function Couriers() {
-  const [data, setData] = useState<{ couriers: Courier[]; settings: Settings } | null>(null);
+  const [data, setData] = useState<{ couriers: Courier[]; settings: Settings; areas?: string[] } | null>(null);
+  // Courier fee per delivery area (empty = the general fee).
+  const [areaFees, setAreaFees] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", nationalIdNumber: "", address: "", vehicle: "motorcycle" });
   const [fee, setFee] = useState("");
@@ -432,8 +442,11 @@ export function Couriers() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const d = await api<{ couriers: Courier[]; settings: Settings }>("/api/admin/couriers");
+      const d = await api<{ couriers: Courier[]; settings: Settings; areas?: string[] }>("/api/admin/couriers");
       setData(d);
+      const fees: Record<string, string> = {};
+      for (const a of d.settings.areaFees ?? []) fees[a.area] = String(a.fee);
+      setAreaFees(fees);
       setFee(String(d.settings.feePerDelivery));
       setLimit(String(d.settings.defaultCashLimit));
       setAdminPhone(d.settings.adminPhone ?? "");
@@ -456,7 +469,13 @@ export function Couriers() {
   const saveSettings = async () => {
     setError(null);
     try {
-      await api("/api/admin/couriers", { method: "POST", body: JSON.stringify({ settings: { feePerDelivery: Number(fee), defaultCashLimit: Number(limit), adminPhone } }) });
+      const areaList = Array.from(new Set([...(data?.areas ?? []), ...Object.keys(areaFees)]));
+      const bad = areaList.find((a) => (areaFees[a] ?? "").trim() !== "" && !(Number(areaFees[a]) >= 0));
+      if (bad) throw new Error(`أجرة منطقة «${bad}» لازم تكون رقم.`);
+      const fees = areaList
+        .filter((a) => (areaFees[a] ?? "").trim() !== "")
+        .map((a) => ({ area: a, fee: Number(areaFees[a]) }));
+      await api("/api/admin/couriers", { method: "POST", body: JSON.stringify({ settings: { feePerDelivery: Number(fee), defaultCashLimit: Number(limit), adminPhone, areaFees: fees } }) });
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -480,7 +499,33 @@ export function Couriers() {
           <label className="text-xs text-gray-400">رقم الإدارة لزرار «اتصل بالإدارة»<input className={input + " mt-1 block w-44"} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={adminPhone} onChange={(e) => setAdminPhone(e.target.value)} /></label>
           <button type="button" className={`${btn} bg-pink-600 text-white`} onClick={() => void saveSettings()}>حفظ</button>
         </div>
-        <div className="text-xs text-gray-500">رسوم التوصيل اللي العميلة بتدفعها بتتحدد من «طرق التوصيل». الأجرة هنا هي اللي المندوب بياخدها، وبتتثبت على الطلب وقت التعيين.</div>
+        {(() => {
+          const areaList = Array.from(new Set([...(data?.areas ?? []), ...Object.keys(areaFees)]));
+          if (areaList.length === 0) return null;
+          return (
+            <div className="space-y-1.5 rounded-xl border border-white/10 p-3">
+              <div className="text-xs font-bold text-gray-300">أجرة المندوب حسب منطقة التوصيل</div>
+              <div className="flex flex-wrap gap-2">
+                {areaList.map((a) => (
+                  <label key={a} className="text-xs text-gray-400">
+                    {a}
+                    {data?.areas && !data.areas.includes(a) ? " (مش في طرق التوصيل دلوقتي)" : ""}
+                    <input
+                      className={input + " mt-1 block w-36"}
+                      type="number"
+                      min={0}
+                      placeholder={`زي العامة (${fee || 0})`}
+                      value={areaFees[a] ?? ""}
+                      onChange={(e) => setAreaFees({ ...areaFees, [a]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="text-xs text-gray-500">سيب الخانة فاضية لو المنطقة بأجرة المندوب العامة. المناطق دي جاية من «طرق التوصيل».</div>
+            </div>
+          );
+        })()}
+        <div className="text-xs text-gray-500">رسوم التوصيل اللي العميلة بتدفعها بتتحدد من «طرق التوصيل». الأجرة هنا هي اللي المندوب بياخدها حسب منطقة الطلب، وبتتثبت على الطلب وقت التعيين، وبتظهر في الإقرار.</div>
       </div>
       <div className={card + " space-y-2"}>
         <div className="text-sm font-bold text-white">+ مندوب جديد</div>

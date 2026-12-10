@@ -150,7 +150,7 @@ async function notifyCustomer(id: string, title: string, body: (number: string) 
  * or she drops them off at the gym (courierId null). Only while the return is approved and not yet received.
  */
 export async function assignReturnPickup(id: string, courierId: string | null, userId: string | null) {
-  const row = await db.returnRequest.findUnique({ where: { id }, select: { id: true, number: true, status: true, pickedFromCustomerAt: true, pickupCompanyId: true } });
+  const row = await db.returnRequest.findUnique({ where: { id }, select: { id: true, number: true, status: true, pickedFromCustomerAt: true, pickupCompanyId: true, orderId: true } });
   if (!row) throw new ReturnError("طلب الإرجاع مش موجود", 404);
   if (row.status !== "approved") throw new ReturnError("لازم توافق على المرتجع الأول", 409);
   if (row.pickedFromCustomerAt) throw new ReturnError("المندوب استلم المرتجع خلاص", 409);
@@ -161,8 +161,8 @@ export async function assignReturnPickup(id: string, courierId: string | null, u
   }
   const courier = await db.courier.findUnique({ where: { id: courierId }, select: { id: true, name: true, status: true, deliveryCompanyId: true } });
   if (!courier || courier.status !== "active") throw new ReturnError("المندوب مش متاح");
-  const { getCourierSettings } = await import("@/lib/store-cycle/couriers");
-  const { feePerDelivery } = await getCourierSettings();
+  const { courierFeeForOrder } = await import("@/lib/store-cycle/couriers");
+  const feePerDelivery = await courierFeeForOrder(row.orderId);
   await db.returnRequest.update({
     where: { id },
     data: { pickupBy: "courier", pickupCompanyId: courier.deliveryCompanyId, pickupAssignedAt: new Date(), pickupFee: feePerDelivery, handledById: userId },

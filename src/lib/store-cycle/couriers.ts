@@ -20,9 +20,46 @@ export type CourierSettings = {
   defaultCashLimit: number;
   /** The number the courier app's "call the office" button dials ("" = button hidden). */
   adminPhone: string;
+  /**
+   * What he earns in a given delivery area (the area of the order's delivery option, e.g. «شرق النيل»).
+   * An area not listed here pays feePerDelivery.
+   */
+  areaFees: Array<{ area: string; fee: number }>;
 };
 
-const DEFAULT_SETTINGS: CourierSettings = { feePerDelivery: 25, defaultCashLimit: 2000, adminPhone: "" };
+const DEFAULT_SETTINGS: CourierSettings = { feePerDelivery: 25, defaultCashLimit: 2000, adminPhone: "", areaFees: [] };
+
+const areaKey = (area: string) => area.trim().replace(/\s+/g, " ");
+
+function parseAreaFees(value: unknown, fallback: CourierSettings["areaFees"]): CourierSettings["areaFees"] {
+  if (!Array.isArray(value)) return fallback;
+  const seen = new Set<string>();
+  const out: CourierSettings["areaFees"] = [];
+  for (const raw of value.slice(0, 50)) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as { area?: unknown; fee?: unknown };
+    const area = typeof r.area === "string" ? areaKey(r.area).slice(0, 100) : "";
+    const fee = Number(r.fee);
+    if (!area || seen.has(area) || !Number.isFinite(fee) || fee < 0 || fee > 1_000_000) continue;
+    seen.add(area);
+    out.push({ area, fee: Math.round(fee * 100) / 100 });
+  }
+  return out;
+}
+
+/** His fee for an order delivered to this area (the order's delivery option area). */
+export function courierFeeForArea(settings: CourierSettings, area: string | null | undefined): number {
+  const key = area ? areaKey(area) : "";
+  const hit = key ? settings.areaFees.find((a) => a.area === key) : undefined;
+  return hit ? hit.fee : settings.feePerDelivery;
+}
+
+/** His fee for one order, from the area of the delivery option the customer chose. */
+export async function courierFeeForOrder(orderId: string, settings?: CourierSettings): Promise<number> {
+  const s = settings ?? (await getCourierSettings());
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { deliveryOption: { select: { area: true } } } }).catch(() => null);
+  return courierFeeForArea(s, order?.deliveryOption?.area ?? null);
+}
 
 /** A phone number to dial: digits with an optional leading +, 8 to 15 digits; "" when empty or invalid. */
 export function normalizeDialPhone(input: unknown): string {
@@ -48,6 +85,7 @@ export async function getCourierSettings(): Promise<CourierSettings> {
     feePerDelivery: money(parsed.feePerDelivery, DEFAULT_SETTINGS.feePerDelivery),
     defaultCashLimit: money(parsed.defaultCashLimit, DEFAULT_SETTINGS.defaultCashLimit),
     adminPhone: normalizeDialPhone(parsed.adminPhone),
+    areaFees: parseAreaFees(parsed.areaFees, DEFAULT_SETTINGS.areaFees),
   };
 }
 
@@ -57,6 +95,7 @@ export async function saveCourierSettings(input: Partial<CourierSettings>): Prom
     feePerDelivery: money(input.feePerDelivery, current.feePerDelivery),
     defaultCashLimit: money(input.defaultCashLimit, current.defaultCashLimit),
     adminPhone: input.adminPhone === undefined ? current.adminPhone : normalizeDialPhone(input.adminPhone),
+    areaFees: input.areaFees === undefined ? current.areaFees : parseAreaFees(input.areaFees, current.areaFees),
   };
   const content = JSON.stringify(next);
   await db.siteContent.upsert({

@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { db } from "@/lib/db";
 import { sendCodeBySms } from "@/lib/phone-otp";
 import { sendPush, type PushOptions } from "@/lib/fcm";
-import { courierAssignBlocker, courierCashPositions, getCourierSettings, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
+import { courierAssignBlocker, courierCashPositions, courierFeeForOrder, mapsDirectionsLink } from "@/lib/store-cycle/couriers";
 import { dispatchBlocker, pickupBlocker } from "@/lib/store-cycle/dispatch-rules";
 import { orderRef, raiseStaffAlert, resolveStaffAlerts } from "@/lib/store-cycle/staff-alerts";
 
@@ -254,7 +254,7 @@ export async function acceptOffer(offerId: string, courier: CourierRef) {
   const positions = await courierCashPositions([courier.deliveryCompanyId]);
   const blocker = courierAssignBlocker(courier, positions.get(courier.deliveryCompanyId), offer.order.paymentMethod === "cod" ? Number(offer.order.total) : 0);
   if (blocker) throw new CourierActionError(blocker);
-  const { feePerDelivery } = await getCourierSettings();
+  const feePerDelivery = await courierFeeForOrder(offer.order.id);
 
   await db.$transaction(async (tx) => {
     const claimed = await tx.order.updateMany({

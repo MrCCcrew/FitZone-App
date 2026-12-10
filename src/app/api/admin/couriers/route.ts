@@ -55,13 +55,16 @@ function view(
 export async function GET() {
   const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return guard.error;
-  const [couriers, settings] = await Promise.all([
+  const [couriers, settings, options] = await Promise.all([
     db.courier.findMany({ orderBy: [{ status: "asc" }, { name: "asc" }] }),
     getCourierSettings(),
+    db.deliveryOption.findMany({ where: { type: "courier", area: { not: null } }, select: { area: true, isActive: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const positions = await courierCashPositions(couriers.map((c) => c.deliveryCompanyId));
+  // The delivery areas customers pick at checkout (each can have its own courier fee).
+  const areas = Array.from(new Set(options.map((o) => (o.area ?? "").trim().replace(/\s+/g, " ")).filter(Boolean)));
   return NextResponse.json(
-    { couriers: couriers.map((c) => view(c, positions.get(c.deliveryCompanyId))), settings },
+    { couriers: couriers.map((c) => view(c, positions.get(c.deliveryCompanyId))), settings, areas },
     { headers: NO_STORE },
   );
 }
@@ -79,7 +82,7 @@ type Body = {
   declarationSigned?: boolean;
   signOut?: boolean;
   removePhoto?: boolean;
-  settings?: { feePerDelivery?: number; defaultCashLimit?: number; adminPhone?: string };
+  settings?: { feePerDelivery?: number; defaultCashLimit?: number; adminPhone?: string; areaFees?: Array<{ area: string; fee: number }> };
 };
 
 const clean = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
