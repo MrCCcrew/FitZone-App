@@ -32,6 +32,20 @@ export async function GET(req: Request) {
     },
   });
   if (!p) return NextResponse.json({ error: "المنتج مش موجود" }, { status: 404 });
+  // "&edit=1": show the shop's change that is waiting for approval, as it would look once approved.
+  if (new URL(req.url).searchParams.get("edit") === "1" && p.pendingEdit) {
+    try {
+      const e = JSON.parse(p.pendingEdit) as { name?: string; description?: string; category?: string; images?: string[]; sizes?: string[]; colors?: string[] };
+      if (typeof e.name === "string" && e.name) p.name = e.name;
+      if (typeof e.description === "string") p.description = e.description;
+      if (typeof e.category === "string" && e.category) p.category = e.category;
+      if (Array.isArray(e.images)) p.images = JSON.stringify(e.images);
+      if (Array.isArray(e.sizes)) p.sizes = JSON.stringify(e.sizes);
+      if (Array.isArray(e.colors)) p.colors = JSON.stringify(e.colors);
+    } catch {
+      /* keep the published details */
+    }
+  }
   const category = await db.productCategory.findUnique({ where: { key: p.category }, select: { label: true, sizeType: true } });
   const available = (stock: number, reserved = 0) => (p.trackInventory ? Math.max(0, stock - reserved) : 1);
 

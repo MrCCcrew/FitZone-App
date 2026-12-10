@@ -173,6 +173,7 @@ interface AccountData {
     shippedAt?: string | null;
     trackingNumber?: string | null;
     courierName?: string | null;
+    courierOnWay?: boolean;
     deliveryCode?: string | null;
     trackingUrl?: string | null;
     history?: { status: string; at: string }[];
@@ -3899,8 +3900,10 @@ function OrdersTab({ orders }: { orders: AccountData["orders"] }) {
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-gray-500 text-xs font-mono">#{o.id.slice(-6).toUpperCase()}</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${STATUS_MAP[o.status]?.color ?? "bg-gray-700 text-gray-300"}`}>
-                  {lang === "en"
+                <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${"courierOnWay" in o && o.courierOnWay ? "bg-cyan-500/20 text-cyan-300" : STATUS_MAP[o.status]?.color ?? "bg-gray-700 text-gray-300"}`}>
+                  {"courierOnWay" in o && o.courierOnWay
+                    ? t("🛵 المندوب جاي يستلم طلبك", "🛵 Courier picking up")
+                    : lang === "en"
                     ? ({
                         pending:    "Pending",
                         confirmed:  "Confirmed",

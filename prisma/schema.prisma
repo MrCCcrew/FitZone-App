@@ -1863,6 +1863,11 @@ model Product {
   approvalStatus   String    @default("approved")
   approvalNote     String?   @db.Text
   submittedAt      DateTime?
+  /// A shop's change to an already-published product (JSON), shown to customers only after the admin approves it.
+  pendingEdit      String?   @db.Text
+  pendingEditAt    DateTime?
+  /// Why the admin turned down the shop's last change (the shop sees it).
+  pendingEditNote  String?   @db.Text
   // false when the shop marked it out of stock from its portal (the product is also deactivated)
   supplierAvailable Boolean  @default(true)
   displayPriority  Int       @default(0) // Higher number = appears first
@@ -1884,6 +1889,7 @@ model Product {
 
   @@index([supplierId])
   @@index([approvalStatus])
+  @@index([pendingEditAt])
   @@index([category, isActive])
   @@index([deletedAt])
   @@index([displayPriority])

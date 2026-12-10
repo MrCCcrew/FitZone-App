@@ -10,8 +10,9 @@ type Order = {
   status: string; paymentMethod: string; notes: string | null; adminNotes: string | null;
   recipientName: string | null; recipientPhone: string | null; governorate: string | null; city: string | null; address: string | null;
   deliveryCompanyId: string | null; trackingNumber: string | null; inventoryDeducted: boolean;
+  courierAssignedAt?: string | null; courierPickedUpAt?: string | null;
   cancelledAt: string | null; deliveredAt: string | null; createdAt: string; updatedAt: string;
-  customer: { id: string; name: string | null; email: string | null; phone: string | null };
+  customer: { id: string; name: string | null; email: string | null; phone: string | null } | null;
   items: OrderItem[]; deliveryCompany: DeliveryCompany | null; statusHistory: StatusHistory[]; payment: Payment;
 };
 type Stats = { todayCount: number; todayRevenue: number; byStatus: Record<string, number> };
@@ -35,11 +36,17 @@ const S = {
   label: { fontSize: 11, color: "#9a8a90", marginBottom: 4, display: "block" } as React.CSSProperties,
 };
 
-function badge(status: string) {
-  const color = STATUS_COLORS[status] ?? "#6b7280";
+/** Our courier accepted the order and is going to the shop; the order keeps its own status underneath. */
+function courierOnWay(o?: { status: string; courierAssignedAt?: string | null; courierPickedUpAt?: string | null }) {
+  return !!o && !!o.courierAssignedAt && !o.courierPickedUpAt && ["confirmed", "preparing", "ready_to_ship"].includes(o.status);
+}
+
+function badge(status: string, order?: { status: string; courierAssignedAt?: string | null; courierPickedUpAt?: string | null }) {
+  const onWay = courierOnWay(order);
+  const color = onWay ? "#22d3ee" : STATUS_COLORS[status] ?? "#6b7280";
   return (
-    <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: color + "22", color, border: `1px solid ${color}44` }}>
-      {STATUS_LABELS[status] ?? status}
+    <span title={onWay ? `الحالة: ${STATUS_LABELS[status] ?? status} — المندوب قبل الطلب ولسه ما استلمش` : undefined} style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: color + "22", color, border: `1px solid ${color}44` }}>
+      {onWay ? "🛵 المندوب في الطريق للمحل" : STATUS_LABELS[status] ?? status}
     </span>
   );
 }
@@ -81,7 +88,7 @@ function OrderDetail({ order, companies, onUpdate, onClose }: { order: Order; co
             <div style={{ fontSize: 12, color: "#9a8a90", marginTop: 4 }}>{new Date(order.createdAt).toLocaleString("ar-EG")}</div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            {badge(order.status)}
+            {badge(order.status, order)}
             <button onClick={onClose} style={{ background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.15)", borderRadius: 8, color: "#c9b9c1", padding: "7px 14px", cursor: "pointer" }}>✕ إغلاق</button>
           </div>
         </div>
@@ -90,9 +97,9 @@ function OrderDetail({ order, companies, onUpdate, onClose }: { order: Order; co
           {/* Customer */}
           <div style={S.card}>
             <div style={{ fontWeight: 700, color: "#f5c542", marginBottom: 10, fontSize: 13 }}>بيانات العميل</div>
-            <div style={{ fontSize: 13, color: "#fff" }}>{order.recipientName ?? order.customer.name ?? "—"}</div>
-            <div style={{ fontSize: 12, color: "#9a8a90", marginTop: 4 }}>{order.recipientPhone ?? order.customer.phone ?? "—"}</div>
-            <div style={{ fontSize: 12, color: "#9a8a90", marginTop: 2 }}>{order.customer.email ?? "—"}</div>
+            <div style={{ fontSize: 13, color: "#fff" }}>{order.recipientName ?? order.customer?.name ?? "—"}</div>
+            <div style={{ fontSize: 12, color: "#9a8a90", marginTop: 4 }}>{order.recipientPhone ?? order.customer?.phone ?? "—"}</div>
+            <div style={{ fontSize: 12, color: "#9a8a90", marginTop: 2 }}>{order.customer?.email ?? "—"}</div>
             <div style={{ fontSize: 12, color: "#9a8a90", marginTop: 6, lineHeight: 1.6 }}>
               {[order.governorate, order.city, order.address].filter(Boolean).join("، ") || "—"}
             </div>
@@ -341,8 +348,8 @@ export default function Orders() {
             >
               <div style={{ fontSize: 11, color: "#9a8a90", fontFamily: "monospace" }}>#{o.id.slice(-8).toUpperCase()}</div>
               <div>
-                <div style={{ fontWeight: 600, color: "#fff", fontSize: 14 }}>{o.recipientName ?? o.customer.name ?? "—"}</div>
-                <div style={{ fontSize: 12, color: "#9a8a90" }}>{o.recipientPhone ?? o.customer.phone ?? "—"} {o.governorate && `· ${o.governorate}`}</div>
+                <div style={{ fontWeight: 600, color: "#fff", fontSize: 14 }}>{o.recipientName ?? o.customer?.name ?? "—"}</div>
+                <div style={{ fontSize: 12, color: "#9a8a90" }}>{o.recipientPhone ?? o.customer?.phone ?? "—"} {o.governorate && `· ${o.governorate}`}</div>
               </div>
               <div style={{ fontSize: 13, color: "#9a8a90", textAlign: "center" }}>
                 <div>{o.items.length} منتج</div>
@@ -352,7 +359,7 @@ export default function Orders() {
                 <div style={{ fontWeight: 700, color: "#f5c542", fontSize: 15 }}>{o.total.toFixed(0)} ج.م</div>
                 <div style={{ fontSize: 11, color: "#9a8a90" }}>{o.paymentMethod}</div>
               </div>
-              {badge(o.status)}
+              {badge(o.status, o)}
               <div style={{ fontSize: 11, color: "#9a8a90", textAlign: "end" }}>
                 {new Date(o.createdAt).toLocaleDateString("ar-EG")}
               </div>

@@ -10,6 +10,7 @@ type Order = {
   shippedAt?: string | null;
   trackingNumber?: string | null;
   courierName?: string | null;
+  courierOnWay?: boolean;
   trackingUrl?: string | null;
   isClubPickup: boolean;
   history?: { status: string; at: string }[];
@@ -137,6 +138,11 @@ export default function OrderTracking({ order, lang, onChange }: { order: Order;
         ) : null}
       </div>
 
+      {!cancelled && order.courierOnWay ? (
+        <div className="fz-track-cancel" style={{ background: "rgba(34,211,238,.12)", color: "#0e7490" }}>
+          {t("🛵 المندوب قبل طلبك وفي الطريق يستلمه من المحل", "🛵 A courier accepted your order and is on the way to pick it up")}
+        </div>
+      ) : null}
       {cancelled ? (
         <div className="fz-track-cancel">{t("الطلب ده اتلغى", "This order was cancelled")}</div>
       ) : (

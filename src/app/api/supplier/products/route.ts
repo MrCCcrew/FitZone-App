@@ -18,6 +18,33 @@ function parseImages(raw: string | null): string[] {
   }
 }
 
+type EditableDetails = { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[] };
+
+function productDetails(p: { name: string; description: string | null; category: string; supplierSku: string | null; images: string | null; sizes: string | null; colors: string | null }): EditableDetails {
+  return {
+    name: p.name,
+    description: p.description ?? "",
+    category: p.category,
+    sku: p.supplierSku ?? "",
+    images: parseImages(p.images),
+    sizes: parseImages(p.sizes),
+    colors: parseImages(p.colors),
+  };
+}
+
+function parseEdit(raw: string | null): Partial<EditableDetails> | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v === "object" ? (v as Partial<EditableDetails>) : null;
+  } catch {
+    return null;
+  }
+}
+
+const cleanList = (list: unknown, max: number) =>
+  Array.isArray(list) ? list.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim().slice(0, 500)).slice(0, max) : [];
+
 /** The shop's own products, with its supply price and availability. */
 export async function GET() {
   const guard = await requireSupplierPortal();
@@ -39,6 +66,12 @@ export async function GET() {
         supplierSku: true,
         approvalStatus: true,
         approvalNote: true,
+        description: true,
+        sizes: true,
+        colors: true,
+        pendingEdit: true,
+        pendingEditAt: true,
+        pendingEditNote: true,
         trackInventory: true,
         stock: true,
         reservedStock: true,
@@ -67,6 +100,10 @@ export async function GET() {
       sku: p.supplierSku,
       approvalStatus: p.approvalStatus,
       approvalNote: p.approvalNote,
+      // Everything the shop can change (for its edit form). A change waiting for approval wins.
+      details: { ...productDetails(p), ...(parseEdit(p.pendingEdit) ?? {}) },
+      editPending: !!p.pendingEditAt,
+      editNote: p.pendingEditNote,
       available: p.supplierAvailable,
       onSale: p.isActive && p.approvalStatus === "approved",
       stock: p.trackInventory ? Math.max(0, p.stock - p.reservedStock) : null,
@@ -247,8 +284,6 @@ export async function POST(req: Request) {
   const categoryRow = category ? await db.productCategory.findUnique({ where: { key: category }, select: { key: true } }) : null;
   if (!categoryRow) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
 
-  const cleanList = (list: unknown, max: number) =>
-    Array.isArray(list) ? list.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim().slice(0, 500)).slice(0, max) : [];
   const images = cleanList(body?.images, 8).filter((url) => /^https:\/\//.test(url) || url.startsWith("/"));
   const sizes = cleanList(body?.sizes, 20);
   const colors = cleanList(body?.colors, 20);
@@ -278,4 +313,94 @@ export async function POST(req: Request) {
     });
   }
   return NextResponse.json({ ok: true, id: product.id });
+}
+
+/**
+ * The shop changes its product's details (name, description, category, photos, sizes, colours, code).
+ * - Waiting for approval: saved on the product, still waiting.
+ * - Turned down: saved and sent back for review.
+ * - On sale: kept aside as a change request; customers keep seeing the current product until the admin approves it.
+ */
+export async function PUT(req: Request) {
+  const guard = await requireSupplierPortal();
+  if ("error" in guard) return guard.error;
+  const { supplier, userId } = guard.ctx;
+  if (!supplier.portalCanAddProducts) return NextResponse.json({ error: "تعديل المنتجات مقفول لحسابك" }, { status: 403 });
+
+  const body = (await req.json().catch(() => null)) as {
+    productId?: string;
+    name?: string;
+    description?: string;
+    category?: string;
+    sku?: string;
+    images?: string[];
+    sizes?: string[];
+    colors?: string[];
+    suggestedPrice?: number;
+    supplyPrice?: number;
+  } | null;
+  if (!body?.productId) return NextResponse.json({ error: "productId مطلوب" }, { status: 400 });
+  const product = await db.product.findFirst({
+    where: { id: body.productId, supplierId: supplier.id, deletedAt: null },
+    select: { id: true, name: true, approvalStatus: true, costPrice: true },
+  });
+  if (!product) return NextResponse.json({ error: "المنتج مش موجود" }, { status: 404 });
+
+  const name = String(body.name ?? "").trim().slice(0, 200);
+  if (!name) return NextResponse.json({ error: "اكتب اسم المنتج" }, { status: 400 });
+  const category = String(body.category ?? "").trim();
+  const categoryRow = category ? await db.productCategory.findUnique({ where: { key: category }, select: { key: true } }) : null;
+  if (!categoryRow) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
+  const details: EditableDetails = {
+    name,
+    description: String(body.description ?? "").trim().slice(0, 5000),
+    category: categoryRow.key,
+    sku: String(body.sku ?? "").trim().slice(0, 80),
+    images: cleanList(body.images, 8).filter((url) => /^https:\/\//.test(url) || url.startsWith("/")),
+    sizes: cleanList(body.sizes, 20),
+    colors: cleanList(body.colors, 20),
+  };
+  const asColumns = {
+    name: details.name,
+    description: details.description || null,
+    category: details.category,
+    supplierSku: details.sku || null,
+    images: details.images.length ? JSON.stringify(details.images) : null,
+    sizes: details.sizes.length ? JSON.stringify(details.sizes) : null,
+    colors: details.colors.length ? JSON.stringify(details.colors) : null,
+  };
+
+  if (product.approvalStatus === "approved") {
+    await db.product.update({
+      where: { id: product.id },
+      data: { pendingEdit: JSON.stringify(details), pendingEditAt: new Date(), pendingEditNote: null },
+    });
+    void logAudit({ action: "supplier_portal_edit_request", targetType: "Product", targetId: product.id, details: { supplierId: supplier.id, product: product.name, byUserId: userId } });
+    return NextResponse.json({ ok: true, waiting: "edit" });
+  }
+
+  // Not on sale yet (waiting or turned down): the shop may also correct its prices here.
+  const data: Record<string, unknown> = { ...asColumns };
+  if (body.suggestedPrice !== undefined) {
+    const suggested = round2(Number(body.suggestedPrice));
+    if (!(suggested > 0)) return NextResponse.json({ error: "اكتب سعر البيع المقترح" }, { status: 400 });
+    data.price = suggested;
+  }
+  if (supplier.settlementMode === "cost_price" && body.supplyPrice !== undefined) {
+    const supply = round2(Number(body.supplyPrice));
+    if (!(supply > 0)) return NextResponse.json({ error: "اكتب سعر التوريد" }, { status: 400 });
+    if (supply !== round2(Number(product.costPrice ?? -1))) {
+      data.costPrice = supply;
+      await db.supplierPriceChange.create({
+        data: { supplierId: supplier.id, productId: product.id, oldCost: product.costPrice ?? null, newCost: supply, changedByUserId: userId, source: "portal" },
+      });
+    }
+  }
+  if (product.approvalStatus === "rejected") {
+    // Back to the review list; the admin's earlier note stays so the reviewer sees why it came back.
+    data.approvalStatus = "pending";
+    data.submittedAt = new Date();
+  }
+  await db.product.update({ where: { id: product.id }, data });
+  return NextResponse.json({ ok: true, waiting: "approval" });
 }

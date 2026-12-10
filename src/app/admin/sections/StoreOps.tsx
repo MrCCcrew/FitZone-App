@@ -381,39 +381,101 @@ export function Shops() {
 }
 
 // ── 3. Product approvals ───────────────────────────────────────────────────────
-type PendingProduct = {
+type ReviewDetails = { name: string; description: string; category: string; categoryLabel: string; sku: string; images: string[]; sizes: string[]; colors: string[] };
+type PendingProduct = ReviewDetails & {
   id: string;
-  name: string;
-  description: string | null;
-  images: string[];
+  kind: "new" | "edit";
+  resubmitted: boolean;
+  previousNote: string | null;
+  current: ReviewDetails | null;
   price: number;
   costPrice: number | null;
-  category: string;
-  sizes: string[];
-  colors: string[];
-  supplierSku: string | null;
-  submittedAt: string | null;
+  sentAt: string | null;
   supplier: { id: string; name: string; settlementMode: string } | null;
+  missing: string[];
+};
+type ApprovalsData = {
+  counts: { total: number; new: number; edits: number; missing: number };
+  shops: Array<{ id: string; name: string; count: number }>;
+  filteredCount: number;
+  page: number;
+  pages: number;
+  products: PendingProduct[];
 };
 
+/** Old → new for a change request, only the fields the shop actually changed. */
+function EditDiff({ p }: { p: PendingProduct }) {
+  if (!p.current) return null;
+  const c = p.current;
+  const same = (x: string[], y: string[]) => x.join("|") === y.join("|");
+  const rows: Array<[string, string, string]> = [];
+  if (c.name !== p.name) rows.push(["الاسم", c.name, p.name]);
+  if (c.category !== p.category) rows.push(["التصنيف", c.categoryLabel, p.categoryLabel]);
+  if (c.description !== p.description) rows.push(["الوصف", c.description || "—", p.description || "—"]);
+  if (!same(c.sizes, p.sizes)) rows.push(["المقاسات", c.sizes.join("، ") || "—", p.sizes.join("، ") || "—"]);
+  if (!same(c.colors, p.colors)) rows.push(["الألوان", c.colors.join("، ") || "—", p.colors.join("، ") || "—"]);
+  if (c.sku !== p.sku) rows.push(["كود المحل", c.sku || "—", p.sku || "—"]);
+  const imagesChanged = !same(c.images, p.images);
+  if (!rows.length && !imagesChanged) return <div className="text-xs text-gray-400">مفيش فرق عن المنشور.</div>;
+  return (
+    <div className="space-y-2 rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 text-xs">
+      <b className="text-sky-200">اللي اتغيّر (المنشور ← الجديد):</b>
+      {rows.map(([k, from, to]) => (
+        <div key={k} className="grid gap-1 md:grid-cols-[90px_1fr_1fr]">
+          <span className="text-gray-400">{k}</span>
+          <span className="whitespace-pre-line text-red-200/80 line-through decoration-red-400/50">{from}</span>
+          <span className="whitespace-pre-line text-emerald-200">{to}</span>
+        </div>
+      ))}
+      {imagesChanged ? (
+        <div className="grid gap-1 md:grid-cols-[90px_1fr_1fr]">
+          <span className="text-gray-400">الصور</span>
+          <div className="flex flex-wrap gap-1 opacity-60">{c.images.map((u) => <img key={u} src={u} alt="" className="h-10 w-10 rounded object-cover" />)}{c.images.length ? null : "—"}</div>
+          <div className="flex flex-wrap gap-1">{p.images.map((u) => <img key={u} src={u} alt="" className="h-10 w-10 rounded object-cover" />)}{p.images.length ? null : "—"}</div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function Approvals() {
-  const { data, error, setError, load } = useLoader<{ products: PendingProduct[] }>("/api/admin/store-ops/product-approvals");
+  const [q, setQ] = useState("");
+  const [search, setSearch] = useState("");
+  const [shop, setShop] = useState("");
+  const [kind, setKind] = useState<"all" | "new" | "edit">("all");
+  const [missing, setMissing] = useState(false);
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(q.trim()), 350);
+    return () => clearTimeout(t);
+  }, [q]);
+  const url = `/api/admin/store-ops/product-approvals?${new URLSearchParams({ q: search, shop, kind, missing: missing ? "1" : "", page: String(page) })}`;
+  const { data, error, setError, load } = useLoader<ApprovalsData>(url);
   const [price, setPrice] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const previewHref = (id: string) => `/?page=productDetail&previewProduct=${encodeURIComponent(id)}`;
-  const decide = async (p: PendingProduct, decision: "approve" | "reject") => {
-    const note = decision === "reject" ? prompt("سبب الرفض (المحل هيشوفه)") : undefined;
-    if (decision === "reject" && !note) return;
+  const previewHref = (p: PendingProduct) => `/?page=productDetail&previewProduct=${encodeURIComponent(p.id)}${p.kind === "edit" ? "&previewEdit=1" : ""}`;
+  const decide = async (p: PendingProduct, decision: "approve" | "reject" | "approve_edit" | "reject_edit") => {
+    const rejecting = decision === "reject" || decision === "reject_edit";
+    const note = rejecting ? prompt(decision === "reject" ? "سبب الرفض (المحل هيشوفه)" : "سبب رفض التعديل (المحل هيشوفه، والمنتج المنشور يفضل زي ما هو)") : undefined;
+    if (rejecting && !note) return;
+    setBusy(p.id);
     try {
       await api("/api/admin/store-ops/product-approvals", {
         method: "PATCH",
-        body: JSON.stringify({ id: p.id, decision, note, price: price[p.id] ? Number(price[p.id]) : undefined }),
+        body: JSON.stringify({ id: p.id, decision, note, price: decision === "approve" && price[p.id] ? Number(price[p.id]) : undefined }),
       });
+      if (open === p.id) setOpen(null);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
     }
   };
+  const chip = (active: boolean) => `rounded-full px-3 py-1.5 text-xs font-bold ${active ? "bg-pink-600 text-white" : "bg-white/5 text-gray-300 hover:bg-white/10"}`;
+  const c = data?.counts;
   return (
     <div className="space-y-3">
       <ErrorBox error={error} />
@@ -426,39 +488,85 @@ export function Approvals() {
           }}
         />
       ) : null}
-      {data?.products.length === 0 ? <div className={card + " text-sm text-gray-400"}>مفيش منتجات مستنية موافقة.</div> : null}
-      {data?.products.map((p) => (
-        <div key={p.id} className={card + " flex flex-wrap gap-4"}>
-          <div className="flex gap-2">
-            {p.images.length ? (
-              p.images.slice(0, 3).map((url) => <img key={url} src={url} alt="" className="h-24 w-24 rounded-xl object-cover" />)
-            ) : (
-              <div className="grid h-24 w-24 place-items-center rounded-xl border border-dashed border-amber-400/50 text-center text-[11px] text-amber-200">مفيش صورة</div>
-            )}
-          </div>
-          <div className="min-w-[220px] flex-1 space-y-1 text-sm text-gray-300">
-            <b className="text-white">{p.name}</b>
-            <div className="text-xs text-gray-400">{p.supplier?.name} · {p.category} {p.supplierSku ? `· كود ${p.supplierSku}` : ""} · {day(p.submittedAt)}</div>
-            {p.description ? <p className="whitespace-pre-line text-xs">{p.description}</p> : null}
-            {(() => {
-              const missing = [
-                !p.images.length && "صورة",
-                (p.description ?? "").trim().length < 30 && "وصف كافي",
-              ].filter(Boolean);
-              return missing.length ? <div className="text-xs font-bold text-amber-300">⚠️ ناقص: {missing.join(" · ")} — كمّلها من «مراجعة وتعديل» قبل النشر</div> : null;
-            })()}
-            <div className="text-xs">مقاسات: {p.sizes.join("، ") || "—"} · ألوان: {p.colors.join("، ") || "—"}</div>
-            <div>سعر مقترح {money(p.price)} {p.costPrice !== null ? `· توريد ${money(p.costPrice)} · هامش ${money(p.price - p.costPrice)}` : "· بالعمولة"}</div>
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <input className={input + " w-36"} inputMode="decimal" placeholder={`سعر البيع (${p.price})`} value={price[p.id] ?? ""} onChange={(e) => setPrice((m) => ({ ...m, [p.id]: e.target.value }))} />
-              <button type="button" className={`${btn} bg-pink-600/20 text-pink-100`} onClick={() => setEditingId(p.id)}>✏️ مراجعة وتعديل كل التفاصيل</button>
-              <a href={previewHref(p.id)} target="_blank" rel="noreferrer" className={`${btn} bg-amber-500/10 text-amber-200`}>👁 معاينة في المتجر</a>
-              <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => void decide(p, "approve")}>موافقة ونشر</button>
-              <button type="button" className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void decide(p, "reject")}>رفض</button>
-            </div>
-          </div>
+
+      <div className={card + " space-y-3"}>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={chip(kind === "all" && !missing)} onClick={() => { setKind("all"); setMissing(false); setPage(1); }}>الكل {c?.total ?? "…"}</button>
+          <button type="button" className={chip(kind === "new" && !missing)} onClick={() => { setKind("new"); setMissing(false); setPage(1); }}>🆕 منتجات جديدة {c?.new ?? "…"}</button>
+          <button type="button" className={chip(kind === "edit" && !missing)} onClick={() => { setKind("edit"); setMissing(false); setPage(1); }}>✏️ تعديلات على منتجات منشورة {c?.edits ?? "…"}</button>
+          <button type="button" className={chip(missing)} onClick={() => { setMissing((m) => !m); setPage(1); }}>⚠️ ناقصها بيانات {c?.missing ?? "…"}</button>
         </div>
-      ))}
+        <div className="flex flex-wrap gap-2">
+          <input className={input + " min-w-[200px] flex-1"} placeholder="دوّر باسم المنتج أو المحل أو الكود" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+          <select className={input} value={shop} onChange={(e) => { setShop(e.target.value); setPage(1); }}>
+            <option value="">كل المحلات</option>
+            {data?.shops.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.count})</option>)}
+          </select>
+        </div>
+        <div className="text-xs text-gray-500">الأقدم فوق · {data ? `${data.filteredCount} منتج` : "…"}{data && data.pages > 1 ? ` · صفحة ${data.page} من ${data.pages}` : ""}</div>
+      </div>
+
+      {data?.products.length === 0 ? <div className={card + " text-sm text-gray-400"}>{c?.total ? "مفيش حاجة بالفلتر ده." : "مفيش منتجات مستنية موافقة."}</div> : null}
+      <div className="overflow-hidden rounded-2xl border border-gray-800">
+        {data?.products.map((p) => {
+          const expanded = open === p.id;
+          return (
+            <div key={p.id} className={`border-b border-gray-800 bg-gray-950 last:border-b-0 ${busy === p.id ? "opacity-50" : ""}`}>
+              <button type="button" onClick={() => setOpen(expanded ? null : p.id)} className="flex w-full items-center gap-3 p-3 text-right hover:bg-white/[0.03]">
+                {p.images[0] ? <img src={p.images[0]} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-dashed border-amber-400/50 text-[10px] text-amber-200">بدون صورة</div>}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="truncate text-sm text-white">{p.name}</b>
+                    {p.kind === "edit" ? <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-200">تعديل على منتج منشور</span> : p.resubmitted ? <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-200">رجع بعد الرفض</span> : <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-[10px] font-bold text-pink-200">جديد</span>}
+                    {p.missing.length ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">⚠️ ناقص: {p.missing.join(" · ")}</span> : null}
+                  </div>
+                  <div className="truncate text-xs text-gray-400">{p.supplier?.name} · {p.categoryLabel} · {money(p.price)} · {day(p.sentAt)}</div>
+                </div>
+                <span className="shrink-0 text-xs text-gray-500">{expanded ? "▲" : "▼"}</span>
+              </button>
+              {expanded ? (
+                <div className="space-y-3 border-t border-gray-800 bg-black/20 p-4 text-sm text-gray-300">
+                  {p.previousNote && p.resubmitted ? <div className="rounded-xl bg-violet-500/10 px-3 py-2 text-xs text-violet-200">سبب الرفض اللي فات: {p.previousNote}</div> : null}
+                  {p.kind === "edit" ? (
+                    <EditDiff p={p} />
+                  ) : (
+                    <>
+                      {p.images.length ? <div className="flex flex-wrap gap-2">{p.images.map((u) => <img key={u} src={u} alt="" className="h-24 w-24 rounded-xl object-cover" />)}</div> : null}
+                      {p.description ? <p className="whitespace-pre-line text-xs">{p.description}</p> : <p className="text-xs text-gray-500">مفيش وصف.</p>}
+                      <div className="text-xs">مقاسات: {p.sizes.join("، ") || "—"} · ألوان: {p.colors.join("، ") || "—"}{p.sku ? ` · كود المحل ${p.sku}` : ""}</div>
+                      <div>سعر مقترح {money(p.price)} {p.costPrice !== null ? `· توريد ${money(p.costPrice)} · هامش ${money(p.price - p.costPrice)}` : "· بالعمولة"}</div>
+                      {p.missing.length ? <div className="text-xs font-bold text-amber-300">⚠️ ناقص: {p.missing.join(" · ")} — كمّلها من «مراجعة وتعديل» قبل النشر</div> : null}
+                    </>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={previewHref(p)} target="_blank" rel="noreferrer" className={`${btn} bg-amber-500/10 text-amber-200`}>👁 {p.kind === "edit" ? "معاينة بعد التعديل" : "معاينة في المتجر"}</a>
+                    {p.kind === "new" ? (
+                      <>
+                        <button type="button" className={`${btn} bg-pink-600/20 text-pink-100`} onClick={() => setEditingId(p.id)}>✏️ مراجعة وتعديل كل التفاصيل</button>
+                        <input className={input + " w-36"} inputMode="decimal" placeholder={`سعر البيع (${p.price})`} value={price[p.id] ?? ""} onChange={(e) => setPrice((m) => ({ ...m, [p.id]: e.target.value }))} />
+                        <button type="button" disabled={busy === p.id} className={`${btn} bg-emerald-600 text-white`} onClick={() => void decide(p, "approve")}>موافقة ونشر</button>
+                        <button type="button" disabled={busy === p.id} className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void decide(p, "reject")}>رفض</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" disabled={busy === p.id} className={`${btn} bg-emerald-600 text-white`} onClick={() => void decide(p, "approve_edit")}>موافقة على التعديل</button>
+                        <button type="button" disabled={busy === p.id} className={`${btn} bg-red-500/10 text-red-300`} onClick={() => void decide(p, "reject_edit")}>رفض التعديل</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      {data && data.pages > 1 ? (
+        <div className="flex items-center justify-center gap-2">
+          <button type="button" disabled={data.page <= 1} className={`${btn} bg-white/5 text-gray-200`} onClick={() => setPage(data.page - 1)}>السابق</button>
+          <span className="text-xs text-gray-400">صفحة {data.page} من {data.pages}</span>
+          <button type="button" disabled={data.page >= data.pages} className={`${btn} bg-white/5 text-gray-200`} onClick={() => setPage(data.page + 1)}>التالي</button>
+        </div>
+      ) : null}
     </div>
   );
 }

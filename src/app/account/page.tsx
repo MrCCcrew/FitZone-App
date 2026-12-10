@@ -558,6 +558,8 @@ async function getAccountData(userId: string) {
         shippedAt: order.shippedAt ? order.shippedAt.toISOString() : null,
         trackingNumber: order.trackingNumber ?? null,
         courierName: order.deliveryCompany?.name ?? null,
+        // Our courier accepted the order and is going to pick it up (the order itself keeps its status).
+        courierOnWay: !!order.courierAssignedAt && !order.courierPickedUpAt && ["confirmed", "preparing", "ready_to_ship"].includes(order.status),
         // Shown only while our courier is on the way: she gives it to him at the door.
         deliveryCode: order.status === "in_transit" ? order.deliveryCode ?? null : null,
         trackingUrl:

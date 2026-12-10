@@ -60,6 +60,10 @@ type ShopProduct = {
   stock: number | null;
   /** Why the shop can't set the quantity: stock held at the club, or sizes/colours. */
   stockLockedReason?: "club_stock" | "variants" | null;
+  /** What the shop can change (a change waiting for approval already applied). */
+  details?: { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[] };
+  editPending?: boolean;
+  editNote?: string | null;
 };
 
 type Statement = {
@@ -336,7 +340,10 @@ async function shrinkPhoto(file: File): Promise<File> {
 function ProductsPanel({ onChanged }: { onChanged: () => void }) {
   const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; canEditStock?: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
   const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  // null = closed, "new" = a new product, otherwise the product being changed.
+  const [editing, setEditing] = useState<null | "new" | ShopProduct>(null);
+  const adding = editing !== null;
+  const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" });
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -391,23 +398,67 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
     }
   };
 
+  const emptyForm = { name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" };
+  const startNew = () => {
+    setForm(emptyForm);
+    setImages([]);
+    setNotice(null);
+    setEditing("new");
+  };
+  const startEdit = (p: ShopProduct) => {
+    const d = p.details;
+    setForm({
+      name: d?.name ?? p.name,
+      description: d?.description ?? "",
+      category: d?.category ?? "",
+      suggestedPrice: String(p.sellingPrice),
+      supplyPrice: p.supplyPrice !== null ? String(p.supplyPrice) : "",
+      sku: d?.sku ?? p.sku ?? "",
+      sizes: (d?.sizes ?? []).join("، "),
+      colors: (d?.colors ?? []).join("، "),
+    });
+    setImages(d?.images ?? (p.image ? [p.image] : []));
+    setNotice(null);
+    setEditing(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const editingProduct = editing && editing !== "new" ? editing : null;
+  const editingLive = editingProduct?.approvalStatus === "approved";
+
   const submit = async () => {
     setSaving(true);
     setError(null);
     try {
-      await api("/api/supplier/products", {
-        method: "POST",
-        body: JSON.stringify({
-          ...form,
-          suggestedPrice: Number(form.suggestedPrice),
-          supplyPrice: Number(form.supplyPrice),
-          sizes: form.sizes.split(/[,،]/).map((x) => x.trim()).filter(Boolean),
-          colors: form.colors.split(/[,،]/).map((x) => x.trim()).filter(Boolean),
-          images,
-        }),
-      });
-      setAdding(false);
-      setForm({ name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" });
+      const fields = {
+        ...form,
+        suggestedPrice: Number(form.suggestedPrice),
+        supplyPrice: Number(form.supplyPrice),
+        sizes: form.sizes.split(/[,،]/).map((x) => x.trim()).filter(Boolean),
+        colors: form.colors.split(/[,،]/).map((x) => x.trim()).filter(Boolean),
+        images,
+      };
+      if (editingProduct) {
+        await api("/api/supplier/products", {
+          method: "PUT",
+          body: JSON.stringify(
+            editingLive
+              ? { productId: editingProduct.id, name: fields.name, description: fields.description, category: fields.category, sku: fields.sku, sizes: fields.sizes, colors: fields.colors, images }
+              : { productId: editingProduct.id, ...fields, ...(data?.permissions.settlementMode === "cost_price" ? {} : { supplyPrice: undefined }) },
+          ),
+        });
+        setNotice(
+          editingLive
+            ? "✓ تعديلك اتبعت للإدارة. العملاء هيفضلوا شايفين المنتج القديم لحد ما الإدارة توافق."
+            : editingProduct.approvalStatus === "rejected"
+              ? "✓ المنتج اتعدّل ورجع للمراجعة تاني."
+              : "✓ اتحفظ. المنتج لسه مستني موافقة الإدارة.",
+        );
+      } else {
+        await api("/api/supplier/products", { method: "POST", body: JSON.stringify(fields) });
+        setNotice("✓ المنتج اتبعت للمراجعة.");
+      }
+      setEditing(null);
+      setForm(emptyForm);
       setImages([]);
       await load();
       onChanged();
@@ -423,19 +474,26 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="space-y-4">
       {error ? <div className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div> : null}
+      {notice ? <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{notice}</div> : null}
       {data.permissions.canAddProducts ? (
         adding ? (
           <div className="space-y-3 rounded-2xl border border-pink-400/30 bg-pink-500/5 p-4">
-            <b className="text-white">منتج جديد</b>
-            <p className="text-xs text-gray-400">هيتراجع من إدارة FitZone قبل ما ينزل المتجر.</p>
+            <b className="text-white">{editingProduct ? `تعديل: ${editingProduct.name}` : "منتج جديد"}</b>
+            <p className="text-xs text-gray-400">
+              {editingLive
+                ? "المنتج ده معروض في المتجر. تعديلك هيروح للإدارة الأول، والعملاء هيفضلوا شايفين المنتج الحالي لحد ما يتوافق عليه. السعر والكمية بيتعدلوا من الأزرار اللي تحت المنتج."
+                : editingProduct?.approvalStatus === "rejected"
+                  ? "عدّل اللي الإدارة طلبته، والمنتج هيرجع للمراجعة تاني."
+                  : "هيتراجع من إدارة FitZone قبل ما ينزل المتجر."}
+            </p>
             <div className="grid gap-3 md:grid-cols-2">
               <input className={input} placeholder="اسم المنتج" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <select className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 <option value="">التصنيف</option>
                 {data.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
-              <input className={input} inputMode="decimal" placeholder="سعر البيع المقترح (ج.م)" value={form.suggestedPrice} onChange={(e) => setForm({ ...form, suggestedPrice: e.target.value })} />
-              {data.permissions.settlementMode === "cost_price" ? (
+              {editingLive ? null : <input className={input} inputMode="decimal" placeholder="سعر البيع المقترح (ج.م)" value={form.suggestedPrice} onChange={(e) => setForm({ ...form, suggestedPrice: e.target.value })} />}
+              {editingLive ? null : data.permissions.settlementMode === "cost_price" ? (
                 <input className={input} inputMode="decimal" placeholder="سعر التوريد ليك (ج.م)" value={form.supplyPrice} onChange={(e) => setForm({ ...form, supplyPrice: e.target.value })} />
               ) : (
                 <div className="self-center text-xs text-gray-400">حسابك بالعمولة: بتاخد سعر البيع ناقص عمولة FitZone.</div>
@@ -458,12 +516,12 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
               </label>
             </div>
             <div className="flex gap-2">
-              <button type="button" disabled={saving} onClick={() => void submit()} className="rounded-xl bg-pink-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ الإرسال…" : "ابعته للمراجعة"}</button>
-              <button type="button" onClick={() => setAdding(false)} className="rounded-xl bg-white/5 px-4 py-2 text-sm text-gray-300">إلغاء</button>
+              <button type="button" disabled={saving} onClick={() => void submit()} className="rounded-xl bg-pink-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ الإرسال…" : editingLive ? "ابعت التعديل للإدارة" : editingProduct?.approvalStatus === "rejected" ? "احفظ وابعته للمراجعة تاني" : editingProduct ? "احفظ التعديل" : "ابعته للمراجعة"}</button>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-xl bg-white/5 px-4 py-2 text-sm text-gray-300">إلغاء</button>
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold text-white"><PackagePlus size={16} /> ضيف منتج جديد</button>
+          <button type="button" onClick={startNew} className="inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold text-white"><PackagePlus size={16} /> ضيف منتج جديد</button>
         )
       ) : null}
 
@@ -485,7 +543,14 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
                 ) : null}
               </div>
               {p.approvalNote ? <div className="text-xs text-gray-400">ملاحظة الإدارة: {p.approvalNote}</div> : null}
+              {p.editPending ? <div className="text-xs text-sky-200">✏️ في تعديل منك مستني موافقة الإدارة — المعروض دلوقتي هو القديم.</div> : null}
+              {p.editNote ? <div className="text-xs text-red-200">الإدارة رفضت آخر تعديل: {p.editNote}</div> : null}
               <div className="flex flex-wrap items-center gap-2 pt-1">
+                {data.permissions.canAddProducts ? (
+                  <button type="button" onClick={() => startEdit(p)} className="rounded-lg bg-violet-600/20 px-3 py-1.5 text-xs font-bold text-violet-100 hover:bg-violet-600/30">
+                    {p.approvalStatus === "rejected" ? "✏️ عدّل وابعته تاني" : "✏️ تعديل التفاصيل والصور"}
+                  </button>
+                ) : null}
                 <button type="button" onClick={() => void patch(p.id, { available: !p.available })} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${p.available ? "bg-emerald-600/20 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>
                   {p.available ? "✓ متوفر عندي" : "✕ خلصان عندي"}
                 </button>

@@ -28747,7 +28747,7 @@ export default function App({
     const previewId = url.searchParams.get("previewProduct")?.trim();
     if (requested === "productDetail" && previewId) {
       let cancelled = false;
-      fetch(`/api/admin/products/preview?id=${encodeURIComponent(previewId)}`, { cache: "no-store" })
+      fetch(`/api/admin/products/preview?id=${encodeURIComponent(previewId)}${url.searchParams.get("previewEdit") === "1" ? "&edit=1" : ""}`, { cache: "no-store" })
         .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then((d: { product: Parameters<typeof mapApiProductToStoreProduct>[0] }) => {
           if (cancelled) return;
