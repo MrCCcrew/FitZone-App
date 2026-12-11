@@ -18,9 +18,10 @@ function parseImages(raw: string | null): string[] {
   }
 }
 
-type EditableDetails = { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[] };
+type Nutrition = { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
+type EditableDetails = { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[] } & Partial<Nutrition>;
 
-function productDetails(p: { name: string; description: string | null; category: string; supplierSku: string | null; images: string | null; sizes: string | null; colors: string | null }): EditableDetails {
+function productDetails(p: { name: string; description: string | null; category: string; supplierSku: string | null; images: string | null; sizes: string | null; colors: string | null } & Partial<Nutrition>): EditableDetails {
   return {
     name: p.name,
     description: p.description ?? "",
@@ -29,7 +30,31 @@ function productDetails(p: { name: string; description: string | null; category:
     images: parseImages(p.images),
     sizes: parseImages(p.sizes),
     colors: parseImages(p.colors),
+    calories: p.calories ?? null,
+    protein: p.protein ?? null,
+    carbs: p.carbs ?? null,
+    fat: p.fat ?? null,
   };
+}
+
+/** Meal nutrition from the form: empty → null, otherwise a sane number. */
+function nutritionOf(body: Record<string, unknown> | null): Nutrition {
+  const num = (v: unknown, max: number, int = false) => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > max) return null;
+    return int ? Math.round(n) : Math.round(n * 10) / 10;
+  };
+  return { calories: num(body?.calories, 5000, true), protein: num(body?.protein, 500), carbs: num(body?.carbs, 1000), fat: num(body?.fat, 500) };
+}
+
+/** A restaurant writes its own menu section (e.g. «سلطات»); shops pick a store category. */
+async function categoryFor(kind: string, raw: unknown): Promise<string | null> {
+  const value = String(raw ?? "").trim();
+  if (kind === "restaurant") return value.slice(0, 60) || "وجبات";
+  if (!value) return null;
+  const row = await db.productCategory.findUnique({ where: { key: value }, select: { key: true } });
+  return row?.key ?? null;
 }
 
 function parseEdit(raw: string | null): Partial<EditableDetails> | null {
@@ -72,6 +97,10 @@ export async function GET() {
         pendingEdit: true,
         pendingEditAt: true,
         pendingEditNote: true,
+        calories: true,
+        protein: true,
+        carbs: true,
+        fat: true,
         trackInventory: true,
         stock: true,
         reservedStock: true,
@@ -88,7 +117,9 @@ export async function GET() {
       canEditStock: await canEditStock(guard.ctx.supplier.id),
       settlementMode: guard.ctx.supplier.settlementMode,
     },
-    categories,
+    // Restaurants: their products are meals with a free-text menu section and nutrition facts.
+    kind: guard.ctx.supplier.kind,
+    categories: guard.ctx.supplier.kind === "restaurant" ? [] : categories,
     products: rows.map((p: (typeof rows)[number]) => ({
       id: p.id,
       name: p.name,
@@ -273,16 +304,20 @@ export async function POST(req: Request) {
     images?: string[];
     sizes?: string[];
     colors?: string[];
+    calories?: number | string | null;
+    protein?: number | string | null;
+    carbs?: number | string | null;
+    fat?: number | string | null;
   } | null;
   const name = String(body?.name ?? "").trim().slice(0, 200);
-  const category = String(body?.category ?? "").trim();
   const suggested = round2(Number(body?.suggestedPrice ?? 0));
   const supply = round2(Number(body?.supplyPrice ?? 0));
   if (!name) return NextResponse.json({ error: "اكتب اسم المنتج" }, { status: 400 });
   if (!(suggested > 0)) return NextResponse.json({ error: "اكتب سعر البيع المقترح" }, { status: 400 });
   if (supplier.settlementMode === "cost_price" && !(supply > 0)) return NextResponse.json({ error: "اكتب سعر التوريد" }, { status: 400 });
-  const categoryRow = category ? await db.productCategory.findUnique({ where: { key: category }, select: { key: true } }) : null;
-  if (!categoryRow) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
+  const categoryKey = await categoryFor(supplier.kind, body?.category);
+  if (!categoryKey) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
+  const nutrition = supplier.kind === "restaurant" ? nutritionOf(body as Record<string, unknown>) : {};
 
   const images = cleanList(body?.images, 8).filter((url) => /^https:\/\//.test(url) || url.startsWith("/"));
   const sizes = cleanList(body?.sizes, 20);
@@ -292,7 +327,8 @@ export async function POST(req: Request) {
     data: {
       name,
       description: String(body?.description ?? "").trim().slice(0, 5000) || null,
-      category: categoryRow.key,
+      category: categoryKey,
+      ...nutrition,
       price: suggested,
       costPrice: supplier.settlementMode === "cost_price" ? supply : null,
       supplierId: supplier.id,
@@ -338,6 +374,10 @@ export async function PUT(req: Request) {
     colors?: string[];
     suggestedPrice?: number;
     supplyPrice?: number;
+    calories?: number | string | null;
+    protein?: number | string | null;
+    carbs?: number | string | null;
+    fat?: number | string | null;
   } | null;
   if (!body?.productId) return NextResponse.json({ error: "productId مطلوب" }, { status: 400 });
   const product = await db.product.findFirst({
@@ -348,13 +388,14 @@ export async function PUT(req: Request) {
 
   const name = String(body.name ?? "").trim().slice(0, 200);
   if (!name) return NextResponse.json({ error: "اكتب اسم المنتج" }, { status: 400 });
-  const category = String(body.category ?? "").trim();
-  const categoryRow = category ? await db.productCategory.findUnique({ where: { key: category }, select: { key: true } }) : null;
-  if (!categoryRow) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
+  const categoryKey = await categoryFor(supplier.kind, body.category);
+  if (!categoryKey) return NextResponse.json({ error: "اختار التصنيف" }, { status: 400 });
+  const nutrition = supplier.kind === "restaurant" ? nutritionOf(body as Record<string, unknown>) : {};
   const details: EditableDetails = {
     name,
     description: String(body.description ?? "").trim().slice(0, 5000),
-    category: categoryRow.key,
+    category: categoryKey,
+    ...nutrition,
     sku: String(body.sku ?? "").trim().slice(0, 80),
     images: cleanList(body.images, 8).filter((url) => /^https:\/\//.test(url) || url.startsWith("/")),
     sizes: cleanList(body.sizes, 20),
@@ -368,6 +409,7 @@ export async function PUT(req: Request) {
     images: details.images.length ? JSON.stringify(details.images) : null,
     sizes: details.sizes.length ? JSON.stringify(details.sizes) : null,
     colors: details.colors.length ? JSON.stringify(details.colors) : null,
+    ...nutrition,
   };
 
   if (product.approvalStatus === "approved") {

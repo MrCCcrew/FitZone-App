@@ -40,6 +40,16 @@ vi.mock("@/lib/app-session", () => ({
   getCurrentAppUser: vi.fn(async () => null),
 }));
 
+// One device = one customer account: a fresh device in these tests.
+vi.mock("@/lib/device-guard", () => ({
+  buildDeviceSignals: (input: { deviceId?: unknown }) => ({ idHash: input.deviceId ? "device-hash" : null, hwHash: null, ipHash: null }),
+  deviceHasCustomerAccount: async () => false,
+  recordUserDevice: async () => undefined,
+  DEVICE_HAS_ACCOUNT_CODE: "DEVICE_HAS_ACCOUNT",
+  DEVICE_HAS_ACCOUNT_MESSAGE: "device has an account",
+  DEVICE_MISSING_MESSAGE: "device missing",
+}));
+
 vi.mock("@/lib/reward-settings", () => ({
   getRewardSettings: vi.fn(async () => ({
     pointsPerReferral: 0,
@@ -189,6 +199,7 @@ describe("auth email verification contract", () => {
         email: "new-user@test.local",
         phone: "01012345678",
         password: "StrongPass123!",
+        deviceId: "browser-device-1",
       }),
     );
 

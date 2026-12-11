@@ -6,6 +6,8 @@ export const visibleMembershipWhere = (): Prisma.MembershipWhereInput => ({ isAc
 export const visibleProductWhere = (): Prisma.ProductWhereInput => ({
   isActive: true,
   deletedAt: null,
+  // Healthy-restaurant meals live on the restaurants' pages, never in the store grid.
+  OR: [{ supplierId: null }, { supplier: { is: { kind: { not: "restaurant" } } } }],
 });
 /** The public trainers page shows all active trainers; homepage placement is a separate concern. */
 export const visibleTrainerWhere = (): Prisma.TrainerWhereInput => ({ isActive: true });

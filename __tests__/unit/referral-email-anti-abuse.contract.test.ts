@@ -9,11 +9,14 @@ function read(path: string) {
 describe("email registration referral anti-abuse wiring contract", () => {
   const route = read("src/app/api/auth/register/route.ts");
   const page = read("src/app/register/page.tsx");
+  // The browser device id lives in one shared helper used by the register and Google consent pages.
+  const deviceHelper = read("src/lib/client-device.ts");
   const paymentService = read("src/lib/payments/service.ts");
 
   it("creates and persists a browser device id and sends it during registration", () => {
-    expect(page).toMatch(/localStorage/);
-    expect(page).toMatch(/crypto\.randomUUID/);
+    expect(page).toMatch(/getDeviceSignals/);
+    expect(deviceHelper).toMatch(/localStorage/);
+    expect(deviceHelper).toMatch(/crypto\.randomUUID/);
     expect(page).toMatch(/deviceId/);
     expect(page).toMatch(
       /JSON\.stringify\([\s\S]*?deviceId[\s\S]*?\)/,

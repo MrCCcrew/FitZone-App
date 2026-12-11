@@ -1871,6 +1871,11 @@ model Product {
   pendingEditNote  String?   @db.Text
   // false when the shop marked it out of stock from its portal (the product is also deactivated)
   supplierAvailable Boolean  @default(true)
+  // Healthy-restaurant meals: nutrition shown on the menu (optional)
+  calories         Int?
+  protein          Float?
+  carbs            Float?
+  fat              Float?
   displayPriority  Int       @default(0) // Higher number = appears first
   deletedAt        DateTime? // soft delete
   createdAt        DateTime  @default(now())
@@ -1972,6 +1977,10 @@ model Order {
   refundAmount          Decimal?  @db.Decimal(18, 2)
   refundedAt            DateTime?
   refundReference       String?   @db.VarChar(100)
+  // Healthy-restaurant orders: the restaurant (a supplier of kind "restaurant"), instant or pre-order, and when
+  restaurantId          String?
+  orderType             String?   @db.VarChar(16) // instant | scheduled | subscription
+  scheduledFor          DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @default(now()) @updatedAt
 
@@ -1995,6 +2004,7 @@ model Order {
   @@index([userId, createdAt])
   @@index([deliveryCompanyId])
   @@index([confirmedAt])
+  @@index([restaurantId, scheduledFor])
 }
 
 model OrderItem {
@@ -3639,6 +3649,32 @@ model Supplier {
   portalCanAddProducts Boolean  @default(false)
   portalCanEditPrices  Boolean  @default(true)
 
+  // Healthy restaurants: a supplier of kind "restaurant" sells meals on its own page (never in the store grid).
+  kind                 String    @default("shop") @db.VarChar(16) // shop | restaurant
+  /// Name, logo, cover and text the customer sees (the supplier name above stays internal).
+  publicName           String?
+  publicNameEn         String?
+  slug                 String?   @unique @db.VarChar(80)
+  logo                 String?   @db.Text
+  cover                String?   @db.Text
+  publicDescription    String?   @db.Text
+  /// Weekly opening hours, Cairo time: {"0":[["10:00","21:00"]], ...} (0 = Sunday).
+  openHours            String?   @db.Text
+  /// Instant orders reach the customer within this many minutes.
+  instantMinutes       Int       @default(45)
+  acceptsInstant       Boolean   @default(true)
+  acceptsScheduled     Boolean   @default(true)
+  /// How many days ahead a pre-order may be placed.
+  scheduleDaysAhead    Int       @default(7)
+  /// The restaurant closed itself for now (takes effect at once, no approval needed).
+  isPaused             Boolean   @default(false)
+  /// Shown to customers only after the admin approved the restaurant's page.
+  publishedAt          DateTime?
+  /// The restaurant's change to its page / hours (JSON), live only after the admin approves it.
+  pendingProfile       String?   @db.Text
+  pendingProfileAt     DateTime?
+  pendingProfileNote   String?   @db.Text
+
   deletedAt DateTime? // soft delete
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -3658,6 +3694,8 @@ model Supplier {
 
   @@index([isActive])
   @@index([deletedAt])
+  @@index([kind, publishedAt])
+  @@index([pendingProfileAt])
 }
 
 // ─── Supplier Purchases / Accounts Payable ────────────────────────────────────

@@ -5,6 +5,17 @@ import PinkFridayPopup, { type PinkFridayOffer } from "@/components/PinkFridayPo
 import LaunchCountdownBanner from "@/components/LaunchCountdownBanner";
 import CourierCallReceiver from "@/components/CourierCallReceiver";
 import { askForPushSoon } from "@/lib/push-ask";
+import {
+  HealthyRestaurantsBand,
+  RestaurantCheckoutPage,
+  RestaurantMenuPage,
+  RestaurantsPage,
+  openRestaurant,
+  rememberRestaurantKey,
+  selectedRestaurantKey,
+  useRailMeals,
+  useRestaurantsEnabled,
+} from "@/components/restaurants/RestaurantViews";
 import { checkProgramDays, PROGRAM_DAYS_PER_WEEK, programDayRule, programDaysWithAllTypes } from "@/lib/class-session-limits";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
@@ -2543,6 +2554,8 @@ const Header = ({
     );
     return () => clearInterval(t);
   }, [announcements]);
+  // The admin can hide the whole healthy-restaurants section with one switch.
+  const restaurantsOn = useRestaurantsEnabled() === true;
   const navItems = [
     { id: "home", label: t("الرئيسية", "Home") },
     { id: "about", label: t("عن النادي", "About") },
@@ -2552,6 +2565,7 @@ const Header = ({
       : []),
     { id: "schedule", label: t("الجدول", "Schedule") },
     ...(storeEnabled ? [{ id: "shop", label: t("المتجر", "Shop") }] : []),
+    ...(restaurantsOn ? [{ id: "restaurants", label: t("مطاعم هيلثي", "Healthy food") }] : []),
     { id: "offers", label: t("العروض", "Offers") },
     { id: "trainers", label: t("المدربات", "Trainers") },
     { id: "partners", label: t("الشركاء", "Partners") },
@@ -2563,6 +2577,7 @@ const Header = ({
     classes: ["كل الكلاسات", "All classes"],
     schedule: ["مواعيد الكلاسات", "Class times"],
     shop: ["ملابس ومكملات وأدوات", "Gear and supplements"],
+    restaurants: ["وجبات صحية لحد البيت", "Healthy meals delivered"],
     offers: ["أحدث العروض", "Latest offers"],
     trainers: ["فريق FIT ZONE", "Our coaches"],
     partners: ["شركاء النادي", "Club partners"],
@@ -4313,7 +4328,7 @@ function addToCart(item: CartItem) {
 // ─── SHARE LINKS: open the exact offer / plan / product from a shared link ───
 const SHARE_PAGES = new Set([
   "memberships", "offers", "schedule", "shop", "productDetail", "cart", "trainers",
-  "blog", "about", "contact", "classes", "partners",
+  "blog", "about", "contact", "classes", "partners", "restaurants", "restaurant", "restaurantCheckout",
 ]);
 
 // The ?page= of the address the visitor arrived on. Read once, before the app rewrites the URL.
@@ -8771,6 +8786,9 @@ const HomePage = ({
           </div>
         </section>
       )}
+
+      {/* ─ HEALTHY RESTAURANTS ─ */}
+      <HealthyRestaurantsBand navigate={navigate} />
 
       {/* ─ REFERRAL ─ */}
       <section style={{ padding: "30px 0" }}>
@@ -21229,6 +21247,8 @@ const ShopPage = ({
   const [showAllShopProducts, setShowAllShopProducts] = useState(false);
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [products, setProducts] = useState<StoreProduct[]>(DEFAULT_PRODUCTS);
+  // Healthy-restaurant meals glide in their own rail under the new arrivals.
+  const railMeals = useRailMeals();
 
   useEffect(() => {
     let cancelled = false;
@@ -21475,6 +21495,43 @@ const ShopPage = ({
           </section>
         );
       })()}
+      {railMeals.length >= 3 ? (
+        <section className="fz-newdrops" aria-label={t("من المطاعم الهيلثي", "From the healthy restaurants")}>
+          <div className="container fz-newdrops-head">
+            <span className="fz-newdrops-dot" aria-hidden="true" style={{ background: "#16A34A" }} />
+            <h2>🥗 {t("من المطاعم الهيلثي", "From the healthy restaurants")}</h2>
+            <p>{t("وجبات صحية توصلك فوري أو بميعاد", "Healthy meals, now or at a time you choose")}</p>
+          </div>
+          <NewDropsRail>
+            {[...railMeals, ...railMeals].map(({ r, m }, i) => (
+              <button
+                key={`${m.id}-${i}`}
+                type="button"
+                className="fz-newdrop"
+                aria-hidden={i >= railMeals.length ? true : undefined}
+                tabIndex={i >= railMeals.length ? -1 : 0}
+                onClick={() => openRestaurant(navigate, r)}
+              >
+                <span className="fz-newdrop-img">
+                  <img src={optimizedImageUrl(m.images[0], 640)} alt={m.name} loading="lazy" />
+                  <i className="fz-newdrop-badge" style={{ background: r.state.openNow ? "#16A34A" : "#9A3412" }}>
+                    {r.state.openNow ? t("متاحة دلوقتي", "Available now") : t("طلب مسبق", "Pre-order")}
+                  </i>
+                </span>
+                <span className="fz-newdrop-body">
+                  <small>{r.name}</small>
+                  <strong>{m.name}</strong>
+                  <span className="fz-newdrop-price">
+                    <b>{m.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG")}</b>
+                    <em>{t("ج.م", "EGP")}</em>
+                    {m.calories != null ? <s style={{ textDecoration: "none" }}>🔥 {m.calories}</s> : null}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </NewDropsRail>
+        </section>
+      ) : null}
       <section className="section">
         <div className="container">
           {/* R19 D241: category data is sourced from /api/public, never sample UI values. */}
@@ -28835,6 +28892,15 @@ export default function App({
         .catch(() => { if (!cancelled) setPage("shop"); });
       return () => { cancelled = true; };
     }
+    // A shared restaurant link: /?page=restaurant&r=<slug>
+    if (requested === "restaurant") {
+      const key = url.searchParams.get("r")?.trim();
+      if (key) rememberRestaurantKey(key);
+      else if (!selectedRestaurantKey()) {
+        setPage("restaurants");
+        return;
+      }
+    }
     if (requested && requested !== "home" && SHARE_PAGES.has(requested)) setPage(requested);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -28936,6 +29002,12 @@ export default function App({
       }
     } else {
       url.searchParams.delete("product");
+    }
+    if (page === "restaurant") {
+      const key = selectedRestaurantKey();
+      if (key) url.searchParams.set("r", key);
+    } else {
+      url.searchParams.delete("r");
     }
     if (navigating.current) {
       window.history.pushState({ page }, "", url.toString());
@@ -29438,6 +29510,9 @@ export default function App({
       />
     ),
     partners: <PartnersPage navigate={navigate} summary={summary} />,
+    restaurants: <RestaurantsPage navigate={navigate} />,
+    restaurant: <RestaurantMenuPage navigate={navigate} />,
+    restaurantCheckout: <RestaurantCheckoutPage navigate={navigate} summary={summary} />,
     blog: <BlogPage />,
     contact: <ContactPage />,
   };

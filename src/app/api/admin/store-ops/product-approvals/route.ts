@@ -9,7 +9,12 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
 
-type Details = { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[] };
+type Details = {
+  name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[];
+  // Restaurant meals only.
+  calories?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null;
+};
+const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 const parse = (raw: string | null): string[] => {
   try {
@@ -33,6 +38,10 @@ function parseEdit(raw: string | null): Details | null {
       images: Array.isArray(v.images) ? v.images.filter((x): x is string => typeof x === "string") : [],
       sizes: Array.isArray(v.sizes) ? v.sizes.filter((x): x is string => typeof x === "string") : [],
       colors: Array.isArray(v.colors) ? v.colors.filter((x): x is string => typeof x === "string") : [],
+      calories: numOrNull(v.calories),
+      protein: numOrNull(v.protein),
+      carbs: numOrNull(v.carbs),
+      fat: numOrNull(v.fat),
     };
   } catch {
     return null;
@@ -80,7 +89,11 @@ export async function GET(req: Request) {
         approvalNote: true,
         pendingEdit: true,
         pendingEditAt: true,
-        supplier: { select: { id: true, name: true, settlementMode: true } },
+        calories: true,
+        protein: true,
+        carbs: true,
+        fat: true,
+        supplier: { select: { id: true, name: true, settlementMode: true, kind: true, publicName: true } },
       },
     }),
     db.productCategory.findMany({ select: { key: true, label: true } }),
@@ -97,6 +110,10 @@ export async function GET(req: Request) {
         images: parse(p.images),
         sizes: parse(p.sizes),
         colors: parse(p.colors),
+        calories: p.calories,
+        protein: p.protein,
+        carbs: p.carbs,
+        fat: p.fat,
       };
       const isEdit = p.approvalStatus === "approved";
       const proposed = isEdit ? parseEdit(p.pendingEdit) : null;
@@ -175,7 +192,7 @@ export async function PATCH(req: Request) {
   if (body.decision === "approve_edit" || body.decision === "reject_edit") {
     const product = await db.product.findFirst({
       where: { id: body.id, approvalStatus: "approved", pendingEditAt: { not: null }, deletedAt: null },
-      select: { id: true, name: true, pendingEdit: true, pendingEditAt: true },
+      select: { id: true, name: true, pendingEdit: true, pendingEditAt: true, supplier: { select: { kind: true } } },
     });
     if (!product) return NextResponse.json({ error: "التعديل ده اتراجع قبل كده" }, { status: 409 });
     if (body.decision === "reject_edit") {
@@ -188,7 +205,11 @@ export async function PATCH(req: Request) {
     }
     const d = parseEdit(product.pendingEdit);
     if (!d) return NextResponse.json({ error: "بيانات التعديل مش سليمة" }, { status: 400 });
-    const category = await db.productCategory.findUnique({ where: { key: d.category }, select: { key: true } });
+    const isMeal = product.supplier?.kind === "restaurant";
+    // A restaurant names its own menu sections; a shop's category must be a store category.
+    const category = isMeal
+      ? (d.category.trim() ? { key: d.category.trim().slice(0, 60) } : null)
+      : await db.productCategory.findUnique({ where: { key: d.category }, select: { key: true } });
     // Only if the shop didn't send a newer change meanwhile.
     const updated = await db.product.updateMany({
       where: { id: product.id, pendingEditAt: product.pendingEditAt },
@@ -200,6 +221,7 @@ export async function PATCH(req: Request) {
         images: d.images.length ? JSON.stringify(d.images) : null,
         sizes: d.sizes.length ? JSON.stringify(d.sizes) : null,
         colors: d.colors.length ? JSON.stringify(d.colors) : null,
+        ...(isMeal ? { calories: d.calories ?? null, protein: d.protein ?? null, carbs: d.carbs ?? null, fat: d.fat ?? null } : {}),
         pendingEdit: null,
         pendingEditAt: null,
         pendingEditNote: null,

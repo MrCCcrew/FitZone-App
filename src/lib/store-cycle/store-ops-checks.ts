@@ -77,6 +77,8 @@ async function checks() {
       deliveryCompanyId: null,
       inventoryDeducted: true,
       updatedAt: { lt: minutesAgo(NO_COURIER_MINUTES) },
+      // A restaurant pre-order is only due for a courier shortly before its time.
+      OR: [{ scheduledFor: null }, { scheduledFor: { lt: minutesAgo(-30) } }],
     },
     select: {
       id: true,

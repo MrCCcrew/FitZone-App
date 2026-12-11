@@ -14,6 +14,9 @@ export type SupplierPortalContext = {
     portalCanEditPrices: boolean;
     commissionRate: number | null;
     commissionType: string | null;
+    /** shop | restaurant */
+    kind: string;
+    publicName: string | null;
   };
 };
 
@@ -45,6 +48,8 @@ export async function requireSupplierPortal(): Promise<{ ctx: SupplierPortalCont
           portalCanEditPrices: true,
           commissionRate: true,
           commissionType: true,
+          kind: true,
+          publicName: true,
         },
       },
     },
@@ -67,6 +72,8 @@ export async function requireSupplierPortal(): Promise<{ ctx: SupplierPortalCont
         portalCanEditPrices: supplier.portalCanEditPrices,
         commissionRate: supplier.commissionRate,
         commissionType: supplier.commissionType,
+        kind: supplier.kind,
+        publicName: supplier.publicName,
       },
     },
   };

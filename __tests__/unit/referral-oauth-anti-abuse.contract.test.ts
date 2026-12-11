@@ -16,6 +16,10 @@ describe("OAuth referral anti-abuse wiring contract", () => {
     "src/app/google-consent/page.tsx",
   );
 
+  const deviceHelper = read(
+    "src/lib/client-device.ts",
+  );
+
   const consentRoute = read(
     "src/app/api/auth/oauth/consent/route.ts",
   );
@@ -26,10 +30,14 @@ describe("OAuth referral anti-abuse wiring contract", () => {
 
   it("persists a stable browser device id and sends it with OAuth consent", () => {
     expect(consentPage).toMatch(
+      /getDeviceSignals/,
+    );
+
+    expect(deviceHelper).toMatch(
       /localStorage/,
     );
 
-    expect(consentPage).toMatch(
+    expect(deviceHelper).toMatch(
       /crypto\.randomUUID/,
     );
 

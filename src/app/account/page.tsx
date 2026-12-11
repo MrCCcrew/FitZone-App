@@ -550,6 +550,9 @@ async function getAccountData(userId: string) {
         address: order.address ?? "",
         deliveryLabel: order.deliveryLabel ?? "",
         estimatedDeliveryDays: order.estimatedDeliveryDays ?? null,
+        // Healthy-restaurant orders: instant or a pre-order for a time.
+        orderType: order.orderType ?? null,
+        scheduledFor: order.scheduledFor ? order.scheduledFor.toISOString() : null,
         isClubPickup: order.isClubPickup,
         paymentStatus: order.paymentTransactions[0]?.status ?? null,
         checkoutUrl: order.paymentTransactions[0]?.checkoutUrl ?? null,

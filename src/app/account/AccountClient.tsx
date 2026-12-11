@@ -165,6 +165,8 @@ interface AccountData {
     address: string;
     deliveryLabel: string;
     estimatedDeliveryDays: number | null;
+    orderType?: string | null;
+    scheduledFor?: string | null;
     isClubPickup: boolean;
     paymentStatus: string | null;
     checkoutUrl: string | null;
@@ -4153,7 +4155,13 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
                 </div>
                 <div className="rounded-xl border border-[#ffbcdb]/10 bg-black/20 p-3">
                   <div className="text-xs text-[#d7aabd]">{t("المدة المتوقعة", "Estimated time")}</div>
-                  <div className="mt-1 text-sm font-bold text-white">{order.estimatedDeliveryDays ? `${order.estimatedDeliveryDays} ${t("يوم", "days")}` : t("سيتم التحديد", "To be confirmed")}</div>
+                  <div className="mt-1 text-sm font-bold text-white">
+                    {order.orderType === "scheduled" && order.scheduledFor
+                      ? `📅 ${new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ar-EG", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(order.scheduledFor))}`
+                      : order.orderType === "instant"
+                        ? t("⚡ طلب فوري — خلال دقايق من تأكيده", "⚡ Instant — minutes after it's confirmed")
+                        : order.estimatedDeliveryDays ? `${order.estimatedDeliveryDays} ${t("يوم", "days")}` : t("سيتم التحديد", "To be confirmed")}
+                  </div>
                 </div>
                 <div className="rounded-xl border border-[#ffbcdb]/10 bg-black/20 p-3">
                   <div className="text-xs text-[#d7aabd]">{t("اسم المستلم", "Recipient")}</div>

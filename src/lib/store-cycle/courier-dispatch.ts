@@ -56,6 +56,8 @@ export const OFFER_SECONDS = 60;
 export const ONLINE_FRESH_MS = 3 * 60 * 1000;
 /** Orders a courier may carry at the same time. */
 export const MAX_OPEN_PER_COURIER = 3;
+/** A restaurant pre-order is offered to a courier this long before its delivery time. */
+export const SCHEDULED_DISPATCH_LEAD_MS = 40 * 60 * 1000;
 /** After this long, a courier whose offer simply ran out may get the same order again. */
 const REOFFER_AFTER_MS = 3 * 60 * 1000;
 const DISPATCHABLE = ["confirmed", "preparing", "ready_to_ship"];
@@ -140,11 +142,14 @@ export async function sweepDispatch(): Promise<void> {
       await db.courierOffer.updateMany({ where: { status: "offered", expiresAt: { lt: now } }, data: { status: "expired" } });
 
       const orders = await db.order.findMany({
-        where: { businessUnit: "store", isClubPickup: false, status: { in: DISPATCHABLE }, deliveryCompanyId: null, inventoryDeducted: true },
+        where: {
+          businessUnit: "store", isClubPickup: false, status: { in: DISPATCHABLE }, deliveryCompanyId: null, inventoryDeducted: true,
+          OR: [{ scheduledFor: null }, { scheduledFor: { lte: new Date(now.getTime() + SCHEDULED_DISPATCH_LEAD_MS) } }],
+        },
         orderBy: { createdAt: "asc" },
         take: 20,
         select: {
-          id: true, total: true, paymentMethod: true,
+          id: true, total: true, paymentMethod: true, scheduledFor: true,
           items: { select: { id: true, product: { select: { supplierId: true } } } },
           supplierFulfillments: { select: { mode: true, status: true, supplierId: true, lines: { select: { orderItemId: true } }, supplier: { select: { pickupLat: true, pickupLng: true } } } },
           courierOffers: { select: { courierId: true, status: true, offeredAt: true, expiresAt: true } },
@@ -157,10 +162,20 @@ export async function sweepDispatch(): Promise<void> {
         const shops = new Set(o.items.map((i) => i.product.supplierId).filter((v): v is string => Boolean(v)));
         for (const f of o.supplierFulfillments) shops.delete(f.supplierId);
         if (shops.size === 0) continue;
-        if ((await ensureShopParts(o.id)) > 0) justSentToShops.add(o.id);
+        // Skip it this round even when another request created the parts meanwhile: this snapshot
+        // has no shop parts, so it can't tell whether the shop delivers itself.
+        await ensureShopParts(o.id);
+        justSentToShops.add(o.id);
       }
       // A shop that hasn't confirmed (or refused) holds the order back: no courier trip for nothing.
-      const waiting = orders.filter((o) => !justSentToShops.has(o.id) && !dispatchBlocker(o) && !o.courierOffers.some((x) => x.status === "offered" && x.expiresAt > now));
+      const waiting = orders.filter(
+        (o) =>
+          !justSentToShops.has(o.id) &&
+          !dispatchBlocker(o) &&
+          !o.courierOffers.some((x) => x.status === "offered" && x.expiresAt > now) &&
+          // A restaurant pre-order waits until shortly before its delivery time.
+          !(o.scheduledFor && o.scheduledFor.getTime() - now.getTime() > SCHEDULED_DISPATCH_LEAD_MS),
+      );
       if (waiting.length === 0) return;
 
       const couriers = await db.courier.findMany({

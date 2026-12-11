@@ -21,6 +21,8 @@ export type AlertKind =
   | "cancel_with_courier"
   | "refund_needed"
   | "return_requested"
+  | "restaurant_delivered"
+  | "restaurant_profile"
   | "return_picked"
   | "return_pickup_problem";
 

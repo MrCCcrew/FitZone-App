@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CheckCircle2, ClipboardList, Link2, PackageCheck, PackagePlus, Receipt, Store, Truck, XCircle } from "lucide-react";
 import Partners from "./Partners";
+import RestaurantPagePanel from "./RestaurantPagePanel";
 import { SupportCallDeviceButton, playRingOnce, unlockSupportCallAudio } from "../SupportCallRinger";
 
 /**
@@ -12,7 +13,7 @@ import { SupportCallDeviceButton, playRingOnce, unlockSupportCallAudio } from ".
  */
 
 type Me = {
-  supplier: { id: string; name: string; fulfillmentMode: string; settlementMode: string; portalCanAddProducts: boolean; portalCanEditPrices: boolean };
+  supplier: { id: string; name: string; fulfillmentMode: string; settlementMode: string; portalCanAddProducts: boolean; portalCanEditPrices: boolean; kind?: string; publicName?: string | null };
   counts: { open: number; waiting: number; products: number; pendingProducts: number };
   unsettledDue: number;
   partner: { id: string; name: string; isActive: boolean } | null;
@@ -31,6 +32,8 @@ type ShopOrder = {
   readyAt: string | null;
   handedOverAt: string | null;
   deliveredAt: string | null;
+  orderType?: string | null;
+  scheduledFor?: string | null;
   delivery: null | {
     recipientName: string | null;
     recipientPhone: string | null;
@@ -61,7 +64,7 @@ type ShopProduct = {
   /** Why the shop can't set the quantity: stock held at the club, or sizes/colours. */
   stockLockedReason?: "club_stock" | "variants" | null;
   /** What the shop can change (a change waiting for approval already applied). */
-  details?: { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[] };
+  details?: { name: string; description: string; category: string; sku: string; images: string[]; sizes: string[]; colors: string[]; calories?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null };
   editPending?: boolean;
   editNote?: string | null;
 };
@@ -184,7 +187,7 @@ function NewOrderRinger({ onOpen }: { onOpen: () => void }) {
 }
 
 // ── Orders ───────────────────────────────────────────────────────────────────────
-function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
+function OrdersPanel({ refreshKey, onChanged, restaurant = false }: { refreshKey: number; onChanged: () => void; restaurant?: boolean }) {
   const [group, setGroup] = useState<"open" | "done" | "closed">("open");
   const [orders, setOrders] = useState<ShopOrder[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -203,10 +206,10 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
     void load();
   }, [load, refreshKey]);
 
-  const act = async (order: ShopOrder, action: "accept" | "reject" | "ready" | "handed_over") => {
+  const act = async (order: ShopOrder, action: "accept" | "reject" | "ready" | "handed_over" | "delivered") => {
     let reason: string | undefined;
     if (action === "reject") {
-      reason = window.prompt("سبب الرفض (مثلاً: المقاس مش متوفر)") ?? undefined;
+      reason = window.prompt(restaurant ? "سبب الرفض (مثلاً: الوجبة خلصت)" : "سبب الرفض (مثلاً: المقاس مش متوفر)") ?? undefined;
       if (!reason) return;
     }
     setBusy(order.id);
@@ -248,7 +251,11 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
                 <div className="flex flex-wrap items-center gap-2">
                   <b className="font-mono text-white">{order.orderNumber}</b>
                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS[order.status]?.cls ?? "bg-white/10 text-gray-200"}`}>{STATUS[order.status]?.label ?? order.status}</span>
-                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-gray-300">{order.mode === "ship_direct" ? "إنت بتشحنه للعميلة" : order.mode === "courier_pickup" ? "مندوب FitZone هيستلمه منك" : "بيتسلّم للنادي"}</span>
+                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-gray-300">{order.mode === "ship_direct" ? (restaurant ? "مندوبك بيوصّله للعميلة" : "إنت بتشحنه للعميلة") : order.mode === "courier_pickup" ? "مندوب FitZone هيستلمه منك" : "بيتسلّم للنادي"}</span>
+                  {order.orderType === "instant" ? <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-100">⚡ طلب فوري — جهّزه دلوقتي</span> : null}
+                  {order.orderType === "scheduled" && order.scheduledFor ? (
+                    <span className="rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-100">📅 طلب مسبق — يوصل {when(order.scheduledFor)}</span>
+                  ) : null}
                 </div>
                 <div className="mt-1 text-xs text-gray-500">{when(order.createdAt)}</div>
               </div>
@@ -287,15 +294,18 @@ function OrdersPanel({ refreshKey, onChanged }: { refreshKey: number; onChanged:
             <div className="mt-3 flex flex-wrap gap-2">
               {order.status === "new" ? (
                 <>
-                  <button type="button" disabled={busy === order.id} onClick={() => void act(order, "accept")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"><CheckCircle2 size={16} /> متوفر — هجهّزه</button>
-                  <button type="button" disabled={busy === order.id} onClick={() => void act(order, "reject")} className="inline-flex items-center gap-2 rounded-xl bg-red-500/15 px-4 py-2 text-sm font-bold text-red-200 hover:bg-red-500/25 disabled:opacity-50"><XCircle size={16} /> مش متوفر</button>
+                  <button type="button" disabled={busy === order.id} onClick={() => void act(order, "accept")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"><CheckCircle2 size={16} /> {restaurant ? "قبلت الطلب" : "متوفر — هجهّزه"}</button>
+                  <button type="button" disabled={busy === order.id} onClick={() => void act(order, "reject")} className="inline-flex items-center gap-2 rounded-xl bg-red-500/15 px-4 py-2 text-sm font-bold text-red-200 hover:bg-red-500/25 disabled:opacity-50"><XCircle size={16} /> {restaurant ? "مش هقدر" : "مش متوفر"}</button>
                 </>
               ) : null}
               {order.status === "accepted" ? (
                 <button type="button" disabled={busy === order.id} onClick={() => void act(order, "ready")} className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-500 disabled:opacity-50"><PackageCheck size={16} /> الطلب جاهز</button>
               ) : null}
               {order.status === "ready" && order.mode === "ship_direct" ? (
-                <button type="button" disabled={busy === order.id} onClick={() => void act(order, "handed_over")} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-50"><Truck size={16} /> سلّمته لشركة الشحن</button>
+                <button type="button" disabled={busy === order.id} onClick={() => void act(order, "handed_over")} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-50"><Truck size={16} /> {restaurant ? "خرج مع مندوب المطعم" : "سلّمته لشركة الشحن"}</button>
+              ) : null}
+              {restaurant && order.status === "handed_over" && order.mode === "ship_direct" ? (
+                <button type="button" disabled={busy === order.id} onClick={() => void act(order, "delivered")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"><CheckCircle2 size={16} /> وصل للعميلة</button>
               ) : null}
               {order.status === "ready" && order.mode === "courier_pickup" ? (
                 <button type="button" disabled={busy === order.id} onClick={() => void act(order, "handed_over")} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-50"><Truck size={16} /> سلّمته لمندوب FitZone</button>
@@ -338,13 +348,13 @@ async function shrinkPhoto(file: File): Promise<File> {
 }
 
 function ProductsPanel({ onChanged }: { onChanged: () => void }) {
-  const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; canEditStock?: boolean; settlementMode: string }; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
+  const [data, setData] = useState<null | { permissions: { canAddProducts: boolean; canEditPrices: boolean; canEditSellingPrices?: boolean; canEditStock?: boolean; settlementMode: string }; kind?: string; categories: Array<{ key: string; label: string }>; products: ShopProduct[] }>(null);
   const [error, setError] = useState<string | null>(null);
   // null = closed, "new" = a new product, otherwise the product being changed.
   const [editing, setEditing] = useState<null | "new" | ShopProduct>(null);
   const adding = editing !== null;
   const [notice, setNotice] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" });
+  const [form, setForm] = useState({ name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "", calories: "", protein: "", carbs: "", fat: "" });
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -398,7 +408,9 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
     }
   };
 
-  const emptyForm = { name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "" };
+  const emptyForm = { name: "", description: "", category: "", suggestedPrice: "", supplyPrice: "", sku: "", sizes: "", colors: "", calories: "", protein: "", carbs: "", fat: "" };
+  const isRestaurant = data?.kind === "restaurant";
+  const numText = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
   const startNew = () => {
     setForm(emptyForm);
     setImages([]);
@@ -416,6 +428,10 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
       sku: d?.sku ?? p.sku ?? "",
       sizes: (d?.sizes ?? []).join("، "),
       colors: (d?.colors ?? []).join("، "),
+      calories: numText(d?.calories),
+      protein: numText(d?.protein),
+      carbs: numText(d?.carbs),
+      fat: numText(d?.fat),
     });
     setImages(d?.images ?? (p.image ? [p.image] : []));
     setNotice(null);
@@ -442,7 +458,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
           method: "PUT",
           body: JSON.stringify(
             editingLive
-              ? { productId: editingProduct.id, name: fields.name, description: fields.description, category: fields.category, sku: fields.sku, sizes: fields.sizes, colors: fields.colors, images }
+              ? { productId: editingProduct.id, name: fields.name, description: fields.description, category: fields.category, sku: fields.sku, sizes: fields.sizes, colors: fields.colors, images, calories: form.calories, protein: form.protein, carbs: form.carbs, fat: form.fat }
               : { productId: editingProduct.id, ...fields, ...(data?.permissions.settlementMode === "cost_price" ? {} : { supplyPrice: undefined }) },
           ),
         });
@@ -478,7 +494,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
       {data.permissions.canAddProducts ? (
         adding ? (
           <div className="space-y-3 rounded-2xl border border-pink-400/30 bg-pink-500/5 p-4">
-            <b className="text-white">{editingProduct ? `تعديل: ${editingProduct.name}` : "منتج جديد"}</b>
+            <b className="text-white">{editingProduct ? `تعديل: ${editingProduct.name}` : isRestaurant ? "وجبة جديدة" : "منتج جديد"}</b>
             <p className="text-xs text-gray-400">
               {editingLive
                 ? "المنتج ده معروض في المتجر. تعديلك هيروح للإدارة الأول، والعملاء هيفضلوا شايفين المنتج الحالي لحد ما يتوافق عليه. السعر والكمية بيتعدلوا من الأزرار اللي تحت المنتج."
@@ -487,22 +503,37 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
                   : "هيتراجع من إدارة FitZone قبل ما ينزل المتجر."}
             </p>
             <div className="grid gap-3 md:grid-cols-2">
-              <input className={input} placeholder="اسم المنتج" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              <select className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                <option value="">التصنيف</option>
-                {data.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-              </select>
+              <input className={input} placeholder={isRestaurant ? "اسم الوجبة" : "اسم المنتج"} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              {isRestaurant ? (
+                <input className={input} placeholder="قسم في المنيو (مثلاً: سلطات، وجبات رئيسية، سناكس)" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+              ) : (
+                <select className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                  <option value="">التصنيف</option>
+                  {data.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                </select>
+              )}
               {editingLive ? null : <input className={input} inputMode="decimal" placeholder="سعر البيع المقترح (ج.م)" value={form.suggestedPrice} onChange={(e) => setForm({ ...form, suggestedPrice: e.target.value })} />}
               {editingLive ? null : data.permissions.settlementMode === "cost_price" ? (
                 <input className={input} inputMode="decimal" placeholder="سعر التوريد ليك (ج.م)" value={form.supplyPrice} onChange={(e) => setForm({ ...form, supplyPrice: e.target.value })} />
               ) : (
                 <div className="self-center text-xs text-gray-400">حسابك بالعمولة: بتاخد سعر البيع ناقص عمولة FitZone.</div>
               )}
-              <input className={input} placeholder="كود المنتج عندك (اختياري)" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
-              <input className={input} placeholder="المقاسات: S, M, L (اختياري)" value={form.sizes} onChange={(e) => setForm({ ...form, sizes: e.target.value })} />
-              <input className={input} placeholder="الألوان: أسود، وردي (اختياري)" value={form.colors} onChange={(e) => setForm({ ...form, colors: e.target.value })} />
+              <input className={input} placeholder={isRestaurant ? "كود الوجبة عندك (اختياري)" : "كود المنتج عندك (اختياري)"} value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
+              {isRestaurant ? (
+                <div className="grid grid-cols-4 gap-2 md:col-span-2">
+                  <input className={input} inputMode="numeric" placeholder="سعرات" value={form.calories} onChange={(e) => setForm({ ...form, calories: e.target.value })} />
+                  <input className={input} inputMode="decimal" placeholder="بروتين (جم)" value={form.protein} onChange={(e) => setForm({ ...form, protein: e.target.value })} />
+                  <input className={input} inputMode="decimal" placeholder="كارب (جم)" value={form.carbs} onChange={(e) => setForm({ ...form, carbs: e.target.value })} />
+                  <input className={input} inputMode="decimal" placeholder="دهون (جم)" value={form.fat} onChange={(e) => setForm({ ...form, fat: e.target.value })} />
+                </div>
+              ) : (
+                <>
+                  <input className={input} placeholder="المقاسات: S, M, L (اختياري)" value={form.sizes} onChange={(e) => setForm({ ...form, sizes: e.target.value })} />
+                  <input className={input} placeholder="الألوان: أسود، وردي (اختياري)" value={form.colors} onChange={(e) => setForm({ ...form, colors: e.target.value })} />
+                </>
+              )}
             </div>
-            <textarea className={input} rows={3} placeholder="وصف المنتج" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <textarea className={input} rows={3} placeholder={isRestaurant ? "مكونات الوجبة ووصفها" : "وصف المنتج"} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             <div className="flex flex-wrap items-center gap-2">
               {images.map((url) => (
                 <button key={url} type="button" onClick={() => setImages((list) => list.filter((x) => x !== url))} title="شيل الصورة" className="relative">
@@ -521,7 +552,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
             </div>
           </div>
         ) : (
-          <button type="button" onClick={startNew} className="inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold text-white"><PackagePlus size={16} /> ضيف منتج جديد</button>
+          <button type="button" onClick={startNew} className="inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-sm font-bold text-white"><PackagePlus size={16} /> {isRestaurant ? "ضيف وجبة جديدة" : "ضيف منتج جديد"}</button>
         )
       ) : null}
 
@@ -535,7 +566,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
               <div className="flex flex-wrap gap-1 text-[11px]">
                 {p.approvalStatus === "pending" ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-200">مستني موافقة</span> : null}
                 {p.approvalStatus === "rejected" ? <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-red-200">اترفض</span> : null}
-                {p.approvalStatus === "approved" ? <span className={`rounded-full px-2 py-0.5 ${p.onSale ? "bg-emerald-500/15 text-emerald-200" : "bg-gray-700 text-gray-300"}`}>{p.onSale ? "معروض في المتجر" : "مش معروض"}</span> : null}
+                {p.approvalStatus === "approved" ? <span className={`rounded-full px-2 py-0.5 ${p.onSale ? "bg-emerald-500/15 text-emerald-200" : "bg-gray-700 text-gray-300"}`}>{p.onSale ? (isRestaurant ? "معروضة في المنيو" : "معروض في المتجر") : "مش معروض"}</span> : null}
                 {p.stock !== null ? (
                   <span className="rounded-full bg-white/5 px-2 py-0.5 text-gray-300">
                     {p.stockLockedReason === "club_stock" ? "في مخزن النادي" : "المتاح للبيع"}: {p.stock}
@@ -552,7 +583,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
                   </button>
                 ) : null}
                 <button type="button" onClick={() => void patch(p.id, { available: !p.available })} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${p.available ? "bg-emerald-600/20 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>
-                  {p.available ? "✓ متوفر عندي" : "✕ خلصان عندي"}
+                  {p.available ? (isRestaurant ? "✓ متاحة النهارده" : "✓ متوفر عندي") : (isRestaurant ? "✕ خلصت النهارده" : "✕ خلصان عندي")}
                 </button>
                 {data.permissions.canEditSellingPrices ? (
                   <button
@@ -608,7 +639,7 @@ function ProductsPanel({ onChanged }: { onChanged: () => void }) {
             </div>
           </div>
         ))}
-        {data.products.length === 0 ? <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-sm text-gray-400">مفيش منتجات مربوطة بمحلك لسه.</div> : null}
+        {data.products.length === 0 ? <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-sm text-gray-400">{isRestaurant ? "لسه مفيش وجبات. ضيف أول وجبة، وهتظهر في المنيو بعد موافقة الإدارة." : "مفيش منتجات مربوطة بمحلك لسه."}</div> : null}
       </div>
     </div>
   );
@@ -652,7 +683,7 @@ function StatementsPanel({ due }: { due: number }) {
 export default function SupplierPortal() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"orders" | "products" | "statements" | "referrals">("orders");
+  const [tab, setTab] = useState<"orders" | "products" | "restaurant" | "statements" | "referrals">("orders");
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadMe = useCallback(async () => {
@@ -669,16 +700,19 @@ export default function SupplierPortal() {
   if (error && !me) return <div className="rounded-2xl bg-red-500/10 p-6 text-red-200">{error}</div>;
   if (!me) return <div className="text-gray-400">جارٍ التحميل…</div>;
   const bump = () => setRefreshKey((k) => k + 1);
+  const isRestaurant = me.supplier.kind === "restaurant";
 
   return (
     <div className="space-y-5">
       <NewOrderRinger onOpen={() => { setTab("orders"); bump(); }} />
       <header className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-l from-pink-700/30 to-violet-800/20 p-5">
         <div>
-          <div className="flex items-center gap-2 text-xs text-pink-200"><Store size={14} /> بوابة المحل</div>
-          <h1 className="mt-1 text-2xl font-black text-white">{me.supplier.name}</h1>
+          <div className="flex items-center gap-2 text-xs text-pink-200"><Store size={14} /> {isRestaurant ? "بوابة المطعم" : "بوابة المحل"}</div>
+          <h1 className="mt-1 text-2xl font-black text-white">{isRestaurant ? me.supplier.publicName || me.supplier.name : me.supplier.name}</h1>
           <p className="mt-1 text-xs text-gray-300">
-            {me.supplier.fulfillmentMode === "ship_direct" ? "بتجهّز الطلب وتسلّمه لشركة الشحن بنفسك" : me.supplier.fulfillmentMode === "courier_pickup" ? "بتجهّز الطلب ومندوب FitZone بيستلمه منك" : "بتجهّز الطلب والنادي بيستلمه منك"} ·{" "}
+            {isRestaurant
+              ? me.supplier.fulfillmentMode === "ship_direct" ? "بتجهّز الطلب ومندوبك بيوصّله" : "بتجهّز الطلب ومندوب FitZone بيستلمه منك"
+              : me.supplier.fulfillmentMode === "ship_direct" ? "بتجهّز الطلب وتسلّمه لشركة الشحن بنفسك" : me.supplier.fulfillmentMode === "courier_pickup" ? "بتجهّز الطلب ومندوب FitZone بيستلمه منك" : "بتجهّز الطلب والنادي بيستلمه منك"} ·{" "}
             {me.supplier.settlementMode === "commission" ? "حسابك بالعمولة" : "حسابك بسعر التوريد"}
           </p>
         </div>
@@ -689,7 +723,7 @@ export default function SupplierPortal() {
         {[
           { label: "طلبات جديدة", value: me.counts.waiting, icon: Bell },
           { label: "طلبات شغالة", value: me.counts.open, icon: ClipboardList },
-          { label: "منتجاتي", value: me.counts.products, icon: PackageCheck },
+          { label: isRestaurant ? "وجباتي" : "منتجاتي", value: me.counts.products, icon: PackageCheck },
           { label: "مستحقاتي", value: money(me.unsettledDue), icon: Receipt },
         ].map((card) => (
           <div key={card.label} className="rounded-2xl border border-white/10 bg-gray-950 p-4">
@@ -703,7 +737,8 @@ export default function SupplierPortal() {
       <nav className="flex flex-wrap gap-2">
         {([
           ["orders", "الطلبات", ClipboardList],
-          ["products", "المنتجات والتوفر", PackageCheck],
+          ["products", isRestaurant ? "المنيو" : "المنتجات والتوفر", PackageCheck],
+          ...(isRestaurant ? ([["restaurant", "صفحة المطعم والمواعيد", Store]] as const) : []),
           ["statements", "كشوف الحساب", Receipt],
           ...(me.partner ? ([["referrals", "الإحالات والعمولات", Link2]] as const) : []),
         ] as const).map(([key, label, Icon]) => (
@@ -714,7 +749,8 @@ export default function SupplierPortal() {
         ))}
       </nav>
 
-      {tab === "orders" ? <OrdersPanel refreshKey={refreshKey} onChanged={() => void loadMe()} /> : null}
+      {tab === "orders" ? <OrdersPanel refreshKey={refreshKey} onChanged={() => void loadMe()} restaurant={isRestaurant} /> : null}
+      {tab === "restaurant" && isRestaurant ? <RestaurantPagePanel /> : null}
       {tab === "products" ? <ProductsPanel onChanged={() => void loadMe()} /> : null}
       {tab === "statements" ? <StatementsPanel due={me.unsettledDue} /> : null}
       {tab === "referrals" && me.partner ? (

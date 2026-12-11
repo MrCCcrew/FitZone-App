@@ -23,7 +23,21 @@ vi.mock("@/lib/app-session", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: {},
+  db: {
+    // A brand-new Google account: no linked account, no user with that e-mail.
+    account: { findUnique: async () => null },
+    user: { findUnique: async () => null },
+  },
+}));
+
+// One device = one customer account: a fresh device in these tests.
+vi.mock("@/lib/device-guard", () => ({
+  buildDeviceSignals: () => ({ idHash: "device-hash", hwHash: null, ipHash: null }),
+  deviceHasCustomerAccount: async () => false,
+  recordUserDevice: async () => undefined,
+  DEVICE_HAS_ACCOUNT_CODE: "DEVICE_HAS_ACCOUNT",
+  DEVICE_HAS_ACCOUNT_MESSAGE: "device has an account",
+  DEVICE_MISSING_MESSAGE: "device missing",
 }));
 
 vi.mock("@/lib/rate-limit", () => ({

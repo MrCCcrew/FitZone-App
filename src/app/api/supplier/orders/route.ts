@@ -39,6 +39,8 @@ export async function PATCH(req: Request) {
   const guard = await requireSupplierPortal();
   if ("error" in guard) return guard.error;
   const body = (await req.json().catch(() => null)) as { id?: string; action?: string; reason?: string; note?: string } | null;
+  // A restaurant that delivers with its own rider tells us the customer got the order.
+  if (body?.id && body.action === "delivered") return restaurantDelivered(guard.ctx.supplier, body.id);
   const target = body?.action ? ACTION_TO_STATUS[body.action] : undefined;
   if (!body?.id || !target) return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
 
@@ -72,6 +74,44 @@ export async function PATCH(req: Request) {
   if (target === "rejected") await afterShopRejected(row.id, "shop");
   else await afterShopMoved(row.orderId);
 
+  const fresh = await db.supplierFulfillment.findUnique({ where: { id: row.id }, include: SHOP_FULFILLMENT_INCLUDE });
+  return NextResponse.json({ order: fresh ? shopView(fresh) : null });
+}
+
+/**
+ * Self-delivering restaurant: its rider handed the meal to the customer. The restaurant's part is marked
+ * delivered and the office is asked to close the order (cash and accounting stay with the office).
+ */
+async function restaurantDelivered(supplier: { id: string; kind: string; name: string; publicName: string | null }, id: string) {
+  if (supplier.kind !== "restaurant") return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+  const row = await db.supplierFulfillment.findFirst({
+    where: { id, supplierId: supplier.id },
+    select: { id: true, status: true, mode: true, orderId: true, order: { select: { status: true } } },
+  });
+  if (!row) return NextResponse.json({ error: "الطلب مش موجود" }, { status: 404 });
+  if (row.mode !== "ship_direct" || row.status !== "handed_over") {
+    return NextResponse.json({ error: "سجّل «خرج مع المندوب» الأول" }, { status: 409 });
+  }
+  const now = new Date();
+  const updated = await db.supplierFulfillment.updateMany({ where: { id: row.id, status: "handed_over" }, data: { status: "delivered", deliveredAt: now } });
+  if (updated.count !== 1) return NextResponse.json({ error: "الطلب اتغيّر من شوية، حدّث الصفحة" }, { status: 409 });
+  await db.orderStatusHistory.create({
+    data: { orderId: row.orderId, fromStatus: row.order.status, toStatus: row.order.status, notes: `🍽️ ${supplier.publicName || supplier.name}: الطلب وصل للعميلة مع مندوب المطعم` },
+  });
+  try {
+    const { orderRef, raiseStaffAlert } = await import("@/lib/store-cycle/staff-alerts");
+    await raiseStaffAlert({
+      kind: "restaurant_delivered",
+      features: ["orders"],
+      title: `🍽️ ${orderRef(row.orderId)} وصل مع مندوب ${supplier.publicName || supplier.name}`,
+      body: "أكّد التسليم من الطلبات علشان يتقفل الطلب ويتحسب.",
+      orderId: row.orderId,
+      dedupeKey: `restaurant_delivered:${row.id}`,
+      url: "/admin?section=orders",
+    });
+  } catch {
+    /* the alert is a convenience; the order history already has the note */
+  }
   const fresh = await db.supplierFulfillment.findUnique({ where: { id: row.id }, include: SHOP_FULFILLMENT_INCLUDE });
   return NextResponse.json({ order: fresh ? shopView(fresh) : null });
 }

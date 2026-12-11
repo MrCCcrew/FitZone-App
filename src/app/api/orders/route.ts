@@ -27,6 +27,9 @@ import {
   type StoreGiftRewardType,
 } from "@/lib/store-gift-reward-service";
 
+import { RESTAURANT_KIND, restaurantHours, restaurantState } from "@/lib/restaurants/catalog";
+import { scheduledTimeProblem } from "@/lib/restaurants/hours";
+
 const GAME_COOKIE = "fitzone-game-token";
 
 type OrderItemInput = {
@@ -170,6 +173,8 @@ export async function POST(req: Request) {
       pointsDeduct?: number;
       customerLat?: number | null;
       customerLng?: number | null;
+      /** Healthy-restaurant order: which restaurant, instant or pre-order and the delivery time. */
+      restaurant?: { restaurantId?: string; orderType?: string; scheduledFor?: string | null } | null;
     };
 
     const isGuest = !userId;
@@ -274,9 +279,67 @@ export async function POST(req: Request) {
       }
     }
 
+    // ── Healthy restaurants: meals are ordered from one restaurant's page, never with store products ──
+    let restaurantOrder: { restaurantId: string; orderType: "instant" | "scheduled"; scheduledFor: Date | null; label: string } | null = null;
+    {
+      const supplierIds = [...new Set(products.map((p) => p.supplierId).filter((v): v is string => Boolean(v)))];
+      const cartSuppliers = supplierIds.length
+        ? await db.supplier.findMany({
+            where: { id: { in: supplierIds } },
+            select: {
+              id: true, kind: true, isActive: true, deletedAt: true, portalEnabled: true, publishedAt: true, isPaused: true, openHours: true,
+              acceptsInstant: true, acceptsScheduled: true, instantMinutes: true, scheduleDaysAhead: true, publicName: true, name: true,
+            },
+          })
+        : [];
+      const restaurantIds = new Set(cartSuppliers.filter((s) => s.kind === RESTAURANT_KIND).map((s) => s.id));
+      const meals = products.filter((p) => p.supplierId && restaurantIds.has(p.supplierId));
+      const input = body.restaurant ?? null;
+      if (meals.length > 0 || input) {
+        const { restaurantsEnabled } = await import("@/lib/restaurants/settings");
+        if (!(await restaurantsEnabled())) {
+          return NextResponse.json({ error: "طلبات المطاعم مش متاحة دلوقتي." }, { status: 409 });
+        }
+        if (!input?.restaurantId) {
+          return NextResponse.json({ error: "وجبات المطاعم بتتطلب من صفحة المطعم. افتحي «مطاعم هيلثي» وكمّلي طلبك من هناك." }, { status: 400 });
+        }
+        if (meals.length !== products.length) {
+          return NextResponse.json({ error: "طلب المطعم لازم يكون من وجبات المطعم بس. منتجات المتجر اطلبيها في طلب تاني." }, { status: 400 });
+        }
+        const r = cartSuppliers.find((s) => s.id === input.restaurantId);
+        if (!r || products.some((p) => p.supplierId !== r.id)) {
+          return NextResponse.json({ error: "كل الوجبات لازم تكون من نفس المطعم." }, { status: 400 });
+        }
+        if (!r.isActive || r.deletedAt || !r.portalEnabled || !r.publishedAt || products.some((p) => p.approvalStatus !== "approved")) {
+          return NextResponse.json({ error: "المطعم أو بعض الوجبات مش متاحة دلوقتي." }, { status: 400 });
+        }
+        const now = new Date();
+        const state = restaurantState(r, now);
+        const restaurantName = r.publicName || r.name;
+        if (input.orderType === "instant") {
+          if (!state.instantNow) {
+            return NextResponse.json(
+              { error: state.paused ? `${restaurantName} واقف استقبال الطلبات مؤقتاً.` : `${restaurantName} مقفول دلوقتي. تقدري تعملي طلب مسبق بميعاد من مواعيده.` },
+              { status: 409 },
+            );
+          }
+          restaurantOrder = { restaurantId: r.id, orderType: "instant", scheduledFor: null, label: `${restaurantName} · طلب فوري (خلال ${state.instantMinutes} دقيقة)` };
+        } else if (input.orderType === "scheduled") {
+          if (!state.scheduled) return NextResponse.json({ error: `${restaurantName} مش بياخد طلبات مسبقة دلوقتي.` }, { status: 409 });
+          const when = new Date(String(input.scheduledFor ?? ""));
+          const problem = scheduledTimeProblem(restaurantHours(r), when, now, { leadMinutes: state.instantMinutes, daysAhead: state.scheduleDaysAhead });
+          if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+          restaurantOrder = { restaurantId: r.id, orderType: "scheduled", scheduledFor: when, label: `${restaurantName} · طلب مسبق` };
+        } else {
+          return NextResponse.json({ error: "اختاري نوع الطلب: فوري أو مسبق." }, { status: 400 });
+        }
+      }
+    }
+
     // ── Free-gifts game session: resolve gift products, discount, shipping ──────
     const cookieStore = await cookies();
-    const gameToken = userId ? cookieStore.get(GAME_COOKIE)?.value ?? null : null;
+    // Store games and campaigns are for store orders only.
+    const gameToken = userId && !restaurantOrder ? cookieStore.get(GAME_COOKIE)?.value ?? null : null;
     const dbx = db as any;
 
     let giftProductIds = new Set<string>();
@@ -325,7 +388,7 @@ export async function POST(req: Request) {
     let campaignClaim: { id: string; rewardType: string; rewardValue: number | null; rewardProductId: string | null } | null = null;
     let campaignDiscount = 0;
     let campaignFreeShipping = false;
-    if (userId) {
+    if (userId && !restaurantOrder) {
       const earned = await db.storeGiftCampaignClaim.findMany({
         where: { userId, status: "earned", rewardType: { in: ["discount", "free_shipping", "free_product"] } },
         orderBy: { createdAt: "asc" },
@@ -437,6 +500,9 @@ export async function POST(req: Request) {
     }
 
     const isClubPickup = deliveryOption?.type === "pickup" ? true : Boolean(body.isClubPickup);
+    if (restaurantOrder && isClubPickup) {
+      return NextResponse.json({ error: "طلبات المطاعم بتتوصّل لعنوانك. اختاري وسيلة توصيل." }, { status: 400 });
+    }
 
     // Delivery that covers only one area (e.g. East Nile at its own price) must match the area she picked.
     if (deliveryOption && deliveryOption.type !== "pickup" && deliveryOption.area) {
@@ -593,8 +659,11 @@ export async function POST(req: Request) {
           paymentMethod,
           deliveryOptionId: deliveryOption?.id ?? null,
           deliveryLabel: deliveryOption?.name ?? (isClubPickup ? "استلام من الجيم" : null),
-          estimatedDeliveryDays: deliveryOption?.estimatedDaysMax ?? deliveryOption?.estimatedDaysMin ?? null,
+          estimatedDeliveryDays: restaurantOrder ? null : deliveryOption?.estimatedDaysMax ?? deliveryOption?.estimatedDaysMin ?? null,
           isClubPickup,
+          ...(restaurantOrder
+            ? { restaurantId: restaurantOrder.restaurantId, orderType: restaurantOrder.orderType, scheduledFor: restaurantOrder.scheduledFor, adminNotes: restaurantOrder.label }
+            : {}),
           recipientName: body.recipientName?.trim() || null,
           recipientPhone: body.recipientPhone?.trim() || null,
           ...customerSpot,
@@ -888,7 +957,7 @@ export async function POST(req: Request) {
     }
 
     // Auto-apply store gift campaign (fire-and-forget, never blocks order)
-    if (userId) void tryGrantStoreGiftCampaign(userId, { id: order.id, subtotal, businessUnit: "store" });
+    if (userId && !restaurantOrder) void tryGrantStoreGiftCampaign(userId, { id: order.id, subtotal, businessUnit: "store" });
 
     // Link confirmed game session to this order — prevents double-claiming
     if (gameSessionId) {

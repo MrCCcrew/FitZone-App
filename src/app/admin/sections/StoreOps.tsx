@@ -19,10 +19,12 @@ import {
   IdCard,
   ListChecks,
   HandCoins,
+  UtensilsCrossed,
 } from "lucide-react";
 import { CodConfirmations, CourierDispatch, Couriers } from "./StoreCouriers";
 import { CancelledRefunds, StoreTasks } from "./StoreOpsTasks";
 import Products from "./Products";
+import RestaurantsAdmin from "./RestaurantsAdmin";
 
 /**
  * Store operations: the whole store cycle in one place —
@@ -1066,6 +1068,7 @@ const TABS = [
   { key: "orders", group: "shops", label: "طلبات المحلات", Icon: ClipboardList, C: ShopOrders, feature: "store-ops" },
   { key: "shops", group: "shops", label: "المحلات والبوابة", Icon: Store, C: Shops, feature: "store-ops-shops" },
   { key: "approvals", group: "shops", label: "موافقات المنتجات", Icon: BadgeCheck, C: Approvals, feature: "store-ops-shops" },
+  { key: "restaurants", group: "shops", label: "المطاعم الهيلثي", Icon: UtensilsCrossed, C: RestaurantsAdmin, feature: "store-ops-shops" },
   { key: "dispatch", group: "delivery", label: "توزيع الطلبات على المناديب", Icon: Bike, C: CourierDispatch, feature: "orders" },
   { key: "couriers", group: "delivery", label: "المناديب", Icon: IdCard, C: Couriers, feature: "store-ops-shops" },
   { key: "returns", group: "returns", label: "طلبات الإرجاع", Icon: RotateCcw, C: Returns, feature: "store-ops-returns" },

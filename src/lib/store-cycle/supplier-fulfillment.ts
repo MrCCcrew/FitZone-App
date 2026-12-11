@@ -228,6 +228,8 @@ export function shopView(row: {
     notes: string | null;
     trackingNumber: string | null;
     deliveryCompany: { name: string } | null;
+    orderType?: string | null;
+    scheduledFor?: Date | null;
   };
   lines: Array<{
     id: string;
@@ -258,6 +260,9 @@ export function shopView(row: {
     cancelledAt: row.cancelledAt,
     createdAt: row.createdAt,
     orderStatus: row.order.status,
+    // Restaurant orders: instant (deliver within the set minutes) or a pre-order for a time.
+    orderType: row.order.orderType ?? null,
+    scheduledFor: row.order.scheduledFor ?? null,
     // When the shop ships itself it needs the address and how much cash to collect.
     delivery: direct
       ? {
@@ -312,6 +317,8 @@ export const SHOP_FULFILLMENT_INCLUDE = {
       notes: true,
       trackingNumber: true,
       deliveryCompany: { select: { name: true } },
+      orderType: true,
+      scheduledFor: true,
     },
   },
   lines: {
