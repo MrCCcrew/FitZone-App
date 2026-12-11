@@ -5,6 +5,7 @@ import PinkFridayPopup, { type PinkFridayOffer } from "@/components/PinkFridayPo
 import LaunchCountdownBanner from "@/components/LaunchCountdownBanner";
 import CourierCallReceiver from "@/components/CourierCallReceiver";
 import { askForPushSoon } from "@/lib/push-ask";
+import { checkProgramDays, PROGRAM_DAYS_PER_WEEK, programDayRule, programDaysWithAllTypes } from "@/lib/class-session-limits";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
   useCallback,
@@ -11160,11 +11161,14 @@ type PlanItem = {
   classSessions?: Array<{
     classId: string;
     classType?: string;
+    classTypeId?: string | null;
     sessions: number;
   }> | null;
   allowedClassTypes?: string[] | null;
   allowedClassIds?: string[];
   kind?: string | null;
+  /** Set on packages of a program with levels (e.g. الطاووس). */
+  programKey?: string | null;
   requiresBirthDate?: boolean;
   requiresEgyptianNationalId?: boolean;
   minAgeYears?: number | null;
@@ -11222,6 +11226,7 @@ function mapMembershipToPlanItem(
       ? membership.allowedClassIds
       : undefined,
     kind: membership.kind ?? null,
+    programKey: (membership as { programKey?: string | null }).programKey ?? null,
   };
 }
 
@@ -12039,6 +12044,7 @@ const MembershipsPage = ({
     const rows: {
       id: string;
       classId: string;
+      classTypeId: string | null;
       className: string;
       trainer: string;
       showTrainerName: boolean;
@@ -12092,6 +12098,7 @@ const MembershipsPage = ({
         rows.push({
           id: s.id,
           classId: c.id,
+          classTypeId: (c as { classTypeId?: string | null }).classTypeId ?? null,
           className: c.name,
           trainer: c.trainer,
           showTrainerName: c.showTrainerName !== false,
@@ -12112,12 +12119,18 @@ const MembershipsPage = ({
     });
     // Keep only the nearest upcoming occurrence per (day, time, className)
     const seen = new Set<string>();
-    return rows.filter((r) => {
+    const nearest = rows.filter((r) => {
       const key = `${r.day}|${r.time}|${r.className}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
+    // Program split between 2+ class types (e.g. الطاووس): show only the days that hold a session of
+    // every type, because each picked day must have one of each.
+    const dayRule = schedulePlan?.programKey && schedulePlan.kind === "package" ? programDayRule(schedulePlan.classSessions) : null;
+    if (!dayRule) return nearest;
+    const days = programDaysWithAllTypes(dayRule, nearest.map((r) => ({ ...r, id: r.classId, type: r.type })));
+    return nearest.filter((r) => days.has(r.day));
   }, [
     publicClasses,
     surveyBlockedTypes,
@@ -12126,6 +12139,17 @@ const MembershipsPage = ({
     schedulePlan,
     trialClassesConfig,
   ]);
+
+  // Program split between 2+ class types: fixed days a week, each day one session of every type.
+  const programRule = useMemo(
+    () => (schedulePlan?.programKey && schedulePlan.kind === "package" ? programDayRule(schedulePlan.classSessions) : null),
+    [schedulePlan],
+  );
+  const programPicks = (ids: string[]) =>
+    ids
+      .map((id) => scheduleChoices.find((c) => c.id === id))
+      .filter((c): c is (typeof scheduleChoices)[number] => Boolean(c))
+      .map((c) => ({ day: c.day, gymClass: { id: c.classId, classTypeId: c.classTypeId, type: c.type } }));
 
   useEffect(() => {
     if (!scheduleFocusId || scheduleStep !== "slots" || !schedulePlan) return;
@@ -12203,6 +12227,21 @@ const MembershipsPage = ({
         .filter((item) => item.day === entry.day && item.time === entry.time)
         .map((item) => item.id);
       const cleaned = prev.filter((id) => !sameSlotIds.includes(id));
+
+      // Program: one session of each type per day (the other one of that type on that day is swapped out).
+      if (programRule) {
+        const picked = scheduleChoices.find((c) => c.id === entry.id);
+        if (picked) {
+          const sameDay = programPicks(cleaned).filter((p) => p.day === picked.day);
+          const typeOf = (g: { id: string; classTypeId: string | null; type: string }) =>
+            programRule.find((l) => (l.classTypeId && g.classTypeId === l.classTypeId) || (!l.classTypeId && l.classType && l.classType.trim() === (g.type ?? "").trim()));
+          const mine = typeOf({ id: picked.classId, classTypeId: picked.classTypeId, type: picked.type });
+          if (mine && sameDay.some((p) => typeOf({ id: p.gymClass.id, classTypeId: p.gymClass.classTypeId ?? null, type: p.gymClass.type ?? "" }) === mine)) {
+            setScheduleError(`يوم ${picked.day}: اختاري حصة ${mine.classType ?? ""} واحدة بس — شيلي التانية الأول.`);
+            return prev;
+          }
+        }
+      }
 
       // Max 2 sessions per day
       const dayCount = cleaned.filter(
@@ -13016,6 +13055,15 @@ const MembershipsPage = ({
       if (scheduleSelections.length === 0) {
         setScheduleError("اختاري مواعيد مناسبة قبل تأكيد الاشتراك.");
         return;
+      }
+
+      // Program days first: its message says exactly what is missing.
+      if (programRule) {
+        const result = checkProgramDays(programRule, programPicks(scheduleSelections), PROGRAM_DAYS_PER_WEEK);
+        if (!result.ok) {
+          setScheduleError(result.message);
+          return;
+        }
       }
 
       const bookingPolicy = resolveBookingPolicy({
@@ -14137,7 +14185,7 @@ const MembershipsPage = ({
                         marginBottom: 24,
                       }}
                     >
-                      {Array.from({ length: maxDays }, (_, i) => i + 1).map(
+                      {(programRule ? [PROGRAM_DAYS_PER_WEEK] : Array.from({ length: maxDays }, (_, i) => i + 1)).map(
                         (n) => (
                           <button
                             key={n}
@@ -14187,7 +14235,9 @@ const MembershipsPage = ({
                                 marginTop: 4,
                               }}
                             >
-                              {n}–{n * 2} حصة/أسبوع
+                              {programRule
+                                ? `${n * programRule.length} حصص/أسبوع: كل يوم ${programRule.map((l) => l.classType).join(" + ")}`
+                                : `${n}–${n * 2} حصة/أسبوع`}
                             </div>
                           </button>
                         ),

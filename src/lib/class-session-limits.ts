@@ -94,3 +94,58 @@ export function classLimitCheck(
 export function classLimitMessage(limit: number) {
   return `خلصتي حصص الكلاس ده في اشتراكك (${limit} حصص). احجزي من الكلاسات التانية في باقتك.`;
 }
+
+/**
+ * Programs with ordered levels whose package splits its sessions between two or more class types
+ * (e.g. الطاووس: 6 self-defence + 6 kickboxing). The customer picks this many days a week, and every
+ * picked day must hold one session of EACH type: kickboxing alone or self-defence alone is not a day
+ * of the program. 2 days × (one of each) a week finishes 12 sessions in three weeks, inside the month.
+ */
+export const PROGRAM_DAYS_PER_WEEK = 2;
+
+/** The split that the day rule applies to, or null when the package is not split between 2+ types. */
+export function programDayRule(packageClassSessions: unknown): ClassSessionLimit[] | null {
+  const limits = parseEntries(packageClassSessions);
+  return limits.length >= 2 ? limits : null;
+}
+
+const limitLabel = (l: ClassSessionLimit) => l.classType ?? "الكلاس";
+
+/** Days (by the caller's day key) on which every type of the program has at least one slot. */
+export function programDaysWithAllTypes<T extends { day: string } & ClassLike>(limits: ClassSessionLimit[], rows: T[]): Set<string> {
+  const byDay = new Map<string, Set<ClassSessionLimit>>();
+  for (const r of rows) {
+    const l = limitForClass(limits, r);
+    if (!l) continue;
+    const set = byDay.get(r.day) ?? new Set<ClassSessionLimit>();
+    set.add(l);
+    byDay.set(r.day, set);
+  }
+  return new Set([...byDay.entries()].filter(([, set]) => set.size === limits.length).map(([day]) => day));
+}
+
+/** Checks the picked times of a program: exactly `daysPerWeek` days, each with one session of every type. */
+export function checkProgramDays(
+  limits: ClassSessionLimit[],
+  picks: Array<{ day: string; gymClass: ClassLike }>,
+  daysPerWeek = PROGRAM_DAYS_PER_WEEK,
+): { ok: true } | { ok: false; message: string } {
+  const all = limits.map(limitLabel).join(" + ");
+  const byDay = new Map<string, ClassSessionLimit[]>();
+  for (const p of picks) {
+    const l = limitForClass(limits, p.gymClass);
+    if (!l) return { ok: false, message: `المواعيد لازم تكون من كلاسات البرنامج بس (${all}).` };
+    byDay.set(p.day, [...(byDay.get(p.day) ?? []), l]);
+  }
+  for (const [day, got] of byDay) {
+    for (const l of limits) {
+      const n = got.filter((x) => x === l).length;
+      if (n === 0) return { ok: false, message: `يوم ${day}: لازم تختاري حصة ${limitLabel(l)} كمان — كل يوم في البرنامج فيه ${all} مع بعض.` };
+      if (n > 1) return { ok: false, message: `يوم ${day}: اختاري حصة ${limitLabel(l)} واحدة بس.` };
+    }
+  }
+  if (byDay.size !== daysPerWeek) {
+    return { ok: false, message: `البرنامج ${daysPerWeek === 2 ? "يومين" : `${daysPerWeek} أيام`} في الأسبوع: اختاري ${daysPerWeek === 2 ? "يومين" : `${daysPerWeek} أيام`}، وكل يوم فيه ${all} مع بعض.` };
+  }
+  return { ok: true };
+}

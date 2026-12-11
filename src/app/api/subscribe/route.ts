@@ -15,7 +15,7 @@ import {
 import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility, parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
 import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
 import { checkProgramPurchase, programRange, readProgramProgress } from "@/lib/program-levels";
-import { buildClassSessionLimits, classLimitCheck, classLimitMessage } from "@/lib/class-session-limits";
+import { buildClassSessionLimits, checkProgramDays, classLimitCheck, classLimitMessage, programDayRule } from "@/lib/class-session-limits";
 import { NextResponse } from "next/server";
 import { maybeRenewPendingMembershipCheckout } from "@/lib/payments/membership-paymob-renewal-handoff";
 import { getCurrentAppUser } from "@/lib/app-session";
@@ -1251,8 +1251,21 @@ export async function POST(req: Request) {
       if (classSessionLimits && selectedScheduleIds.length > 0) {
         const picked = await tx.schedule.findMany({
           where: { id: { in: selectedScheduleIds } },
-          select: { class: { select: { id: true, classTypeId: true, type: true } } },
+          select: { date: true, class: { select: { id: true, classTypeId: true, type: true } } },
         });
+        // Program split between 2+ class types: every picked day holds one session of each type.
+        const dayRule = programDayRule(classSessionLimits);
+        if (dayRule) {
+          const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+          const result = checkProgramDays(
+            dayRule,
+            picked.map((row) => ({
+              day: dayNames[new Date(`${cairoCalendarDateKey(new Date(row.date))}T12:00:00Z`).getUTCDay()] ?? "",
+              gymClass: row.class,
+            })),
+          );
+          if (!result.ok) throw new SubscribeError(result.message, "back_to_schedule");
+        }
         const counted: Array<{ id: string; classTypeId: string | null; type: string }> = [];
         for (const row of picked) {
           const check = classLimitCheck(classSessionLimits, row.class, counted);
