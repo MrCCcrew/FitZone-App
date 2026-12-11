@@ -5,6 +5,7 @@ import Providers from "./Providers";
 import ProfilePhoneCompletion from "@/components/profile/ProfilePhoneCompletion";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import ChunkReloadGuard from "@/components/ChunkReloadGuard";
+import DeviceBeacon from "@/components/auth/DeviceBeacon";
 import { getHydrationServerSessionMarker, isHydrationAuthDebugEnabled } from "@/lib/hydration-auth-debug-server";
 import "./globals.css";
 
@@ -224,7 +225,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased">
         <ChunkReloadGuard />
-        <Providers><Suspense fallback={null}><AnalyticsTracker /></Suspense>{children}<ProfilePhoneCompletion /></Providers>
+        <Providers><Suspense fallback={null}><AnalyticsTracker /></Suspense>{children}<ProfilePhoneCompletion /><DeviceBeacon /></Providers>
       </body>
     </html>
   );

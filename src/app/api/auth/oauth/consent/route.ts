@@ -7,6 +7,7 @@ import { FRIEND_OFFER_RETURN_COOKIE, normalizeFriendOfferReturn, withFriendOffer
 import { buildReferralIdentityHashes } from "@/lib/referral-identity";
 import { evaluateReferralAntiAbuse, REFERRAL_DEVICE_USED_MESSAGE } from "@/lib/referral-anti-abuse";
 import { deviceAlreadyRegistered, grantReferralSignupMilestone } from "@/lib/referral-rewards";
+import { buildDeviceSignals, deviceHasCustomerAccount, recordUserDevice, DEVICE_HAS_ACCOUNT_CODE, DEVICE_HAS_ACCOUNT_MESSAGE, DEVICE_MISSING_MESSAGE } from "@/lib/device-guard";
 
 const CLEAR_COOKIES = (res: NextResponse) => {
   res.cookies.set(FRIEND_OFFER_RETURN_COOKIE, "", {
@@ -31,9 +32,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى." }, { status: 400 });
   }
 
-  const { accepted, deviceId } = (await req.json()) as {
+  const { accepted, deviceId, deviceHardware } = (await req.json()) as {
     accepted?: boolean;
     deviceId?: string | null;
+    deviceHardware?: string | null;
   };
 
   if (!accepted) {
@@ -49,6 +51,28 @@ export async function POST(req: NextRequest) {
       ipAddress: clientIp,
       userAgent,
     });
+
+  const deviceSignals = buildDeviceSignals({ deviceId, hardware: deviceHardware, ip: clientIp });
+
+  // One phone / computer = one customer account: a NEW Google account from a device a customer already uses is refused.
+  // (An existing account signing in is never blocked.)
+  {
+    const [linked, sameEmail] = await Promise.all([
+      db.account.findUnique({
+        where: { provider_providerAccountId: { provider: pending.provider, providerAccountId: pending.providerId } },
+        select: { id: true },
+      }),
+      pending.email ? db.user.findUnique({ where: { email: pending.email }, select: { id: true } }) : Promise.resolve(null),
+    ]);
+    if (!linked && !sameEmail) {
+      if (!deviceSignals.idHash) {
+        return NextResponse.json({ error: DEVICE_MISSING_MESSAGE, code: "DEVICE_MISSING" }, { status: 400 });
+      }
+      if (await deviceHasCustomerAccount(deviceSignals)) {
+        return CLEAR_COOKIES(NextResponse.json({ error: DEVICE_HAS_ACCOUNT_MESSAGE, code: DEVICE_HAS_ACCOUNT_CODE }, { status: 409 }));
+      }
+    }
+  }
 
   const refCode        = req.cookies.get("oauth_ref_code")?.value?.trim().toUpperCase()      || null;
   const partnerRefToken  = req.cookies.get("oauth_partner_ref")?.value?.trim().toUpperCase()  || null;
@@ -77,6 +101,8 @@ export async function POST(req: NextRequest) {
     referralIpHash: registrationIdentity.ipHash,
     referralUserAgentHash: registrationIdentity.userAgentHash,
   });
+
+  if (result?.user) await recordUserDevice(result.user.id, deviceSignals);
 
   if (!result?.user) {
     return CLEAR_COOKIES(NextResponse.json({ error: "تعذر إنشاء الحساب حاليًا." }, { status: 500 }));

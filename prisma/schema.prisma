@@ -119,6 +119,7 @@ model User {
   referralDeviceHash      String?   @db.VarChar(43)
   referralIpHash          String?   @db.VarChar(43)
   referralUserAgentHash   String?   @db.VarChar(43)
+  devices                 UserDevice[]
   // Supplier portal: the shop this login belongs to (role "supplier")
   supplierId              String?
   createdAt               DateTime  @default(now())
@@ -5200,4 +5201,22 @@ model StaffAlert {
 
   @@index([resolvedAt, createdAt])
   @@index([orderId])
+}
+
+/// Phones / computers an account was used on. One device = one customer account:
+/// a new sign-up from a device already linked to a customer account is refused.
+/// kind "id": the id the site keeps in the browser; kind "hw": the device's hardware
+/// signature, which only counts together with the same network address (ipHash).
+model UserDevice {
+  id          String   @id @default(cuid())
+  userId      String
+  kind        String   @db.VarChar(8)
+  hash        String   @db.VarChar(43)
+  ipHash      String?  @db.VarChar(43)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, hash])
+  @@index([kind, hash])
 }

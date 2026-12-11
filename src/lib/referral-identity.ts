@@ -3,7 +3,8 @@ import { createHmac } from "crypto";
 type ReferralIdentityKind =
   | "device"
   | "ip"
-  | "user_agent";
+  | "user_agent"
+  | "hardware";
 
 export type ReferralIdentityHashes = {
   deviceHash: string | null;
@@ -95,6 +96,16 @@ export function hashReferralUserAgent(
   return hashReferralIdentity(
     "user_agent",
     userAgent,
+  );
+}
+
+/** Hash of the device's hardware signature (screen, processor, graphics…) — same on every browser of one device. */
+export function hashDeviceHardware(
+  signature: string | null | undefined,
+): string | null {
+  return hashReferralIdentity(
+    "hardware",
+    signature,
   );
 }
 

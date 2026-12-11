@@ -7,8 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLang } from "@/lib/language";
 import { normalizeFriendOfferReturn, withFriendOfferReturn } from "@/lib/friend-offer-auth-return";
 import AuthArt from "@/components/auth/AuthArt";
+import { getDeviceSignals } from "@/lib/client-device";
 
-const REFERRAL_DEVICE_ID_KEY = "fitzone:referral-device-id:v1";
 
 type TurnstileApi = {
   render: (
@@ -28,20 +28,6 @@ declare global {
   }
 }
 
-function getOrCreateReferralDeviceId(): string | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const existing = window.localStorage.getItem(REFERRAL_DEVICE_ID_KEY);
-    if (existing) return existing;
-
-    const deviceId = window.crypto.randomUUID();
-    window.localStorage.setItem(REFERRAL_DEVICE_ID_KEY, deviceId);
-    return deviceId;
-  } catch {
-    return null;
-  }
-}
 
 function GoogleIcon() {
   return (
@@ -281,7 +267,7 @@ function RegisterForm() {
     setLoading(true);
 
     try {
-      const deviceId = getOrCreateReferralDeviceId();
+      const { deviceId, hardware: deviceHardware } = getDeviceSignals();
 
       const res = await fetch("/api/auth/register", {
         method: "POST",
@@ -292,6 +278,7 @@ function RegisterForm() {
           phone: form.phone,
           password: form.password,
           deviceId,
+          deviceHardware,
           turnstileToken,
           referralCode: referralCode.trim().toUpperCase() || null,
           partnerRef: partnerRef || null,

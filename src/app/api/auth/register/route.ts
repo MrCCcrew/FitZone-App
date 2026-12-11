@@ -9,6 +9,7 @@ import { evaluateReferralAntiAbuse, REFERRAL_DEVICE_USED_MESSAGE } from "@/lib/r
 import { deviceAlreadyRegistered, grantReferralSignupMilestone } from "@/lib/referral-rewards";
 import { normalizeGuestPhone } from "@/lib/store-guest-verify";
 import { isPhoneVerifiedByAnotherAccount } from "@/lib/phone-identity";
+import { buildDeviceSignals, deviceHasCustomerAccount, recordUserDevice, DEVICE_HAS_ACCOUNT_CODE, DEVICE_HAS_ACCOUNT_MESSAGE, DEVICE_MISSING_MESSAGE } from "@/lib/device-guard";
 
 type TurnstileSiteverifyResponse = {
   success: boolean;
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { name, email, phone, password, referralCode, affiliateRef, partnerRef, agentRef, staffRef, trainerRef, nutritionRef, deviceId, turnstileToken } = await req.json();
+    const { name, email, phone, password, referralCode, affiliateRef, partnerRef, agentRef, staffRef, trainerRef, nutritionRef, deviceId, deviceHardware, turnstileToken } = await req.json();
 
     const normalizedName = String(name ?? "").trim();
     const normalizedEmail = String(email ?? "").trim().toLowerCase();
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
       ipAddress: clientIp,
       userAgent,
     });
+    const deviceSignals = buildDeviceSignals({ deviceId, hardware: deviceHardware, ip: clientIp });
 
     if (!normalizedName || !normalizedEmail || !normalizedPassword) {
       return NextResponse.json(
@@ -170,6 +172,14 @@ export async function POST(req: Request) {
         { error: "هذا البريد الإلكتروني مسجل بالفعل." },
         { status: 409 },
       );
+    }
+
+    // One phone / computer = one customer account (any sign-up: e-mail or Google, with or without a referral link).
+    if (!deviceSignals.idHash) {
+      return NextResponse.json({ error: DEVICE_MISSING_MESSAGE, code: "DEVICE_MISSING" }, { status: 400 });
+    }
+    if (await deviceHasCustomerAccount(deviceSignals)) {
+      return NextResponse.json({ error: DEVICE_HAS_ACCOUNT_MESSAGE, code: DEVICE_HAS_ACCOUNT_CODE }, { status: 409 });
     }
 
     const hashedPassword = await bcryptjs.hash(normalizedPassword, 12);
@@ -333,6 +343,8 @@ export async function POST(req: Request) {
 
       return createdUser;
     });
+
+    await recordUserDevice(user.id, deviceSignals);
 
     // 3 sign-ups through her link → her one-time referral bonus (idempotent).
     if (referralRecord) {
