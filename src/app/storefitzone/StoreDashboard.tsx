@@ -29,8 +29,7 @@ import {
   AlertCircle,
   Layers,
   Moon,
-  Sun,
-} from "lucide-react";
+  Sun, UtensilsCrossed } from "lucide-react";
 import { normalizeAdminPermissions } from "@/lib/admin-permissions";
 import { STORE_FEATURES } from "@/lib/storefitzone/features";
 import StoreTeam from "./StoreTeam";
@@ -50,6 +49,7 @@ import { StoreFreeGiftsGameSection } from "../admin/sections/StoreFreeGiftsGame"
 import { CodConfirmations, CourierDispatch, Couriers } from "../admin/sections/StoreCouriers";
 import { Approvals, CashOnDelivery, CourierStatements, Profit, Returns, ShopOrders, ShopStatements, Shops } from "../admin/sections/StoreOps";
 import { CancelledRefunds, StoreTasks } from "../admin/sections/StoreOpsTasks";
+import RestaurantsAdmin from "../admin/sections/RestaurantsAdmin";
 
 /**
  * /storefitzone — the store team's own dashboard. Every screen here is the same screen (and the same
@@ -79,6 +79,7 @@ const SECTIONS: SectionDef[] = [
       { key: "shop-orders", label: "طلبات المحلات", feature: "store-ops", C: ShopOrders, Icon: ClipboardList },
       { key: "shops", label: "المحلات والبوابة", feature: "store-ops-shops", C: Shops, Icon: Store },
       { key: "approvals", label: "موافقات المنتجات", feature: "store-ops-shops", C: Approvals, Icon: CheckCircle2 },
+      { key: "restaurants", label: "المطاعم الهيلثي", feature: "store-ops-shops", C: RestaurantsAdmin, Icon: UtensilsCrossed },
       { key: "suppliers", label: "الموردين", feature: "suppliers", C: Suppliers, Icon: Users },
     ],
   },
