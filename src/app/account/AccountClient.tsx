@@ -11,6 +11,7 @@ import { format, differenceInDays } from "date-fns";
 import { ar, enUS } from "date-fns/locale";
 import { useLang } from "@/lib/language";
 import AccountOfferBoxPurchases from "@/components/AccountOfferBoxPurchases";
+import { MyMealSubscriptions } from "@/components/restaurants/MealSubscriptionViews";
 import AccountFriendEntitlements from "@/components/AccountFriendEntitlements";
 import type { CustomerRight } from "@/lib/customer-rights";
 import { TranslateButton } from "@/app/admin/sections/TranslateButton";
@@ -4110,6 +4111,7 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
     return (
       <div className="space-y-4">
         <PendingGameGiftBanner />
+        <MyMealSubscriptions />
         <div className={CARD + " text-center py-10"}>
           <div className="text-4xl mb-3">🛍️</div>
           <p className="text-gray-400 mb-4">{t("لا توجد طلبات من المتجر حتى الآن.", "No store orders yet.")}</p>
@@ -4122,6 +4124,7 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
   return (
     <div className="space-y-4">
       <PendingGameGiftBanner />
+      <MyMealSubscriptions />
       {items.map((order) => (
         <div key={order.id} className={CARD}>
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setExpanded(expanded === order.id ? null : order.id)}>
@@ -4156,10 +4159,12 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
                 <div className="rounded-xl border border-[#ffbcdb]/10 bg-black/20 p-3">
                   <div className="text-xs text-[#d7aabd]">{t("المدة المتوقعة", "Estimated time")}</div>
                   <div className="mt-1 text-sm font-bold text-white">
-                    {order.orderType === "scheduled" && order.scheduledFor
+                    {(order.orderType === "scheduled" || order.orderType === "subscription") && order.scheduledFor
                       ? `📅 ${new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ar-EG", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(order.scheduledFor))}`
                       : order.orderType === "instant"
                         ? t("⚡ طلب فوري — خلال دقايق من تأكيده", "⚡ Instant — minutes after it's confirmed")
+                        : order.orderType === "meal_plan"
+                          ? t("🥗 اشتراك وجبات — التوصيلات في «اشتراكات الوجبات» فوق", "🥗 Meal subscription — see «Meal subscriptions» above")
                         : order.estimatedDeliveryDays ? `${order.estimatedDeliveryDays} ${t("يوم", "days")}` : t("سيتم التحديد", "To be confirmed")}
                   </div>
                 </div>
@@ -4236,7 +4241,7 @@ function AccountOrdersTab({ orders }: { orders: AccountData["orders"] }) {
                       : t("استكمال الدفع", "Continue payment")}
                   </button>
                 ) : null}
-                {["pending", "confirmed"].includes(order.status) ? (
+                {["pending", "confirmed"].includes(order.status) && order.orderType !== "subscription" && !(order.orderType === "meal_plan" && order.status !== "pending") ? (
                   <button
                     onClick={() => void cancelOrder(order.id)}
                     disabled={cancellingId === order.id}

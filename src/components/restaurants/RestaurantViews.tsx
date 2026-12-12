@@ -5,6 +5,7 @@ import { useLang } from "@/lib/language";
 import { optimizedImageUrl } from "@/lib/optimized-image";
 import { askForPushSoon } from "@/lib/push-ask";
 import { hoursSummary, scheduleSlots, WEEKDAYS_AR, type WeekHours } from "@/lib/restaurants/hours";
+import { PlansSection } from "@/components/restaurants/MealSubscriptionViews";
 
 /**
  * Healthy restaurants for customers: the list of restaurants, a restaurant's menu, and the checkout
@@ -30,6 +31,18 @@ export type Meal = {
   createdAt: string;
 };
 
+export type PublicPlan = {
+  id: string;
+  name: string;
+  description: string;
+  period: "weekly" | "monthly";
+  totalMeals: number;
+  price: number;
+  discountPercent: number;
+  finalPrice: number;
+  splits: number[];
+};
+
 export type PublicRestaurant = {
   id: string;
   slug: string;
@@ -49,15 +62,19 @@ export type PublicRestaurant = {
     closesAt: string | null;
   };
   meals: Meal[];
+  /** Subscription packages the admin approved. */
+  plans?: PublicPlan[];
+  /** Seen only with the preview link: not published for customers yet. */
+  draft?: boolean;
 };
 
-type Navigate = (page: string, scrollTarget?: string) => void;
+export type Navigate = (page: string, scrollTarget?: string) => void;
 
 const SELECTED_KEY = "fitzone:restaurant";
 const CART_KEY = "fitzone:restaurant-cart:v1";
 const CART_EVENT = "fitzone-restaurant-cart-updated";
 
-const G = {
+export const G = {
   green: "#16A34A",
   greenDark: "#166534",
   greenSoft: "#ECFDF3",
@@ -69,7 +86,7 @@ const G = {
 };
 
 // ── Shared data ────────────────────────────────────────────────────────────────
-let cache: { lang: string; at: number; data: PublicRestaurant[]; enabled: boolean } | null = null;
+let cache: { lang: string; at: number; data: PublicRestaurant[]; enabled: boolean; preview: boolean } | null = null;
 const listeners = new Set<() => void>();
 
 export function useRestaurants() {
@@ -93,8 +110,8 @@ export function useRestaurants() {
     try {
       const res = await fetch(`/api/restaurants?lang=${lang}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { enabled?: boolean; restaurants: PublicRestaurant[] };
-      cache = { lang, at: Date.now(), data: data.restaurants, enabled: data.enabled !== false };
+      const data = (await res.json()) as { enabled?: boolean; preview?: boolean; restaurants: PublicRestaurant[] };
+      cache = { lang, at: Date.now(), data: data.restaurants, enabled: data.enabled !== false, preview: data.preview === true };
       setList(data.restaurants);
       setEnabled(data.enabled !== false);
       listeners.forEach((fn) => fn());
@@ -108,7 +125,7 @@ export function useRestaurants() {
     if (cache && cache.lang === lang && Date.now() - cache.at < 60_000) return;
     void load();
   }, [lang, load]);
-  return { restaurants: list, enabled, error, reload: load };
+  return { restaurants: list, enabled, preview: Boolean(cache?.preview && cache.lang === lang), error, reload: load };
 }
 
 /** Whether the healthy-restaurants section is switched on (null while loading). */
@@ -207,12 +224,12 @@ function setQty(productId: string, qty: number) {
 }
 
 // ── Small helpers ───────────────────────────────────────────────────────────────
-function useT() {
+export function useT() {
   const { lang } = useLang();
   return useCallback((ar: string, en: string) => (lang === "ar" ? ar : en), [lang]);
 }
 
-function money(n: number, lang: string) {
+export function money(n: number, lang: string) {
   return `${n.toLocaleString(lang === "en" ? "en-US" : "ar-EG", { maximumFractionDigits: 2 })} ${lang === "en" ? "EGP" : "ج.م"}`;
 }
 
@@ -225,6 +242,18 @@ function whenLabel(iso: string, lang: string) {
   if (sameDay) return lang === "en" ? `today ${time}` : `النهارده ${time}`;
   if (tomorrow) return lang === "en" ? `tomorrow ${time}` : `بكرة ${time}`;
   return `${d.toLocaleDateString(lang === "en" ? "en-US" : "ar-EG", { weekday: "long", timeZone: "Africa/Cairo" })} ${time}`;
+}
+
+/** Shown on the restaurant pages while the section is only visible through the preview link. */
+export function PreviewBar() {
+  const { preview } = useRestaurants();
+  if (!preview) return null;
+  return (
+    <div style={{ background: "#1E1B4B", color: "#E0E7FF", fontSize: 13, fontWeight: 800, padding: "10px 16px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+      👁️ وضع المعاينة — العميلات مش شايفين المطاعم دلوقتي. الطلبات اللي هتعملها حقيقية وبتوصل للمطعم.
+      <a href="/api/restaurants/preview?off=1" style={{ color: "#A5B4FC", textDecoration: "underline" }}>اقفل المعاينة</a>
+    </div>
+  );
 }
 
 function StatusChip({ r }: { r: PublicRestaurant }) {
@@ -242,7 +271,7 @@ function StatusChip({ r }: { r: PublicRestaurant }) {
   );
 }
 
-const CSS = `
+export const CSS = `
 .fz-hr-wrap{max-width:1180px;margin:0 auto;padding:0 18px;}
 .fz-hr-head{padding:34px 0 10px;}
 .fz-hr-head h1{font-family:var(--fz-display);font-size:clamp(28px,4vw,44px);font-weight:900;color:${G.ink};margin:0;}
@@ -358,6 +387,7 @@ export function RestaurantsPage({ navigate }: { navigate: Navigate }) {
   return (
     <div>
       <style>{CSS}</style>
+      <PreviewBar />
       <div className="fz-hr-wrap">
         <div className="fz-hr-head">
           <h1>🥗 {t("مطاعم هيلثي", "Healthy restaurants")}</h1>
@@ -377,6 +407,7 @@ export function RestaurantsPage({ navigate }: { navigate: Navigate }) {
                 </span>
                 <span className="fz-hr-body">
                   <b>{r.name}</b>
+                  {r.draft ? <small style={{ color: "#4338CA", fontWeight: 900 }}>👁️ مش منشور — ظاهر في المعاينة بس</small> : null}
                   {r.description ? <small>{r.description.slice(0, 140)}</small> : null}
                   <span><StatusChip r={r} /></span>
                   <small>{t(`${r.meals.length} وجبة في المنيو`, `${r.meals.length} meals on the menu`)}</small>
@@ -433,6 +464,7 @@ export function RestaurantMenuPage({ navigate }: { navigate: Navigate }) {
   return (
     <div style={{ paddingBottom: 90 }}>
       <style>{CSS}</style>
+      <PreviewBar />
       <div className="fz-hr-menu-head">
         {r.cover ? <img className="cover" src={optimizedImageUrl(r.cover, 1280)} alt="" /> : <div style={{ height: 190 }} />}
       </div>
@@ -460,6 +492,7 @@ export function RestaurantMenuPage({ navigate }: { navigate: Navigate }) {
           </div>
         ) : null}
 
+        <PlansSection r={r} navigate={navigate} />
         {sections.length === 0 ? <p style={{ color: G.gray, padding: "30px 0" }}>{t("المنيو هيتضاف قريب.", "The menu is coming soon.")}</p> : null}
         {sections.map(([title, meals]) => (
           <div key={title}>
@@ -531,8 +564,8 @@ export function useRailMeals() {
 }
 
 // ── Checkout ────────────────────────────────────────────────────────────────────
-type DeliveryOption = { id: string; name: string; type: string; fee: number; area?: string | null; minOrderTotal?: number | null; showCashOnDelivery: boolean };
-type Summary = { authenticated?: boolean; isAppUser?: boolean; user?: { name?: string | null; phone?: string | null } | null } | null;
+export type DeliveryOption = { id: string; name: string; type: string; fee: number; area?: string | null; minOrderTotal?: number | null; showCashOnDelivery: boolean };
+export type Summary = { authenticated?: boolean; isAppUser?: boolean; user?: { name?: string | null; phone?: string | null } | null } | null;
 
 export function RestaurantCheckoutPage({ navigate, summary }: { navigate: Navigate; summary: Summary }) {
   const t = useT();
@@ -674,6 +707,7 @@ export function RestaurantCheckoutPage({ navigate, summary }: { navigate: Naviga
   return (
     <div className="fz-hr-wrap" style={{ maxWidth: 760, paddingBottom: 60 }}>
       <style>{CSS}</style>
+      <PreviewBar />
       <div className="fz-hr-head">
         <h1 style={{ fontSize: 30 }}>{t("طلبك من", "Your order from")} {cart.restaurantName}</h1>
         {r ? <div style={{ marginTop: 8 }}><StatusChip r={r} /></div> : null}

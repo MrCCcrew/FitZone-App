@@ -17,6 +17,11 @@ export async function GET(req: Request) {
   if ("error" in guard) return guard.error;
   const group = new URL(req.url).searchParams.get("group") ?? "open";
   const statuses = GROUPS[group];
+  // Subscription deliveries due soon become orders before the restaurant looks (throttled).
+  if (guard.ctx.supplier.kind === "restaurant") {
+    const { materializeDueDeliveries } = await import("@/lib/restaurants/meal-subscriptions");
+    await materializeDueDeliveries().catch(() => 0);
+  }
 
   const rows = await db.supplierFulfillment.findMany({
     where: { supplierId: guard.ctx.supplier.id, ...(statuses ? { status: { in: statuses } } : {}) },

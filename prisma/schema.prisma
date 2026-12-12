@@ -5258,3 +5258,85 @@ model UserDevice {
   @@unique([userId, kind, hash])
   @@index([kind, hash])
 }
+
+/// A healthy restaurant's subscription package (weekly / monthly, a set number of meals, a fixed price).
+/// The restaurant writes it; customers see it only after the admin approved it (also every later edit).
+model MealPlan {
+  id              String    @id @default(cuid())
+  restaurantId    String
+  name            String
+  description     String?   @db.Text
+  period          String    @db.VarChar(16) // weekly | monthly
+  totalMeals      Int
+  /// Fixed price of the package (all its meals, delivery not included).
+  price           Float
+  /// The restaurant's own discount on the package, in percent.
+  discountPercent Float     @default(0)
+  status          String    @default("pending") @db.VarChar(16) // pending | approved | rejected
+  /// The restaurant's change to an approved package (JSON), live only after approval.
+  pendingEdit     String?   @db.Text
+  pendingEditAt   DateTime?
+  reviewNote      String?   @db.Text
+  isActive        Boolean   @default(true)
+  sortOrder       Int       @default(0)
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([restaurantId, status])
+  @@index([pendingEditAt])
+}
+
+/// A customer's meal subscription: paid once by its order (orderId), delivered over several days.
+model MealSubscription {
+  id               String   @id @default(cuid())
+  userId           String
+  restaurantId     String
+  planId           String
+  orderId          String   @unique
+  planName         String
+  period           String   @db.VarChar(16)
+  totalMeals       Int
+  mealsPerDelivery Int
+  deliveries       Int
+  intervalDays     Int
+  /// Time of day of every delivery, minutes after midnight (Cairo).
+  deliveryMinutes  Int
+  /// pending_payment | active | completed | cancelled
+  status           String   @default("pending_payment") @db.VarChar(20)
+  preferredMealIds String   @db.Text
+  recipientName    String?
+  recipientPhone   String?
+  address          String?  @db.Text
+  customerLat      Float?
+  customerLng      Float?
+  deliveryOptionId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deliveryRuns     MealSubscriptionDelivery[]
+
+  @@index([userId, createdAt])
+  @@index([restaurantId, status])
+  @@index([status])
+}
+
+/// One delivery of a meal subscription. Its own order (orderId) is made shortly before, so the
+/// restaurant and the courier get it like any restaurant order.
+model MealSubscriptionDelivery {
+  id             String           @id @default(cuid())
+  subscriptionId String
+  seq            Int
+  deliverAt      DateTime
+  /// The meals of this delivery: [{"productId": "...", "qty": 1}]
+  items          String           @db.Text
+  /// scheduled | created | cancelled
+  status         String           @default("scheduled") @db.VarChar(16)
+  orderId        String?          @unique
+  postponedFrom  DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  subscription   MealSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, seq])
+  @@index([status, deliverAt])
+}

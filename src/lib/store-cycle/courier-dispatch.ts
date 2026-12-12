@@ -138,13 +138,19 @@ export async function sweepDispatch(): Promise<void> {
   if (sweeping) return sweeping;
   sweeping = (async () => {
     try {
+      // Meal-subscription deliveries due soon become orders first (throttled, never throws).
+      await import("@/lib/restaurants/meal-subscriptions").then((m) => m.materializeDueDeliveries()).catch(() => 0);
       const now = new Date();
       await db.courierOffer.updateMany({ where: { status: "offered", expiresAt: { lt: now } }, data: { status: "expired" } });
 
       const orders = await db.order.findMany({
         where: {
           businessUnit: "store", isClubPickup: false, status: { in: DISPATCHABLE }, deliveryCompanyId: null, inventoryDeducted: true,
-          OR: [{ scheduledFor: null }, { scheduledFor: { lte: new Date(now.getTime() + SCHEDULED_DISPATCH_LEAD_MS) } }],
+          AND: [
+            { OR: [{ scheduledFor: null }, { scheduledFor: { lte: new Date(now.getTime() + SCHEDULED_DISPATCH_LEAD_MS) } }] },
+            // A meal-subscription payment has nothing to deliver itself (each delivery is its own order).
+            { OR: [{ orderType: null }, { orderType: { not: "meal_plan" } }] },
+          ],
         },
         orderBy: { createdAt: "asc" },
         take: 20,

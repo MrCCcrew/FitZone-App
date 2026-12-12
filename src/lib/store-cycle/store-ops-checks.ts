@@ -78,7 +78,11 @@ async function checks() {
       inventoryDeducted: true,
       updatedAt: { lt: minutesAgo(NO_COURIER_MINUTES) },
       // A restaurant pre-order is only due for a courier shortly before its time.
-      OR: [{ scheduledFor: null }, { scheduledFor: { lt: minutesAgo(-30) } }],
+      AND: [
+        { OR: [{ scheduledFor: null }, { scheduledFor: { lt: minutesAgo(-30) } }] },
+        // A meal-subscription payment is not delivered itself (each delivery is its own order).
+        { OR: [{ orderType: null }, { orderType: { not: "meal_plan" } }] },
+      ],
     },
     select: {
       id: true,

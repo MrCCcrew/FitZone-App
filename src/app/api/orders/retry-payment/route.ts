@@ -82,6 +82,7 @@ export async function POST(req: Request) {
       inventoryDeducted: true,
       paymentMethod: true,
       total: true,
+      orderType: true,
       inventoryAllocations: {
         select: {
           id: true,
@@ -154,7 +155,8 @@ export async function POST(req: Request) {
       allocation.quantity > 0,
   );
 
-  if (!reservationExists) {
+  // A meal-subscription payment holds no goods, so it has no reservation to keep.
+  if (!reservationExists && order.orderType !== "meal_plan") {
     return NextResponse.json(
       {
         error:

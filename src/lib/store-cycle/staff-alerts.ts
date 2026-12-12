@@ -23,6 +23,7 @@ export type AlertKind =
   | "return_requested"
   | "restaurant_delivered"
   | "restaurant_profile"
+  | "restaurant_plan"
   | "return_picked"
   | "return_pickup_problem";
 

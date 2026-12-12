@@ -16,6 +16,7 @@ import {
   useRailMeals,
   useRestaurantsEnabled,
 } from "@/components/restaurants/RestaurantViews";
+import { RestaurantSubscribePage } from "@/components/restaurants/MealSubscriptionViews";
 import { checkProgramDays, PROGRAM_DAYS_PER_WEEK, programDayRule, programDaysWithAllTypes } from "@/lib/class-session-limits";
 import { createPortal as createStudentOfferPortal } from "react-dom";
 import {
@@ -4328,7 +4329,7 @@ function addToCart(item: CartItem) {
 // ─── SHARE LINKS: open the exact offer / plan / product from a shared link ───
 const SHARE_PAGES = new Set([
   "memberships", "offers", "schedule", "shop", "productDetail", "cart", "trainers",
-  "blog", "about", "contact", "classes", "partners", "restaurants", "restaurant", "restaurantCheckout",
+  "blog", "about", "contact", "classes", "partners", "restaurants", "restaurant", "restaurantCheckout", "restaurantSubscribe",
 ]);
 
 // The ?page= of the address the visitor arrived on. Read once, before the app rewrites the URL.
@@ -29513,6 +29514,7 @@ export default function App({
     restaurants: <RestaurantsPage navigate={navigate} />,
     restaurant: <RestaurantMenuPage navigate={navigate} />,
     restaurantCheckout: <RestaurantCheckoutPage navigate={navigate} summary={summary} />,
+    restaurantSubscribe: <RestaurantSubscribePage navigate={navigate} summary={summary} />,
     blog: <BlogPage />,
     contact: <ContactPage />,
   };

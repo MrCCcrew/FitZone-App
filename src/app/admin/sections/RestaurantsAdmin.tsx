@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import HoursEditor, { hoursToForm, type HoursForm } from "@/components/restaurants/HoursEditor";
 import { hoursSummary, parseHours, type WeekHours } from "@/lib/restaurants/hours";
+import MealPlansAdmin from "./MealPlansAdmin";
 
 /**
  * Healthy restaurants (store-ops → shops group): add a restaurant, set its commission and delivery,
@@ -176,6 +177,8 @@ function Editor({ r, onSaved }: { r: Restaurant; onSaved: () => void }) {
 export default function RestaurantsAdmin() {
   const [rows, setRows] = useState<Restaurant[] | null>(null);
   const [featureOn, setFeatureOn] = useState(true);
+  const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -184,9 +187,10 @@ export default function RestaurantsAdmin() {
 
   const load = useCallback(async () => {
     try {
-      const data = await api<{ restaurants: Restaurant[]; featureEnabled: boolean }>("/api/admin/store-ops/restaurants");
+      const data = await api<{ restaurants: Restaurant[]; featureEnabled: boolean; previewPath?: string }>("/api/admin/store-ops/restaurants");
       setRows(data.restaurants);
-      setFeatureOn(data.featureEnabled !== false);
+      setFeatureOn(data.featureEnabled === true);
+      setPreviewPath(data.previewPath ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -249,6 +253,40 @@ export default function RestaurantsAdmin() {
           {featureOn ? "إخفاء كل المطاعم من الموقع" : "إظهار المطاعم في الموقع"}
         </button>
       </div>
+      {previewPath ? (
+        <div className="space-y-2 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-4 text-sm text-gray-200">
+          <b className="text-indigo-100">👁️ رابط المعاينة (للتجربة من غير ما العميلات يشوفوا)</b>
+          <p className="text-xs text-gray-300">
+            أي حد يفتح الرابط ده (إنت أو المدير من أي مكان) يشوف المطاعم — حتى المخفية والمش منشورة — ويقدر يطلب طلب حقيقي بحساب عميلة.
+            العميلات العاديين مش هيشوفوا حاجة. لو الرابط وصل لحد مش المفروض، اضغط «رابط جديد» والقديم يبطل.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input readOnly dir="ltr" className={`${input} !w-auto flex-1 text-xs`} value={`${typeof window !== "undefined" ? window.location.origin : ""}${previewPath}`} onFocus={(e) => e.currentTarget.select()} />
+            <button
+              type="button"
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white"
+              onClick={() => {
+                void navigator.clipboard?.writeText(`${window.location.origin}${previewPath}`).then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1500);
+                });
+              }}
+            >
+              {copied ? "✓ اتنسخ" : "انسخ الرابط"}
+            </button>
+            <a href={previewPath} target="_blank" rel="noreferrer" className="rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white">افتح المعاينة</a>
+            <button
+              type="button"
+              className="rounded-xl bg-red-500/15 px-4 py-2 text-xs font-bold text-red-200"
+              onClick={() => {
+                if (window.confirm("هيتعمل رابط جديد والرابط القديم هيبطل عند أي حد معاه. متأكد؟")) void act({ action: "renew_preview" });
+              }}
+            >
+              رابط جديد
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/5 p-4 text-sm text-gray-300">
         🥗 كل مطعم ليه بوابة زي المحلات: بيستقبل الطلبات ويضيف وجباته (بتتوافق من «موافقات المنتجات») ويطلب تعديل صفحته ومواعيده (بتتوافق من هنا).
         المطعم بيظهر للعميلات بعد ما تضغط «انشر».
@@ -343,6 +381,8 @@ export default function RestaurantsAdmin() {
           {open === r.id ? <Editor r={r} onSaved={() => { setOpen(null); void load(); }} /> : null}
         </article>
       ))}
+
+      <MealPlansAdmin />
     </div>
   );
 }

@@ -296,8 +296,10 @@ export async function POST(req: Request) {
       const meals = products.filter((p) => p.supplierId && restaurantIds.has(p.supplierId));
       const input = body.restaurant ?? null;
       if (meals.length > 0 || input) {
-        const { restaurantsEnabled } = await import("@/lib/restaurants/settings");
-        if (!(await restaurantsEnabled())) {
+        const { hasPreviewAccess, restaurantsEnabled } = await import("@/lib/restaurants/settings");
+        // The preview link lets a tester order while the section is hidden, and from unpublished restaurants.
+        const preview = await hasPreviewAccess();
+        if (!preview && !(await restaurantsEnabled())) {
           return NextResponse.json({ error: "طلبات المطاعم مش متاحة دلوقتي." }, { status: 409 });
         }
         if (!input?.restaurantId) {
@@ -310,7 +312,7 @@ export async function POST(req: Request) {
         if (!r || products.some((p) => p.supplierId !== r.id)) {
           return NextResponse.json({ error: "كل الوجبات لازم تكون من نفس المطعم." }, { status: 400 });
         }
-        if (!r.isActive || r.deletedAt || !r.portalEnabled || !r.publishedAt || products.some((p) => p.approvalStatus !== "approved")) {
+        if (!r.isActive || r.deletedAt || !r.portalEnabled || (!r.publishedAt && !preview) || products.some((p) => p.approvalStatus !== "approved")) {
           return NextResponse.json({ error: "المطعم أو بعض الوجبات مش متاحة دلوقتي." }, { status: 400 });
         }
         const now = new Date();
@@ -1048,6 +1050,11 @@ export async function PATCH(req: Request) {
 
     if (!["pending", "confirmed"].includes(order.status)) {
       return NextResponse.json({ error: "لا يمكن إلغاء هذا الطلب." }, { status: 400 });
+    }
+
+    // A meal subscription (its payment or one of its deliveries) is changed from «اشتراكات الوجبات», not cancelled here.
+    if (order.orderType === "subscription" || (order.orderType === "meal_plan" && order.status !== "pending")) {
+      return NextResponse.json({ error: "اشتراك الوجبات مينفعش يتلغي من هنا. تقدري تأجّلي أو تغيّري أي توصيلة، أو كلّمينا لو عايزة توقفي الاشتراك." }, { status: 400 });
     }
 
     // Phase 2C: Atomic cancellation + release reservation (or return for confirmed orders)

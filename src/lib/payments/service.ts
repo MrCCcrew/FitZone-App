@@ -2060,6 +2060,7 @@ async function ensurePaidStoreOrderFinalized(orderId: string) {
           deliveryLabel: true,
           isClubPickup: true,
           inventoryDeducted: true,
+          orderType: true,
           items: { include: { product: { select: { name: true } } } },
         },
       });
@@ -2082,11 +2083,15 @@ async function ensurePaidStoreOrderFinalized(orderId: string) {
               return; // Already processed by another webhook
             }
 
-            // Convert reservation to sale (stock -= qty, reservedStock -= qty, capture COGS)
-            const saleResults = await confirmOrderInventoryAllocationSale(
-              tx,
-              orderId,
-            );
+            // Convert reservation to sale (stock -= qty, reservedStock -= qty, capture COGS).
+            // A meal-subscription payment holds no goods (its deliveries are separate orders).
+            const saleResults =
+              order.orderType === "meal_plan"
+                ? []
+                : await confirmOrderInventoryAllocationSale(
+                    tx,
+                    orderId,
+                  );
 
             // Phase 4: Post GL journal for sale.
             // This is intentionally fail-closed inside the same transaction:
@@ -2117,6 +2122,12 @@ async function ensurePaidStoreOrderFinalized(orderId: string) {
   if (order) {
     const { dispatchAndRingSuppliers } = await import("@/lib/store-cycle/supplier-fulfillment");
     void dispatchAndRingSuppliers(orderId);
+  }
+
+  // A healthy-restaurant meal subscription paid by this order starts now (idempotent, never throws).
+  if (order) {
+    const { activateMealSubscriptionForOrder } = await import("@/lib/restaurants/meal-subscriptions");
+    await activateMealSubscriptionForOrder(orderId);
   }
 
   return order;

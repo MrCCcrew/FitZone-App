@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, CheckCircle2, ClipboardList, Link2, PackageCheck, PackagePlus, Receipt, Store, Truck, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, ClipboardList, Link2, PackageCheck, PackagePlus, Receipt, Store, Truck, XCircle, CalendarDays } from "lucide-react";
 import Partners from "./Partners";
 import RestaurantPagePanel from "./RestaurantPagePanel";
+import RestaurantPlansPanel from "./RestaurantPlansPanel";
 import { SupportCallDeviceButton, playRingOnce, unlockSupportCallAudio } from "../SupportCallRinger";
 
 /**
@@ -683,7 +684,7 @@ function StatementsPanel({ due }: { due: number }) {
 export default function SupplierPortal() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"orders" | "products" | "restaurant" | "statements" | "referrals">("orders");
+  const [tab, setTab] = useState<"orders" | "products" | "restaurant" | "plans" | "statements" | "referrals">("orders");
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadMe = useCallback(async () => {
@@ -738,7 +739,7 @@ export default function SupplierPortal() {
         {([
           ["orders", "الطلبات", ClipboardList],
           ["products", isRestaurant ? "المنيو" : "المنتجات والتوفر", PackageCheck],
-          ...(isRestaurant ? ([["restaurant", "صفحة المطعم والمواعيد", Store]] as const) : []),
+          ...(isRestaurant ? ([["restaurant", "صفحة المطعم والمواعيد", Store], ["plans", "باقات الاشتراك", CalendarDays]] as const) : []),
           ["statements", "كشوف الحساب", Receipt],
           ...(me.partner ? ([["referrals", "الإحالات والعمولات", Link2]] as const) : []),
         ] as const).map(([key, label, Icon]) => (
@@ -751,6 +752,7 @@ export default function SupplierPortal() {
 
       {tab === "orders" ? <OrdersPanel refreshKey={refreshKey} onChanged={() => void loadMe()} restaurant={isRestaurant} /> : null}
       {tab === "restaurant" && isRestaurant ? <RestaurantPagePanel /> : null}
+      {tab === "plans" && isRestaurant ? <RestaurantPlansPanel /> : null}
       {tab === "products" ? <ProductsPanel onChanged={() => void loadMe()} /> : null}
       {tab === "statements" ? <StatementsPanel due={me.unsettledDue} /> : null}
       {tab === "referrals" && me.partner ? (
