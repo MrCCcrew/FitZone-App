@@ -14,7 +14,8 @@ import {
   subscriptionTimeOptions,
   type PlanPeriod,
 } from "@/lib/restaurants/meal-plans";
-import { PLAN_ORDER_TYPE } from "@/lib/restaurants/meal-subscriptions";
+import { activateMealSubscriptionForOrder, PLAN_ORDER_TYPE } from "@/lib/restaurants/meal-subscriptions";
+import { externalSideEffectsAllowed } from "@/lib/staging-safety";
 
 export const dynamic = "force-dynamic";
 
@@ -152,6 +153,17 @@ export async function POST(req: Request) {
     });
     return { order, sub };
   });
+
+  // Test copy on a laptop (APP_ENV=staging, no payment keys): the subscription counts as paid so the
+  // whole flow can be tried. Never on the real site (APP_ENV is not "staging" there).
+  if (process.env.APP_ENV === "staging" && !externalSideEffectsAllowed()) {
+    await db.order.update({
+      where: { id: order.id },
+      data: { status: "confirmed", inventoryDeducted: true, confirmedAt: new Date(), adminNotes: `[نسخة تجربة: من غير دفع] ${restaurantName} — ${plan.name}` },
+    });
+    await activateMealSubscriptionForOrder(order.id);
+    return NextResponse.json({ success: true, orderId: order.id, subscriptionId: sub.id, total, checkoutUrl: null, testPaid: true });
+  }
 
   try {
     const transaction = await createPaymentTransaction({
