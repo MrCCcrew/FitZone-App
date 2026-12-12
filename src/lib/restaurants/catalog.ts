@@ -13,13 +13,21 @@ export const publicRestaurantWhere = (): Prisma.SupplierWhereInput => ({
   publishedAt: { not: null },
 });
 
-/** Meals a customer may see: approved, on, of a published restaurant. */
-export const visibleMealWhere = (restaurantId?: string): Prisma.ProductWhereInput => ({
+/** With the preview link: also restaurants that are set up but not published yet. */
+export const previewRestaurantWhere = (): Prisma.SupplierWhereInput => ({
+  kind: RESTAURANT_KIND,
+  isActive: true,
+  deletedAt: null,
+  portalEnabled: true,
+});
+
+/** Meals a customer may see: approved, on, of a published restaurant (or any restaurant in preview). */
+export const visibleMealWhere = (restaurantId?: string, preview = false): Prisma.ProductWhereInput => ({
   isActive: true,
   deletedAt: null,
   approvalStatus: "approved",
   ...(restaurantId ? { supplierId: restaurantId } : {}),
-  supplier: { is: publicRestaurantWhere() },
+  supplier: { is: preview ? previewRestaurantWhere() : publicRestaurantWhere() },
 });
 
 export type RestaurantTimingFields = {

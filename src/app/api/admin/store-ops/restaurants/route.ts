@@ -5,7 +5,7 @@ import { logAudit } from "@/lib/audit-context";
 import { makeSlug, parseProfileChange, RESTAURANT_KIND, restaurantState } from "@/lib/restaurants/catalog";
 import { normalizeHoursInput, parseHours } from "@/lib/restaurants/hours";
 import { resolveMapSpot } from "@/lib/store-cycle/couriers";
-import { restaurantsEnabled, setRestaurantsEnabled } from "@/lib/restaurants/settings";
+import { previewKey, restaurantsEnabled, setRestaurantsEnabled } from "@/lib/restaurants/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +35,8 @@ export async function GET() {
   return NextResponse.json({
     // The one switch for the whole healthy-restaurants section on the site.
     featureEnabled: await restaurantsEnabled(),
+    // Private link for trying the section (and unpublished restaurants) without showing it to customers.
+    previewPath: `/api/restaurants/preview?key=${await previewKey()}`,
     restaurants: rows.map((r) => ({
       ...r,
       hours: parseHours(r.openHours),
@@ -91,6 +93,11 @@ export async function PATCH(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const id = typeof body?.id === "string" ? body.id : "";
   const action = String(body?.action ?? "");
+  if (action === "renew_preview") {
+    await previewKey(true);
+    void logAudit({ action: "renew_restaurants_preview", targetType: "SiteContent", targetId: "healthy_restaurants_settings" });
+    return NextResponse.json({ ok: true });
+  }
   if (action === "feature") {
     if (typeof body?.enabled !== "boolean") return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
     await setRestaurantsEnabled(body.enabled);
