@@ -67,3 +67,4 @@ next-env.d.ts
 hydration-dev.err.log
 hydration-dev.out.log
 test-results/
+.staging-uploads/

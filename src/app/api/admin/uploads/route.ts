@@ -12,6 +12,7 @@ import {
   R2_PUBLIC_CACHE_CONTROL,
   R2_PUBLIC_URL,
 } from "@/lib/r2";
+import { isStagingLocalUploads, saveStagingUpload } from "@/lib/staging-uploads";
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
@@ -137,7 +138,9 @@ export async function POST(req: Request) {
     }
 
     const missingEnv = getMissingR2Env();
-    if (missingEnv.length > 0) {
+    // Laptop test copy (APP_ENV=staging) has no storage keys: photos are kept on the laptop instead.
+    const stagingLocal = missingEnv.length > 0 && isStagingLocalUploads();
+    if (missingEnv.length > 0 && !stagingLocal) {
       return NextResponse.json(
         {
           error: `رفع الملفات غير متاح حاليًا. المتغيرات الناقصة: ${missingEnv.join(", ")}`,
@@ -230,6 +233,11 @@ if (folder === "popup") {
     const stored = await compressImageUpload(rawBuffer, file.type, extension);
     const fileName = `${Date.now()}-${randomUUID()}${stored.extension}`;
     const key = `${folder}/${fileName}`;
+
+    if (stagingLocal) {
+      const url = await saveStagingUpload(folder, fileName, stored.buffer);
+      return NextResponse.json({ url, fileName, folder });
+    }
 
     await getR2Client().send(
       new PutObjectCommand({
