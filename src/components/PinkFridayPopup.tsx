@@ -338,7 +338,7 @@ export default function PinkFridayPopup({
               >
                 {x.badge && <span className="fz-badge">{x.badge}</span>}
                 <b>{x.title}</b>
-                <span className="fz-price">
+                <span className={`fz-price ${amount === null ? "none" : ""}`}>
                   {amount !== null && x.priceFrom && <small>من </small>}
                   {amount !== null ? formatMoney(amount) : "تفاصيل السعر"}
                   {amount !== null && <small> ج.م</small>}
@@ -418,7 +418,9 @@ export default function PinkFridayPopup({
         .fz-price{font-size:28px;font-weight:800;color:#d81b60;line-height:1.1}
         .fz-price small{font-size:13px}
         .fz-tab s{font-size:12px;color:#999}
-        .fz-badge{position:absolute;top:-10px;background:#e91e7a;color:#fff;font-size:11px;padding:2px 10px;border-radius:20px;white-space:nowrap}
+        .fz-tab b{line-height:1.35;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+        .fz-price.none{font-size:15px!important;font-weight:700;padding-top:4px}
+        .fz-badge{position:absolute;top:-10px;background:#e91e7a;color:#fff;font-size:11px;padding:2px 10px;border-radius:20px;white-space:nowrap;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis}
         .fz-points{list-style:none;margin:8px 18px;padding:0;font-size:14px;color:#444;line-height:1.9}
         .fz-points li{color:#444}
         .fz-points b{color:#d81b60}
@@ -440,7 +442,10 @@ export default function PinkFridayPopup({
           .fz-overlay{padding:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
           .fz-modal{max-height:90dvh;overscroll-behavior:contain}
           .fz-tabs{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px;padding:12px 10px 4px}
-          .fz-tab{min-width:0;padding:12px 4px 8px}
+          .fz-tabs{padding-top:16px;row-gap:16px}
+          .fz-tab{min-width:0;padding:16px 5px 8px;justify-content:flex-start}
+          .fz-tab b{font-size:13px}
+          .fz-badge{font-size:10px;padding:2px 7px}
           .fz-price{font-size:21px}
           .fz-cta{position:sticky;bottom:0;z-index:4;margin-bottom:8px}
           .fz-points{font-size:13px;line-height:1.65}
