@@ -5,6 +5,9 @@ import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 import { ownsCoachSession } from "@/lib/ai-coach/session-guard";
 import { z } from "zod";
 import { recordAiCoachEvent } from "@/lib/analytics/ai-coach-events";
+import { cookies } from "next/headers";
+import { getAdminSession } from "@/lib/admin-session";
+import { AI_PROVIDER_PREVIEW_COOKIE, previewCookieValue, runWithTextProvider } from "@/lib/ai-coach/text-provider";
 
 const messageSchema = z.object({
   sessionId: z.string().min(8).max(128),
@@ -84,11 +87,11 @@ export async function POST(req: Request) {
 
     if (updatedSession?.mode !== "live") {
       try {
-        await generateBotReply(
-          sessionId,
-          content,
-          lang === "en" ? "en" : "ar",
-        );
+        // An admin trying Claude for his own chats (preview cookie). Customers always use the server setting.
+        const preview = await adminTextPreview();
+        const reply = () => generateBotReply(sessionId, content, lang === "en" ? "en" : "ar");
+        if (preview) await runWithTextProvider(preview, reply);
+        else await reply();
       } catch (error) {
         void recordAiCoachEvent({
           eventName: "ai_coach_error",
@@ -141,5 +144,19 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("[CHAT_MESSAGE_POST]", error);
     return NextResponse.json({ error: "الخدمة غير متاحة مؤقتًا.", messages: [] }, { status: 500 });
+  }
+}
+
+async function adminTextPreview(): Promise<"anthropic" | "openai" | null> {
+  try {
+    const raw = (await cookies()).get(AI_PROVIDER_PREVIEW_COOKIE)?.value ?? "";
+    if (!raw) return null;
+    const [provider, sig] = raw.split(".");
+    if (provider !== "anthropic" && provider !== "openai") return null;
+    const admin = await getAdminSession();
+    if (!admin || sig !== previewCookieValue(admin.id)) return null;
+    return provider;
+  } catch {
+    return null;
   }
 }
