@@ -124,3 +124,21 @@ describe("Local recording decode guard", () => {
     expect(revoke).toHaveBeenCalledWith("blob:bad");
   });
 });
+
+describe("Live voice transcripts", () => {
+  it("asks for transcripts and noise reduction in the session update", async () => {
+    const { buildRealtimeSessionUpdate } = await import("@/components/LiveChatWidget");
+    const event = buildRealtimeSessionUpdate("ar");
+    expect(event.session.audio.input.transcription).toEqual({ model: "gpt-4o-mini-transcribe", language: "ar" });
+    expect(event.session.audio.input.noise_reduction).toEqual({ type: "near_field" });
+  });
+  it("treats noise as no words and real speech as words", async () => {
+    const { isMeaningfulTranscript } = await import("@/components/LiveChatWidget");
+    for (const noise of ["", "  ", ".", "…", "اه", "شكرا للمشاهدة", "Thank you."]) expect(isMeaningfulTranscript(noise)).toBe(false);
+    for (const words of ["عايزة أعرف العروض", "كام سعر الباقة؟", "hi there"]) expect(isMeaningfulTranscript(words)).toBe(true);
+  });
+  it("never ends the call over an unsupported transcription setting", async () => {
+    const { classifyRealtimeError } = await import("@/components/LiveChatWidget");
+    expect(classifyRealtimeError({ type: "invalid_request_error", code: "unknown_parameter", param: "session.audio.input.transcription" })).toBe("recoverable");
+  });
+});

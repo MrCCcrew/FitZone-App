@@ -227,14 +227,32 @@ export const realtimeTurnDetection = {
 
 // The ephemeral session already carries instructions, voice, audio output, tools, and tool_choice.
 // This event updates only VAD, while retaining the required Realtime session discriminator.
-export function buildRealtimeSessionUpdate() {
+export function buildRealtimeSessionUpdate(lang: "ar" | "en" = "ar") {
   return {
     type: "session.update" as const,
     session: {
       type: "realtime" as const,
-      audio: { input: { turn_detection: realtimeTurnDetection } },
+      audio: {
+        input: {
+          turn_detection: realtimeTurnDetection,
+          // Filters fan/street noise before it reaches the speech detector.
+          noise_reduction: { type: "near_field" as const },
+          // Her words come back as text: shown in the chat, and noise with no words never gets a reply.
+          transcription: { model: "gpt-4o-mini-transcribe", language: lang },
+        },
+      },
     },
   };
+}
+
+const NOISE_TRANSCRIPTS = /^(اه|آه|اها|أه|امم+|مم+|هم+|um+|uh+|hm+|شكرا|شكرًا|شكرا للمشاهدة|شكرًا للمشاهدة|اشتركوا في القناة|ترجمة.*|موسيقى|thank you|thanks for watching|you|bye|music)$/i;
+
+/** True when a transcript holds real words, not silence, a cough or a typical noise hallucination. */
+export function isMeaningfulTranscript(raw?: string | null) {
+  const text = (raw ?? "").replace(/[\s.,!?؟،…"'()\[\]{}\-_*#~]+/g, " ").trim();
+  const letters = text.replace(/[^\p{L}\p{N}]/gu, "");
+  if (letters.length < 2) return false;
+  return !NOISE_TRANSCRIPTS.test(text);
 }
 
 type RealtimeErrorDetails = {
@@ -272,6 +290,8 @@ export function classifyRealtimeError(error?: RealtimeErrorDetails): RealtimeErr
   const detail = [type, code, message, error?.param].filter(Boolean).join(" ");
   if (type === "tool_error" || /^(tool|function_call)[_.:-]/.test(code) || /\b(tool|function) call\b/.test(message)) return "tool";
   if (/(response.*active|already.*active|buffer.*empty|empty.*buffer|cancel.*race|already.*cancel)/.test(detail)) return "recoverable";
+  // An unsupported transcription/noise setting must not end the call: it just works without transcripts.
+  if (/(transcription|noise_reduction)/.test(detail)) return "recoverable";
   return "fatal";
 }
 
@@ -442,6 +462,9 @@ export default function LiveChatWidget() {
   const responseHadToolCallRef = useRef(false);
   const vadFallbackTimerRef = useRef<number | null>(null);
   const turnEndTimerRef = useRef<number | null>(null);
+  const pendingTurnRef = useRef(false);
+  const pendingTurnTimerRef = useRef<number | null>(null);
+  const transcriptionOffRef = useRef(false);
   const assistantAudioCooldownTimerRef = useRef<number | null>(null);
   const remoteAudioPlayAttemptRef = useRef(false);
   const realtimeEventSequenceRef = useRef<string[]>([]);
@@ -880,6 +903,8 @@ export default function LiveChatWidget() {
   };
   const endRealtime = (reason: "user_ended" | "failed" | "limit_reached" = "user_ended") => {
     if (turnEndTimerRef.current) { window.clearTimeout(turnEndTimerRef.current); turnEndTimerRef.current = null; }
+    if (pendingTurnTimerRef.current) { window.clearTimeout(pendingTurnTimerRef.current); pendingTurnTimerRef.current = null; }
+    pendingTurnRef.current = false;
     const peer = activePeerConnectionRef.current ?? realtimePeerRef.current;
     if (!peer && !realtimeStreamRef.current && !realtimeChannelRef.current && !realtimeVoiceSessionIdRef.current) return;
     recordVoiceDiagnostic("cleanupCount");
@@ -990,6 +1015,7 @@ export default function LiveChatWidget() {
     realtimeEventSequenceRef.current = [];
     realtimeSessionReadyRef.current = false;
     realtimeSessionUpdateSentRef.current = false;
+    transcriptionOffRef.current = false; pendingTurnRef.current = false;
     setDebug({ lastRealtimeEvent: "", lastErrorCode: "", lastErrorType: "" });
     setDebug({ platform: `${platform.isIOS ? "iOS" : "other"}${platform.isSafari ? " Safari" : ""}${platform.isStandalonePWA ? " PWA" : ""}`, pcState: peer.connectionState, iceState: peer.iceConnectionState });
     try {
@@ -1019,17 +1045,41 @@ export default function LiveChatWidget() {
       peer.addTrack(microphoneTrack, stream);
       const channel = peer.createDataChannel("oai-events");
       realtimeChannelRef.current = channel; activeDataChannelRef.current = channel;
+      // A finished turn is answered only once her words are known: noise with no words gets no reply.
+      const answerTurn = () => {
+        if (pendingTurnTimerRef.current) { window.clearTimeout(pendingTurnTimerRef.current); pendingTurnTimerRef.current = null; }
+        pendingTurnRef.current = false;
+        if (channel.readyState !== "open" || realtimeResponseActiveRef.current || assistantAudioStartedRef.current) return;
+        setRealtimeState("thinking");
+        channel.send(JSON.stringify({ type: "response.create" }));
+      };
+      const dropTurn = () => {
+        if (pendingTurnTimerRef.current) { window.clearTimeout(pendingTurnTimerRef.current); pendingTurnTimerRef.current = null; }
+        pendingTurnRef.current = false;
+        if (!realtimeResponseActiveRef.current) setRealtimeState("listening");
+      };
+      const waitForWords = () => {
+        if (transcriptionOffRef.current) { answerTurn(); return; }
+        pendingTurnRef.current = true;
+        setRealtimeState("thinking");
+        if (pendingTurnTimerRef.current) window.clearTimeout(pendingTurnTimerRef.current);
+        // If the transcript never arrives, answer as before rather than leave her waiting.
+        pendingTurnTimerRef.current = window.setTimeout(() => { pendingTurnTimerRef.current = null; if (pendingTurnRef.current) answerTurn(); }, 4_000);
+      };
+      const addVoiceLine = (id: string, senderType: "user" | "bot", content: string) => {
+        setMessages((current) => appendUniqueChatMessage(current, { id, senderType, senderName: senderType === "bot" ? "AI Coach" : null, content, createdAt: new Date().toISOString() }));
+      };
       channel.onopen = () => {
         setDebug({ dataChannelState: channel.readyState });
         if (realtimeSessionUpdateSentRef.current) return;
         realtimeSessionUpdateSentRef.current = true;
         realtimeSessionReadyRef.current = false;
         setRealtimeState("initializing");
-        channel.send(JSON.stringify(buildRealtimeSessionUpdate()));
+        channel.send(JSON.stringify(buildRealtimeSessionUpdate(lang === "en" ? "en" : "ar")));
       };
       channel.onclose = () => setDebug({ dataChannelState: channel.readyState });
       channel.onmessage = async (event) => {
-        let data: { type?: string; name?: string; call_id?: string; arguments?: string; event_id?: string; error?: RealtimeErrorDetails; response?: { status?: string } } = {};
+        let data: { type?: string; name?: string; call_id?: string; arguments?: string; event_id?: string; item_id?: string; response_id?: string; transcript?: string; error?: RealtimeErrorDetails; response?: { status?: string } } = {};
         try { data = JSON.parse(event.data); } catch { return; }
         const eventLabel = realtimeEventLabel(data.type);
         realtimeEventSequenceRef.current = [...realtimeEventSequenceRef.current, eventLabel].slice(-12);
@@ -1104,9 +1154,8 @@ export default function LiveChatWidget() {
             if (!speechStartedRef.current || realtimeResponseActiveRef.current || channel.readyState !== "open") return;
             speechStartedRef.current = false;
             speechStartedAtRef.current = 0;
-            setRealtimeState("thinking");
             channel.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-            channel.send(JSON.stringify({ type: "response.create" }));
+            waitForWords();
           }, 8_000);
           setManualVoiceFallback(false);
           if (realtimeSessionReadyRef.current) setRealtimeState("listening");
@@ -1127,11 +1176,23 @@ export default function LiveChatWidget() {
             channel.readyState === "open" &&
             !assistantAudioStartedRef.current
           ) {
-            setRealtimeState("thinking");
-            channel.send(JSON.stringify({ type: "response.create" }));
+            waitForWords();
           } else if (!realtimeResponseActiveRef.current) {
             setRealtimeState("listening");
           }
+        }
+        if (data.type === "conversation.item.input_audio_transcription.completed") {
+          const words = (data.transcript ?? "").trim();
+          if (isMeaningfulTranscript(words)) {
+            addVoiceLine(`voice-user-${data.item_id ?? Date.now()}`, "user", words);
+            if (pendingTurnRef.current) answerTurn();
+          } else if (pendingTurnRef.current) {
+            dropTurn();
+          }
+        }
+        if (data.type === "conversation.item.input_audio_transcription.failed" && pendingTurnRef.current) answerTurn();
+        if ((data.type === "response.output_audio_transcript.done" || data.type === "response.audio_transcript.done") && (data.transcript ?? "").trim()) {
+          addVoiceLine(`voice-bot-${data.item_id ?? data.response_id ?? Date.now()}`, "bot", (data.transcript ?? "").trim());
         }
         if (data.type === "response.created" && realtimeSessionReadyRef.current) {
           recordVoiceDiagnostic("responseCreateCount");
@@ -1239,6 +1300,10 @@ export default function LiveChatWidget() {
               ? t("تعذر إعداد المكالمة الصوتية. ابدئي مكالمة جديدة.", "Live voice configuration failed. Start a new call.")
               : t("حصلت مشكلة في المحادثة الصوتية. ابدئي مكالمة جديدة.", "There was a problem with live voice. Start a new call."));
           } else if (kind === "recoverable") {
+            if (/(transcription|noise_reduction)/i.test(`${error?.param ?? ""} ${error?.message ?? ""} ${error?.code ?? ""}`)) {
+              transcriptionOffRef.current = true;
+              if (pendingTurnRef.current) answerTurn();
+            }
             setRealtimeState("listening");
           } else {
             setRealtimeState("listening");
