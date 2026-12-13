@@ -1,4 +1,4 @@
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { callTwilioGuestVerify } from "@/lib/store-guest-verify";
 
 /**
@@ -19,7 +19,20 @@ const DEFAULT_TEMPLATE = "9b04deada138c009fa6a39ee1ca37c476e1501fbfefb8b72b14a90
 type Stored = { p: "smsmisr" | "twilio"; h?: string; t: number };
 export type OtpResult = "pending" | "approved" | "failed";
 
-function smsMisrConfig() {
+const SMSMISR_V2_URL = "https://api.smsmisr.com/api/v2";
+
+/** New SMS Misr platform (API v2): account id + API key, sender NAME and an OTP template code. */
+function smsMisrV2Config() {
+  const clientId = process.env.SMSMISR_CLIENT_ID?.trim() ?? "";
+  const apiKey = process.env.SMSMISR_API_KEY?.trim() ?? "";
+  const sender = process.env.SMSMISR_SENDER_NAME?.trim() || "FitZone Gym";
+  const templateCode = process.env.SMSMISR_TEMPLATE_CODE?.trim() || "sys-ar";
+  if (!/^[A-Z0-9]{6,40}$/i.test(clientId) || apiKey.length < 16) return null;
+  if (!/^(sys-[a-z]{2}|tpl-[0-9a-f]{32})$/.test(templateCode) || sender.length > 11) return null;
+  return { clientId, apiKey, sender, templateCode };
+}
+
+function smsMisrLegacyConfig() {
   const username = process.env.SMSMISR_USERNAME?.trim() ?? "";
   const password = process.env.SMSMISR_PASSWORD?.trim() ?? "";
   const sender = process.env.SMSMISR_SENDER_TOKEN?.trim() ?? "";
@@ -27,6 +40,11 @@ function smsMisrConfig() {
   const environment = process.env.SMSMISR_ENVIRONMENT?.trim() === "2" ? "2" : "1";
   if (!username || !password || !/^[a-f0-9]{64}$/i.test(sender) || !/^[a-f0-9]{64}$/i.test(template)) return null;
   return { username, password, sender, template, environment };
+}
+
+/** SMS Misr is set up (new API v2 preferred, old API otherwise). */
+function smsMisrConfig() {
+  return smsMisrV2Config() ?? smsMisrLegacyConfig();
 }
 
 function redisConfig() {
@@ -76,8 +94,42 @@ export function isSmsMisrOutage(code: string) {
   return code !== "4901" && code !== "4905" && code !== "4908";
 }
 
+/**
+ * New API: POST /otp. 202 = accepted. No credit (409), bad key/permissions (401/403), template or sender not
+ * available (422), rate limit (429) or gateway problems (5xx/network) are "outage" → Twilio takes over.
+ * 400 = the number itself was refused → "rejected".
+ */
+async function sendWithSmsMisrV2(config: NonNullable<ReturnType<typeof smsMisrV2Config>>, phone: string, code: string): Promise<"sent" | "outage" | "rejected"> {
+  try {
+    const to = phone.startsWith("+") ? phone : `+${phone}`;
+    const response = await fetch(`${SMSMISR_V2_URL}/otp`, {
+      method: "POST",
+      headers: {
+        "X-Client-Id": config.clientId,
+        Authorization: `Bearer ${config.apiKey}`,
+        Accept: "application/json",
+        "Content-Type": "application/json; charset=utf-8",
+        "Idempotency-Key": randomUUID(),
+      },
+      body: JSON.stringify({ sender: config.sender, to, templateCode: config.templateCode, code }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = (await response.json().catch(() => null)) as { ok?: unknown; error?: unknown } | null;
+    if (response.status === 202 || (response.ok && data?.ok === true)) return "sent";
+    // Never log the phone, the code or the key; status + error name are enough to diagnose.
+    console.warn("[OTP_SMSMISR]", { api: "v2", status: response.status, error: typeof data?.error === "string" ? data.error.slice(0, 60) : null });
+    return response.status === 400 ? "rejected" : "outage";
+  } catch (error) {
+    console.warn("[OTP_SMSMISR]", { api: "v2", answer: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network" });
+    return "outage";
+  }
+}
+
 async function sendWithSmsMisr(phone: string, code: string): Promise<"sent" | "outage" | "rejected"> {
-  const config = smsMisrConfig();
+  const v2 = smsMisrV2Config();
+  if (v2) return sendWithSmsMisrV2(v2, phone, code);
+  const config = smsMisrLegacyConfig();
   if (!config) return "outage";
   try {
     const body = new URLSearchParams({
