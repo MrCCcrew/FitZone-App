@@ -4531,6 +4531,11 @@ function onePerProgram<T extends { name: string; programKey?: string | null; pro
   return out;
 }
 
+/** Number only, for places that print the currency next to it themselves. */
+function formatAmount(value?: number) {
+  return Number(value ?? 0).toLocaleString(getUiLang() === "en" ? "en-US" : "ar-EG");
+}
+
 function formatCurrency(value?: number) {
   const lang = getUiLang();
   const formatted = Number(value ?? 0).toLocaleString(
@@ -7728,7 +7733,7 @@ const HomePage = ({
                         meta={!isProgram && pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []}
                         features={pkg.features ?? []}
                         maxFeatures={4}
-                        price={isProgram ? t(`من ${formatCurrency(after)}`, `From ${formatCurrency(after)}`) : formatCurrency(after)}
+                        price={isProgram ? t(`من ${formatAmount(after)}`, `From ${formatAmount(after)}`) : formatAmount(after)}
                         unit={t("ج.م", "EGP")}
                         oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
                         ctaLabel={isProgram ? t("اختاري المستوى", "Choose your level") : t("اشتركي الآن", "Subscribe now")}
@@ -8069,7 +8074,7 @@ const HomePage = ({
                       title={m.name}
                       features={m.features}
                       featured={Boolean(m.popular)}
-                      price={formatCurrency(m.priceAfter ?? m.price)}
+                      price={formatAmount(m.priceAfter ?? m.price)}
                       unit={t("ج.م", "EGP")}
                       oldPrice={hasDis && m.priceBefore != null ? formatCurrency(m.priceBefore) : null}
                       ctaLabel={t("اشتركي الآن", "Subscribe now")}
@@ -17108,7 +17113,7 @@ const MembershipsPage = ({
                       meta={meta}
                       features={p.features}
                       featured={Boolean(p.popular)}
-                      price={formatCurrency(after)}
+                      price={formatAmount(after)}
                       unit={t("ج.م", "EGP")}
                       oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
                       ctaLabel={isBusy ? t("جارٍ الاشتراك...", "Processing...") : t("اشتركي الآن", "Subscribe now")}
@@ -18853,7 +18858,7 @@ ${friendInviteUrl(link.token)}`,
                   <div className="fz-offers-hero-price">
                     {price != null && (
                       <span className="fz-offers-hero-now">
-                        {formatCurrency(price)} <small>{t("ج.م", "EGP")}</small>
+                        {formatAmount(price)} <small>{t("ج.م", "EGP")}</small>
                       </span>
                     )}
                     {heroOffer.priceBefore != null && price != null && heroOffer.priceBefore > price && (
@@ -18948,7 +18953,7 @@ ${friendInviteUrl(link.token)}`,
                     : t("خصم متاح", "Discount");
               const offerPrice =
                 o.type === "special"
-                  ? formatCurrency(o.specialPrice ?? 0)
+                  ? formatAmount(o.specialPrice ?? 0)
                   : o.type === "percentage"
                     ? `${o.discount}%`
                     : `${o.discount}`;
@@ -19170,7 +19175,7 @@ ${friendInviteUrl(link.token)}`,
                     meta={pkg.sessionsCount ? [`${pkg.sessionsCount} ${t("حصة", "sessions")}`] : []}
                     features={pkg.features ?? []}
                     maxFeatures={5}
-                    price={formatCurrency(after)}
+                    price={formatAmount(after)}
                     unit={t("ج.م", "EGP")}
                     oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
                     ctaLabel={t("اشتركي الآن", "Subscribe now")}
@@ -19206,7 +19211,7 @@ ${friendInviteUrl(link.token)}`,
                     }
                     features={group.programFeatures.length ? group.programFeatures : first.features ?? []}
                     maxFeatures={5}
-                    price={t(`من ${formatCurrency(minPrice)}`, `From ${formatCurrency(minPrice)}`)}
+                    price={t(`من ${formatAmount(minPrice)}`, `From ${formatAmount(minPrice)}`)}
                     unit={t("ج.م", "EGP")}
                     ctaLabel={finished ? t("خلصتي البرنامج", "Program completed") : t("اختاري المستوى", "Choose your level")}
                     ctaDisabled={finished}
@@ -23579,7 +23584,7 @@ const ProductDetailPage = ({
                                 fontSize: relMobile ? 14 : 17,
                               }}
                             >
-                              {formatCurrency(item.price)}{" "}
+                              {formatAmount(item.price)}{" "}
                               <span style={{ fontSize: relMobile ? 10 : 11 }}>
                                 ج.م
                               </span>
@@ -25298,7 +25303,7 @@ const CartPage = ({
                         <span style={{ fontSize: 13, color: C.grayLight }}>
                           {t("استخدام رصيد المحفظة", "Use wallet balance")}{" "}
                           <strong style={{ color: C.successText }}>
-                            ({formatCurrency(walletBalance)} {t("ج.م", "EGP")})
+                            ({formatAmount(walletBalance)} {t("ج.م", "EGP")})
                           </strong>
                         </span>
                       </div>
