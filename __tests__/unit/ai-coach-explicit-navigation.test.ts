@@ -89,6 +89,7 @@ describe("AI Coach explicit Arabic navigation", () => {
     expect(canStartRealtimeConnection({ ...idle, connectionInFlight: true })).toBe(false);
     expect(canStartRealtimeConnection({ ...idle, hasPeer: true })).toBe(false);
     expect(canStartRealtimeConnection({ ...idle, state: "listening" })).toBe(false);
+    expect(canStartRealtimeConnection({ ...idle, state: "error" })).toBe(true);
     expect(hasRealtimeResponseOutput(false)).toBe(false);
     expect(hasRealtimeResponseOutput(true)).toBe(true);
   });
