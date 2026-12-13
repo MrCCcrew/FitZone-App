@@ -4502,6 +4502,17 @@ function FZPlanCard(props: FZPlanCardProps) {
 /** The old automatic "first 3 packages" block on the home page. Off: only featured (★) items show. */
 const HOME_PACKAGES_TEASER: boolean = false;
 
+/** A program chosen on the home page: the offers page opens its level chooser right away. */
+let pendingProgramKey: string | null = null;
+function openProgramFromHome(programKey: string) {
+  pendingProgramKey = programKey;
+}
+function takePendingProgramKey(): string | null {
+  const key = pendingProgramKey;
+  pendingProgramKey = null;
+  return key;
+}
+
 /** Home preview: a program's level packages show once, as the program (its first level). */
 function onePerProgram<T extends { name: string; programKey?: string | null; programLevelFrom?: number | null }>(rows: T[]): T[] {
   const seen = new Set<string>();
@@ -7721,7 +7732,7 @@ const HomePage = ({
                         unit={t("ج.م", "EGP")}
                         oldPrice={hasDiscount && before != null ? formatCurrency(before) : null}
                         ctaLabel={isProgram ? t("اختاري المستوى", "Choose your level") : t("اشتركي الآن", "Subscribe now")}
-                        onCta={() => (isProgram ? navigate("offers") : startMembershipFlow(pkg.id))}
+                        onCta={() => { if (isProgram && pkg.programKey) { openProgramFromHome(pkg.programKey); navigate("offers"); } else startMembershipFlow(pkg.id); }}
                       />
                     );
                   })}
@@ -17430,6 +17441,12 @@ const OffersPage = ({
       return { key, title, items: sorted, programFeatures };
     });
   }, [packages]);
+  // Came from a program card on the home page: open that program's level chooser directly.
+  useEffect(() => {
+    if (!programGroups.length) return;
+    const key = takePendingProgramKey();
+    if (key && programGroups.some((g) => g.key === key)) setProgramPicker(key);
+  }, [programGroups]);
   const [customPlans, setCustomPlans] = useState<PublicMembership[]>([]);
   useEffect(() => {
     if (!linkedOfferId || !offers.some((o) => o.id === linkedOfferId)) return;
@@ -19323,7 +19340,7 @@ ${friendInviteUrl(link.token)}`,
                       </div>
                       <div style={{ textAlign: "end", flexShrink: 0 }}>
                         <div style={{ fontWeight: 900, fontSize: 17, color: C.red }}>
-                          {formatCurrency(price)} {t("ج.م", "EGP")}
+                          {formatCurrency(price)}
                         </div>
                         {before != null && before > price && (
                           <div style={{ fontSize: 11, color: C.gray, textDecoration: "line-through" }}>
