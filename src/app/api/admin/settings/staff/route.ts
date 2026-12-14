@@ -62,8 +62,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const guard = await requireAdminFeature("settings");
-  if ("error" in guard) return guard.error;
+  let guard = await requireAdminFeature("settings");
+  // A supervisor follows all staff (read only): he needs the list to see and create their referral links.
+  if ("error" in guard) {
+    const supervisor = await requireAdminFeature("referrals");
+    if ("error" in supervisor || supervisor.role !== "supervisor") return guard.error;
+    guard = supervisor;
+  }
 
   const employees = await db.user.findMany({
     where: {

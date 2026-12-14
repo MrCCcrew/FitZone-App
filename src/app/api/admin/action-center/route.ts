@@ -575,7 +575,7 @@ export async function GET() {
 
   // New agents submitted by contracts managers.
   // Suspended legacy agents must not become pending requests.
-  if (role === "admin" && canAccessAdminFeature(role, permissions, "contracts")) {
+  if ((role === "admin" || role === "supervisor") && canAccessAdminFeature(role, permissions, "contracts")) {
     const pendingAgents = await db.salesAgent.findMany({
       where: {
         isActive: false,

@@ -16,7 +16,9 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export default function Referrals({ userRole }: { userRole?: string }) {
-  const isAdmin = userRole === "admin";
+  // The admin and the supervisor see and manage every staff member's links; paying out and deleting stay with the admin.
+  const isAdmin = userRole === "admin" || userRole === "supervisor";
+  const canSettle = userRole === "admin";
 
   const [links, setLinks] = useState<StaffReferralLink[]>([]);
   const [commissions, setCommissions] = useState<StaffCommissionRow[]>([]);
@@ -197,7 +199,7 @@ export default function Referrals({ userRole }: { userRole?: string }) {
                         <button onClick={() => void toggleLink(link.id, link.isActive)} className="text-xs text-yellow-400 hover:text-yellow-300">
                           {link.isActive ? "تعطيل" : "تفعيل"}
                         </button>
-                        <button onClick={() => void deleteLink(link.id)} className="text-xs text-red-400 hover:text-red-300">حذف</button>
+                        {userRole !== "supervisor" && <button onClick={() => void deleteLink(link.id)} className="text-xs text-red-400 hover:text-red-300">حذف</button>}
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-3 border-t border-gray-800 pt-3">
@@ -216,7 +218,7 @@ export default function Referrals({ userRole }: { userRole?: string }) {
       {/* Commissions Tab */}
       {activeTab === "commissions" && (
         <div className="space-y-4">
-          {isAdmin && (
+          {canSettle && (
             <div className="flex flex-wrap items-center gap-3">
               <select
                 value={settleUserId}

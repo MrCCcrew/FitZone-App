@@ -8,6 +8,7 @@ import {
   EMPLOYEE_PERMISSIONS,
   MARKETING_PERMISSIONS,
   ROLE_FEATURE_TEMPLATES,
+  rolePermissionTemplate,
   type AdminRole,
 } from "@/lib/admin-permissions";
 import Referrals from "./Referrals";
@@ -16,6 +17,7 @@ import TrainerReferrals from "./TrainerReferrals";
 const ROLE_OPTIONS: Array<{ value: AdminRole; label: string }> = [
   { value: "admin", label: "مدير النظام" },
   { value: "staff", label: "استاف" },
+  { value: "supervisor", label: "سوبر فايزر" },
   { value: "trainer", label: "مدربة" },
   { value: "accountant", label: "محاسب" },
   { value: "head_coach", label: "هيد كوتش" },
@@ -777,7 +779,7 @@ export default function Settings({
     setForm((current) => ({
       ...current,
       role,
-      adminPermissions: [...ROLE_FEATURE_TEMPLATES[role]],
+      adminPermissions: rolePermissionTemplate(role),
       adminAccess: true,
     }));
   };

@@ -4,6 +4,7 @@ import { requireAdminFeature } from "@/lib/admin-guard";
 import { db, asDbTransactionClient } from "@/lib/db";
 import { settleCommissionsTx } from "@/lib/commissions/commission-settlement-service";
 import { logAudit } from "@/lib/audit-context";
+import { isAdminOrSupervisor } from "@/lib/admin-permissions";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const dbx = db as any;
@@ -396,7 +397,9 @@ export async function POST(req: Request) {
 
   // ── Create ContractsManager (admin only) ──
   if (body.type === "manager") {
-    if (role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!isAdminOrSupervisor(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    // Commission terms are the admin's: a supervisor creates the account, the admin sets the commission.
+    if (role === "supervisor") { body.commissionRate = 0; body.commissionType = undefined; }
     if (!body.name?.trim()) return NextResponse.json({ error: "الاسم مطلوب." }, { status: 400 });
     if (!body.email?.trim()) return NextResponse.json({ error: "البريد الإلكتروني مطلوب." }, { status: 400 });
     if (!body.password?.trim() || body.password.length < 6)
@@ -509,6 +512,10 @@ export async function POST(req: Request) {
   const existingAgent = await db.user.findUnique({ where: { email: body.email.trim().toLowerCase() } });
   if (existingAgent) return NextResponse.json({ error: "البريد الإلكتروني مستخدم بالفعل." }, { status: 400 });
 
+  if (role === "supervisor") {
+    body.commissionRate = 0; body.commissionType = undefined;
+    body.clientDiscountType = undefined; body.clientDiscountValue = 0; body.maxClientDiscount = null;
+  }
   let resolvedManagerId: string | null = null;
   if (role === "contracts_manager") {
     resolvedManagerId = await getManagerId(userId!);
@@ -525,7 +532,7 @@ export async function POST(req: Request) {
     data: {
       name: body.name.trim(), email: body.email.trim().toLowerCase(),
       phone: body.phone?.trim() || null, password: hashSync(body.password.trim(), 10),
-      role: "agent", adminAccess: role === "admin", isActive: role === "admin", pendingApproval: role === "contracts_manager", emailVerified: new Date(),
+      role: "agent", adminAccess: isAdminOrSupervisor(role), isActive: isAdminOrSupervisor(role), pendingApproval: role === "contracts_manager", emailVerified: new Date(),
     },
   });
 
@@ -537,7 +544,7 @@ export async function POST(req: Request) {
       clientDiscountType: body.clientDiscountType ?? "percentage",
       clientDiscountValue: Number(body.clientDiscountValue ?? 0),
       maxClientDiscount: body.maxClientDiscount != null ? Number(body.maxClientDiscount) : null,
-      managerId: resolvedManagerId, isActive: role === "admin",
+      managerId: resolvedManagerId, isActive: isAdminOrSupervisor(role),
       notes: body.notes?.trim() || null,
     },
     include: { user: { select: { id: true, name: true, email: true, phone: true } } },
@@ -580,8 +587,13 @@ export async function PATCH(req: Request) {
 
 
   if (body.action === "approve_agent" || body.action === "reject_agent") {
-    if (role !== "admin") {
+    if (!isAdminOrSupervisor(role)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    // A supervisor approves or rejects with the commission terms already on the request; changing them is the admin's.
+    if (role === "supervisor") {
+      body.commissionType = undefined; body.commissionRate = undefined;
+      body.clientDiscountType = undefined; body.clientDiscountValue = undefined; body.maxClientDiscount = undefined;
     }
     if (!body.agentId) {
       return NextResponse.json({ error: "Agent ID required" }, { status: 400 });
@@ -689,7 +701,7 @@ export async function PATCH(req: Request) {
         await tx.auditLog.create({
           data: {
             actorUserId: userId ?? null,
-            actorRole: "admin",
+            actorRole: role ?? "admin",
             action: approving
               ? "approve_sales_agent"
               : "reject_sales_agent",
@@ -854,7 +866,9 @@ export async function PATCH(req: Request) {
 
   // Update/settle manager
   if (body.managerId && !body.agentId) {
-    if (role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!isAdminOrSupervisor(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (role !== "admin" && body.action === "settle_commissions") return NextResponse.json({ error: "تسوية العمولات من صلاحيات الإدارة فقط." }, { status: 403 });
+    if (role === "supervisor") { body.commissionRate = undefined; body.commissionType = undefined; }
     const manager = await dbx.contractsManager.findUnique({ where: { id: body.managerId } });
     if (!manager) return NextResponse.json({ error: "المدير غير موجود." }, { status: 404 });
 
@@ -927,7 +941,7 @@ export async function PATCH(req: Request) {
 
   // Update/settle agent
   // Managers can create pending agents but cannot modify or activate agent records.
-  if (role !== "admin") {
+  if (!isAdminOrSupervisor(role)) {
     return NextResponse.json({ error: "اعتماد وتعديل المندوبين من صلاحيات الإدارة فقط." }, { status: 403 });
   }
   if (!body.agentId) return NextResponse.json({ error: "معرّف المندوب أو المدير مطلوب." }, { status: 400 });
@@ -990,7 +1004,7 @@ export async function PATCH(req: Request) {
   if (body.clientDiscountType !== undefined && role === "admin") upd.clientDiscountType = body.clientDiscountType;
   if (body.clientDiscountValue !== undefined && role === "admin") upd.clientDiscountValue = Number(body.clientDiscountValue);
   if (body.maxClientDiscount !== undefined && role === "admin") upd.maxClientDiscount = body.maxClientDiscount != null ? Number(body.maxClientDiscount) : null;
-  if (body.managerId !== undefined && role === "admin") upd.managerId = body.managerId || null;
+  if (body.managerId !== undefined && isAdminOrSupervisor(role)) upd.managerId = body.managerId || null;
   if (body.isActive !== undefined) upd.isActive = Boolean(body.isActive);
   if (body.notes !== undefined) upd.notes = body.notes?.trim() || null;
   try {

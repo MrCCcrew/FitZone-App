@@ -10,7 +10,8 @@ export type AdminRole =
   | "agent"
   | "head_coach"
   | "nutritionist"
-  | "supplier";
+  | "supplier"
+  | "supervisor";
 
 export type AdminFeature =
   | "settings"
@@ -214,6 +215,32 @@ const HEAD_COACH_FEATURES: AdminFeature[] = [
   "discounts",
 ];
 const NUTRITIONIST_FEATURES: AdminFeature[] = ["approvals", "nutrition"];
+/**
+ * Supervisor (سوبر فايزر): follows the staff (data and attendance, never pay), the contracts
+ * managers and their agents, the staff referral links, the couriers and the shops with the
+ * people who run them. Sees, edits and approves like the admin in those areas; paying out
+ * commissions, commission rates, salaries, deleting and the system settings stay with the admin.
+ */
+export const SUPERVISOR_FEATURES: AdminFeature[] = [
+  "approvals",
+  "employees",
+  "contracts",
+  "referrals",
+  "store-ops",
+  "store-ops-shops",
+  "store-team",
+];
+/** Staff follow-up without pay: employee data, departments, positions and attendance. */
+export const SUPERVISOR_EMPLOYEE_PERMISSIONS: EmployeePermission[] = [
+  "employees_view",
+  "employees_manage",
+  "departments_manage",
+  "positions_manage",
+  "employee_attendance_view",
+  "employee_attendance_manage",
+  "coach_class_attendance_view",
+  "coach_class_attendance_manage",
+];
 // A shop's login sees its own portal only — never the Action Center or any admin data.
 export const SUPPLIER_FEATURES: AdminFeature[] = ["supplier-portal"];
 
@@ -228,7 +255,20 @@ export const ROLE_FEATURE_TEMPLATES: Record<AdminRole, AdminFeature[]> = {
   head_coach: HEAD_COACH_FEATURES,
   nutritionist: NUTRITIONIST_FEATURES,
   supplier: SUPPLIER_FEATURES,
+  supervisor: SUPERVISOR_FEATURES,
 };
+
+/** What a new account of this role starts with in the settings screen (sections plus detailed permissions). */
+export function rolePermissionTemplate(role: AdminRole): string[] {
+  const base: string[] = [...ROLE_FEATURE_TEMPLATES[role]];
+  if (role === "supervisor") base.push(...SUPERVISOR_EMPLOYEE_PERMISSIONS);
+  return base;
+}
+
+/** The admin, or a supervisor in the areas he follows (contracts, staff referrals, couriers, shops). */
+export function isAdminOrSupervisor(role: string | undefined | null) {
+  return role === "admin" || role === "supervisor";
+}
 
 export const SECTION_FEATURE_MAP: Record<Section, AdminFeature> = {
   "pink-friday-popup": "offers",
@@ -287,7 +327,8 @@ export function isAdminRole(role?: string): role is AdminRole {
     role === "agent" ||
     role === "head_coach" ||
     role === "nutritionist" ||
-    role === "supplier"
+    role === "supplier" ||
+    role === "supervisor"
   );
 }
 
@@ -355,7 +396,7 @@ export function canAccessAdminSection(
   if (section === "settings") {
     return (
       canAccessAdminFeature(role, permissions, "settings") ||
-      (role === "staff" &&
+      ((role === "staff" || role === "supervisor") &&
         canAccessAdminFeature(role, permissions, "referrals"))
     );
   }
@@ -396,6 +437,7 @@ export function getDefaultAdminSection(
   if (allowed.includes("overview")) return "overview";
   // Role-specific defaults
   if (role === "contracts_manager" || role === "agent") return "contracts";
+  if (role === "supervisor") return allowed.includes("employees") ? "employees" : allowed.includes("contracts") ? "contracts" : (allowed[0] ?? "approvals");
   if (
     role === "staff" &&
     (allowed.includes("settings") || allowed.includes("referrals"))

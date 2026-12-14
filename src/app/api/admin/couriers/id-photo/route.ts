@@ -31,7 +31,7 @@ const PRIVATE_HEADERS = {
 async function guardStaff() {
   const guard = await requireAdminFeature("store-ops-shops");
   if ("error" in guard) return { error: guard.error };
-  if (guard.role !== "admin" && guard.role !== "staff") {
+  if (guard.role !== "admin" && guard.role !== "staff" && guard.role !== "supervisor") {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403, headers: PRIVATE_HEADERS }) };
   }
   return { ok: true as const };

@@ -3,6 +3,7 @@ import { db, asDbTransactionClient } from "@/lib/db";
 import { settleCommissionsTx } from "@/lib/commissions/commission-settlement-service";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { randomBytes } from "crypto";
+import { isAdminOrSupervisor } from "@/lib/admin-permissions";
 
 export const dynamic = "force-dynamic";
 const dbx = db as any;
@@ -26,7 +27,8 @@ export async function GET(req: NextRequest) {
   const view = searchParams.get("view");
   const staffUserId = searchParams.get("staffUserId");
 
-  const isAdmin = auth.role === "admin" || auth.role === "staff" && auth.permissions?.includes("settings");
+  // A supervisor follows every staff member's links and commissions (paying them out stays with the admin).
+  const isAdmin = isAdminOrSupervisor(auth.role) || auth.role === "staff" && auth.permissions?.includes("settings");
   const selfId = auth.session.user.id;
 
   if (view === "commissions") {
@@ -107,7 +109,7 @@ export async function POST(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   const body = await req.json();
-  const isAdmin = auth.role === "admin";
+  const isAdmin = isAdminOrSupervisor(auth.role);
   const targetUserId = isAdmin && body.userId ? String(body.userId) : auth.session.user.id;
   const label = body.label ? String(body.label).trim() : null;
 
@@ -189,7 +191,7 @@ export async function PATCH(req: NextRequest) {
   const link = await dbx.staffReferralLink.findUnique({ where: { id }, select: { userId: true } });
   if (!link) return NextResponse.json({ error: "لينك غير موجود" }, { status: 404 });
 
-  const isAdmin = auth.role === "admin";
+  const isAdmin = isAdminOrSupervisor(auth.role);
   if (!isAdmin && link.userId !== auth.session.user.id) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

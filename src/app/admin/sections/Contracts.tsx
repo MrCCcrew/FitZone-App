@@ -871,6 +871,8 @@ export default function Contracts() {
   if (!roleLoaded) return <p className="text-sm text-[#d7aabd] p-6">جاري التحميل...</p>;
   if (userRole === "agent") return <AgentDashboard />;
   if (userRole === "contracts_manager") return <ManagerDashboard />;
+  // A supervisor runs managers and agents like the admin; commissions (rates, paying out), deleting and partners stay with the admin.
+  const isSupervisor = userRole === "supervisor";
 
   // ── Admin actions ──
   const handleCreateMgr = async () => {
@@ -1090,8 +1092,8 @@ export default function Contracts() {
                       <td className="py-3 print-hidden" onClick={(e) => e.stopPropagation()}>
                         <div className="flex gap-1 flex-wrap">
                           <button onClick={() => openEditMgr(m)} className="rounded-lg bg-gray-700 px-2 py-1 text-xs font-bold text-white hover:bg-gray-600">تعديل</button>
-                          {m.pendingCommission > 0 && <button onClick={() => void settleMgrComm(m.id)} className="rounded-lg bg-emerald-800 px-2 py-1 text-xs font-bold text-white hover:bg-emerald-700">تحصيل</button>}
-                          <button onClick={() => void deleteMgr(m)} className="rounded-lg bg-red-900/50 px-2 py-1 text-xs font-bold text-red-400 hover:bg-red-900">حذف</button>
+                          {!isSupervisor && m.pendingCommission > 0 && <button onClick={() => void settleMgrComm(m.id)} className="rounded-lg bg-emerald-800 px-2 py-1 text-xs font-bold text-white hover:bg-emerald-700">تحصيل</button>}
+                          {!isSupervisor && <button onClick={() => void deleteMgr(m)} className="rounded-lg bg-red-900/50 px-2 py-1 text-xs font-bold text-red-400 hover:bg-red-900">حذف</button>}
                         </div>
                       </td>
                     </tr>
@@ -1133,8 +1135,8 @@ export default function Contracts() {
                       <td className="py-3 print-hidden" onClick={(e) => e.stopPropagation()}>
                         <div className="flex gap-1 flex-wrap">
                           <button onClick={() => openEditAgent(a)} className="rounded-lg bg-gray-700 px-2 py-1 text-xs font-bold text-white hover:bg-gray-600">تعديل</button>
-                          {a.pendingCommission > 0 && <button onClick={() => void settleAgentComm(a.id)} className="rounded-lg bg-emerald-800 px-2 py-1 text-xs font-bold text-white hover:bg-emerald-700">تحصيل</button>}
-                          <button onClick={() => void deleteAgent(a)} className="rounded-lg bg-red-900/50 px-2 py-1 text-xs font-bold text-red-400 hover:bg-red-900">حذف</button>
+                          {!isSupervisor && a.pendingCommission > 0 && <button onClick={() => void settleAgentComm(a.id)} className="rounded-lg bg-emerald-800 px-2 py-1 text-xs font-bold text-white hover:bg-emerald-700">تحصيل</button>}
+                          {!isSupervisor && <button onClick={() => void deleteAgent(a)} className="rounded-lg bg-red-900/50 px-2 py-1 text-xs font-bold text-red-400 hover:bg-red-900">حذف</button>}
                         </div>
                       </td>
                     </tr>
@@ -1233,7 +1235,7 @@ export default function Contracts() {
                       <td className="py-3 text-center text-yellow-400">{p.totalCommissionPending.toFixed(0)} ج.م</td>
                       <td className="py-3 text-center text-emerald-400">{p.totalCommissionPaid.toFixed(0)} ج.م</td>
                       <td className="py-3 text-center"><span className={`text-xs rounded-full px-2 py-0.5 ${p.isActive ? "bg-emerald-900/30 text-emerald-400" : "bg-red-900/30 text-red-400"}`}>{p.isActive ? "نشط" : "موقوف"}</span></td>
-                      <td className="py-3 print-hidden"><button onClick={() => openEditPartner(p)} className="rounded-lg bg-gray-700 px-2 py-1 text-xs font-bold text-white hover:bg-gray-600">تعديل</button></td>
+                      <td className="py-3 print-hidden">{!isSupervisor && <button onClick={() => openEditPartner(p)} className="rounded-lg bg-gray-700 px-2 py-1 text-xs font-bold text-white hover:bg-gray-600">تعديل</button>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1299,7 +1301,7 @@ export default function Contracts() {
                 </div>
                 <div className="col-span-2">
                   <label className="block text-xs font-bold text-gray-400 mb-1">{mgrForm.commissionType === "fixed" ? "المبلغ الثابت (ج.م)" : "النسبة (%)"}</label>
-                  <input type="number" value={mgrForm.commissionRate} onChange={(e) => setMgrForm({ ...mgrForm, commissionRate: e.target.value })} className={INPUT} placeholder="0" />
+                  <input type="number" value={mgrForm.commissionRate} onChange={(e) => setMgrForm({ ...mgrForm, commissionRate: e.target.value })} disabled={isSupervisor} title={isSupervisor ? "العمولة بتتحدد من الإدارة" : undefined} className={INPUT} placeholder="0" />
                 </div>
               </div>
             </div>
@@ -1334,7 +1336,7 @@ export default function Contracts() {
             <div className="border-t border-gray-700 pt-3">
               <p className="text-xs font-bold text-pink-400 mb-3">إعدادات العمولة والخصم</p>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="block text-xs font-bold text-gray-400 mb-1">عمولة المندوب</label><input type="number" value={agentForm.commissionRate} onChange={(e) => setAgentForm({ ...agentForm, commissionRate: e.target.value })} className={INPUT} placeholder="0" /></div>
+                <div><label className="block text-xs font-bold text-gray-400 mb-1">عمولة المندوب</label><input type="number" value={agentForm.commissionRate} onChange={(e) => setAgentForm({ ...agentForm, commissionRate: e.target.value })} disabled={isSupervisor} title={isSupervisor ? "العمولة بتتحدد من الإدارة" : undefined} className={INPUT} placeholder="0" /></div>
                 <div><label className="block text-xs font-bold text-gray-400 mb-1">نوع العمولة</label><select value={agentForm.commissionType} onChange={(e) => setAgentForm({ ...agentForm, commissionType: e.target.value })} className={INPUT}><option value="percentage">نسبة %</option><option value="fixed">ثابت ج.م</option></select></div>
                 <div><label className="block text-xs font-bold text-gray-400 mb-1">خصم العميل</label><input type="number" value={agentForm.clientDiscountValue} onChange={(e) => setAgentForm({ ...agentForm, clientDiscountValue: e.target.value })} className={INPUT} placeholder="0" /></div>
                 <div><label className="block text-xs font-bold text-gray-400 mb-1">نوع الخصم</label><select value={agentForm.clientDiscountType} onChange={(e) => setAgentForm({ ...agentForm, clientDiscountType: e.target.value })} className={INPUT}><option value="percentage">نسبة %</option><option value="fixed">ثابت ج.م</option></select></div>
@@ -1356,7 +1358,7 @@ export default function Contracts() {
           <div className="w-full max-w-md rounded-2xl border border-gray-700 bg-gray-900 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-black text-white">تعديل: {editAgent.name}</h3>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="block text-xs font-bold text-gray-400 mb-1">عمولة المندوب</label><input type="number" value={editAgentForm.commissionRate} onChange={(e) => setEditAgentForm({ ...editAgentForm, commissionRate: e.target.value })} className={INPUT} /></div>
+              <div><label className="block text-xs font-bold text-gray-400 mb-1">عمولة المندوب</label><input type="number" value={editAgentForm.commissionRate} onChange={(e) => setEditAgentForm({ ...editAgentForm, commissionRate: e.target.value })} disabled={isSupervisor} title={isSupervisor ? "العمولة بتتحدد من الإدارة" : undefined} className={INPUT} /></div>
               <div><label className="block text-xs font-bold text-gray-400 mb-1">نوع العمولة</label><select value={editAgentForm.commissionType} onChange={(e) => setEditAgentForm({ ...editAgentForm, commissionType: e.target.value })} className={INPUT}><option value="percentage">نسبة %</option><option value="fixed">ثابت ج.م</option></select></div>
               <div><label className="block text-xs font-bold text-gray-400 mb-1">خصم العميل</label><input type="number" value={editAgentForm.clientDiscountValue} onChange={(e) => setEditAgentForm({ ...editAgentForm, clientDiscountValue: e.target.value })} className={INPUT} /></div>
               <div><label className="block text-xs font-bold text-gray-400 mb-1">نوع الخصم</label><select value={editAgentForm.clientDiscountType} onChange={(e) => setEditAgentForm({ ...editAgentForm, clientDiscountType: e.target.value })} className={INPUT}><option value="percentage">نسبة %</option><option value="fixed">ثابت ج.م</option></select></div>
@@ -1392,7 +1394,7 @@ export default function Contracts() {
                   <option value="fixed">مبلغ ثابت / اشتراك</option>
                 </select>
               </div>
-              <div><label className="block text-xs font-bold text-gray-400 mb-1">{editMgrForm.commissionType === "fixed" ? "المبلغ (ج.م)" : "النسبة (%)"}</label><input type="number" value={editMgrForm.commissionRate} onChange={(e) => setEditMgrForm({ ...editMgrForm, commissionRate: e.target.value })} className={INPUT} /></div>
+              <div><label className="block text-xs font-bold text-gray-400 mb-1">{editMgrForm.commissionType === "fixed" ? "المبلغ (ج.م)" : "النسبة (%)"}</label><input type="number" value={editMgrForm.commissionRate} onChange={(e) => setEditMgrForm({ ...editMgrForm, commissionRate: e.target.value })} disabled={isSupervisor} title={isSupervisor ? "العمولة بتتحدد من الإدارة" : undefined} className={INPUT} /></div>
               <div><label className="block text-xs font-bold text-gray-400 mb-1">الحالة</label><select value={editMgrForm.isActive ? "1" : "0"} onChange={(e) => setEditMgrForm({ ...editMgrForm, isActive: e.target.value === "1" })} className={INPUT}><option value="1">نشط</option><option value="0">موقوف</option></select></div>
               <div><label className="block text-xs font-bold text-gray-400 mb-1">الاسم</label><input value={editMgrForm.name} onChange={(e) => setEditMgrForm({ ...editMgrForm, name: e.target.value })} className={INPUT} /></div>
               <div><label className="block text-xs font-bold text-gray-400 mb-1">البريد</label><input type="email" value={editMgrForm.email} onChange={(e) => setEditMgrForm({ ...editMgrForm, email: e.target.value })} className={INPUT} /></div>
