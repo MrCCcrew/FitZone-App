@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NOT_PLAN_BOX_OFFER } from "@/lib/offer-box/plan-box";
 import { db } from "@/lib/db";
 import { getSiteCapability } from "@/lib/ai-coach/site-capability-registry";
 import { requestedOfferSubtype } from "@/lib/ai-coach/site-taxonomy";
@@ -59,7 +60,7 @@ export async function searchPackagesInteractive(query = "", filters: CatalogQuer
 export async function searchOffersInteractive(query = ""): Promise<InteractiveToolResult> {
   const now = new Date();
   const [standardRows, customizationRows] = await Promise.all([
-    db.offer.findMany({ include: { membership: { select: { name: true, price: true } } }, orderBy: { expiresAt: "asc" } }),
+    db.offer.findMany({ where: NOT_PLAN_BOX_OFFER, include: { membership: { select: { name: true, price: true } } }, orderBy: { expiresAt: "asc" } }),
     db.membership.findMany({ where: { kind: "custom" }, orderBy: [{ sortOrder: "asc" }, { price: "asc" }] }),
   ]);
   const normalized = query.trim().toLowerCase();

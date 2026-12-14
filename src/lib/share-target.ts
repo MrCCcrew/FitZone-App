@@ -90,9 +90,32 @@ export const loadShareItem = cache(async function loadShareItem(kind: ShareKind,
           priceBefore: true,
           duration: true,
           sessionsCount: true,
+          programKey: true,
+          programHidden: true,
         },
       });
-      if (!plan || !plan.isActive) return unavailable(kind, plan?.kind);
+      if (!plan || !plan.isActive || plan.programHidden) return unavailable(kind, plan?.kind);
+      // A program (الطاووس…): the link shows the program, its starting price, and opens its levels.
+      if (plan.programKey) {
+        const levels = await db.membership.findMany({
+          where: { programKey: plan.programKey, isActive: true, programHidden: false },
+          select: { price: true, priceAfter: true },
+        });
+        const from = levels.length ? Math.min(...levels.map((l) => l.priceAfter ?? l.price)) : null;
+        const programName = `برنامج ${plan.programKey}`;
+        return {
+          available: true,
+          target: appTargetFor(kind, id, plan.kind, plan.programKey),
+          title: `${programName} | ${SITE_NAME}`,
+          description:
+            joinParts([
+              from != null ? `يبدأ من ${egp(from)}` : null,
+              levels.length > 1 ? `${levels.length} مستويات` : null,
+              clip(plan.subtitle, 120),
+            ]) || "برنامج FitZone",
+          image: plan.image ?? null,
+        };
+      }
       const now = egp(plan.priceAfter ?? plan.price);
       const before = plan.priceBefore && plan.priceBefore > (plan.priceAfter ?? plan.price) ? egp(plan.priceBefore) : null;
       return {

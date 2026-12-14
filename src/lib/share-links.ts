@@ -18,8 +18,10 @@ export function shareLinkUrl(kind: ShareKind, id: string, base: string = SHARE_S
 }
 
 /** Where the app should open for a shared item. Packages and custom plans live on the Offers page. */
-export function appTargetFor(kind: ShareKind, id: string, membershipKind?: string | null): string {
+export function appTargetFor(kind: ShareKind, id: string, membershipKind?: string | null, programKey?: string | null): string {
   const q = encodeURIComponent(id);
+  // A program's level (e.g. الطاووس): open the program's level chooser on the Offers page.
+  if (kind === "membership" && programKey) return `/?page=offers&program=${encodeURIComponent(programKey)}`;
   if (kind === "offer") return `/?page=offers&offer=${q}`;
   if (kind === "product") return `/?page=productDetail&product=${q}`;
   if (membershipKind === "package" || membershipKind === "custom") return `/?page=offers&plan=${q}`;

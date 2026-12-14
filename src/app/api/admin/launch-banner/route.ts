@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { NOT_PLAN_BOX_OFFER } from "@/lib/offer-box/plan-box";
 import { getAdminSession } from "@/lib/admin-session";
 import { db } from "@/lib/db";
 import {
@@ -26,7 +27,7 @@ const programTitle = (name: string) => name.split(" — ")[0]?.trim() || name;
 
 async function choices() {
   const [offers, memberships, products] = await Promise.all([
-    db.offer.findMany({ orderBy: { expiresAt: "desc" }, take: 300, select: { id: true, title: true, isActive: true, expiresAt: true } }),
+    db.offer.findMany({ where: NOT_PLAN_BOX_OFFER, orderBy: { expiresAt: "desc" }, take: 300, select: { id: true, title: true, isActive: true, expiresAt: true } }),
     db.membership.findMany({ where: { kind: { not: "trial" } }, orderBy: [{ sortOrder: "asc" }, { price: "asc" }], select: { id: true, name: true, kind: true, isActive: true, programKey: true, programHidden: true } }),
     db.product.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 500, select: { id: true, name: true, isActive: true, price: true } }),
   ]);

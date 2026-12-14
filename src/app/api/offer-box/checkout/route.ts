@@ -7,6 +7,7 @@ import { getCurrentAppUser } from "@/lib/app-session";
 import { asDbTransactionClient, db } from "@/lib/db";
 import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility, parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
 import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
+import { isPlanBoxCarrier } from "@/lib/offer-box/plan-box";
 import { calculateOfferBoxFinalPrice } from "@/lib/payments/offer-box-pricing";
 import { isOfferBoxPaymobCheckoutReady } from "@/lib/payments/offer-box-checkout-readiness";
 import { getEligibilityPolicySnapshotForSource } from "@/lib/get-eligible-classes";
@@ -186,8 +187,11 @@ export async function POST(req: Request) {
           );
         }
 
+        // A custom plan's own Box rides on a hidden, never-active offer: its Box switch decides.
+        const planBox = isPlanBoxCarrier(offer);
+
         if (
-          !isTrue(offer.isActive) ||
+          (!isTrue(offer.isActive) && !planBox) ||
           offer.expiresAt.getTime() <= now.getTime()
         ) {
           throw new OfferBoxCheckoutError(
@@ -452,12 +456,15 @@ export async function POST(req: Request) {
               membership?.sessionsCount ??
               null;
 
+        // A plan's own Box books exactly what subscribing to the plan would.
         const eligibilitySnapshot =
           await getEligibilityPolicySnapshotForSource(
-            {
-              type: "offer",
-              id: offer.id,
-            },
+            planBox && membership
+              ? { type: "membership", id: membership.id }
+              : {
+                  type: "offer",
+                  id: offer.id,
+                },
             tx,
           );
 

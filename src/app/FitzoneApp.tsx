@@ -3994,11 +3994,44 @@ type PublicOffer = {
     minMonths: number | null;
     maxMonths: number | null;
     discountPct: number | null;
-    customTiers: string | null;
+    customTiers: string | CustomTier[] | null;
     priceMode: string;
     birthYearDivisor: number | null;
   } | null;
 };
+
+/** A custom plan's own Box as the Box checkout sees it (its hidden carrier offer). */
+function planBoxPublicOffer(plan: PublicMembership): PublicOffer | null {
+  if (!plan.offerBox) return null;
+  return {
+    id: plan.offerBox.offerId,
+    title: plan.name,
+    type: "percentage",
+    discount: plan.offerBox.discount,
+    specialPrice: null,
+    priceBefore: null,
+    description: "",
+    appliesTo: plan.name,
+    membershipId: plan.id,
+    image: plan.image ?? null,
+    showOnHome: false,
+    maxSubscribers: null,
+    currentSubscribers: 0,
+    expiresAt: "2099-12-31T21:59:59.000Z",
+    offerBoxEnabled: true,
+    offerBoxApplyDiscount: plan.offerBox.applyDiscount,
+    boxCustomPlan: {
+      price: plan.price,
+      sessionsCount: plan.sessionsCount ?? null,
+      minMonths: plan.minMonths ?? null,
+      maxMonths: plan.maxMonths ?? null,
+      discountPct: plan.discountPct ?? null,
+      customTiers: plan.customTiers ?? null,
+      priceMode: plan.priceMode ?? "fixed",
+      birthYearDivisor: plan.birthYearDivisor ?? null,
+    },
+  };
+}
 
 type FriendOfferGroupView = {
   id: string;
@@ -4078,6 +4111,8 @@ type PublicGoal = {
 };
 
 type PublicMembership = {
+  /** Custom plan with its own Offer Box switched on (sold from the plan's card). */
+  offerBox?: { offerId: string; discount: number; applyDiscount: boolean } | null;
   id: string;
   name: string;
   price: number;
@@ -7900,7 +7935,33 @@ const HomePage = ({
                       oldPrice={hasDiscount && plan.priceMode !== "birth_year" ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
                       ctaLabel={t("اشتركي الآن", "Subscribe now")}
                       onCta={() => startMembershipFlow(plan.id)}
-                    />
+                    >
+                      {(() => {
+                        const boxOffer = planBoxPublicOffer(plan);
+                        if (!boxOffer) return null;
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              className="fz-pcard-extra"
+                              data-offer-box-id={boxOffer.id}
+                              onClick={() => void purchaseOfferBox(boxOffer)}
+                              disabled={offerBoxBusyId !== null}
+                            >
+                              {offerBoxBusyId === boxOffer.id
+                                ? t("جاري تجهيز الدفع...", "Preparing payment...")
+                                : t("احفظيه في صندوق العروض", "Save in Offer Box")}
+                            </button>
+                            {offerBoxError?.offerId === boxOffer.id && (
+                              <div role="alert" aria-live="polite" style={{ padding: "8px 10px", borderRadius: 14, background: "#FEF2F2", color: "#991B1B", fontSize: 12, lineHeight: 1.6, overflowWrap: "anywhere" }}>
+                                {offerBoxError.message}
+                              </div>
+                            )}
+                            {offerBoxAgeDialogId === boxOffer.id && offerBoxAgeDialog}
+                          </>
+                        );
+                      })()}
+                    </FZPlanCard>
                   );
                 })}
                 {homeFeaturedPackages
@@ -17650,6 +17711,12 @@ const OffersPage = ({
     const key = takePendingProgramKey();
     if (key && programGroups.some((g) => g.key === key)) setProgramPicker(key);
   }, [programGroups]);
+  // A shared program link (/m/<level 1 id> → ?page=offers&program=<key>) opens the program's levels.
+  const linkedProgramKey = useLinkedTarget("program", "offers");
+  useEffect(() => {
+    if (!linkedProgramKey || !programGroups.length) return;
+    if (programGroups.some((g) => g.key === linkedProgramKey)) setProgramPicker(linkedProgramKey);
+  }, [linkedProgramKey, programGroups]);
   const [customPlans, setCustomPlans] = useState<PublicMembership[]>([]);
   useEffect(() => {
     if (!linkedOfferId || !offers.some((o) => o.id === linkedOfferId)) return;
@@ -19313,7 +19380,33 @@ ${friendInviteUrl(link.token)}`,
                       oldPrice={hasDiscount && plan.priceMode !== "birth_year" ? plan.price.toLocaleString(lang === "en" ? "en-US" : "ar-EG") : null}
                       ctaLabel={t("اشتركي الآن", "Subscribe now")}
                       onCta={() => openSubscribeModal(plan.id)}
-                    />
+                    >
+                      {(() => {
+                        const boxOffer = planBoxPublicOffer(plan);
+                        if (!boxOffer) return null;
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              className="fz-pcard-extra"
+                              data-offer-box-id={boxOffer.id}
+                              onClick={() => void purchaseOfferBox(boxOffer)}
+                              disabled={offerBoxBusyId !== null}
+                            >
+                              {offerBoxBusyId === boxOffer.id
+                                ? t("جاري تجهيز الدفع...", "Preparing payment...")
+                                : t("احفظيه في صندوق العروض", "Save in Offer Box")}
+                            </button>
+                            {offerBoxError?.offerId === boxOffer.id && (
+                              <div role="alert" aria-live="polite" style={{ padding: "8px 10px", borderRadius: 14, background: "#FEF2F2", color: "#991B1B", fontSize: 12, lineHeight: 1.6, overflowWrap: "anywhere" }}>
+                                {offerBoxError.message}
+                              </div>
+                            )}
+                            {offerBoxAgeDialogId === boxOffer.id && offerBoxAgeDialog}
+                          </>
+                        );
+                      })()}
+                    </FZPlanCard>
                   );
                 })}
               </div>

@@ -8,6 +8,7 @@ import { getClassTypeArabicLabel } from "../class-type-labels";
 import { formatTime12Hour } from "@/lib/time-format";
 import { calculateOfferBoxFinalPrice } from "@/lib/payments/offer-box-pricing";
 import { ShareLinkButtons } from "../ShareLinkButtons";
+import PlanOfferBoxControl from "./PlanOfferBoxControl";
 
 const INPUT =
   "w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-2.5 text-sm text-white outline-none transition-colors focus:border-[#ff4f93]";
@@ -962,6 +963,7 @@ export default function Subscriptions() {
                       {plan.membersCount.toLocaleString("ar-EG")} مشتركة نشطة
                     </div>
                     <ShareLinkButtons kind="membership" id={plan.id} title={plan.name} />
+                    <PlanOfferBoxControl planId={plan.id} birthYear={plan.priceMode === "birth_year"} />
                     <div className="mt-4 flex gap-2">
                       <button
                         onClick={() => setPlanModal(withDiscountDraft(plan))}

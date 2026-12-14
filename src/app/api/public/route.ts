@@ -1,4 +1,5 @@
 import { syncLaunchBanner } from "@/lib/launch-banner";
+import { readPlanBoxes } from "@/lib/offer-box/plan-box";
 import { parseCustomTiers } from "@/lib/custom-plan-terms";
 import { englishSlotLabel, parseNutritionistI18n } from "@/lib/nutritionist-i18n";
 import { NextResponse } from "next/server";
@@ -54,6 +55,8 @@ type PublicPayload = {
     sortOrder: number;
   }>;
   memberships: Array<{
+    /** Custom plan with its Offer Box switched on (carrier offer id and optional extra discount %). */
+    offerBox?: { offerId: string; discount: number; applyDiscount: boolean } | null;
     id: string;
     name: string;
     price: number;
@@ -428,6 +431,7 @@ export async function GET(request: Request) {
       deliveryOptions,
       paymobSettings,
       nutritionistRow,
+      planBoxes,
     ] = await Promise.all([
       db.productCategory.findMany({
         where: { isActive: true },
@@ -584,6 +588,7 @@ export async function GET(request: Request) {
         where: { isActive: true, showOnHome: true },
         orderBy: { createdAt: "asc" },
       }),
+      readPlanBoxes().catch(() => new Map()),
     ]);
 
     // Area and minimum order are read on their own so the page still works for the moments the new build
@@ -781,6 +786,7 @@ export async function GET(request: Request) {
       memberships: memberships
         .filter((membership) => membership.kind !== "trial")
         .map((membership) => ({
+          offerBox: membership.kind === "custom" ? planBoxes.get(membership.id) ?? null : null,
           id: membership.id,
           name:
             lang === "en"

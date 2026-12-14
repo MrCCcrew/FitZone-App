@@ -1,4 +1,5 @@
 import { HOME_FEATURED_FULL_MESSAGE, hasHomeFeaturedSlot } from "@/lib/home-featured";
+import { NOT_PLAN_BOX_OFFER } from "@/lib/offer-box/plan-box";
 import { NextResponse } from "next/server";
 import { requireAdminFeature } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -243,6 +244,8 @@ export async function GET() {
   if (err) return err;
 
   const offers = await db.offer.findMany({
+    // A custom plan's own Box carrier is managed from the plan's card, not listed as an offer.
+    where: NOT_PLAN_BOX_OFFER,
     include: {
       membership: { select: { name: true } },
       allowedClassTypes: { select: { classType: true, classTypeId: true } },

@@ -470,6 +470,11 @@ export default function Packages() {
                         </li>
                       ))}
                     </ul>
+                    {(() => {
+                      // One link for the whole program: it opens the program's level chooser on the site.
+                      const level1 = group.plans.find((p) => (p.programLevelFrom ?? 1) === 1) ?? first;
+                      return level1 ? <ShareLinkButtons kind="membership" id={level1.id} title={group.key} /> : null;
+                    })()}
                     <button
                       onClick={() => setProgramEditor(group)}
                       className="mt-4 w-full rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-[#fff4f8] transition-colors hover:bg-white/10"

@@ -1,10 +1,12 @@
 import { syncLaunchBanner } from "@/lib/launch-banner";
 import { parseCustomTiers, type CustomTier } from "@/lib/custom-plan-terms";
 import { db } from "@/lib/db";
+import { readPlanBoxes, type PlanBoxInfo } from "@/lib/offer-box/plan-box";
 import { visibleClassScheduleWhere } from "@/lib/public-catalog";
 
 export type InitialHomeData = {
   memberships: Array<{
+    offerBox: PlanBoxInfo | null;
     id: string;
     name: string;
     price: number;
@@ -71,7 +73,7 @@ const parseArray = (value: string | null) => {
 
 export async function getInitialHomeData(): Promise<InitialHomeData> {
   await syncLaunchBanner().catch(() => null);
-  const [memberships, offers, siteContent, classes] = await Promise.all([
+  const [memberships, offers, siteContent, classes, planBoxes] = await Promise.all([
     db.membership.findMany({
       where: { isActive: true, programHidden: false },
       include: { goals: { select: { goalId: true } } },
@@ -83,6 +85,7 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
     }),
     db.siteContent.findMany({ where: { section: { in: ["hero", "announcements", "store_settings"] } }, select: { section: true, content: true } }),
     db.class.findMany({ where: visibleClassScheduleWhere(new Date()), select: { name: true }, orderBy: { name: "asc" } }).catch(() => []),
+    readPlanBoxes().catch(() => new Map<string, PlanBoxInfo>()),
   ]);
 
   const heroRecord = siteContent.find((record) => record.section === "hero");
@@ -114,6 +117,7 @@ export async function getInitialHomeData(): Promise<InitialHomeData> {
     storeEnabled,
     classNames: Array.from(new Set(classes.map((gymClass) => gymClass.name).filter(Boolean))).slice(0, 12),
     memberships: memberships.filter((membership) => membership.kind !== "trial").map((membership) => ({
+      offerBox: membership.kind === "custom" ? planBoxes.get(membership.id) ?? null : null,
       id: membership.id,
       name: membership.name,
       price: membership.price,
