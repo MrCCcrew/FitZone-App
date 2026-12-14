@@ -1987,6 +1987,16 @@ export default function Subscriptions() {
                 {(() => {
                   const plan = allPlans.find((item) => item.id === offerModal.membershipId);
                   if (!plan) return <p className="mt-2 text-xs text-amber-300">اربطي العرض باشتراك لتظهر معاينة السعر النهائي.</p>;
+                  if (plan.kind === "custom") {
+                    const d = Number(offerModal.discount);
+                    return <p className="mt-2 text-xs leading-6 text-[#4ade80]">
+                      الاشتراك ده {plan.priceMode === "birth_year" ? "سعره من سنة الميلاد" : "عرض تخصيص"}: العميلة تختار عدد الشهور
+                      {plan.priceMode === "birth_year" ? " وتكتب رقمها القومي" : ""}، والسعر بيتحسب لها قبل الدفع
+                      {offerModal.offerBoxApplyDiscount === true && Number.isFinite(d) && d > 0
+                        ? `، وبعدين يتخصم ${offerModal.type === "percentage" ? `${d}%` : `${d} جنيه`} من سعرها.`
+                        : " (من غير خصم إضافي)."}
+                    </p>;
+                  }
                   try {
                     const basePrice = plan.priceAfter != null && plan.priceAfter > 0
                       ? plan.priceAfter

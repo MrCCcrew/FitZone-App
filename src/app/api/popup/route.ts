@@ -198,7 +198,11 @@ export async function GET() {
       // Offer Box must use exactly the same pricing helper and inputs.
       let offerBoxFinalPrice: number | null = null;
 
-      if (kind === "offer_box") {
+      // A custom plan (e.g. the birth-year offer) is priced at checkout from her months and national
+      // ID: the card shows "تفاصيل السعر" instead of a number.
+      if (kind === "offer_box" && offer.membership?.kind === "custom") {
+        offerBoxFinalPrice = null;
+      } else if (kind === "offer_box") {
         try {
           const basePrice = offer.membership
             ? Number(offer.membership.price)

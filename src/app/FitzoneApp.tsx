@@ -55,6 +55,7 @@ import { resolveBookingPolicy } from "@/lib/booking/booking-policy";
 import { optimizedImageProps, optimizedImageUrl } from "@/lib/optimized-image";
 import { customPlanMonthChoices, resolveCustomPlanTerms, isBirthYearPlan, type CustomTier } from "@/lib/custom-plan-terms";
 import { parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
+import { calculateOfferBoxFinalPrice } from "@/lib/payments/offer-box-pricing";
 
 // Widest the hero picture is shown (CSS pixels).
 const HERO_IMAGE_WIDTH = 680;
@@ -3986,6 +3987,17 @@ type PublicOffer = {
   requiresEgyptianNationalId?: boolean;
   minAgeYears?: number | null;
   maxAgeYears?: number | null;
+  /** On a custom plan (e.g. the birth-year offer): the Box asks for the months (and ID) and prices it. */
+  boxCustomPlan?: {
+    price: number;
+    sessionsCount: number | null;
+    minMonths: number | null;
+    maxMonths: number | null;
+    discountPct: number | null;
+    customTiers: string | null;
+    priceMode: string;
+    birthYearDivisor: number | null;
+  } | null;
 };
 
 type FriendOfferGroupView = {
@@ -6059,6 +6071,155 @@ function OfferBoxStudentAgeDialog({
   );
 }
 
+type OfferBoxCustomChoice = { months: number; nationalId: string | null };
+
+/** Box for an offer on a custom plan: she picks the months (and writes her national ID for a
+ *  birth-year plan), sees her price, then goes on to pay as usual. The server prices it again. */
+function OfferBoxCustomPlanDialog({
+  offer,
+  lang,
+  onResolve,
+}: {
+  offer: PublicOffer;
+  lang: string;
+  onResolve: (value: OfferBoxCustomChoice | null) => void;
+}) {
+  const plan = offer.boxCustomPlan!;
+  const en = lang === "en";
+  const birthYearPlan = isBirthYearPlan(plan);
+  const choices = customPlanMonthChoices(plan);
+  const [months, setMonths] = useState<number | null>(choices.length === 1 ? choices[0] : null);
+  const [nationalId, setNationalId] = useState("");
+  const idDigits = nationalId.trim();
+  const idComplete = /^[0-9٠-٩۰-۹]{14}$/.test(idDigits);
+  const birthYear = birthYearPlan && idComplete
+    ? parseEgyptianNationalIdBirthDate(idDigits)?.getUTCFullYear() ?? null
+    : null;
+  const terms = months != null ? resolveCustomPlanTerms(plan, { selectedMonths: months, birthYear }) : null;
+  let finalPrice: number | null = null;
+  if (terms?.ok) {
+    try {
+      finalPrice = calculateOfferBoxFinalPrice({
+        offerType: offer.type,
+        discount: Number(offer.discount),
+        specialPrice: null,
+        membershipPriceAfter: null,
+        basePrice: terms.price,
+        applyOfferDiscount: offer.offerBoxApplyDiscount === true,
+      });
+    } catch {
+      finalPrice = null;
+    }
+  }
+  const idError = birthYearPlan && idComplete && birthYear == null
+    ? (en ? "This national ID doesn't look right." : "الرقم القومي ده مش صحيح، راجعيه.")
+    : null;
+  const ready = months != null && finalPrice != null && finalPrice > 0 && (!birthYearPlan || birthYear != null);
+  const num = (n: number) => n.toLocaleString(en ? "en-US" : "ar-EG");
+
+  if (typeof document === "undefined") return null;
+
+  return createStudentOfferPortal(
+    <div style={{ position: "fixed", inset: 0, zIndex: 100000, background: "rgba(43,15,30,.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={en ? "Offer Box" : "صندوق العروض"}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready && months != null) onResolve({ months, nationalId: birthYearPlan ? idDigits : null });
+        }}
+        style={{ width: "100%", maxWidth: 430, maxHeight: "92vh", overflowY: "auto", padding: 24, borderRadius: 30, background: "#fff", color: C.white, border: `1px solid ${C.border}`, fontFamily: "var(--fz-font)", boxShadow: "0 30px 80px rgba(43,15,30,.3)" }}
+      >
+        <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 18, background: C.blush, display: "grid", placeItems: "center", fontSize: 26, marginBottom: 12 }}>🎁</div>
+        <h3 style={{ margin: "0 0 8px", color: C.white, fontFamily: "var(--fz-display)", fontSize: 22, fontWeight: 900 }}>
+          {offer.title}
+        </h3>
+        <p style={{ color: C.gray, lineHeight: 1.8, margin: "0 0 14px" }}>
+          {birthYearPlan
+            ? (en ? "Enter your national ID and pick the months: your price shows right away." : "اكتبي رقمك القومي واختاري عدد الشهور، وسعرك هيظهر على طول.")
+            : (en ? "Pick the months: your price shows right away." : "اختاري عدد الشهور، وسعرك هيظهر على طول.")}
+        </p>
+
+        {birthYearPlan && (
+          <label style={{ display: "block", fontWeight: 700, marginBottom: 14 }}>
+            {en ? "Egyptian national ID" : "الرقم القومي (14 رقم)"}
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={14}
+              autoComplete="off"
+              autoFocus
+              value={nationalId}
+              onChange={(event) => setNationalId(event.target.value)}
+              style={{ display: "block", boxSizing: "border-box", width: "100%", marginTop: 8, padding: "12px 14px", borderRadius: 16, border: `1.5px solid ${C.border}`, background: C.bgCard2, color: C.white, fontSize: 16, direction: "ltr" }}
+            />
+            <span style={{ display: "block", marginTop: 6, color: C.gray, fontSize: 12, fontWeight: 400 }}>
+              {en ? "Used only to read your birth year for the price; it is not saved." : "بنستخدمه بس عشان نعرف سنة ميلادك ونحسب السعر، ومش بيتحفظ."}
+            </span>
+          </label>
+        )}
+
+        <div style={{ fontWeight: 700, marginBottom: 8 }}>{en ? "Months" : "عدد الشهور"}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+          {choices.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMonths(m)}
+              style={{ flex: "1 1 30%", padding: "10px 8px", borderRadius: 16, fontWeight: 800, fontFamily: "var(--fz-font)", cursor: "pointer", border: `1.5px solid ${months === m ? C.red : C.border}`, background: months === m ? C.blush : "#fff", color: months === m ? C.redText : C.white }}
+            >
+              {en ? `${m} months` : `${num(m)} شهور`}
+            </button>
+          ))}
+        </div>
+
+        {idError && (
+          <div role="alert" style={{ padding: 12, borderRadius: 14, background: "#FEF2F2", color: "#991B1B", marginBottom: 12 }}>{idError}</div>
+        )}
+
+        <div style={{ padding: 14, borderRadius: 18, background: C.bgCard2, border: `1px solid ${C.border}`, marginBottom: 6 }}>
+          {ready && terms?.ok && finalPrice != null ? (
+            <>
+              <div style={{ fontSize: 13, color: C.gray }}>{en ? "Your price" : "سعرك"}</div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: C.redText }}>
+                {num(finalPrice)} <small style={{ fontSize: 14 }}>{en ? "EGP" : "ج.م"}</small>
+                {finalPrice < terms.price && (
+                  <s style={{ fontSize: 14, color: C.gray, marginInlineStart: 8, fontWeight: 600 }}>{num(terms.price)}</s>
+                )}
+              </div>
+              <div style={{ fontSize: 13, color: C.gray, marginTop: 4 }}>
+                {en
+                  ? `${terms.months} months${terms.sessionsCount != null ? ` · ${terms.sessionsCount} sessions` : ""}`
+                  : `${num(terms.months)} شهور${terms.sessionsCount != null ? ` · ${num(terms.sessionsCount)} حصة` : ""}`}
+              </div>
+              <div style={{ fontSize: 12, color: C.gray, marginTop: 6, lineHeight: 1.7 }}>
+                {en ? "Saved in your Offer Box: you choose your class times when you activate it." : "بيتحفظ في صندوق عروضك، ومواعيد الحصص بتختاريها لما تفعّليه."}
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 13, color: C.gray }}>
+              {birthYearPlan && birthYear == null
+                ? (en ? "Write your national ID to see your price." : "اكتبي رقمك القومي عشان يظهر سعرك.")
+                : (en ? "Pick the months to see your price." : "اختاري عدد الشهور عشان يظهر سعرك.")}
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+          <button type="button" onClick={() => onResolve(null)} style={{ flex: 1, padding: 12, background: "#fff", color: C.redText, border: `1.5px solid ${C.border}`, borderRadius: 999, fontWeight: 700, fontFamily: "var(--fz-font)" }}>
+            {en ? "Cancel" : "إلغاء"}
+          </button>
+          <button type="submit" disabled={!ready} style={{ flex: 1, padding: 12, background: `linear-gradient(120deg, ${C.red}, ${C.hot})`, color: "#fff", border: 0, borderRadius: 999, fontWeight: 800, fontFamily: "var(--fz-font)", boxShadow: "0 12px 26px rgba(224,21,111,.28)", opacity: ready ? 1 : 0.55 }}>
+            {en ? "Continue to payment" : "كمّلي للدفع"}
+          </button>
+        </div>
+      </form>
+    </div>,
+    document.body,
+  );
+}
+
 function useOfferBoxCheckout(summary: UserSummary | null) {
   const { lang } = useLang();
   const [offerBoxBusyId, setOfferBoxBusyId] = useState<string | null>(null);
@@ -6096,11 +6257,39 @@ function useOfferBoxCheckout(summary: UserSummary | null) {
       setStudentAgeOffer(offer);
     });
 
+  const [customPlanOffer, setCustomPlanOffer] = useState<PublicOffer | null>(null);
+  const customPlanResolver = useRef<((value: OfferBoxCustomChoice | null) => void) | null>(null);
+  useEffect(() => () => {
+    customPlanResolver.current?.(null);
+    customPlanResolver.current = null;
+  }, []);
+  const finishCustomPlan = (value: OfferBoxCustomChoice | null) => {
+    const resolve = customPlanResolver.current;
+    customPlanResolver.current = null;
+    setCustomPlanOffer(null);
+    resolve?.(value);
+  };
+  const requestCustomPlan = (offer: PublicOffer): Promise<OfferBoxCustomChoice | null> =>
+    new Promise((resolve) => {
+      if (customPlanResolver.current) {
+        resolve(null);
+        return;
+      }
+      customPlanResolver.current = resolve;
+      setCustomPlanOffer(offer);
+    });
+
   const offerBoxAgeDialog = studentAgeOffer ? (
     <OfferBoxStudentAgeDialog
       offer={studentAgeOffer}
       lang={lang}
       onResolve={finishStudentAge}
+    />
+  ) : customPlanOffer ? (
+    <OfferBoxCustomPlanDialog
+      offer={customPlanOffer}
+      lang={lang}
+      onResolve={finishCustomPlan}
     />
   ) : null;
 
@@ -6224,8 +6413,16 @@ function useOfferBoxCheckout(summary: UserSummary | null) {
       }
 
       let egyptianNationalId: string | undefined;
+      let selectedMonths: number | undefined;
 
-      if (offer.requiresEgyptianNationalId) {
+      if (offer.boxCustomPlan) {
+        const choice = await requestCustomPlan(offer);
+        if (choice === null) return;
+        selectedMonths = choice.months;
+        if (choice.nationalId) egyptianNationalId = choice.nationalId;
+      }
+
+      if (offer.requiresEgyptianNationalId && !egyptianNationalId) {
         const verifiedId = await requestStudentAge(offer);
         if (verifiedId === null) return;
         egyptianNationalId = verifiedId;
@@ -6241,6 +6438,7 @@ function useOfferBoxCheckout(summary: UserSummary | null) {
         body: JSON.stringify({
           offerId: offer.id,
           ...(egyptianNationalId ? { egyptianNationalId } : {}),
+          ...(selectedMonths != null ? { selectedMonths } : {}),
         }),
       });
 
@@ -6340,7 +6538,7 @@ function useOfferBoxCheckout(summary: UserSummary | null) {
     offerBoxBusyId,
     offerBoxError,
     offerBoxAgeDialog,
-    offerBoxAgeDialogId: studentAgeOffer?.id ?? null,
+    offerBoxAgeDialogId: studentAgeOffer?.id ?? customPlanOffer?.id ?? null,
   };
 }
 const HomePage = ({

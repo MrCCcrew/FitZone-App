@@ -57,7 +57,7 @@ describe("Offer Box student modal wiring regression", () => {
 
   it("requires age verification only for flagged student offers", () => {
     expect(hook).toMatch(
-      /if \(offer\.requiresEgyptianNationalId\) \{\s*const verifiedId = await requestStudentAge\(offer\)/,
+      /if \(offer\.requiresEgyptianNationalId && !egyptianNationalId\) \{\s*const verifiedId = await requestStudentAge\(offer\)/,
     );
 
     expect(hook).toContain(

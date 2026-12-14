@@ -126,6 +126,17 @@ type PublicPayload = {
     requiresEgyptianNationalId: boolean;
     minAgeYears: number | null;
     maxAgeYears: number | null;
+    /** The offer is on a custom plan (e.g. the birth-year offer): the Box asks for months (and ID) and prices it. */
+    boxCustomPlan: {
+      price: number;
+      sessionsCount: number | null;
+      minMonths: number | null;
+      maxMonths: number | null;
+      discountPct: number | null;
+      customTiers: string | null;
+      priceMode: string;
+      birthYearDivisor: number | null;
+    } | null;
   }>;
   classes: Array<{
     id: string;
@@ -435,6 +446,12 @@ export async function GET(request: Request) {
         where: activePublicOfferWhere(),
         orderBy: { expiresAt: "asc" },
         include: {
+          membership: {
+            select: {
+              kind: true, price: true, sessionsCount: true, minMonths: true, maxMonths: true,
+              discountPct: true, customTiers: true, priceMode: true, birthYearDivisor: true,
+            },
+          },
           allowedClassTypes: { select: { classType: true, classTypeId: true } },
           allowedClasses: { select: { classId: true } },
           friendOfferConfig: {
@@ -893,6 +910,19 @@ export async function GET(request: Request) {
           offerAgeById.get(offer.id)?.minAgeYears ?? null,
         maxAgeYears:
           offerAgeById.get(offer.id)?.maxAgeYears ?? null,
+        boxCustomPlan:
+          offer.membership?.kind === "custom"
+            ? {
+                price: offer.membership.price,
+                sessionsCount: offer.membership.sessionsCount ?? null,
+                minMonths: offer.membership.minMonths ?? null,
+                maxMonths: offer.membership.maxMonths ?? null,
+                discountPct: offer.membership.discountPct ?? null,
+                customTiers: offer.membership.customTiers ?? null,
+                priceMode: offer.membership.priceMode,
+                birthYearDivisor: offer.membership.birthYearDivisor ?? null,
+              }
+            : null,
       })),
       classes: filteredClasses.map((gymClass) => ({
         id: gymClass.id,

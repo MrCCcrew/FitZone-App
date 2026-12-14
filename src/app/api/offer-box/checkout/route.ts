@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentAppUser } from "@/lib/app-session";
 import { asDbTransactionClient, db } from "@/lib/db";
-import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility } from "@/lib/offer-age-eligibility";
+import { evaluateEgyptianNationalIdAgeEligibility, evaluateOfferAgeEligibility, parseEgyptianNationalIdBirthDate } from "@/lib/offer-age-eligibility";
+import { resolveCustomPlanTerms } from "@/lib/custom-plan-terms";
 import { calculateOfferBoxFinalPrice } from "@/lib/payments/offer-box-pricing";
 import { isOfferBoxPaymobCheckoutReady } from "@/lib/payments/offer-box-checkout-readiness";
 import { getEligibilityPolicySnapshotForSource } from "@/lib/get-eligible-classes";
@@ -19,6 +20,8 @@ import {
 type CheckoutBody = {
   offerId?: string | null;
   egyptianNationalId?: string | null;
+  /** Offers on a custom plan (e.g. the birth-year offer): the months she picked. */
+  selectedMonths?: number | null;
   returnUrl?: string | null;
   cancelUrl?: string | null;
 };
@@ -320,6 +323,12 @@ export async function POST(req: Request) {
                 walletBonus: true,
                 productRewards: true,
             coachMembershipEnabled: true,
+                minMonths: true,
+                maxMonths: true,
+                discountPct: true,
+                customTiers: true,
+                priceMode: true,
+                birthYearDivisor: true,
               },
             })
           : null;
@@ -362,18 +371,46 @@ export async function POST(req: Request) {
           );
         }
 
+        // An offer on a custom plan (عرض تخصيص, e.g. the birth-year offer): the price comes from the
+        // months she picks and, for a birth-year plan, the year in her national ID (never stored) —
+        // exactly like subscribing to the plan; the offer's extra discount then applies only if the
+        // admin switched it on for the Box.
+        let customTerms: { months: number; monthlyPrice: number; price: number; durationDays: number; sessionsCount: number | null } | null = null;
+        if (membership?.kind === "custom") {
+          const birthYear =
+            parseEgyptianNationalIdBirthDate(body.egyptianNationalId)?.getUTCFullYear() ?? null;
+          const terms = resolveCustomPlanTerms(membership, {
+            selectedMonths: body.selectedMonths,
+            birthYear,
+          });
+          if (!terms.ok) {
+            throw new OfferBoxCheckoutError(
+              terms.message,
+              400,
+              terms.code === "BIRTH_YEAR_REQUIRED"
+                ? "OFFER_BOX_NATIONAL_ID_REQUIRED"
+                : terms.code === "MONTHS_INVALID"
+                  ? "OFFER_BOX_MONTHS_REQUIRED"
+                  : "OFFER_BOX_INVALID_PRICE",
+            );
+          }
+          customTerms = terms;
+        }
+
         const basePrice =
-          membership != null
-            ? Number(membership.price)
-            : Number(offer.specialPrice ?? 0);
+          customTerms != null
+            ? customTerms.price
+            : membership != null
+              ? Number(membership.price)
+              : Number(offer.specialPrice ?? 0);
 
         let finalPrice: number;
         try {
           finalPrice = calculateOfferBoxFinalPrice({
             offerType: offer.type,
             discount: Number(offer.discount),
-            specialPrice: offer.specialPrice != null ? Number(offer.specialPrice) : null,
-            membershipPriceAfter: membership?.priceAfter ?? null,
+            specialPrice: customTerms != null ? null : offer.specialPrice != null ? Number(offer.specialPrice) : null,
+            membershipPriceAfter: customTerms != null ? null : membership?.priceAfter ?? null,
             basePrice,
             applyOfferDiscount: isTrue(offer.offerBoxApplyDiscount),
           });
@@ -395,20 +432,25 @@ export async function POST(req: Request) {
         }
 
         const originalPrice =
-          membership?.priceBefore &&
-          membership.priceBefore > 0
-            ? Number(membership.priceBefore)
-            : basePrice;
+          customTerms != null
+            ? customTerms.price
+            : membership?.priceBefore &&
+                membership.priceBefore > 0
+              ? Number(membership.priceBefore)
+              : basePrice;
 
         const effectiveDurationDays =
+          customTerms?.durationDays ??
           offer.durationDays ??
           membership?.duration ??
           30;
 
         const effectiveSessionsCount =
-          offer.sessionsCount ??
-          membership?.sessionsCount ??
-          null;
+          customTerms != null
+            ? customTerms.sessionsCount
+            : offer.sessionsCount ??
+              membership?.sessionsCount ??
+              null;
 
         const eligibilitySnapshot =
           await getEligibilityPolicySnapshotForSource(
@@ -469,8 +511,10 @@ export async function POST(req: Request) {
             sessionsCount: effectiveSessionsCount,
             durationDays: effectiveDurationDays,
             priceBefore:
-              offer.priceBefore ??
-              originalPrice,
+              customTerms != null
+                ? originalPrice
+                : offer.priceBefore ??
+                  originalPrice,
             specialPrice: finalPrice,
             features:
               parseJsonArray(offer.features),
@@ -506,6 +550,10 @@ export async function POST(req: Request) {
             currency: "EGP",
             originalPrice,
             finalPrice,
+            // Custom plan offers: what she picked and the month price it gave (no ID or year kept).
+            ...(customTerms != null
+              ? { customPlan: { months: customTerms.months, monthlyPrice: customTerms.monthlyPrice } }
+              : {}),
           },
 
           eligibilitySnapshot,
