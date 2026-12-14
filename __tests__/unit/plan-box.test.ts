@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/db", () => ({ db: {} }));
 import { isPlanBoxCarrier, normalizePlanBoxDiscount, planBoxOfferId } from "@/lib/offer-box/plan-box";
 import { appTargetFor } from "@/lib/share-links";
 
